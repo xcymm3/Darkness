@@ -1,9 +1,16 @@
+import { staffOrigin } from "./blade.js";
+
 export const WIDTH = 640;
 export const HEIGHT = 344;
 export const MAX_HP = 100;
 export const BOSS_TIME = 120;
 export const PICKUP_RADIUS = 48;
 export const SLASH = { damage: 22, reach: 61, arc: 2.4, duration: .36, impact: .43, recovery: .045 };
+export const CAST = { damage: 54, duration: .6, impact: .43, recovery: .4, speed: 320 };
+export const WEAPONS = {
+  sword: { name: "长剑", desc: "近战 · 扇形挥砍", action: SLASH },
+  staff: { name: "赤焰法杖", desc: "无限射程 · 追踪火球", action: CAST },
+};
 export const MONSTERS = [
   { name: "芽露", hp: 20, xp: 1 },
   { name: "橙伞菇", hp: 38, xp: 2 },
@@ -31,8 +38,19 @@ export const UPGRADES = {
   swift: { name: "迅疾", stat: "移动速度", percent: 20 },
   dance: { name: "剑舞", stat: "攻击速度", percent: 30 },
 };
+const magicUpgrades = {
+  sharp: { name: "炽焰", stat: "火球伤害", icon: "ember" },
+  swift: { name: "风行", stat: "移动速度", icon: "wind" },
+  dance: { name: "连咏", stat: "施法速度", icon: "barrage" },
+};
+export function upgradeCards(weapon) {
+  return Object.entries(UPGRADES).map(([id, upgrade]) => ({
+    id, icon: id, ...upgrade, ...(weapon === "staff" ? magicUpgrades[id] : {}),
+  }));
+}
+
 const multiplier = (game, id) => 1 + game.ranks[id] * UPGRADES[id].percent / 100;
-export const attackPower = game => SLASH.damage * multiplier(game, "sharp");
+export const attackPower = game => WEAPONS[game.weapon].action.damage * multiplier(game, "sharp");
 export const moveSpeed = game => 137 * multiplier(game, "swift");
 export const attackSpeed = game => multiplier(game, "dance");
 
@@ -49,9 +67,9 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angleDelta = (angle, center) => ((angle - center + 3 * Math.PI) % TAU) - Math.PI;
 
-export function createGame(random = Math.random, inRoom = false) {
+export function createGame(random = Math.random, inRoom = false, weapon = "sword") {
   return {
-    inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
+    weapon, fireballs: [], inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
     enemies: [], gems: [], effects: [], level: 1, xp: 0, attack: null, boss: null,
     ranks: { sharp: 0, swift: 0, dance: 0 }, pendingUpgrades: 0, contactTime: 0, regenTime: 0,
     cooldown: 0, time: 0, kills: 0, defeat: false, victory: false,
@@ -88,18 +106,23 @@ function spawnWave(game) {
   }
 }
 
-function beginAttack(game) {
-  const p = game.player;
+function nearest(game, p = game.player) {
   let best = null;
   let closest = Infinity;
   for (const enemy of game.enemies) {
-    const range = distance(p, enemy) - (enemy.boss ? DRAGON.radius - MOB.radius : 0);
-    if (range < closest && range <= SLASH.reach) {
+    const range = distance(p, enemy) - (enemy.boss && game.weapon === "sword" ? DRAGON.radius - MOB.radius : 0);
+    if (range < closest && (game.weapon === "staff" || range <= SLASH.reach)) {
       best = enemy;
       closest = range;
     }
   }
+  return best;
+}
+
+function beginAttack(game) {
+  const best = nearest(game);
   if (!best) return;
+  const p = game.player;
   const dx = best.x - p.x, dy = best.y - p.y;
   p.facing = directionFor(dx, dy);
   game.attack = { direction: p.facing, aim: Math.atan2(dy, dx), elapsed: 0, hit: false };
@@ -113,20 +136,56 @@ function hitEnemies(game) {
     const angle = Math.atan2(target.y - p.y, target.x - p.x);
     if (range > SLASH.reach + (target.boss ? DRAGON.radius - MOB.radius : 0) ||
         (range > 12 && Math.abs(angleDelta(angle, game.attack.aim)) > SLASH.arc / 2)) continue;
-    target.hp -= damage;
-    target.flash = .18;
-    game.effects.push({ x: target.x, y: target.y - 35, value: Math.round(damage), life: .5 });
-    if (target.hp <= 0) {
-      game.kills++;
-      const source = target.boss ? BOSS : MONSTERS[target.kind];
-      game.gems.push({ x: target.x, y: target.y, xp: source.xp });
-      if (target.boss) game.victory = true;
-    } else if (!target.boss) {
-      target.x += Math.cos(angle) * 12;
-      target.y += Math.sin(angle) * 12;
-    }
+    damageEnemy(game, target, damage, angle);
   }
   game.enemies = game.enemies.filter(target => target.hp > 0);
+}
+
+function damageEnemy(game, target, damage, knockback) {
+  target.hp -= damage;
+  target.flash = .18;
+  game.effects.push({ x: target.x, y: target.y - 35, value: Math.round(damage), life: .5 });
+  if (target.hp <= 0) {
+    game.kills++;
+    const source = target.boss ? BOSS : MONSTERS[target.kind];
+    game.gems.push({ x: target.x, y: target.y, xp: source.xp });
+    if (target.boss) game.victory = true;
+  } else if (!target.boss && knockback !== undefined) {
+    target.x += Math.cos(knockback) * 12;
+    target.y += Math.sin(knockback) * 12;
+  }
+}
+
+function cast(game, rig) {
+  // Reacquire on the release frame, even if the original enemy died during windup.
+  const target = nearest(game);
+  if (!target) return;
+  const p = game.player;
+  p.facing = game.attack.direction = directionFor(target.x - p.x, target.y - p.y);
+  const origin = staffOrigin(p, p.facing, rig);
+  game.fireballs.push({ ...origin, target, damage: attackPower(game),
+    angle: Math.atan2(target.y - 18 - origin.y, target.x - origin.x) });
+}
+
+function fly(game, dt) {
+  const step = CAST.speed * dt;
+  game.fireballs = game.fireballs.filter(ball => {
+    if (game.victory) return false;
+    if (ball.target.hp <= 0) ball.target = nearest(game, ball);
+    if (!ball.target) return false;
+    const target = ball.target;
+    const dx = target.x - ball.x, dy = target.y - (target.boss ? 40 : 18) - ball.y;
+    const range = Math.hypot(dx, dy);
+    if (range <= step + (target.boss ? 21 : 9)) {
+      damageEnemy(game, target, ball.damage);
+      if (target.hp <= 0) game.enemies.splice(game.enemies.indexOf(target), 1);
+      return false;
+    }
+    ball.angle = Math.atan2(dy,dx);
+    ball.x += step * dx / range;
+    ball.y += step * dy / range;
+    return true;
+  });
 }
 
 export function movePlayer(game, input, dt) {
@@ -197,7 +256,9 @@ function chase(game, dt) {
     }
   }
   // Retire distant stragglers on long straight runs. The dragon always pursues.
-  game.enemies = game.enemies.filter(e => e.boss || distance(p,e) < WIDTH * 1.25);
+  const focus = game.weapon === "staff" ? nearest(game) : null;
+  game.enemies = game.enemies.filter(e => e.boss || e === focus ||
+    distance(p,e) < WIDTH * 1.25 || game.fireballs.some(ball => ball.target === e));
 }
 
 function collect(game, dt) {
@@ -222,7 +283,7 @@ function collect(game, dt) {
   });
 }
 
-export function update(game, input, dt) {
+export function update(game, input, dt, staffRig) {
   if (game.inRoom || game.defeat || game.victory || game.pendingUpgrades) return;
   game.time += dt;
   if (Math.abs(game.time - BOSS_TIME) < 1e-8) game.time = BOSS_TIME;
@@ -230,17 +291,21 @@ export function update(game, input, dt) {
   const attackDt = dt * attackSpeed(game);
   game.player.hurt = Math.max(0, game.player.hurt - dt);
   movePlayer(game, input, dt);
+  if (game.fireballs.length) fly(game, dt);
+  if (game.victory) return;
+  const action = WEAPONS[game.weapon].action;
   const attack = game.attack;
   if (attack) {
     attack.elapsed += attackDt;
-    if (!attack.hit && attack.elapsed >= SLASH.duration * SLASH.impact) {
+    if (!attack.hit && attack.elapsed >= action.duration * action.impact) {
       attack.hit = true;
-      hitEnemies(game);
+      if (game.weapon === "staff") cast(game, staffRig);
+      else hitEnemies(game);
       if (game.victory) return;
     }
-    if (attack.elapsed >= SLASH.duration) {
+    if (attack.elapsed >= action.duration) {
       game.attack = null;
-      game.cooldown = SLASH.duration + SLASH.recovery - attack.elapsed;
+      game.cooldown = action.duration + action.recovery - attack.elapsed;
     }
   } else if (game.cooldown > 0) {
     game.cooldown -= attackDt;

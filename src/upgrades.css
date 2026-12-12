@@ -161,3 +161,15 @@
     animation-delay: 0s !important;
   }
 }
+.upgrade.armory { width: min(96vw, calc(62 * var(--u))); }
+.armory .boons { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.armory .emblem { width: 60%; }
+.armory .emblem img { width: 112%; transform: rotate(-42deg); animation: none; }
+.armory .emblem { grid-template-columns: minmax(0,1fr); }
+.armory .total { margin: .5em 0 1em; }
+.rack-label { left: 18.75%; }
+@media (max-width: 660px), (max-height: 430px) {
+  .rack-label { transform: translateX(-10%); }
+  .armory .emblem { width: 52%; }
+  .armory .total { font-size: 11px; }
+}

@@ -1,6 +1,6 @@
-import { BLADE, weaponPoint } from "./blade.js";
-import { HEIGHT, SLASH, WIDTH } from "./combat.js";
-import { HEROES, EXIT_X } from "./campaign.js";
+import { BLADE, STAFF, weaponPoint } from "./blade.js";
+import { HEIGHT, WEAPONS, WIDTH } from "./combat.js";
+import { HEROES, RACK_X, EXIT_X } from "./campaign.js";
 
 const BASE_URL = import.meta.env?.BASE_URL ?? "./";
 
@@ -22,11 +22,15 @@ async function loadHero([id, { atlas, format }]) {
 }
 
 export async function loadAssets() {
-  const [heroes, sword, meadow, bestiary, gate] = await Promise.all([
-    Promise.all(Object.entries(HEROES).map(loadHero)),
-    texture("sword"), texture("meadow", "webp"), texture("bestiary", "webp"), texture("gate", "webp"),
+  const rigs = Object.entries(HEROES).flatMap(([id, hero]) => [
+    [id, hero], [id + "-staff", { ...hero, atlas: hero.atlas + "-staff" }],
   ]);
-  return { heroes: Object.fromEntries(heroes), sword, meadow, bestiary, gate };
+  const [heroes, sword, textures] = await Promise.all([
+    Promise.all(rigs.map(loadHero)), texture("sword"),
+    Promise.all(["meadow","bestiary","gate","armory","staff","fireball"].map(async key =>
+      [key, await texture(key, "webp")])),
+  ]);
+  return { heroes: Object.fromEntries(heroes), sword, ...Object.fromEntries(textures) };
 }
 
 function shadow(ctx, x, y, size) {
@@ -46,7 +50,7 @@ export function playerPose(game, metadata) {
     const fps = metadata.fps[action];
     return track[Math.floor((p.moving ? p.walk : game.time) * fps) % track.length];
   }
-  const { duration, impact } = SLASH;
+  const { duration, impact } = WEAPONS[game.weapon].action;
   const progress = attack.elapsed / duration;
   // Align the contact pose with the damage tick.
   const contact = (metadata.impactFrame + .5) / track.length;
@@ -89,12 +93,20 @@ function drawTrail(ctx, track, frame) {
   ctx.restore();
 }
 
-function drawBlade(ctx, pose, image) {
-  const { pivot:[x,y], size:[w,h] } = BLADE;
+function drawHeld(ctx, pose, image, config, charge) {
+  const { pivot:[x,y], size:[w,h] } = config;
   ctx.save();
   ctx.translate(...pose.grip);
   ctx.rotate(pose.angle * Math.PI/180);
   ctx.drawImage(image,-x,-y,w,h);
+  if (charge > 0) {
+    const glow = ctx.createRadialGradient(config.tip,0,0,config.tip,0,15*charge);
+    glow.addColorStop(0,"#fffad0");
+    glow.addColorStop(.34,"#ffb946db");
+    glow.addColorStop(1,"#ff502000");
+    ctx.fillStyle = glow;
+    ctx.fillRect(config.tip-16,-16,32,32);
+  }
   // Fingers wrap over the handle in the same local transform, regardless
   // of the source atlas scale. No second copy of the torso is involved.
   ctx.scale(1, pose.mirror ? -1 : 1);
@@ -123,7 +135,8 @@ function drawBlade(ctx, pose, image) {
 export function drawPlayer(ctx, game, assets, hero) {
   const p = game.player;
   const attack = game.attack;
-  const {body, metadata:m} = assets.heroes[hero];
+  const magic = game.weapon === "staff";
+  const {body, metadata:m} = assets.heroes[magic ? hero + "-staff" : hero];
   const {cell, size, anchor, feet} = m;
   const pose = playerPose(game,m);
   const facing = attack?.direction ?? p.facing;
@@ -134,7 +147,8 @@ export function drawPlayer(ctx, game, assets, hero) {
   ctx.translate(p.x-anchor[0],p.y-anchor[1]);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  if (attack) drawTrail(ctx,clips.attack,pose.column);
+  const charge = magic && attack ? [0,.2,.4,.68,.88,1,.6,.25,0,0,0,0][pose.column] : 0;
+  if (attack && !magic) drawTrail(ctx,clips.attack,pose.column);
   if (p.hurt > 0) ctx.globalAlpha = .78 + .17 * Math.sin(game.time * 16);
   if (pose.feet) {
     // The weapon tracks the target while the lower body continues its step.
@@ -144,9 +158,9 @@ export function drawPlayer(ctx, game, assets, hero) {
     ctx.drawImage(body,...gait.feet,feet.width,feet.height,
       (size-feet.width*scale)/2,size-feet.height*scale,feet.width*scale,feet.height*scale);
   }
-  if (pose.behind) drawBlade(ctx,pose,assets.sword);
+  if (pose.behind) drawHeld(ctx,pose,assets[game.weapon],magic ? STAFF : BLADE,charge);
   ctx.drawImage(body,pose.column*cell,pose.row*cell,cell,cell,0,0,size,size);
-  if (!pose.behind) drawBlade(ctx,pose,assets.sword);
+  if (!pose.behind) drawHeld(ctx,pose,assets[game.weapon],magic ? STAFF : BLADE,charge);
   ctx.restore();
 }
 
@@ -215,20 +229,25 @@ function drawGem(ctx, item, time) {
   ctx.restore();
 }
 
-function bossPointer(ctx, boss, left, top) {
-  const dx = boss.x - left - WIDTH / 2, dy = boss.y - top - HEIGHT / 2 - 40;
+function edgePointer(ctx, target, left, top, gem = false) {
+  const dx = target.x - left - WIDTH / 2, dy = target.y - top - HEIGHT / 2 - (gem ? 7 : 40);
   const scale = Math.max(Math.abs(dx) / (WIDTH / 2 - 22), Math.abs(dy) / (HEIGHT / 2 - 45));
   if (scale <= 1) return;
   ctx.save();
   ctx.translate(left + WIDTH/2 + dx/scale, top + HEIGHT/2 + dy/scale);
   ctx.rotate(Math.atan2(dy,dx));
-  ctx.fillStyle = "#ffc261";
+  ctx.fillStyle = gem ? "#67ffe0" : "#ffc261";
   ctx.strokeStyle = "#421842";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(9,0); ctx.lineTo(-8,-7); ctx.lineTo(-4,0); ctx.lineTo(-8,7);
   ctx.closePath();
   ctx.fill(); ctx.stroke();
+  if (gem) {
+    ctx.translate(-14,0);
+    ctx.rotate(-Math.atan2(dy,dx));
+    drawGem(ctx, { x:0, y:7, xp:1 }, 0);
+  }
   ctx.restore();
 }
 
@@ -242,6 +261,8 @@ export function render(ctx, game, assets, hero) {
   ctx.imageSmoothingQuality = "high";
   drawGround(ctx, assets.meadow, left, top);
   if (inRoom) {
+    shadow(ctx, RACK_X, 213, 40);
+    ctx.drawImage(assets.armory, RACK_X-42, 88, 84, 130);
     shadow(ctx, EXIT_X, 213, 56);
     ctx.drawImage(assets.gate, EXIT_X - 80, 81, 160, 144);
     ctx.fillStyle = "#fffad4";
@@ -261,6 +282,14 @@ export function render(ctx, game, assets, hero) {
   for (const actor of actors) drawEnemy(ctx, actor, game, assets.bestiary);
   // Keep the hero legible when several enemies reach melee range.
   drawPlayer(ctx, game, assets, hero);
+  for (const ball of game.fireballs) {
+    if (!visible(ball)) continue;
+    ctx.save();
+    ctx.translate(ball.x,ball.y);
+    ctx.rotate(ball.angle);
+    ctx.drawImage(assets.fireball,-35,-19,52,38);
+    ctx.restore();
+  }
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#132035";
@@ -275,5 +304,14 @@ export function render(ctx, game, assets, hero) {
     ctx.fillText(effect.value, x, effect.y);
   }
   ctx.globalAlpha = 1;
-  if (game.boss && !game.victory) bossPointer(ctx, game.boss, left, top);
+  if (game.boss && !game.victory) edgePointer(ctx, game.boss, left, top);
+  if (game.weapon === "staff" && !game.boss) {
+    let closest = Infinity, crystal;
+    for (const gem of game.gems) {
+      const range = Math.hypot(gem.x-p.x,gem.y-p.y);
+      if (range < closest) { closest = range; crystal = gem; }
+    }
+    if (crystal && (crystal.x < left || crystal.x > left+WIDTH ||
+        crystal.y < top || crystal.y > top+HEIGHT)) edgePointer(ctx, crystal, left, top,true);
+  }
 }

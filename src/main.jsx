@@ -1,9 +1,10 @@
+import { openArmory } from "./armory.js";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Pressable, StyleSheet, Text } from "react-native";
 import UpgradeDialog from "./UpgradeDialog.jsx";
-import { chooseUpgrade, attackPower, BOSS, BOSS_TIME, xpNeeded, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
-import { advanceCampaign, createCampaign, cycleHero, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, EXIT_X } from "./campaign.js";
+import { WEAPONS, chooseUpgrade, attackPower, BOSS, BOSS_TIME, xpNeeded, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
+import { advanceCampaign, createCampaign, cycleHero, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, selectWeapon, EXIT_X } from "./campaign.js";
 import { loadAssets, render } from "./render.js";
 import "./style.css";
 
@@ -13,9 +14,9 @@ const vectors = {
 };
 const asset = (id) => `${import.meta.env.BASE_URL}sprites/${id}.png`;
 
-function snapshot({ hero, game }) {
+function snapshot({ hero, game, armory }) {
   const { player, kills, time, level, xp, inRoom, defeat, victory, boss } = game;
-  return { hero, hp: player.hp, power: attackPower(game), pendingUpgrades: game.pendingUpgrades, kills, time: Math.floor(time), level, xp, inRoom, defeat, victory,
+  return { hero, armory, weapon: game.weapon, hp: player.hp, power: attackPower(game), pendingUpgrades: game.pendingUpgrades, kills, time: Math.floor(time), level, xp, inRoom, defeat, victory,
     bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null };
 }
 
@@ -81,7 +82,20 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveCampaign(campaign))); }
     catch { /* Play remains available when the browser blocks storage. */ }
-  }, [campaign, hud.hero]);
+  }, [campaign, hud.hero, hud.weapon]);
+
+  useEffect(() => {
+    if (!hud.armory) return;
+    return openArmory(hud.weapon, id => {
+      const icon = new Image();
+      icon.alt = "";
+      icon.src = import.meta.env.BASE_URL + "sprites/" + (id === "staff" ? "staff.webp" : "sword.png");
+      return icon;
+    }, id => {
+      selectWeapon(campaign, id);
+      setHud(snapshot(campaign));
+    });
+  }, [campaign, hud.armory, hud.weapon]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,7 +108,7 @@ function App() {
     const context = canvas.current.getContext("2d");
     let assets;
     function keydown(event) {
-      if (campaign.game.pendingUpgrades) return;
+      if (campaign.armory || campaign.game.pendingUpgrades) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.code === "KeyC" && !event.repeat) {
         cycleHero(campaign);
@@ -112,7 +126,7 @@ function App() {
       touch.current = { x: 0, y: 0 };
     };
     function tick(time) {
-      if (campaign.game.pendingUpgrades) {
+      if (campaign.armory || campaign.game.pendingUpgrades) {
         prior = pending = 0;
         raf = requestAnimationFrame(tick);
         return;
@@ -128,15 +142,15 @@ function App() {
         y += dy;
       }
       while (pending >= step) {
-        advanceCampaign(campaign, { x, y }, step);
+        advanceCampaign(campaign, { x, y }, step, assets.heroes);
         pending -= step;
-        if (campaign.game.pendingUpgrades) {
-          touch.current = { x: 0, y: 0 };
+        if (campaign.armory || campaign.game.pendingUpgrades) {
+          clearInput();
           break;
         }
       }
       render(context, campaign.game, assets, campaign.hero);
-      if (campaign.game.pendingUpgrades || time - hudTime >= 85 || before !== campaign.game.inRoom) {
+      if (campaign.armory || campaign.game.pendingUpgrades || time - hudTime >= 85 || before !== campaign.game.inRoom) {
         const next = snapshot(campaign);
         setHud((last) => Object.keys(next).every((key) => last[key] === next[key]) ? last : next);
         hudTime = time;
@@ -191,7 +205,7 @@ function App() {
       </header>
       <section className="arena" aria-label={inRoom ? "林间营地" : "月影庭园"}>
         <canvas width={WIDTH * 2} height={HEIGHT * 2} ref={canvas}
-          aria-label={inRoom ? "向右移动进入月影庭园" : "自动攻击最近的敌人，拾取经验升级，击败夜晶龙王。"}>
+          aria-label={inRoom ? "向左换武器，向右进入月影庭园" : "自动攻击最近的敌人，拾取经验升级，击败夜晶龙王。"}>
           需要支持 Canvas 的浏览器。
         </canvas>
         <div className="arena-hud">
@@ -205,7 +219,10 @@ function App() {
         {inRoom && loadState === "ready" && <div className="destination" style={{ left: EXIT_X / WIDTH * 100 + "%" }}>
           <strong>月影庭园</strong>向右走进入 →
         </div>}
-        {loadState === "ready" && !ended && !pendingUpgrades && <Joystick movement={touch} />}
+        {inRoom && loadState === "ready" && <div className="destination rack-label">
+          <strong>盔甲架</strong>← 向左换武器
+        </div>}
+        {loadState === "ready" && !ended && !hud.armory && !pendingUpgrades && <Joystick movement={touch} />}
         {loadState !== "ready" && <div className="arena-cover" role="status">
           <span>{loadState === "error" ? "素材载入失败" : "正在载入月影庭园…"}</span>
           {loadState === "error" && <button onClick={() => { setLoadState("loading"); setRevision(revision + 1); }}>重试</button>}
@@ -229,14 +246,14 @@ function App() {
         <div className="control-meta">
           <span className="desktop-hint"><kbd>WASD</kbd> 移动 · <kbd>C</kbd> 换人</span>
           <span className="touch-hint">拖动摇杆移动</span>
-          <span className="rules">{inRoom ? "自动挥砍 · 靠近晶石升级 · 击败龙王获胜" : "收集晶石 · 升级选择强化"}</span>
+          <span className="rules">{WEAPONS[hud.weapon].name} · {inRoom ? "左侧换武器 · 右侧出发" : "收集晶石 · 升级强化"}</span>
           {!inRoom && !ended && <Pressable onPress={restart} style={styles.back} accessibilityRole="button">
             <Text style={styles.label}>返回营地</Text>
           </Pressable>}
         </div>
       </footer>
       {pendingUpgrades > 0 && <UpgradeDialog key={choiceLevel} level={choiceLevel}
-        ranks={campaign.game.ranks} onConfirm={id => {
+        weapon={hud.weapon} ranks={campaign.game.ranks} onConfirm={id => {
           chooseUpgrade(campaign.game, id);
           displayHud();
         }} />}

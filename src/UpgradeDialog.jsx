@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { UPGRADES } from "./combat.js";
+import { upgradeCards } from "./combat.js";
 import "./upgrades.css";
 
-export default function UpgradeDialog({ level, ranks, onConfirm }) {
+export default function UpgradeDialog({ level, ranks, weapon, onConfirm }) {
   const dialog = useRef(null);
   const [chosen, setChosen] = useState(null);
   const done = useRef(false);
@@ -38,13 +38,13 @@ export default function UpgradeDialog({ level, ranks, onConfirm }) {
         <p>选择一项强化</p>
       </header>
       <div className="boons">
-        {Object.entries(UPGRADES).map(([id, {name, stat, percent}], index) => {
+        {upgradeCards(weapon).map(({id, name, stat, percent, icon}, index) => {
           const rank = ranks[id];
           return (
             <article key={id} className={"boon " + id + (chosen === id ? " selected" : "")}
               style={{ "--order": index }}>
               <div className="emblem" aria-hidden="true">
-                <img src={import.meta.env.BASE_URL + "sprites/" + id + ".webp"} alt="" />
+                <img src={import.meta.env.BASE_URL + "sprites/" + icon + ".webp"} alt="" />
               </div>
               <h3>{name}</h3>
               <div className="bonus">{stat} <b>+{percent}%</b></div>

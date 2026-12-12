@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { advanceCampaign, createCampaign, returnToRoom, saveCampaign, selectHero } from "./campaign.js";
+import { advanceCampaign, createCampaign, returnToRoom, saveCampaign, selectWeapon, selectHero } from "./campaign.js";
 import { MAX_HP, chooseUpgrade } from "./combat.js";
 
-test("old saves retain just the selected hero", () => {
+test("old saves retain the selected hero and default to sword", () => {
   const saved = { hero: "rose", items: [{ level: 9, type: "axe" }], equipped: "axe-9", cleared: ["forge"] };
   const c = createCampaign(saved);
-  assert.deepEqual(saveCampaign(c), { hero: "rose" });
+  assert.deepEqual(saveCampaign(c), { hero: "rose", weapon: "sword" });
   assert.equal(c.game.level, 1);
   selectHero(c, "unknown");
   assert.equal(c.hero, "rose");
@@ -18,6 +18,8 @@ test("camp is safe and walking right at any height starts a fresh battle directl
     const c = createCampaign({hero:"rose"});
     for (let i = 0; i < 300; i++) advanceCampaign(c,{x:-1,y},1/60);
     assert(c.game.inRoom && !c.game.enemies.length);
+    assert(c.armory);
+    selectWeapon(c,"sword");
     for (let i = 0; i < 300 && c.game.inRoom; i++) advanceCampaign(c,{x:1,y:0},1/60);
     assert(!c.game.inRoom);
     assert.equal(c.game.time,0);

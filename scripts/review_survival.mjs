@@ -6,7 +6,7 @@ import { WIDTH, HEIGHT, chooseUpgrade } from "../src/combat.js";
 import { render } from "../src/render.js";
 
 const assets = { heroes: {}, sword: await loadImage("public/sprites/sword.png") };
-for (const id of ["gate", "meadow", "bestiary"]) {
+for (const id of ["gate", "meadow", "bestiary", "armory"]) {
   assets[id] = await loadImage("public/sprites/" + id + ".webp");
 }
 const canvas = createCanvas(WIDTH * 2, HEIGHT * 2);

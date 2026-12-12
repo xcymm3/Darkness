@@ -70,11 +70,30 @@ function tween([ax,ay,a],[bx,by,b],t) {
   return [Math.cos(start+delta*t)*r,Math.sin(start+delta*t)*r,a+(b-a)*t];
 }
 
-function sample(rig, dir, type, n, strikes) {
+// Normalised shoulder-to-hand offsets, plus staff rotation. Lift, channel,
+// extend on frame 5, recoil, then ease back upright. West mirrors east.
+const casting = {
+  0: [[.64,.60,-68],[.64,-.48,-103],[.97,.12,-7],[.78,.14,-31]],
+  2: [[.81,.47,-80],[.83,-.26,-102],[.53,.80,32],[.73,.51,-10]],
+  6: [[.86,.40,-73],[.91,-.18,-47],[.54,-.81,-87],[.76,-.43,-70]],
+};
+function sample(rig, dir, type, n, strikes, staffSpan) {
   const a = TAU * n / STEPS, facing = dir * Math.PI/4;
   const attack = type === "attack", walk = type === "walk";
   const step = walk ? Math.cos(a) : 0, wave = walk ? Math.sin(a) : 0;
   const dx = Math.cos(facing), dy = Math.sin(facing);
+  if (staffSpan) {
+    const [rest,lift,release,recoil] = casting[dir];
+    const pose = attack ? [rest, tween(rest,lift,.44), tween(rest,lift,.87), lift,
+      tween(lift,release,.37), release, tween(release,recoil,.45), recoil,
+      tween(recoil,rest,.18), tween(recoil,rest,.56), tween(recoil,rest,.88), rest][n] : rest;
+    const focus = attack ? [0,-.22,-.43,-.5,-.18,1,.58,.24,.08,0,0,0][n] : 0;
+    const bob = walk ? Math.cos(2*a)*7 : attack ? focus*6 : Math.sin(a)*5;
+    const lean = attack ? focus*(dx*8 + dy*3) : walk ? 3*dx+step : .6*Math.sin(a);
+    const target = [pose[0]*staffSpan + step*5, pose[1]*staffSpan - bob*.4,
+      pose[2] - lean + (attack ? 0 : 2.4*Math.sin(a))];
+    return {step,wave,bob,lean,shift:focus*dx*18 + wave*dy*5,lunge:focus*.35,facing,target};
+  }
   const lunge = attack ? drive[n] : 0;
   const bob = walk ? 7*Math.cos(2*a) : attack ? 9*lunge : Math.sin(a)*5;
   const lean = attack ? pitch[n]*(dx+.38*dy) : walk ? 3*dx+step*1.4 : .65*Math.sin(a);
@@ -140,7 +159,14 @@ export function drawArm(ctx, {shoulder,elbow,hand}, style) {
   ctx.restore();
 }
 
-export async function bake({ id, folder, rigs, layers, armStyle, span, strikes, height, drawExtras }) {
+export async function bake(options) {
+  const rigs = {};
+  for (const dir of [0,2,6]) rigs[dir] = options.layers(options.rigs[dir]);
+  for (const staff of [false,true]) await bakeSet({...options,rigs},staff);
+}
+
+async function bakeSet({ id, folder, rigs, armStyle, span, strikes, height, drawExtras }, staff) {
+  if (staff) id += "-staff";
   const scale = 68 / height;
   // Pack walking and planted attack legs beside the main grid. During a
   // moving strike the upper track can now play over the current stride.
@@ -156,7 +182,7 @@ export async function bake({ id, folder, rigs, layers, armStyle, span, strikes, 
     directions: [], feet: { width: feetWidth, height: feetHeight },
   };
   function draw(rig, dir, mirrored, type, n, row) {
-    const { step,wave,bob,lean,shift,lunge,facing,target } = sample(rig,dir,type,n,strikes);
+    const { step,wave,bob,lean,shift,lunge,facing,target } = sample(rig,dir,type,n,strikes,staff ? span : 0);
     const [cx,cy] = rig.root;
     const c = tile.getContext("2d");
     const destX = n*CELL, destY = row*CELL;
@@ -210,7 +236,6 @@ export async function bake({ id, folder, rigs, layers, armStyle, span, strikes, 
   }
 
   // Source poses retain their original eighth-turn keys. Emit right, down, left, up.
-  for (const dir of [0,2,6]) rigs[dir] = layers(rigs[dir]);
   for (const [d,source] of [0,2,0,6].entries()) {
     const actions = {};
     for (const [i,type] of ["idle","walk","attack"].entries()) {
@@ -220,6 +245,7 @@ export async function bake({ id, folder, rigs, layers, armStyle, span, strikes, 
   }
   await writeFile(`public/sprites/${id}.webp`, await atlas.encode("webp",94));
   await writeFile(`public/sprites/${id}.json`,JSON.stringify(meta));
+  if (staff) return;
   const preview = createCanvas(4*152,3*152), p = preview.getContext("2d");
   p.fillStyle = "#28232c"; p.fillRect(0,0,preview.width,preview.height);
   for (let d=0;d<4;d++) {

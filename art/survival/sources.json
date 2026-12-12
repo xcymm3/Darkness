@@ -22,5 +22,23 @@
     ],
     "art_source": "host_image",
     "prompt": "Generate one wide horizontal transparent game icon sheet, aspect 3:1, three standalone polished fantasy RPG ability icons on a single row, all three fully visible with blank space between. Three invisible square cells. At 16.7%, 50% and 83.3% of the width, each centered both horizontally in its own third and vertically, each roughly 25% of canvas width. Consistent size and perspective. The objects are isolated, no frames, no background, NO text, NO UI, no badges or borders. Beautiful Japanese chibi mobile game cel-shaded art. Bold readable dark navy ink outlines with rich color, distinct silhouettes, glittering four point stars and small gold filigree accents, vivid gem highlights. Readable at 64 pixels. LEFT: 'sharpness', a single brilliant silver broadsword pointing diagonally up right, ornate gold hilt with ruby at lower left, curling fiery orange-red aura along its sharp blade and one strong sparkling star glint near its tip. CENTER: 'swiftness', a single stylish sea-green and gold ankle boot with a bright ivory feathered wing sprouting from the heel, flying right with mint wind streaks. RIGHT: 'sword dance', two slim silver blades with violet handles dancing in a swirling circle of bright lilac crescent blade trails and purple sparkles. Bold dynamic swoosh. No extra objects, avoid any opaque backdrop or shadow. Transparent alpha background."
+  },
+  {
+    "files": [
+      "public/sprites/armory.webp",
+      "public/sprites/staff.webp",
+      "public/sprites/fireball.webp"
+    ],
+    "art_source": "host_image",
+    "prompt": "Transparent PNG asset atlas for a gorgeous hand drawn chibi anime fantasy game. Landscape ratio 3:2. Three isolated sprites on a fully transparent empty canvas. Strict layout: Divide the image into an invisible left half and a right half separated by wide empty gutters. LEFT HALF: ONE complete cute wooden armor rack standing upright displaying an empty steel blue medieval breastplate, gold-trimmed shoulder pauldrons, helmet with scarlet feather plume, and deep navy fabric, a sword propped on one side and a fire crystal wand on the other side, tiny flowers growing around feet. Show full rack and base from slight overhead in 3/4 view, isolated. RIGHT HALF TOP: ONE perfectly horizontal magic staff, full-length straight thin dark mahogany shaft with gold accents, plain leather grip at center, tiny gold pommel on LEFT end, beautiful ruby-red spherical fire gem nested in a gold crescent on the RIGHT end. Staff points EXACTLY horizontally right, zero tilt, y=25% of image, most of the width of its half. RIGHT HALF BOTTOM: ONE small isolated fireball projectile with glowing pale yellow round core on RIGHT and a short orange red flame tail on LEFT, traveling horizontally to the right, centered in bottom right quadrant. Keep all three objects separate, padded, uncut and in their assigned area. No grid lines, no words, no people, no ground shadows. Bold dark navy ink outlines, crisp non-pixel cel shading, stylized rounded shapes and jewel highlights. Transparent background."
+  },
+  {
+    "files": [
+      "public/sprites/ember.webp",
+      "public/sprites/wind.webp",
+      "public/sprites/barrage.webp"
+    ],
+    "art_source": "host_image",
+    "prompt": "A single horizontal transparent game icon sheet, wide 3:1 ratio. Three exquisite standalone fantasy RPG skill icons, no frames, no words, no letters, no background. Three invisible square cells arranged across one row. Centers at 16.7%, 50% and 83.3% of canvas width, all at mid-height. Generous transparent margins between icons and around outer edges. Each fills 78% of its cell. Japanese chibi mobile game, polished cel-shaded art, bold dark ink outlines, gold trim, brilliant colored gem highlights, glittering star glints. Readable at small sizes. LEFT: fiery arcane power. A spectacular round crimson faceted orb of fire at the tip of a golden crescent wand pointing up right, engulfed by a swirl of orange-red magical flames. CENTER: wind magic. Turquoise glowing feather with a tiny emerald and gold ring, sweeping mint wind trails, sparkles. RIGHT: casting speed. THREE small violet and gold glowing comets shooting in parallel to the upper right, with arcing lavender streaks and four-pointed stars. No humans, absolutely no badge or borders. Full alpha transparency."
   }
 ]
