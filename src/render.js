@@ -303,7 +303,7 @@ export function render(ctx, game, assets, hero) {
     ctx.fillText(effect.value, x, effect.y);
   }
   ctx.globalAlpha = 1;
-  if (game.boss && !game.victory) edgePointer(ctx, game.boss, left, top);
+  if (game.boss) edgePointer(ctx, game.boss, left, top);
   if (game.weapon === "staff" && !game.boss) {
     let closest = Infinity, crystal;
     for (const gem of game.gems) {

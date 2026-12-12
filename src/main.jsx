@@ -15,8 +15,9 @@ const vectors = {
 const asset = (id) => `${import.meta.env.BASE_URL}sprites/${id}.png`;
 
 function snapshot({ hero, game, armory }) {
-  const { player, kills, time, level, xp, inRoom, defeat, victory, boss } = game;
-  return { hero, armory, weapon: game.weapon, hp: player.hp, power: attackPower(game), pendingUpgrades: game.pendingUpgrades, kills, time: Math.floor(time), level, xp, inRoom, defeat, victory,
+  const { player, kills, time, level, xp, inRoom, defeat, boss, bossKills, bossCount, hpScale, nextBossAt } = game;
+  return { hero, armory, weapon: game.weapon, hp: player.hp, power: attackPower(game), pendingUpgrades: game.pendingUpgrades, kills, time: Math.floor(time), level, xp, inRoom, defeat, bossKills, bossCount, hpScale,
+    nextBoss: nextBossAt - Math.floor(time), bossMax: boss?.maxHp,
     bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null };
 }
 
@@ -189,13 +190,13 @@ function App() {
 
   const { inRoom, level, bossHp, pendingUpgrades } = hud;
   const choiceLevel = level - pendingUpgrades + 1;
-  const ended = hud.defeat || hud.victory;
+  const ended = hud.defeat;
   return (
     <main className="shell">
       <header className="topbar">
         <div className="title-group">
           <span className="sigil" aria-hidden="true">✦</span>
-          <div><h1>Darkness</h1><span className="subtitle">{inRoom ? "林间营地" : "月影庭园"}</span></div>
+          <div><h1>Darkness</h1><span className="subtitle">{inRoom ? "林间营地" : "月影庭园 · 无尽"}</span></div>
         </div>
         <div className="stats">
           <span><small>攻击力</small><strong>{Math.round(hud.power)}</strong></span>
@@ -205,7 +206,7 @@ function App() {
       </header>
       <section className="arena" aria-label={inRoom ? "林间营地" : "月影庭园"}>
         <canvas width={WIDTH * 2} height={HEIGHT * 2} ref={canvas}
-          aria-label={inRoom ? "向左换武器，向右进入月影庭园" : "自动攻击最近的敌人，拾取经验升级，击败夜晶龙王。"}>
+          aria-label={inRoom ? "向左换武器，向右进入月影庭园" : "自动攻击最近的敌人，拾取经验升级，每两分钟迎战一只夜晶龙王。"}>
           需要支持 Canvas 的浏览器。
         </canvas>
         <div className="arena-hud">
@@ -213,11 +214,15 @@ function App() {
             <Meter type="health" label="生命" value={hud.hp} max={MAX_HP} />
             <Meter type="xp" label={"Lv." + level + "  经验"} value={hud.xp} max={xpNeeded(level)} />
           </div>
-          {bossHp !== null ? <Meter type="boss" label={BOSS.name} value={bossHp} max={BOSS.hp} />
-            : !inRoom && <div className="timer">龙王降临 <strong>{clock(BOSS_TIME - hud.time)}</strong></div>}
+          {bossHp !== null && <Meter type="boss" label={hud.bossCount > 1 ? `龙王 ×${hud.bossCount}` : BOSS.name}
+            value={bossHp} max={hud.bossMax} />}
+          {!inRoom && <div className="timer">
+            <div>下轮龙王 <strong>{clock(hud.nextBoss)}</strong></div>
+            <div>敌方生命 <strong key={hud.bossKills}>×{hud.hpScale}</strong></div>
+          </div>}
         </div>
         {inRoom && loadState === "ready" && <div className="destination" style={{ left: EXIT_X / WIDTH * 100 + "%" }}>
-          <strong>月影庭园</strong>向右走进入 →
+          <strong>月影庭园 · 无尽</strong>向右走进入 →
         </div>}
         {inRoom && loadState === "ready" && <div className="destination rack-label">
           <strong>盔甲架</strong>← 向左换武器
@@ -228,8 +233,9 @@ function App() {
           {loadState === "error" && <button onClick={() => { setLoadState("loading"); setRevision(revision + 1); }}>重试</button>}
         </div>}
         {ended && <div className="arena-cover" role="status">
-          <strong>{hud.victory ? "夜晶龙王已被击败 · 胜利" : "挑战失败"}</strong>
+          <strong>无尽挑战结束</strong>
           <span>存活 {clock(hud.time)} · 击杀 {hud.kills} · Lv.{level}</span>
+          <span>击败龙王 {hud.bossKills} 次 · 敌方生命 ×{hud.hpScale}</span>
           <button type="button" onClick={restart}>返回营地</button>
         </div>}
       </section>
@@ -246,7 +252,7 @@ function App() {
         <div className="control-meta">
           <span className="desktop-hint"><kbd>WASD</kbd> 移动 · <kbd>C</kbd> 换人</span>
           <span className="touch-hint">拖动摇杆移动</span>
-          <span className="rules">{WEAPONS[hud.weapon].name} · {inRoom ? "左侧换武器 · 右侧出发" : "收集晶石 · 升级强化"}</span>
+          <span className="rules">{WEAPONS[hud.weapon].name} · {inRoom ? "左侧换武器 · 右侧出发" : `击败龙王 ${hud.bossKills} 次`}</span>
           {!inRoom && !ended && <Pressable onPress={restart} style={styles.back} accessibilityRole="button">
             <Text style={styles.label}>返回营地</Text>
           </Pressable>}

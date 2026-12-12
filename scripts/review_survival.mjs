@@ -26,7 +26,7 @@ async function capture(name) {
 await capture("camp");
 while (campaign.game.inRoom) advanceCampaign(campaign, {x: 1, y: 0}, 1/60);
 const game = campaign.game;
-for (let i = 0; i < 9000 && !game.victory && !game.defeat; i++) {
+for (let i = 0; i < 9000 && !game.defeat; i++) {
   const gem = !game.boss && game.gems[0];
   const {x,y} = game.player;
   const input = gem ? { x: gem.x-x, y: gem.y-y } : { x: 0, y: 0 };
@@ -37,4 +37,4 @@ for (let i = 0; i < 9000 && !game.victory && !game.defeat; i++) {
   }
   if (i === 7201) await capture("boss");
 }
-console.log({ victory: game.victory, seconds: game.time, level: game.level, kills: game.kills, hp: game.player.hp });
+console.log({ bossKills: game.bossKills, hpScale: game.hpScale, seconds: game.time, level: game.level, kills: game.kills, hp: game.player.hp });

@@ -160,7 +160,7 @@ test("breaking contact clears partial damage ticks", () => {
   assert.equal(g.player.hp,98);
 });
 
-test("dragon spawns just once at two minutes even when the player outruns it", () => {
+test("dragons arrive every two minutes even when earlier dragons are still alive", () => {
   const g = empty();
   g.time = 119.97;
   tick(g,1);
@@ -170,7 +170,22 @@ test("dragon spawns just once at two minutes even when the player outruns it", (
   for (let i=0; i<1200; i++) update(g,{x:-1,y:0},1/60);
   assert.equal(g.enemies.length,1);
   assert.equal(g.enemies[0],g.boss);
-  assert(!g.victory);
+  const first = g.boss;
+  g.time = 239.99;
+  g.pendingUpgrades = 1;
+  tick(g,10);
+  assert.equal(g.bossCount,1);
+  chooseUpgrade(g,"sharp");
+  tick(g,1);
+  assert.equal(g.bossCount,2);
+  assert.equal(g.nextBossAt,360);
+  assert.notEqual(g.boss,first);
+  assert(g.enemies.includes(first));
+  g.time = 599.99;
+  tick(g,1);
+  assert.equal(g.bossCount,5);
+  assert.equal(g.nextBossAt,720);
+  assert(!g.defeat);
 });
 
 test("death freezes play and prevents a late boss spawn", () => {
@@ -178,8 +193,91 @@ test("death freezes play and prevents a late boss spawn", () => {
   g.player.hp = 1;
   enemy(g,17,20);
   tick(g,6);
-  assert(g.defeat && !g.victory);
+  assert(g.defeat);
   update(g,idle,125);
   assert.equal(g.boss,null);
   assert.equal(g.player.hp,0);
+});
+
+test("one slash resolves every hit before the surviving enemies gain health", () => {
+  for (const reverse of [false,true]) {
+    const g = empty();
+    g.time = 119.99;
+    tick(g,1);
+    const dragon = g.boss;
+    dragon.x = g.player.x + 60;
+    dragon.hp = 1;
+    enemy(g,52,20);
+    const wounded = enemy(g,-150,20);
+    wounded.hp = 5;
+    if (reverse) g.enemies.reverse();
+    tick(g,12);
+    assert.equal(g.kills,2);
+    assert.equal(g.bossKills,1);
+    assert.equal(g.boss,null);
+    assert.deepEqual(g.gems.map(gem=>gem.xp).sort(),[1,BOSS.xp]);
+    assert.equal(wounded.maxHp,40);
+    assert.equal(wounded.hp,10);
+    g.nextSpawn = g.time;
+    tick(g,1);
+    const fresh = g.enemies.at(-1);
+    assert.equal(fresh.hp,MONSTERS[fresh.kind].hp*2);
+    assert.equal(fresh.maxHp,fresh.hp);
+    g.time = 239.99;
+    g.nextSpawn = Infinity;
+    tick(g,1);
+    assert.equal(g.boss.maxHp,BOSS.hp*2);
+    assert.equal(g.bossCount,1);
+  }
+});
+
+test("fireball kills compound health for living dragons and later waves without ending combat", () => {
+  const g = empty();
+  g.weapon = "staff";
+  g.time = 239.99;
+  tick(g,1);
+  assert.equal(g.bossCount,2);
+  const other = g.enemies[1];
+  other.hp = BOSS.hp / 2;
+  const mob = enemy(g,-150,20);
+  for (const scale of [2,8,32,128]) {
+    if (!g.boss) {
+      g.time = g.nextBossAt - .01;
+      tick(g,1);
+      assert.equal(g.boss.hp,BOSS.hp*g.hpScale);
+    }
+    const target = g.boss;
+    g.fireballs.push({x:target.x,y:target.y-48,target,damage:target.hp});
+    tick(g,1);
+    assert(!g.defeat && !g.enemies.includes(target));
+    assert.equal(g.hpScale,scale);
+    assert.equal(mob.maxHp,20*scale);
+    if (scale===2) {
+      assert.equal(g.boss,other);
+      assert.equal(other.hp,BOSS.hp);
+      assert.equal(other.maxHp,2*BOSS.hp);
+    }
+  }
+  assert.equal(g.bossKills,4);
+  assert.equal(g.bossCount,0);
+  assert.equal(g.nextBossAt,600);
+  tick(g,10);
+  assert.equal(g.hpScale,128);
+});
+
+test("two dragon kills in the same swing each advance the multiplier", () => {
+  const g = empty();
+  g.time = 239.99;
+  tick(g,1);
+  for (const dragon of g.enemies) {
+    dragon.x = g.player.x + 60;
+    dragon.hp = 1;
+  }
+  const survivor = enemy(g,-140,20);
+  tick(g,12);
+  assert.equal(g.bossKills,2);
+  assert.equal(g.bossCount,0);
+  assert.equal(g.hpScale,8);
+  assert.equal(survivor.hp,160);
+  assert.equal(g.nextBossAt,360);
 });

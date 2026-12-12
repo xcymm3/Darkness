@@ -37,13 +37,13 @@ test("camp is safe and walking right at any height starts a fresh battle directl
   }
 });
 
-test("complete run from camp through XP collection to a single dragon and victory", () => {
+test("the first dragon kill continues play and returning to camp resets the endless run", () => {
   let seed = 1;
   const c = createCampaign(null, () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 2**32);
   for (let i = 0; i < 120 && c.game.inRoom; i++) advanceCampaign(c,{x:1,y:0},1/60);
   const g = c.game;
   let boss;
-  for (let frame = 1; frame <= 60 * 155 && !g.victory; frame++) {
+  for (let frame = 1; frame <= 60 * 155 && !g.bossKills; frame++) {
     const gem = g.gems[0];
     const input = gem && !g.boss ? { x: gem.x - g.player.x, y: gem.y - g.player.y } : { x: 0, y: 0 };
     advanceCampaign(c,input,1/60);
@@ -56,13 +56,20 @@ test("complete run from camp through XP collection to a single dragon and victor
     if (frame === 7200) {
       assert.equal(g.time,120);
       boss = g.boss;
-      assert(boss && !g.victory && g.level > 1);
+      assert(boss && !g.bossKills && g.level > 1);
     }
-    if (boss) assert.equal(g.boss,boss);
+    if (boss && !g.bossKills) assert.equal(g.boss,boss);
   }
-  assert(g.victory && boss.hp <= 0 && !g.enemies.includes(boss));
+  assert(g.bossKills === 1 && boss.hp <= 0 && !g.enemies.includes(boss));
   assert.equal(g.ranks.sharp + g.ranks.dance + g.ranks.swift, g.level-1);
   const end = g.time;
   advanceCampaign(c,{x:1,y:0},1);
-  assert.equal(g.time,end);
+  assert.equal(g.time,end+1);
+  assert.equal(g.hpScale,2);
+  assert.equal(g.nextBossAt,240);
+  assert.equal(g.boss,null);
+  returnToRoom(c);
+  assert.equal(c.game.bossKills,0);
+  assert.equal(c.game.hpScale,1);
+  assert.equal(c.game.nextBossAt,120);
 });

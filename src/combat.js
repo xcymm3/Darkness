@@ -4,6 +4,8 @@ export const WIDTH = 640;
 export const HEIGHT = 344;
 export const MAX_HP = 100;
 export const BOSS_TIME = 120;
+// A gentler first kill leaves single-target builds time to grow.
+export const healthScale = kills => kills === 0 ? 1 : 2 * 4 ** (kills - 1);
 export const PICKUP_RADIUS = 48;
 export const SLASH = { damage: 22, reach: 61, arc: 2.4, duration: .36, impact: .43, recovery: .045 };
 export const CAST = { damage: 54, duration: .6, impact: .43, recovery: .4, speed: 320 };
@@ -94,15 +96,27 @@ export function createGame(random = Math.random, inRoom = false, weapon = "sword
     weapon, fireballs: [], inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
     enemies: [], gems: [], effects: [], level: 1, xp: 0, attack: null, boss: null,
     ranks: { sharp: 0, swift: 0, dance: 0 }, pendingUpgrades: 0, contactTime: 0, regenTime: 0,
-    cooldown: 0, time: 0, kills: 0, defeat: false, victory: false,
+    cooldown: 0, time: 0, kills: 0, defeat: false,
+    nextBossAt: BOSS_TIME, bossKills: 0, bossCount: 0, hpScale: 1,
     random, firstEdge: Math.floor(random() * 4), nextSpawn: .25, spawnCount: 0,
   };
+}
+
+// Finish the whole hit before scaling so a slash never depends on enemy order.
+function strengthenSurvivors(game) {
+  const previousScale = game.hpScale;
+  game.hpScale = healthScale(game.bossKills);
+  const factor = game.hpScale / previousScale;
+  for (const enemy of game.enemies) {
+    enemy.hp *= factor;
+    enemy.maxHp *= factor;
+  }
 }
 
 function spawn(game, kind) {
   const id = game.spawnCount++;
   const boss = kind === MONSTERS.length;
-  const hp = (boss ? BOSS : MONSTERS[kind]).hp;
+  const hp = (boss ? BOSS : MONSTERS[kind]).hp * game.hpScale;
   const offset = game.random() * 2 - 1;
   const [dx, dy] = boss ? [195, 0] : [
     [offset * WIDTH / 2, -HEIGHT / 2 - 65],
@@ -113,11 +127,13 @@ function spawn(game, kind) {
   const enemy = { id, kind, boss, x: game.player.x + dx, y: game.player.y + dy,
     hp, maxHp: hp, phase: id * 1.7, flash: 0 };
   game.enemies.push(enemy);
-  if (boss) game.boss = enemy;
 }
 
 function spawnWave(game) {
-  if (!game.boss && game.time >= BOSS_TIME) spawn(game, MONSTERS.length);
+  while (game.time >= game.nextBossAt) {
+    spawn(game, MONSTERS.length);
+    game.nextBossAt += BOSS_TIME;
+  }
   while (game.time >= game.nextSpawn) {
     const [, interval, weights] = WAVES.findLast(([start]) => game.nextSpawn >= start);
     let roll = game.random() * weights.reduce((a, b) => a + b);
@@ -173,7 +189,7 @@ function damageEnemy(game, target, damage, knockback) {
     game.kills++;
     const source = target.boss ? BOSS : MONSTERS[target.kind];
     game.gems.push({ x: target.x, y: target.y, xp: source.xp });
-    if (target.boss) game.victory = true;
+    if (target.boss) game.bossKills++;
   } else if (!target.boss && knockback !== undefined) {
     target.x += Math.cos(knockback) * 12;
     target.y += Math.sin(knockback) * 12;
@@ -195,7 +211,7 @@ function fly(game, dt) {
   const step = CAST.speed * dt;
   const view = cameraView(game);
   game.fireballs = game.fireballs.filter(ball => {
-    if (game.victory) return false;
+
     if (ball.target.hp <= 0 || !onScreen(ball.target, game.time, view)) {
       ball.target = nearest(game, ball);
     }
@@ -254,6 +270,9 @@ function updateHealth(game, touching, dt) {
 
 function chase(game, dt) {
   let touching = false;
+  game.boss = null;
+  game.bossCount = 0;
+  let closestBoss = Infinity;
   const p = game.player;
   for (const target of game.enemies) {
     const { radius, speed } = target.boss ? DRAGON : MOB;
@@ -264,7 +283,15 @@ function chase(game, dt) {
       target.x += (p.x - target.x) * step;
       target.y += (p.y - target.y) * step;
     }
-    if (distance(p, target) <= radius + 2) touching = true;
+    const remaining = distance(p, target);
+    if (remaining <= radius + 2) touching = true;
+    if (target.boss) {
+      game.bossCount++;
+      if (remaining < closestBoss) {
+        closestBoss = remaining;
+        game.boss = target;
+      }
+    }
   }
   updateHealth(game, touching, dt);
   // Push neighbouring bodies apart gently so that a pack remains readable.
@@ -309,15 +336,16 @@ function collect(game, dt) {
 }
 
 export function update(game, input, dt, staffRig) {
-  if (game.inRoom || game.defeat || game.victory || game.pendingUpgrades) return;
+  if (game.inRoom || game.defeat || game.pendingUpgrades) return;
   game.time += dt;
-  if (Math.abs(game.time - BOSS_TIME) < 1e-8) game.time = BOSS_TIME;
+  if (Math.abs(game.time - game.nextBossAt) < 1e-8) game.time = game.nextBossAt;
   spawnWave(game);
   const attackDt = dt * attackSpeed(game);
   game.player.hurt = Math.max(0, game.player.hurt - dt);
   movePlayer(game, input, dt);
+  const previousKills = game.bossKills;
   if (game.fireballs.length) fly(game, dt);
-  if (game.victory) return;
+
   const action = WEAPONS[game.weapon].action;
   const attack = game.attack;
   if (attack) {
@@ -326,7 +354,6 @@ export function update(game, input, dt, staffRig) {
       attack.hit = true;
       if (game.weapon === "staff") cast(game, staffRig);
       else hitEnemies(game);
-      if (game.victory) return;
     }
     if (attack.elapsed >= action.duration) {
       game.attack = null;
@@ -341,6 +368,7 @@ export function update(game, input, dt, staffRig) {
     if (game.attack) game.attack.elapsed = -game.cooldown;
     game.cooldown = 0;
   }
+  if (game.bossKills !== previousKills) strengthenSurvivors(game);
   chase(game, dt);
   if (!game.defeat) collect(game, dt);
   for (const effect of game.effects) {
