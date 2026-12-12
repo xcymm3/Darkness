@@ -1,0 +1,176 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.7.0"
+  },
+  "created": "2026-12-12T06:04:27.595Z",
+  "name": "rose-chibi-hd",
+  "subject": "a single chibi anime schoolgirl, full body, drawn as a compact 2.4-head-tall mobile RPG battle character",
+  "identity_recap": "single chibi anime schoolgirl, full body, drawn as a compact 2.4-head-tall mobile RPG battle character (Fluffy dusty rose pink hair falling to her hips in soft flowing waves with pale tips, parted wispy bangs with one light streak, upturned cheek wisps. Black irises, expressive almond eyes with thick upper lash line and small white glints, a tiny knowing smile. Ivory long-sleeve sailor blouse with navy sailor collar and cuffs each trimmed in two white stripes, muted red knotted neckerchief with two tails, navy knee-length pleated skirt, dark knee socks and small brown penny loafers)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "hd",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      260,
+      138,
+      764,
+      926
+    ],
+    "anchor": [
+      515.0,
+      926.0
+    ],
+    "opaque_area_px": 239594,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "56a56c3a26cce747064ae9382273d46500335dfea8d73f778f35343f08594e98",
+      "bytes": 429720,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "d6c1f6f5275011d08159efcfb21f3eb66b179aef0fd0511242b5f45ca7ff5eea",
+      "bytes": 500941,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "63d1e90e56610d41daa8569860bda03863488401080af25008a2b5b8e187b73b",
+      "bytes": 1339484,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "32b1b9b8567d63ba2bf3ee35a0a50c7e43df391b0f5bc9d806663e3f1dc9577f",
+      "bytes": 3100
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "b0fbc0e583260af8ae0bda6b9eccc0a44bea9b0fb5fd61f04277e8cebe254215",
+      "bytes": 3253
+    }
+  },
+  "references": [
+    {
+      "role": "identity",
+      "path": "../../rose-ink-concept.png",
+      "sha256": "76c6693e0876d79725912eb0ca4174308284009c27c4519d60121a7b463b2f88",
+      "bytes": 975879,
+      "what": "the approved tall design to turn into a chibi"
+    },
+    {
+      "role": "style",
+      "path": "../plan/codex-clipboard-22b0e9f1-6f78-4a32-a8c0-83914e3910ca.png",
+      "sha256": "fa02d98570b5665724f1fe47bdee323a143f636e2c7b68b5ca614726c2fd9138",
+      "bytes": 1539203,
+      "what": "a battle screenshot: study ONLY the little standing fighters in the middle playfield for their chibi proportions and rendering"
+    }
+  ],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      289,
+      105,
+      964,
+      1163
+    ],
+    "crop_box": [
+      283,
+      99,
+      970,
+      1169
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.7448015122873346,
+    "offset": [
+      45.38185255198488,
+      59.795841209829874
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2633,
+    "subject_parts": 1,
+    "ignored_parts": 7,
+    "ignored_px": 17,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "key-clean.png",
+    "source_sha256": "63d1e90e56610d41daa8569860bda03863488401080af25008a2b5b8e187b73b",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "dominance",
+    "key_estimate": {
+      "key": [
+        3.0,
+        248.0,
+        4.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.7236524143474534,
+      "distance_from_declared": 8.6
+    },
+    "quality": "dominance",
+    "interior_despill": null,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.0057920809228530845,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 433005
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

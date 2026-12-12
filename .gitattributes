@@ -1,0 +1,4 @@
+# Keep the exact bytes referenced by Forge's SHA-256 manifest.
+art/rose-chibi-hd/prompt.txt -text
+art/rose-chibi-hd/sprite/prompt.txt -text
+art/rose-chibi-hd/sprite/spec.json -text

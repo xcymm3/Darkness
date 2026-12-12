@@ -1,0 +1,34 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "rose-chibi-hd",
+  "subject": "a single chibi anime schoolgirl, full body, drawn as a compact 2.4-head-tall mobile RPG battle character",
+  "identity": "Fluffy dusty rose pink hair falling to her hips in soft flowing waves with pale tips, parted wispy bangs with one light streak, upturned cheek wisps. Black irises, expressive almond eyes with thick upper lash line and small white glints, a tiny knowing smile. Ivory long-sleeve sailor blouse with navy sailor collar and cuffs each trimmed in two white stripes, muted red knotted neckerchief with two tails, navy knee-length pleated skirt, dark knee socks and small brown penny loafers.",
+  "pose": "Relaxed upright, both empty hands hanging loosely straight down at her sides, fingers visible beside the skirt. Feet just apart, both shoes on the same baseline. An endearing faint tilt of the head.",
+  "recap": "single chibi anime schoolgirl, full body, drawn as a compact 2.4-head-tall mobile RPG battle character (Fluffy dusty rose pink hair falling to her hips in soft flowing waves with pale tips, parted wispy bangs with one light streak, upturned cheek wisps. Black irises, expressive almond eyes with thick upper lash line and small white glints, a tiny knowing smile. Ivory long-sleeve sailor blouse with navy sailor collar and cuffs each trimmed in two white stripes, muted red knotted neckerchief with two tails, navy knee-length pleated skirt, dark knee socks and small brown penny loafers)",
+  "facing": "front",
+  "facing_parts": null,
+  "view": null,
+  "class": "hero",
+  "finish": "hd",
+  "key": "#00FF00",
+  "genre": null,
+  "pronoun": "she",
+  "identity_ref": {
+    "path": "../../rose-ink-concept.png",
+    "sha256": "76c6693e0876d79725912eb0ca4174308284009c27c4519d60121a7b463b2f88",
+    "what": "the approved tall design to turn into a chibi",
+    "copy": "her hair shape, black eyes, little smile, clothing design, colour palette and hands-down pose. Completely change the head-to-body proportions to chibi"
+  },
+  "style_ref": {
+    "path": "../plan/codex-clipboard-22b0e9f1-6f78-4a32-a8c0-83914e3910ca.png",
+    "sha256": "fa02d98570b5665724f1fe47bdee323a143f636e2c7b68b5ca614726c2fd9138",
+    "what": "a battle screenshot: study ONLY the little standing fighters in the middle playfield for their chibi proportions and rendering",
+    "do_not_copy": "any of its characters, costumes, equipment, scenery, or interface"
+  },
+  "allowed_text": null,
+  "extra_bans": [
+    "head accessories, horns, weapons, props, text, UI, ground shadow, sticker borders, or pixel art"
+  ],
+  "opaque_parts": null,
+  "extra": "One enlarged isolated sprite, centered. Crown to chin occupies 42 percent of total standing height. Small slender torso, short but distinct tapered legs and tiny hands. Capture the charm of the on-field miniature sprites: thin flowing dark plum-brown contour strokes, clear graphic cel shadows, restrained highlights on the pink waves, lively black eyes, warm cheeks. Smooth hand-drawn, anti-aliased, non-pixel 2D anime. Readable when reduced to 160px."
+}

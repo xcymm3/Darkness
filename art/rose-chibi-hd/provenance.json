@@ -1,0 +1,12 @@
+{
+  "art_source": "host_image",
+  "model": null,
+  "asset": "sprite/master_rgba.png",
+  "preview": "rose-160.png",
+  "review": "pending",
+  "route": "host-image_gen",
+  "estimateUsd": null,
+  "prompt": "sprite/prompt.txt",
+  "generated": "source.png",
+  "keying": "Chroma cleanup in two hair gaps, followed by Agent Sprite Forge dominance matte and HD framing"
+}

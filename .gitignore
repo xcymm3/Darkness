@@ -1,0 +1,26 @@
+node_modules/
+dist/
+__pycache__/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+
+# Local Forge diagnostics, reference captures and superseded keying trials
+/art/rose-chibi-hd/doctor.json
+/art/rose-chibi-hd/plan/
+/art/rose-chibi-hd/master/
+/art/rose-chibi-hd/hd/
+/art/rose-chibi-hd/final/
+/art/rose-chibi-hd/rose/
+/art/rose-chibi-hd/edge.png
+/art/rose-chibi-hd/inspect.png
+/art/rose-chibi-hd/key*.png
+/art/rose-chibi-hd/hair-key.png
+/art/rose-chibi-hd/preview.png
+
+# Temporary crop and rig checks
+/art/rose-motion/*check.png
+/art/rose-motion/start.png
+/art/rose-motion/right.png
