@@ -15,7 +15,7 @@ const edge = "#412330", shade = "#b9b9dd";
 // from the coat. Each ribbon has its own hinge and an overlapping top edge.
 const rigs = {
   0: {
-    slot: 1, root: [329,606], shoulder: [334,252], rest: [365,381], carry: 31,
+    slot: 1, root: [329,606], shoulder: [334,252],
     hips: [-12,11], stance: [-16,15],
     shoes: [[321,544,293,529,84,79],[321,544,293,529,84,79]],
     hem: "M0 0H627V448H402L370 431L355 428L324 433L309 428L303 452L266 449L254 424H0Z",
@@ -29,7 +29,7 @@ const rigs = {
     eyes: [[372,160,19,17]],
   },
   1: {
-    slot: 0, root: [358,606], shoulder: [331,253], rest: [304,383], carry: 23,
+    slot: 0, root: [358,606], shoulder: [331,253],
     hips: [-19,24], stance: [-42,25],
     shoes: [[315,540,291,526,68,83],[385,542,360,526,67,78]],
     hem: "M0 0H627V425H463L450 450L411 449L411 438L399 446L370 431L368 418L349 417L347 433L316 426L314 452L272 450L247 428H0Z",
@@ -44,7 +44,7 @@ const rigs = {
     eyes: [[358,163,26,17],[418,163,15,16]],
   },
   2: {
-    root: [315,615], shoulder: [361,275], rest: [411,400], carry: 36,
+    root: [315,615], shoulder: [361,275],
     hips: [-29,28], stance: [-39,40],
     shoes: [[275,563,251,545,49,73],[355,563,332,545,49,73]],
     hem: "M0 0H627V442H415L382 477L365 462L345 460L316 476L288 457L269 455L268 463L251 478L214 464L208 441H0Z",
@@ -59,7 +59,7 @@ const rigs = {
     eyes: [[277,182,25,18],[354,180,25,18]],
   },
   7: {
-    slot: 2, root: [349,604], shoulder: [390,233], rest: [439,366], carry: -33,
+    slot: 2, root: [349,604], shoulder: [390,233],
     hips: [-18,24], stance: [-43,22],
     shoes: [[302,543,283,530,60,76],[374,542,346,526,80,80]],
     hem: "M0 0H627V409H437L405 429L404 419L379 425L355 433L342 440L337 432L286 456L252 441L222 412H0Z",
@@ -73,7 +73,7 @@ const rigs = {
     ],
   },
   6: {
-    slot: 3, root: [306,603], shoulder: [379,257], rest: [418,385], carry: -42,
+    slot: 3, root: [306,603], shoulder: [379,257],
     hips: [-29,29], stance: [-41,42],
     shoes: [[266,543,240,525,54,80],[350,543,324,525,52,80]],
     hem: "M0 0H627V412H421L402 441L370 432L368 426L343 429L310 448L281 431L253 424L250 438L207 427L195 407H0Z",
@@ -139,39 +139,30 @@ function drawExtras(c, rig, type, n, lean, lunge) {
   }
 }
 
-// The elbow bends in the shoulder-wrist plane. Jewellery follows the limb
-// independently of the game's sword or axe texture.
-function arm(c, [sx,sy], [x,y], bend) {
-  const length = Math.hypot(x-sx,y-sy);
-  const elbow = length*.48;
-  c.save();
-  c.translate(sx,sy);
-  c.rotate(Math.atan2(y-sy,x-sx)-Math.PI/2);
-  c.lineJoin = "round";
-  const last = length-12;
-  path(c,`M-15 0 Q0 -23 15 -2 L${bend+14} ${elbow} L11 ${last} L-11 ${last} L${bend-13} ${elbow} Z`,"#ffdfcf",3,edge);
-  path(c,`M13 3 L${bend+12} ${elbow} L10 ${last} L6 ${last} L${bend+5} ${elbow}Z`,"#e9ac98");
-  path(c,"M-17 0Q0 11 17 1L18 7Q0 17 -17 6Z",blue,2,navy);
-  c.save();
-  c.translate(bend*.45,elbow*.49);
-  path(c,"M-16 -4Q0 -2 16 -4V3Q0 6 -16 3Z",gold,2,edge);
-  path(c,"M-5 0L0 -7L5 0L0 7Z",blue,2,gold);
-  c.restore();
-  c.translate(0,length);
-  path(c,"M-10 -13Q-20 0 -10 11Q-2 17 11 10Q19 4 10 -13Z","#ffe2ce",3,edge);
-  path(c,"M-9 1L3 -2L8 2M-5 7L5 6",null,2,"#c77768");
-  path(c,"M-17 -21L-8 -18L-4 -25L4 -19L17 -23L11 -16L14 -11L2 -14L-11 -10L-9 -15Z",white,2,navy);
-  c.restore();
-}
-
-const strikes = {
-  0: [[432,179,-78],[481,258,0],[392,380,70]],
-  1: [[206,201,-97],[433,347,45],[300,389,118]],
-  2: [[498,237,-19],[369,413,90],[233,321,164]],
-  7: [[333,126,-132],[504,164,-45],[523,284,19]],
-  6: [[489,337,-22],[401,133,-90],[249,198,-161]],
+const armStyle = {
+  width: 29, line: edge, cloth: "#ffe6d4", shadow: "#edb39b",
+  decorate(c,upper,len) {
+    if (upper) {
+      path(c,"M-17 0Q0 12 17 0L18 6Q0 20 -17 6Z",blue,2,navy);
+      c.translate(0,len*.48);
+      path(c,"M-16 -4Q0 0 16 -4V3Q0 8 -16 3Z",gold,2,edge);
+      path(c,"M-6 0L0 -8L6 0L0 8Z",blue,2,gold);
+    } else {
+      c.translate(0,len-23);
+      path(c,"M-19 -5L-8 -2L-4 -9L4 -3L19 -7L13 0L15 6L2 3L-12 7L-10 1Z",white,2,navy);
+    }
+  },
 };
-await bake({ id:"cartethyia", folder, rigs, layers, arm, strikes, height:600, drawExtras });
+
+// Shoulder-relative hand and world blade angle: guard, wind-up, contact, follow-through.
+const strikes = {
+  0: [[78,125,-34],[132,-43,-83],[150,61,0],[98,122,32]],
+  1: [[66,129,-16],[119,40,-49],[142,63,45],[85,120,76]],
+  2: [[61,135,14],[125,91,-15],[-43,132,90],[-114,85,156]],
+  7: [[101,111,-40],[148,40,7],[142,-62,-45],[100,-115,-86]],
+  6: [[124,86,-47],[150,34,-19],[103,-117,-90],[12,-137,-148]],
+};
+await bake({ id:"cartethyia", folder, rigs, layers, armStyle, span: 163, strikes, height:600, drawExtras });
 const icon = createCanvas(96,96);
 const brush = icon.getContext("2d");
 brush.imageSmoothingQuality = "high";

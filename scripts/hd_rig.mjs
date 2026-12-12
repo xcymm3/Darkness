@@ -30,7 +30,7 @@ function leg(ctx, rig, i, step, wave, lunge, facing, bob) {
   const dx = Math.cos(facing), dy = Math.sin(facing);
   // cos(t) advances from -1 to +1 when sin(t) is negative.
   const lift = Math.max(0, -wave);
-  const ankleX = cx + rig.stance[i] + dx * (step * 78 + lunge * (i ? 35 : -11));
+  const ankleX = cx + rig.stance[i] + dx * (step * 92 + lunge * (i ? 35 : -11));
   const ankleY = cy - (y + h - ay) - lift * 43 + dy * step * 13 - (i === 1 && dy > 0 && dx > .3 ? 8 : 0);
   const hx = cx + rig.hips[i] + dx * lunge * 22, hy = cy - (rig.hipHeight ?? 167) + bob;
   const bend = Math.sqrt(Math.max(0, 74 ** 2 - ((ankleX - hx) ** 2 + (ankleY - hy) ** 2) / 4));
@@ -58,48 +58,105 @@ function leg(ctx, rig, i, step, wave, lunge, facing, bob) {
   ctx.restore();
 }
 
-const recoil = [0,-.22,-.57,-.62,-.14,1,1.12,.85,.54,.26,.07,0];
-const pitch = [0,-6,-11,-13,-3,12,16,12,7,4,1,0];
-const blend = (a,b,t) => a.map((n,k) => n+(b[k]-n)*t);
+// Key poses are wrist targets relative to the shoulder, not screen-space
+// placements. Interpolate the reach and bearing separately to avoid a wrist
+// passing through the shoulder when it crosses from backswing to recovery.
+const drive = [0,-.12,-.36,-.43,.19,1,.98,.72,.45,.21,.05,0];
+const pitch = [0,-2,-6,-8,1,10,12,10,6,3,1,0];
+function tween([ax,ay,a],[bx,by,b],t) {
+  const start = Math.atan2(ay,ax);
+  const delta = Math.atan2(ax*by-ay*bx,ax*bx+ay*by);
+  const r = (1-t)*Math.hypot(ax,ay)+t*Math.hypot(bx,by);
+  return [Math.cos(start+delta*t)*r,Math.sin(start+delta*t)*r,a+(b-a)*t];
+}
+
 function sample(rig, dir, type, n, strikes) {
   const a = TAU * n / STEPS, facing = dir * Math.PI/4;
   const attack = type === "attack", walk = type === "walk";
   const step = walk ? Math.cos(a) : 0, wave = walk ? Math.sin(a) : 0;
   const dx = Math.cos(facing), dy = Math.sin(facing);
-  const lunge = attack ? recoil[n] : 0;
-  const bob = walk ? 8 * Math.cos(2*a) : attack ? lunge*13 : Math.sin(a)*6;
-  const lean = attack ? pitch[n]*(dx+.28*dy) : walk ? 4*dx+step*1.8 : .85*Math.sin(a);
-  const shift = lunge * dx * 34 + (walk ? wave*dy*9 : 0);
-  const rest = [...rig.rest, rig.carry];
-  let pose = rest;
+  const lunge = attack ? drive[n] : 0;
+  const bob = walk ? 7*Math.cos(2*a) : attack ? 9*lunge : Math.sin(a)*5;
+  const lean = attack ? pitch[n]*(dx+.38*dy) : walk ? 3*dx+step*1.4 : .65*Math.sin(a);
+  const shift = lunge*dx*27 + wave*dy*6;
+  const [rest, windup, hit, finish] = strikes[dir];
+  let target;
   if (attack) {
-    const [up, hit, down] = strikes[dir];
-    const poses = [rest, blend(rest,up,.33), blend(rest,up,.85), up,
-      blend(up,hit,.52), hit, blend(hit,down,.57), down, down,
-      blend(down,rest,.35), blend(down,rest,.8), rest];
-    pose = poses[n];
-  } else if (walk) {
-    pose = [rest[0] - step*dx*48 + step*dy*11, rest[1] - step*dy*18 - step**2*11, rig.carry - 13*step];
+    target = [rest, tween(rest,windup,.31), tween(rest,windup,.79), windup,
+      tween(windup,hit,.42), hit, tween(hit,finish,.65), finish,
+      tween(finish,rest,.16), tween(finish,rest,.44), tween(finish,rest,.76), rest][n];
   } else {
-    pose = [rest[0]+4*Math.sin(a), rest[1]+3*Math.cos(a), rig.carry+4*Math.sin(a)];
+    // Carry close to the waist. Let the elbow counter the stride, with a
+    // small delayed change in blade pitch rather than a full arm swing.
+    const swing = walk ? Math.cos(a-.35) : 0;
+    target = [rest[0]-swing*dx*14 + wave*dy*4,
+      rest[1]-swing*dy*10 - bob*.46,
+      rest[2] + (walk ? 3*Math.cos(a-.8) : 1.25*Math.sin(a)) - lean];
   }
-  return { step,wave,bob,lean,shift,lunge,facing,pose };
+  return {step,wave,bob,lean,shift,lunge,facing,target};
 }
 
-export async function bake({ id, folder, rigs, layers, arm, strikes, height, drawExtras }) {
+function solveArm([sx,sy],[dx,dy],span,bend) {
+  const r = Math.hypot(dx,dy);
+  assert(r > 0 && r <= span, "wrist outside the arm span");
+  const offset = bend*Math.sqrt(span*span-r*r)/2;
+  return {
+    shoulder: [sx,sy],
+    elbow: [sx+dx/2-dy/r*offset, sy+dy/2+dx/r*offset],
+    hand: [sx+dx,sy+dy],
+  };
+}
+
+// Draw a connected upper arm and forearm with rounded, overlapping joints.
+// The cuff and gold armband are attached to their own rotating segments.
+export function drawArm(ctx, {shoulder,elbow,hand}, style) {
+  const {line, cloth, shadow, width, decorate} = style;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const stroke = (color, thickness, ox=0, oy=0) => {
+    ctx.beginPath();
+    ctx.moveTo(shoulder[0]+ox,shoulder[1]+oy);
+    ctx.lineTo(elbow[0]+ox,elbow[1]+oy);
+    ctx.lineTo(hand[0]+ox,hand[1]+oy);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = thickness;
+    ctx.stroke();
+  };
+  stroke(line,width+7);
+  stroke(shadow,width);
+  stroke(cloth,width*.8,-1,-width*.09);
+  for (const [p,q,upper] of [[shoulder,elbow,true],[elbow,hand,false]]) {
+    ctx.save();
+    ctx.translate(...p);
+    ctx.rotate(Math.atan2(q[1]-p[1],q[0]-p[0])-Math.PI/2);
+    decorate(ctx,upper,Math.hypot(q[0]-p[0],q[1]-p[1]));
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(...hand,19,0,TAU);
+  ctx.fillStyle="#ffe4d2";ctx.fill();
+  ctx.strokeStyle=line;ctx.lineWidth=3;ctx.stroke();
+  ctx.restore();
+}
+
+export async function bake({ id, folder, rigs, layers, armStyle, span, strikes, height, drawExtras }) {
   const scale = 68 / height;
-  const atlas = createCanvas(CELL * STEPS, CELL * 24);
+  // Pack walking and planted attack legs beside the main grid. During a
+  // moving strike the upper track can now play over the current stride.
+  const feetWidth = 112, feetHeight = 80;
+  const atlas = createCanvas(CELL * STEPS + 4*feetWidth, CELL * 24);
   const sheet = atlas.getContext("2d");
   const AA = 4;
   const tile = createCanvas(CELL * AA, CELL * AA);
   const down = createCanvas(CELL * 2, CELL * 2);
   const half = down.getContext("2d");
   const meta = {
-    cell: CELL, size: SIZE, anchor: ROOT, fps: { idle: 7, walk: 19 }, impactFrame: 5, gripRadius: 1.7,
-    directions: [], weapons: { sword: { grip: [9, 12] }, axe: { grip: [9, 18] } },
+    cell: CELL, size: SIZE, anchor: ROOT, fps: { idle: 7, walk: 24 }, impactFrame: 5,
+    directions: [], feet: { width: feetWidth, height: feetHeight },
   };
   function draw(rig, dir, mirrored, type, n, row) {
-    const { step,wave,bob,lean,shift,lunge,facing,pose } = sample(rig,dir,type,n,strikes);
+    const { step,wave,bob,lean,shift,lunge,facing,target } = sample(rig,dir,type,n,strikes);
     const [cx,cy] = rig.root;
     const c = tile.getContext("2d");
     const destX = n*CELL, destY = row*CELL;
@@ -109,38 +166,47 @@ export async function bake({ id, folder, rigs, layers, arm, strikes, height, dra
     c.translate(...ROOT);
     c.scale(mirrored ? -scale : scale,scale);
     c.translate(-cx,-cy);
-    const torsoTransform = () => {
-      c.translate(cx+shift,cy-187+bob);
-      c.rotate(lean*rad);
-      c.translate(-cx,187-cy);
-    };
-    if (drawExtras) {
-      c.save();
-      torsoTransform();
-      drawExtras(c, rig, type, n, lean, lunge);
-      c.restore();
-    }
+    let feet;
     const near = dir === 7 ? 1 : 0;
     for (const i of [1-near,near]) {
       const side = i === near ? 1 : -1;
       leg(c,rig,i,step*side,wave*side,lunge,facing,bob);
     }
-    torsoTransform();
-    const sleeve = () => arm(c,rig.shoulder,pose, type === "attack" ? 17 : 5);
-    if (dir === 6) sleeve();
+    if (type !== "idle") {
+      // Two rows per direction, twelve cells each, four tiles per atlas row.
+      const k = (Math.floor(row/3)*2 + (type==="attack" ? 1 : 0))*STEPS+n;
+      feet = [CELL*STEPS+k%4*feetWidth, Math.floor(k/4)*feetHeight];
+      half.clearRect(0,0,down.width,down.height);
+      half.drawImage(tile,0,0,down.width,down.height);
+      sheet.drawImage(down,CELL-feetWidth,(CELL-feetHeight)*2,feetWidth*2,feetHeight*2,
+        ...feet,feetWidth,feetHeight);
+      c.save();
+      c.resetTransform();
+      c.clearRect(0,0,tile.width,tile.height);
+      c.restore();
+    }
+    c.translate(cx+shift,cy-187+bob);
+    c.rotate(lean*rad);
+    c.translate(-cx,187-cy);
+    if (drawExtras) drawExtras(c, rig, type, n, lean, lunge);
+    const joints = solveArm(rig.shoulder,target,span,dir===2 ? -1 : 1);
+    const behind = dir===6;
+    if (behind) drawArm(c,joints,armStyle);
     c.drawImage(rig.body,0,0);
     if (type === "idle" && n === 9) rig.eyes?.forEach(eye => blink(c, eye));
-    if (dir !== 6) sleeve();
+    if (!behind) drawArm(c,joints,armStyle);
     const m = c.getTransform();
-    const grip = [(m.a*pose[0]+m.c*pose[1]+m.e)*SIZE/tile.width,
-      (m.b*pose[0]+m.d*pose[1]+m.f)*SIZE/tile.height].map(x=> +x.toFixed(2));
+    const project = ([x,y]) => [(m.a*x+m.c*y+m.e)*SIZE/tile.width,
+      (m.b*x+m.d*y+m.f)*SIZE/tile.height].map(v=>+v.toFixed(3));
+    const grip = project(joints.hand);
     c.restore();
     half.clearRect(0,0,down.width,down.height);
     half.drawImage(tile,0,0,down.width,down.height);
     sheet.drawImage(down,destX,destY,CELL,CELL);
     assert(grip.every(v => v > 0 && v < SIZE));
-    const angle = mirrored ? 180 - pose[2] : pose[2];
-    return { row, column:n, grip, angle:+angle.toFixed(2), behind:dir === 6 || (dir === 7 && type === "attack" && n >= 2 && n < 5) };
+    const angle = mirrored ? 180 - target[2] : target[2];
+    return {row,column:n,feet,grip,angle:+angle.toFixed(2),behind,mirror:mirrored,
+      shoulder:project(joints.shoulder),elbow:project(joints.elbow)};
   }
 
   for (const dir of Object.keys(rigs)) rigs[dir] = layers(rigs[dir]);
@@ -157,6 +223,8 @@ export async function bake({ id, folder, rigs, layers, arm, strikes, height, dra
   p.fillStyle = "#28232c"; p.fillRect(0,0,preview.width,preview.height);
   for (let d=0;d<8;d++) {
     for (const [i,n] of [0,2,5].entries()) {
+      const feet = meta.directions[d][["idle","walk","attack"][i]][n].feet;
+      if (feet) p.drawImage(atlas,...feet,feetWidth,feetHeight,d*152+22.8,i*152+76,106.4,76);
       p.drawImage(atlas,n*CELL,(d*3+i)*CELL,CELL,CELL,d*152,i*152,152,152);
     }
   }

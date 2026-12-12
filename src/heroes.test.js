@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 import { advanceCampaign, createCampaign, cycleHero, enterDungeon, equipItem, HEROES, returnToRoom, saveCampaign, selectHero } from "./campaign.js";
 import { WEAPONS } from "./gear.js";
 import { drawPlayer, playerPose } from "./render.js";
+import { EQUIPMENT, weaponPoint } from "./equipment.js";
+import { movePlayer } from "./combat.js";
 
 const assets = { heroes: {}, weapons: {} };
 for (const [id, {atlas, format}] of Object.entries(HEROES)) {
@@ -57,6 +59,56 @@ test("C cycles through both heroes and persists Cartethyia without restarting th
 });
 
 for (const heroId of ["rose", "cartethyia"]) {
+  test(heroId + " · wrist follows the same two arm links through all poses", () => {
+    const {directions, anchor} = assets.heroes[heroId].metadata;
+    const dist = (a,b)=> Math.hypot(a[0]-b[0], a[1]-b[1]);
+    const base = directions[0].idle[0];
+    const length = dist(base.shoulder,base.elbow);
+    for (const {idle,walk,attack} of directions) {
+      for (const pose of [...idle,...walk,...attack]) {
+        assert(Math.abs(dist(pose.shoulder,pose.elbow)-length)<.01);
+        assert(Math.abs(dist(pose.elbow,pose.grip)-length)<.01);
+        for (const [id,{tip,pivot,size}] of Object.entries(EQUIPMENT)) {
+          assert.deepEqual(weaponPoint(pose,id,0),pose.grip);
+          assert(Math.abs(dist(weaponPoint(pose,id),pose.grip)-tip)<.01);
+          assert(pivot[0]+tip < size[0]);
+        }
+      }
+      for (const [i,pose] of walk.entries()) {
+        const next = walk[(i+1)%walk.length];
+        assert(dist(pose.grip,next.grip)<3);
+        assert(Math.abs(pose.angle-next.angle)<6);
+        assert(weaponPoint(pose,"sword")[1] < anchor[1]-5);
+      }
+      for (const [i,pose] of attack.entries()) {
+        assert(dist(pose.grip,attack[(i+1)%attack.length].grip)<14);
+      }
+      assert.deepEqual(attack[0].grip,attack.at(-1).grip);
+      assert.equal(attack[0].angle,attack.at(-1).angle);
+    }
+  });
+
+  test(heroId + " · a moving strike keeps the upper pose while stepping in the movement direction", () => {
+    const {game} = createCampaign();
+    const {metadata:m,body} = assets.heroes[heroId];
+    game.attack = {direction:0,weapon:"sword",elapsed:.15};
+    const target = playerPose(game,m);
+    const calls = [];
+    const ctx = createCanvas(256,256).getContext("2d");
+    const draw = ctx.drawImage.bind(ctx);
+    ctx.drawImage = (image,...args) => {
+      if (image===body) calls.push(args.slice(0,2));
+      draw(image,...args);
+    };
+    for (const [x,y,dir] of [[0,-1,6],[-1,0,4],[1,1,1]]) {
+      movePlayer(game,{x,y},.05);
+      drawPlayer(ctx,game,assets,heroId);
+      const i = Math.floor(game.player.walk*m.fps.walk)%12;
+      assert.deepEqual(calls.shift(),m.directions[dir].walk[i].feet);
+      assert.deepEqual(calls.shift(),[target.column*m.cell,target.row*m.cell]);
+    }
+  });
+
   test(heroId + " · all 288 HD frames have alpha margins, a grip in the figure, valid rows and columns", () => {
     const {metadata:m,body} = assets.heroes[heroId];
     const {cell,size} = m;
@@ -68,7 +120,7 @@ for (const heroId of ["rose", "cartethyia"]) {
     for (const actions of m.directions) {
       for (const action of ["idle","walk","attack"]) {
         assert.equal(actions[action].length,12);
-        for (const {row,column,grip,angle} of actions[action]) {
+      for (const {row,column,grip,angle,feet} of actions[action]) {
           const left = column*cell, top = row*cell;
           assert(left>=0 && top>=0 && left+cell<=body.width && top+cell<=body.height);
           assert(Number.isFinite(angle));
@@ -76,6 +128,13 @@ for (const heroId of ["rose", "cartethyia"]) {
           const alpha = (x,y) => rgba[4*((top+y)*body.width+left+x)+3];
           const [gx,gy] = grip.map(v=>Math.floor(v*cell/size));
           assert(alpha(gx,gy) > 50, "unattached grip at "+row+":"+column);
+        if (action !== "idle") {
+          const [x,y] = feet, {width:w,height:h}=m.feet;
+          assert(x>=cell*12 && x+w<=body.width && y>=0 && y+h<=body.height);
+          const a = (i,j)=>rgba[4*((y+j)*body.width+x+i)+3];
+          for(let i=0;i<w;i++) assert(Math.max(a(i,0),a(i,h-1))<15);
+          for(let j=0;j<h;j++) assert(Math.max(a(0,j),a(w-1,j))<15);
+        }
           for (let i=0;i<cell;i++) {
             assert(Math.max(alpha(i,0),alpha(i,cell-1),alpha(0,i),alpha(cell-1,i)) < 15,
               "clipped body at "+row+":"+column);

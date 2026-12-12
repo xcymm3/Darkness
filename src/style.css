@@ -92,7 +92,7 @@ button:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visib
   .heroes button { min-width: 40px; }
   .heroes img { width: 33px; height: 33px; }
 }
-.weapon-icon { width: 31px; height: 23px; object-fit: contain; image-rendering: pixelated; }
+.weapon-icon { width: 39px; height: 23px; object-fit: contain; }
 kbd { color: var(--ink); padding: 2px 4px; border: 1px solid var(--line); font-family: var(--mono); }
 .touch-hint, .joystick { display: none; }
 .joystick { position: absolute; inset: auto auto 10px 10px; place-items: center; width: clamp(62px, 14vw, 96px);

@@ -102,10 +102,14 @@ export function movePlayer(game, input, dt) {
   if (p.moving) {
     const speed = game.attack ? 72 : 137;
     const factor = speed * dt / Math.max(1, length);
-    p.x = clamp(p.x + input.x * factor, LIMITS[0], LIMITS[2]);
-    p.y = clamp(p.y + input.y * factor, LIMITS[1], LIMITS[3]);
-    p.walk += dt;
-    if (!game.attack) p.facing = directionFor(input.x, input.y);
+    const x = clamp(p.x + input.x * factor, LIMITS[0], LIMITS[2]);
+    const y = clamp(p.y + input.y * factor, LIMITS[1], LIMITS[3]);
+    const distance = Math.hypot(x-p.x, y-p.y);
+    p.moveDirection = directionFor(input.x, input.y);
+    if (!game.attack) p.facing = p.moveDirection;
+    p.walk += distance / 137;
+    p.x = x;
+    p.y = y;
   }
 }
 

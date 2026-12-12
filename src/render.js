@@ -1,3 +1,4 @@
+import { EQUIPMENT, weaponPoint } from "./equipment.js";
 import { HEIGHT, WEAPONS, WIDTH } from "./combat.js";
 import { HEROES, STATIONS } from "./campaign.js";
 
@@ -215,83 +216,112 @@ export function playerPose(game, metadata) {
   const direction = attack?.direction ?? p.facing;
   const track = metadata.directions[direction][action];
   if (!attack) {
-    const fps = metadata.fps?.[action] ?? (p.moving ? 13 : 4);
+    const fps = metadata.fps[action];
     return track[Math.floor((p.moving ? p.walk : game.time) * fps) % track.length];
   }
   const { duration, impact } = WEAPONS[attack.weapon];
   const progress = attack.elapsed / duration;
   // Both weapons share one track. Centre the contact frame on their own damage time.
-  const contact = metadata.impactFrame == null ? impact : (metadata.impactFrame + .5) / track.length;
+  const contact = (metadata.impactFrame + .5) / track.length;
   const phase = progress < impact ? progress * contact / impact
     : contact + (progress - impact) * (1 - contact) / (1 - impact);
   return track[Math.min(track.length - 1, Math.floor(phase * track.length))];
 }
 
+// Sweep a tapered band from earlier tip positions to the current tip.
+// Interpolating both grip and angle keeps the trail on the moving blade.
+function drawTrail(ctx, track, frame, id) {
+  if (frame < 4 || frame > 8) return;
+  const length = EQUIPMENT[id].tip;
+  const start = Math.max(3, frame-2);
+  const points = [];
+  for (let k=start;k<frame;k++) {
+    const a = track[k], b = track[k+1];
+    for (let j=0;j<6;j++) {
+      const t = j/6;
+      points.push({
+        grip: a.grip.map((v,i)=>v+(b.grip[i]-v)*t),
+        angle: a.angle + (b.angle-a.angle)*t,
+      });
+    }
+  }
+  points.push(track[frame]);
+  ctx.save();
+  const strength = [0.42,.92,.85,.55,.16][frame-4];
+  for (const [width,alpha,color] of [[.58,.3,WEAPONS[id].color],[.1,.86,"#fff5ca"]]) {
+    ctx.globalAlpha = strength*alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const pose of points) ctx.lineTo(...weaponPoint(pose,id));
+    for (let i=points.length-1;i>=0;i--) {
+      ctx.lineTo(...weaponPoint(points[i],id,length*(1-width*i/(points.length-1))));
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawEquipment(ctx, pose, id, image) {
+  const { pivot:[x,y], size:[w,h] } = EQUIPMENT[id];
+  ctx.save();
+  ctx.translate(...pose.grip);
+  ctx.rotate(pose.angle * Math.PI/180);
+  ctx.drawImage(image,-x,-y,w,h);
+  // Fingers wrap over the handle in the same local transform, regardless
+  // of the source atlas scale. No second copy of the torso is involved.
+  ctx.scale(1, pose.mirror ? -1 : 1);
+  ctx.fillStyle = "#ffdfcd";
+  ctx.strokeStyle = "#4c2931";
+  ctx.lineWidth = .55;
+  ctx.beginPath();
+  ctx.moveTo(-2.15,-1.2);
+  ctx.quadraticCurveTo(-1.95,-2.3,.7,-2.1);
+  ctx.lineTo(2.2,-1.25);
+  ctx.lineTo(2,1.4);
+  ctx.quadraticCurveTo(0,2.8,-2.05,1.45);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(1.9,-.85);
+  ctx.lineTo(.3,.18);
+  ctx.lineTo(-.65,-.15);
+  ctx.strokeStyle = "#b96e61";
+  ctx.lineWidth = .43;
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawPlayer(ctx, game, assets, hero) {
   const p = game.player;
   const attack = game.attack;
-  const weaponId = attack?.weapon ?? game.equipped;
-  const weapon = WEAPONS[weaponId];
-  const { body, metadata } = assets.heroes[hero];
-  const { cell, size = cell, anchor, weapons } = metadata;
-  const pose = playerPose(game, metadata);
-  const row = pose.row ?? attack?.direction ?? p.facing;
-  const progress = attack ? attack.elapsed / weapon.duration : 0;
-  const x = Math.round(p.x - anchor[0]);
-  const y = Math.round(p.y - anchor[1]);
-  shadow(ctx, p.x, p.y, 19);
-  const drawWeapon = () => {
-    const [gx, gy] = weapons[weaponId].grip;
-    ctx.save();
-    ctx.translate(x + pose.grip[0], y + pose.grip[1]);
-    ctx.rotate(pose.angle * Math.PI / 180);
-    ctx.scale(0.82, 0.82);
-    ctx.drawImage(assets.weapons[weaponId], -gx, -gy);
-    ctx.restore();
-  };
-  const drawArc = () => {
-    if (!attack || progress <= .28 || progress >= .76) return;
-    ctx.save();
-    ctx.translate(p.x, p.y - 20);
-    ctx.scale(1, .68);
-    const directionRad = Math.atan2(Math.sin(attack.aim) / .68, Math.cos(attack.aim));
-    ctx.globalAlpha = Math.max(0, 0.9 - Math.abs(progress - weapon.impact) * 3.5);
-    ctx.strokeStyle = weapon.color;
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, weapon.reach - 8, directionRad - weapon.arc * 0.62, directionRad + weapon.arc * 0.62);
-    ctx.stroke();
-    ctx.globalAlpha *= .42;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(0, 0, weapon.reach - 15, directionRad - weapon.arc * .49, directionRad + weapon.arc * .55);
-    ctx.stroke();
-    ctx.restore();
-  };
-  const drawBody = () => {
-    ctx.imageSmoothingEnabled = size !== cell;
-    ctx.drawImage(body, pose.column * cell, row * cell, cell, cell, x, y, size, size);
-    ctx.imageSmoothingEnabled = false;
-  };
-  const away = attack && attack.direction >= 5;
-  if (away) drawArc();
-  if (pose.behind) drawWeapon();
-  if (p.hurt > .53 && Math.floor(game.time * 24) % 2) ctx.globalAlpha = .55;
-  drawBody();
-  ctx.globalAlpha = 1;
-  if (!pose.behind) {
-    drawWeapon();
-    // Keep the knuckles over either handle without baking a weapon into the atlas.
-    if (metadata.gripRadius) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x + pose.grip[0], y + pose.grip[1], metadata.gripRadius, 0, Math.PI * 2);
-      ctx.clip();
-      drawBody();
-      ctx.restore();
-    }
+  const id = attack?.weapon ?? game.equipped;
+  const {body, metadata:m} = assets.heroes[hero];
+  const {cell, size, anchor, feet} = m;
+  const pose = playerPose(game,m);
+  const facing = attack?.direction ?? p.facing;
+  const clips = m.directions[facing];
+  const scale = size/cell;
+  shadow(ctx,p.x,p.y,19);
+  ctx.save();
+  ctx.translate(p.x-anchor[0],p.y-anchor[1]);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  if (attack) drawTrail(ctx,clips.attack,pose.column,id);
+  if (p.hurt > .53 && Math.floor(game.time*24)%2) ctx.globalAlpha = .55;
+  if (pose.feet) {
+    // The weapon tracks the target while the lower body continues its step.
+    const steps = m.directions[p.moveDirection ?? facing].walk;
+    const gait = attack && p.moving
+      ? steps[Math.floor(p.walk*m.fps.walk)%steps.length] : pose;
+    ctx.drawImage(body,...gait.feet,feet.width,feet.height,
+      (size-feet.width*scale)/2,size-feet.height*scale,feet.width*scale,feet.height*scale);
   }
-  if (!away) drawArc();
+  if (pose.behind) drawEquipment(ctx,pose,id,assets.weapons[id]);
+  ctx.drawImage(body,pose.column*cell,pose.row*cell,cell,cell,0,0,size,size);
+  if (!pose.behind) drawEquipment(ctx,pose,id,assets.weapons[id]);
+  ctx.restore();
 }
 
 export function render(ctx, game, assets, hero) {
