@@ -61,8 +61,9 @@ export function chooseUpgrade(game, id) {
   return true;
 }
 
-// Match the atlas order: east, south, west, north. Keep free movement and precise hit angles.
-export const directionFor = (x, y) => Math.abs(x) >= Math.abs(y) ? (x < 0 ? 2 : 0) : (y < 0 ? 3 : 1);
+// Keep movement and aim continuous. Only the two side poses are discrete.
+export const directionFor = (x, y, previous = 0) =>
+  Math.abs(x) <= .05 * Math.abs(y) ? previous : x < 0 ? 1 : 0;
 
 export function cameraView({ inRoom, player }) {
   return {
@@ -147,7 +148,7 @@ function beginAttack(game) {
   if (!best) return;
   const p = game.player;
   const dx = best.x - p.x, dy = best.y - p.y;
-  p.facing = directionFor(dx, dy);
+  p.facing = directionFor(dx, dy, p.facing);
   game.attack = { direction: p.facing, aim: Math.atan2(dy, dx), elapsed: 0, hit: false };
 }
 
@@ -184,7 +185,7 @@ function cast(game, rig) {
   const target = nearest(game);
   if (!target) return;
   const p = game.player;
-  p.facing = game.attack.direction = directionFor(target.x - p.x, target.y - p.y);
+  p.facing = game.attack.direction = directionFor(target.x - p.x, target.y - p.y, p.facing);
   const origin = staffOrigin(p, p.facing, rig);
   game.fireballs.push({ ...origin, target, damage: attackPower(game),
     angle: Math.atan2(enemyCenterY(target, game.time) - origin.y, target.x - origin.x) });
@@ -224,7 +225,7 @@ export function movePlayer(game, input, dt) {
   const x = p.x + input.x * factor, y = p.y + input.y * factor;
   const nx = game.inRoom ? clamp(x, 40, WIDTH - 40) : x;
   const ny = game.inRoom ? clamp(y, 95, HEIGHT - 30) : y;
-  p.moveDirection = directionFor(input.x, input.y);
+  p.moveDirection = directionFor(input.x, input.y, p.facing);
   if (!game.attack) p.facing = p.moveDirection;
   p.walk += Math.hypot(nx - p.x, ny - p.y) / 137;
   p.x = nx;

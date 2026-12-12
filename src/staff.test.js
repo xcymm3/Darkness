@@ -112,7 +112,7 @@ test("nearest is rechecked at release, hits grant one kill and nearby gems grant
   update(g,idle,1/60);
   enemy(g,-80,0,20);
   for (let i=0;i<16;i++) update(g,idle,1/60);
-  assert.equal(g.attack.direction,2);
+  assert.equal(g.attack.direction,1);
   assert.equal(g.kills,0);
   for (let i=0;i<22;i++) update(g,idle,1/60);
   assert.equal(first.hp,500);
@@ -140,17 +140,17 @@ test("staff uses three unique upgrade icons with additive bonuses and faster cas
 });
 
 for (const id of Object.keys(HEROES)) {
-  test(id + " · staff grips and fireball origins match in all four directions", async () => {
+  test(id + " · staff grips and fireball origins match on both sides", async () => {
     const key = id+"-staff";
     const path = "public/sprites/"+key;
     const m = JSON.parse(await readFile(path+".json","utf8"));
     const body = await loadImage(path+".webp");
     const staff = await loadImage("public/sprites/staff.webp");
     const ctx = createCanvas(640,344).getContext("2d");
-    assert.equal(m.directions.length,4);
-    for (let d=0;d<4;d++) {
+    assert.equal(m.directions.length,2);
+    for (let d=0;d<2;d++) {
       const g = battle();
-      const a = d*Math.PI/2;
+      const a = d*Math.PI;
       enemy(g,200*Math.cos(a),200*Math.sin(a));
       for (const action of ["idle","walk","attack"]) {
         const track = m.directions[d][action];

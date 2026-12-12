@@ -6,7 +6,7 @@ import { HEROES } from "../src/campaign.js";
 
 const assets = { heroes:{}, staff:await loadImage("public/sprites/staff.webp") };
 const game = createGame(Math.random, false, "staff");
-const canvas = createCanvas(6*206,8*184);
+const canvas = createCanvas(6*206,4*184);
 const ctx = canvas.getContext("2d");
 for (const [index,id] of Object.keys(HEROES).entries()) {
   const path = "public/sprites/" + id + "-staff";
@@ -14,9 +14,9 @@ for (const [index,id] of Object.keys(HEROES).entries()) {
     body:await loadImage(path+".webp"),
     metadata:JSON.parse(await readFile(path+".json","utf8")),
   };
-  for (let d=0;d<4;d++) {
+  for (let d=0;d<2;d++) {
     for (const [col,t] of [-2,-1,.26,.43,.64,.86].entries()) {
-      const row = index*4+d;
+      const row = index*2+d;
       ctx.save();
       ctx.translate(col*206,row*184);
       ctx.fillStyle = (col+row)%2 ? "#233e47" : "#1e3540";

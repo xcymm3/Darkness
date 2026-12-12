@@ -17,29 +17,29 @@ assets.sword = await loadImage("public/sprites/sword.png");
 
 const game = createGame();
 const size = 184;
-const strip = createCanvas(4*size, 4*size), sheet = strip.getContext("2d");
+const strip = createCanvas(2*size, 4*size), sheet = strip.getContext("2d");
 function hero(c, d, action, phase) {
   const p = game.player;
   const {fps} = assets.heroes[actor].metadata;
   game.time = phase * 12 / fps.idle;
   p.x = 60; p.y = 87; p.facing = d; p.walk = phase*12/fps.walk; p.moving = action === "walk";
-  game.attack = action === "attack" ? { elapsed:phase*SLASH.duration, aim:d*Math.PI/2, direction:d } : null;
+  game.attack = action === "attack" ? { elapsed:phase*SLASH.duration, aim:d*Math.PI, direction:d } : null;
   c.imageSmoothingEnabled = false;
   drawPlayer(c,game,assets,actor);
 }
 const bg = (c,w,h) => { c.fillStyle="#30332f"; c.fillRect(0,0,w,h); };
 bg(sheet,strip.width,strip.height);
-for (let d=0; d<4; d++) {
+for (let d=0; d<2; d++) {
   for (const [i,[type,t]] of [["idle",0],["walk",.44],["attack",.43],["attack",.74]].entries()) {
     sheet.save(); sheet.translate(d*size,i*size);sheet.scale(size/120,size/120);
     hero(sheet,d,type,t);sheet.restore();
   }
 }
 await writeFile(folder+"/blade.png",strip.toBuffer("image/png"));
-const all = createCanvas(12*120,4*120), c = all.getContext("2d");
+const all = createCanvas(12*120,2*120), c = all.getContext("2d");
 for (const type of ["attack","walk","idle"]) {
   bg(c,all.width,all.height);
-  for(let d=0;d<4;d++) for(let k=0;k<12;k++) {
+  for(let d=0;d<2;d++) for(let k=0;k<12;k++) {
     c.save(); c.translate(k*120,d*120);
     hero(c,d,type,(k+.25)/12);
     c.restore();
@@ -48,18 +48,18 @@ for (const type of ["attack","walk","idle"]) {
 }
 // Simultaneous movement and attacks, played at half speed for wrist inspection.
 if (process.argv.includes("--closeup")) {
-  const close = createCanvas(900,480), pen = close.getContext("2d");
+  const close = createCanvas(600,480), pen = close.getContext("2d");
   for (let n=0; n<72; n++) {
     bg(pen,close.width,close.height);
     for (const [row,id] of ["cartethyia","rose"].entries()) {
-      for (const [col,d] of [0,1,3].entries()) {
+      for (const [col,d] of [0,1].entries()) {
         pen.save();
         pen.translate(col*300,row*240);
         pen.scale(2.15,2.15);
         Object.assign(game.player,{x:63,y:89,facing:d,moveDirection:d,moving:true,walk:n/48});
         const elapsed = (n-24)/48;
         game.attack = elapsed>=0 && elapsed<SLASH.duration
-          ? {elapsed,aim:d*Math.PI/2,direction:d} : null;
+          ? {elapsed,aim:d*Math.PI,direction:d} : null;
         drawPlayer(pen,game,assets,id);
         pen.restore();
       }
@@ -69,10 +69,10 @@ if (process.argv.includes("--closeup")) {
     }
   }
 } else if (process.argv.includes("--frames")) {
-  const sample = createCanvas(480, 480), brush = sample.getContext("2d");
+  const sample = createCanvas(240, 480), brush = sample.getContext("2d");
   for (let n=0;n<48;n++) {
-    bg(brush,480,480);
-    for(let d=0;d<4;d++) for(let row=0; row<4; row++) {
+    bg(brush,240,480);
+    for(let d=0;d<2;d++) for(let row=0; row<4; row++) {
       brush.save(); brush.translate(d*120,row*120);
       const t=[n/48,n%12/12,(n%24)/9,(n%24)/13][row];
       const action = ["idle","walk","attack","attack"][row];

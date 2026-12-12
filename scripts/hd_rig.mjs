@@ -160,8 +160,7 @@ export function drawArm(ctx, {shoulder,elbow,hand}, style) {
 }
 
 export async function bake(options) {
-  const rigs = {};
-  for (const dir of [0,2,6]) rigs[dir] = options.layers(options.rigs[dir]);
+  const rigs = { 0: options.layers(options.rigs[0]) };
   for (const staff of [false,true]) await bakeSet({...options,rigs},staff);
 }
 
@@ -171,7 +170,7 @@ async function bakeSet({ id, folder, rigs, armStyle, span, strikes, height, draw
   // Pack walking and planted attack legs beside the main grid. During a
   // moving strike the upper track can now play over the current stride.
   const feetWidth = 112, feetHeight = 80;
-  const atlas = createCanvas(CELL * STEPS + 4*feetWidth, CELL * 12);
+  const atlas = createCanvas(CELL * STEPS + 4*feetWidth, CELL * 6);
   const sheet = atlas.getContext("2d");
   const AA = 4;
   const tile = createCanvas(CELL * AA, CELL * AA);
@@ -235,20 +234,20 @@ async function bakeSet({ id, folder, rigs, armStyle, span, strikes, height, draw
       shoulder:project(joints.shoulder),elbow:project(joints.elbow)};
   }
 
-  // Source poses retain their original eighth-turn keys. Emit right, down, left, up.
-  for (const [d,source] of [0,2,0,6].entries()) {
+  // A single side rig, mirrored with its grip and blade angle for the left pose.
+  for (const d of [0,1]) {
     const actions = {};
     for (const [i,type] of ["idle","walk","attack"].entries()) {
-      actions[type] = Array.from({length:STEPS}, (_,n) => draw(rigs[source],source,d===2,type,n,d*3+i));
+      actions[type] = Array.from({length:STEPS}, (_,n) => draw(rigs[0],0,d===1,type,n,d*3+i));
     }
     meta.directions.push(actions);
   }
   await writeFile(`public/sprites/${id}.webp`, await atlas.encode("webp",94));
   await writeFile(`public/sprites/${id}.json`,JSON.stringify(meta));
   if (staff) return;
-  const preview = createCanvas(4*152,3*152), p = preview.getContext("2d");
+  const preview = createCanvas(2*152,3*152), p = preview.getContext("2d");
   p.fillStyle = "#28232c"; p.fillRect(0,0,preview.width,preview.height);
-  for (let d=0;d<4;d++) {
+  for (let d=0;d<2;d++) {
     for (const [i,n] of [0,2,5].entries()) {
       const feet = meta.directions[d][["idle","walk","attack"][i]][n].feet;
       if (feet) p.drawImage(atlas,...feet,feetWidth,feetHeight,d*152+22.8,i*152+76,106.4,76);

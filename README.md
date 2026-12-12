@@ -20,7 +20,7 @@ npm run dev
 
 [营地预览](art/survival/camp.png) · [龙王登场预览](art/survival/boss.png)
 
-[法杖动作分解](art/survival/staff-poses.png) · [火球飞行预览](art/survival/fireball.png)
+[左右动作对比](art/survival/sides.gif) · [法杖动作分解](art/survival/staff-poses.png) · [火球飞行预览](art/survival/fireball.png)
 
 ## 局内强化与生命
 
@@ -47,9 +47,10 @@ npm run dev
 
 ## 美术与验证
 
-六枚强化图标、盔甲架、法杖、火球、庭园地面、入口和六个敌人由内置 imagegen 绘制，见[素材来源与提示词](art/survival/sources.json)。庭园采用镜像平铺，战场无碰撞墙。角色图集沿用上、下、左、右四方向的待机、走路、挥砍及施法动作，仍可自由斜向移动，每个动作有 12 帧。移动攻击时下半身按移动方向迈步，上半身朝向目标，第 6 帧挥剑命中或从杖顶发出火球。武器与角色分别绘制，握点与拖尾坐标见 [blade.js](src/blade.js)。
+六枚强化图标、盔甲架、法杖、火球、庭园地面、入口和六个敌人由内置 imagegen 绘制，见[素材来源与提示词](art/survival/sources.json)。庭园采用镜像平铺，战场无碰撞墙。角色待机、走路、挥砍及施法均只显示左、右两个朝向，每个动作有 12 帧。上下移动时保留最近的左右朝向，移动与攻击判定仍支持任意角度。移动攻击时下半身按移动方向迈步，上半身朝向目标，第 6 帧挥剑命中或从杖顶发出火球。武器与角色分别绘制，握点与拖尾坐标见 [blade.js](src/blade.js)。
 
 - `npm run sprites` 重建两位角色的剑与法杖动作图集和剑。也可以用 `npm run sprites:cartethyia` 或 `npm run sprites:rose` 单独重建一位角色。两位角色共用 [hd_rig.mjs](scripts/hd_rig.mjs) 计算手肘和握点。
-- `node scripts/review_staff.mjs` 导出四方向法杖动作和火球飞行预览。
+- `node scripts/review_staff.mjs` 导出左右两向法杖动作和火球飞行预览。
+- `node scripts/review_sides.mjs` 用游戏渲染器导出两位角色的左右动作对比动图，需安装 FFmpeg。
 - `node scripts/review_survival.mjs` 使用固定随机种子模拟对局，轮流选择锋利、剑舞与迅疾，导出营地和龙王登场时的战场画布，不含网页界面。
 - `npm test` 验证战斗、升级、胜负与角色动作。用 `npm run build` 构建静态资源到 `dist/`，再用 `npm run preview` 本地预览。
