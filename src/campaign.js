@@ -9,10 +9,16 @@ export const SAVE_KEY = "darkness.campaign.v1";
 export const HEROES = {
   hood: { label: "兜帽旅人", atlas: "body", format: "png" },
   rose: { label: "蔷薇", atlas: "rose", format: "webp" },
+  cartethyia: { label: "卡提希娅", atlas: "cartethyia", format: "webp" },
 };
 
 export function selectHero(campaign, id) {
   if (Object.hasOwn(HEROES, id)) campaign.hero = id;
+}
+
+export function cycleHero(campaign) {
+  const ids = Object.keys(HEROES);
+  selectHero(campaign, ids[(ids.indexOf(campaign.hero) + 1) % ids.length]);
 }
 
 export function createCampaign(saved, random = Math.random) {

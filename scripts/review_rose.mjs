@@ -6,6 +6,8 @@ import { HEROES } from "../src/campaign.js";
 import { WEAPONS } from "../src/gear.js";
 import { drawPlayer } from "../src/render.js";
 
+const actor = process.argv[2] === "cartethyia" ? "cartethyia" : "rose";
+const folder = actor === "rose" ? "art/rose-motion" : "art/cartethyia";
 const assets = { heroes: {}, weapons: {} };
 for (const [id, {atlas, format}] of Object.entries(HEROES)) {
   const metadata = JSON.parse(await readFile("public/sprites/" + atlas + ".json", "utf8"));
@@ -25,7 +27,7 @@ function hero(c, d, action, phase, id) {
   game.equipped = id;
   game.attack = action === "attack" ? { weapon:id, elapsed:phase*weapon.duration, aim:d*Math.PI/4, direction:d } : null;
   c.imageSmoothingEnabled = false;
-  drawPlayer(c,game,assets,"rose");
+  drawPlayer(c,game,assets,actor);
 }
 const bg = (c,w,h) => { c.fillStyle="#30332f"; c.fillRect(0,0,w,h); };
 bg(sheet,strip.width,strip.height);
@@ -35,7 +37,7 @@ for (let d=0; d<8; d++) {
     hero(sheet,d,type,t,id);sheet.restore();
   }
 }
-await writeFile("art/rose-motion/equipment.png",strip.toBuffer("image/png"));
+await writeFile(folder+"/equipment.png",strip.toBuffer("image/png"));
 const all = createCanvas(12*120,8*120), c = all.getContext("2d");
 for (const type of ["attack","walk","idle"]) {
   bg(c,all.width,all.height);
@@ -44,7 +46,7 @@ for (const type of ["attack","walk","idle"]) {
     hero(c,d,type,(k+.25)/12,"sword");
     c.restore();
   }
-  await writeFile("art/rose-motion/"+type+".png", all.toBuffer("image/png"));
+  await writeFile(folder+"/"+type+".png", all.toBuffer("image/png"));
 }
 if (!process.argv.includes("--frames")) process.exit(0);
 const sample = createCanvas(960, 480), brush = sample.getContext("2d");

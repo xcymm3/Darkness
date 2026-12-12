@@ -78,15 +78,20 @@ button:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visib
 .heroes button:first-child img { image-rendering: pixelated; }
 .control-bar { container-type: inline-size; }
 .equipped-label { color: var(--muted); font-size: 11px; margin-right: 3px; white-space: nowrap; }
-@container (max-width: 735px) {
+@container (max-width: 845px) {
   .control-meta .desktop-hint, .control-meta .touch-hint { display: none; }
 }
-@container (max-width: 485px) {
+@container (max-width: 604px) {
   .heroes button { padding: 2px; }
   .heroes span { display: none; }
 }
-@container (max-width: 400px) {
+@container (max-width: 450px) {
   .equipped-label { display: none; }
+}
+@container (max-width: 390px) {
+  .heroes { gap: 2px; }
+  .heroes button { min-width: 40px; }
+  .heroes img { width: 33px; height: 33px; }
 }
 .weapon-icon { width: 31px; height: 23px; object-fit: contain; image-rendering: pixelated; }
 kbd { color: var(--ink); padding: 2px 4px; border: 1px solid var(--line); font-family: var(--mono); }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { DIRECTIONS, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
-import { advanceCampaign, closePanel, createCampaign, enterDungeon, equipItem, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, STATIONS } from "./campaign.js";
+import { advanceCampaign, closePanel, createCampaign, cycleHero, enterDungeon, equipItem, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, STATIONS } from "./campaign.js";
 import { attackPower, DUNGEONS, itemKey, WEAPONS } from "./gear.js";
 import { loadAssets, render } from "./render.js";
 import "./style.css";
@@ -91,7 +91,7 @@ function App() {
     function keydown(event) {
       if (campaign.panel || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.code === "KeyC" && !event.repeat) {
-        selectHero(campaign, campaign.hero === "hood" ? "rose" : "hood");
+        cycleHero(campaign);
         return;
       }
       if (Object.hasOwn(vectors, event.code)) {
