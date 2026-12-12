@@ -48,22 +48,62 @@ test("left rack pauses camp, equips once per approach and persists across runs",
   assert.equal(c.game.weapon,"sword");
 });
 
-test("a distant offscreen target gets a single projectile on each one-second release", () => {
-  const g = battle();
-  const far = enemy(g,-4500);
-  const near = enemy(g,2400);
-  const releaseFrames = [];
-  for (let f=1;f<=180;f++) {
-    const before = g.fireballs.length;
+function releases(g, frames) {
+  const shots = new Map();
+  for (let f=1;f<=frames;f++) {
     update(g,idle,1/60);
-    if (g.fireballs.length > before) releaseFrames.push(f);
+    for (const ball of g.fireballs) if (!shots.has(ball)) shots.set(ball,f);
   }
-  assert.deepEqual(releaseFrames,[17,77,137]);
-  assert(g.fireballs.every(ball => ball.target === near));
-  assert.equal(near.hp,500);
+  return shots;
+}
+
+test("only visible enemies can trigger a cast, including after the camera moves", () => {
+  const g = battle();
+  Object.assign(g.player,{x:-1043.2,y:-640.3});
+  for (const [x,y] of [[-340,0],[340,0],[0,-200],[0,200]]) enemy(g,x,y);
+  update(g,idle,1/60);
+  assert.equal(g.attack,null);
+  // A closer enemy just above the frame must not steal the cast.
+  const visible = enemy(g,300);
+  const [ball] = releases(g,17).keys();
+  assert.equal(ball.target,visible);
+});
+
+test("staff fires once per second while its target is on screen", () => {
+  const g = battle();
+  const near = enemy(g,300);
+  const far = enemy(g,-310);
+  const shots = releases(g,180);
+  assert.deepEqual([...shots.values()],[17,77,137]);
+  assert([...shots.keys()].every(ball => ball.target === near));
+  assert.equal(near.hp,500-3*CAST.damage);
   assert.equal(far.hp,500);
-  for (let i=0;i<300;i++) update(g,idle,1/60);
-  assert(near.hp < 500);
+});
+
+test("losing sight during windup cancels the release", () => {
+  const g = battle();
+  const target = enemy(g,300);
+  update(g,idle,1/60);
+  assert(g.attack);
+  g.player.x -= 90;
+  assert.equal(releases(g,30).size,0);
+  assert.equal(target.hp,500);
+});
+
+test("a flying fireball redirects within the view or vanishes before offscreen damage", () => {
+  const g = battle();
+  const first = enemy(g,290);
+  const [ball] = releases(g,17).keys();
+  const other = enemy(g,-200);
+  g.player.x -= 100;
+  Object.assign(ball,{x:first.x,y:first.y-18});
+  update(g,idle,1/60);
+  assert.equal(first.hp,500);
+  assert.equal(ball.target,other);
+  g.player.y += 250;
+  update(g,idle,1/60);
+  assert.equal(g.fireballs.length,0);
+  assert.equal(other.hp,500);
 });
 
 test("nearest is rechecked at release, hits grant one kill and nearby gems grant XP", () => {
@@ -92,10 +132,10 @@ test("staff uses three unique upgrade icons with additive bonuses and faster cas
   for (const id of ["sharp","sharp","dance","dance"]) assert(chooseUpgrade(g,id));
   assert.equal(attackPower(g),CAST.damage*2);
   assert.equal(attackSpeed(g),1.6);
-  enemy(g,3000);
-  for (let i=0;i<180;i++) update(g,idle,1/60);
-  assert.equal(g.fireballs.length,5);
-  assert(g.fireballs.every(b=>b.damage===CAST.damage*2));
+  enemy(g,300,0,2000);
+  const shots = releases(g,180);
+  assert.equal(shots.size,5);
+  assert([...shots.keys()].every(b=>b.damage===CAST.damage*2));
   assert.equal(attackPower(createGame()),SLASH.damage);
 });
 

@@ -1,5 +1,5 @@
 import { BLADE, STAFF, weaponPoint } from "./blade.js";
-import { HEIGHT, WEAPONS, WIDTH } from "./combat.js";
+import { BOSS, MONSTERS, HEIGHT, WEAPONS, WIDTH, cameraView, enemyCenterY } from "./combat.js";
 import { HEROES, RACK_X, EXIT_X } from "./campaign.js";
 
 const BASE_URL = import.meta.env?.BASE_URL ?? "./";
@@ -180,27 +180,27 @@ function drawGround(ctx, image, left, top) {
 }
 
 const portraits = [
-  [55, 58, 416, 394, 32], [533, 59, 440, 396, 35], [1003, 70, 524, 374, 31],
-  [8, 547, 495, 431, 41], [524, 539, 449, 438, 42], [999, 528, 526, 454, 84],
+  [55, 58, 416, 394], [533, 59, 440, 396], [1003, 70, 524, 374],
+  [8, 547, 495, 431], [524, 539, 449, 438], [999, 528, 526, 454],
 ];
 
 function drawEnemy(ctx, enemy, game, image) {
-  const [sx, sy, sw, sh, h] = portraits[enemy.kind];
+  const [sx, sy, sw, sh] = portraits[enemy.kind];
+  const h = (enemy.boss ? BOSS : MONSTERS[enemy.kind]).height;
   const w = h * sw / sh;
-  const bob = Math.sin(game.time * 9 + enemy.phase);
-  const lift = enemy.boss || enemy.kind === 2 ? 6 + bob * 3 : Math.abs(bob) * 2;
+  const bottom = enemyCenterY(enemy, game.time) + h / 2;
   shadow(ctx, enemy.x, enemy.y, w * .32);
   ctx.save();
-  ctx.translate(enemy.x, enemy.y - lift);
+  ctx.translate(enemy.x, bottom);
   if (enemy.x < game.player.x) ctx.scale(-1, 1);
   if (enemy.flash > .09) ctx.globalAlpha = .67;
   ctx.drawImage(image, sx, sy, sw, sh, -w/2, -h, w, h);
   ctx.restore();
   if (!enemy.boss && enemy.hp < enemy.maxHp) {
     ctx.fillStyle = "#122332";
-    ctx.fillRect(enemy.x - 13, enemy.y - h - lift - 4, 26, 4);
+    ctx.fillRect(enemy.x - 13, bottom - h - 4, 26, 4);
     ctx.fillStyle = "#ff806a";
-    ctx.fillRect(enemy.x - 12, enemy.y - h - lift - 3, 24 * enemy.hp / enemy.maxHp, 2);
+    ctx.fillRect(enemy.x - 12, bottom - h - 3, 24 * enemy.hp / enemy.maxHp, 2);
   }
 }
 
@@ -253,8 +253,7 @@ function edgePointer(ctx, target, left, top, gem = false) {
 
 export function render(ctx, game, assets, hero) {
   const { player:p, inRoom, time } = game;
-  const left = inRoom ? 0 : Math.round((p.x - WIDTH / 2) * 2) / 2;
-  const top = inRoom ? 0 : Math.round((p.y - HEIGHT / 2 - 22) * 2) / 2;
+  const { left, top } = cameraView(game);
   ctx.setTransform(ctx.canvas.width / WIDTH, 0, 0, ctx.canvas.height / HEIGHT, 0, 0);
   ctx.translate(-left, -top);
   ctx.imageSmoothingEnabled = true;

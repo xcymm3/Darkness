@@ -9,16 +9,16 @@ export const SLASH = { damage: 22, reach: 61, arc: 2.4, duration: .36, impact: .
 export const CAST = { damage: 54, duration: .6, impact: .43, recovery: .4, speed: 320 };
 export const WEAPONS = {
   sword: { name: "长剑", desc: "近战 · 扇形挥砍", action: SLASH },
-  staff: { name: "赤焰法杖", desc: "无限射程 · 追踪火球", action: CAST },
+  staff: { name: "赤焰法杖", desc: "屏内目标 · 追踪火球", action: CAST },
 };
 export const MONSTERS = [
-  { name: "芽露", hp: 20, xp: 1 },
-  { name: "橙伞菇", hp: 38, xp: 2 },
-  { name: "暮翼猫", hp: 56, xp: 3 },
-  { name: "苔石灵", hp: 84, xp: 4 },
-  { name: "赤甲虫", hp: 125, xp: 5 },
+  { name: "芽露", hp: 20, xp: 1, height: 32 },
+  { name: "橙伞菇", hp: 38, xp: 2, height: 35 },
+  { name: "暮翼猫", hp: 56, xp: 3, height: 31 },
+  { name: "苔石灵", hp: 84, xp: 4, height: 41 },
+  { name: "赤甲虫", hp: 125, xp: 5, height: 42 },
 ];
-export const BOSS = { name: "夜晶龙王", hp: 1180, xp: 6 };
+export const BOSS = { name: "夜晶龙王", hp: 1180, xp: 6, height: 84 };
 const MOB = { speed: 48, radius: 17 };
 const DRAGON = { speed: 88, radius: 34 };
 const TAU = 2 * Math.PI;
@@ -63,6 +63,27 @@ export function chooseUpgrade(game, id) {
 
 // Match the atlas order: east, south, west, north. Keep free movement and precise hit angles.
 export const directionFor = (x, y) => Math.abs(x) >= Math.abs(y) ? (x < 0 ? 2 : 0) : (y < 0 ? 3 : 1);
+
+export function cameraView({ inRoom, player }) {
+  return {
+    left: inRoom ? 0 : Math.round((player.x - WIDTH / 2) * 2) / 2,
+    top: inRoom ? 0 : Math.round((player.y - HEIGHT / 2 - 22) * 2) / 2,
+  };
+}
+
+// The renderer and the staff use the same body centre, including flight and bob.
+export function enemyCenterY(enemy, time) {
+  const bob = Math.sin(time * 9 + (enemy.phase ?? 0));
+  const lift = enemy.boss || enemy.kind === 2 ? 6 + bob * 3 : Math.abs(bob) * 2;
+  const species = enemy.boss ? BOSS : MONSTERS[enemy.kind];
+  return enemy.y - lift - species.height / 2;
+}
+
+function onScreen(enemy, time, view) {
+  const y = enemyCenterY(enemy, time);
+  return enemy.x >= view.left && enemy.x < view.left + WIDTH &&
+    y >= view.top && y < view.top + HEIGHT;
+}
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angleDelta = (angle, center) => ((angle - center + 3 * Math.PI) % TAU) - Math.PI;
@@ -107,9 +128,11 @@ function spawnWave(game) {
 }
 
 function nearest(game, p = game.player) {
+  const view = game.weapon === "staff" ? cameraView(game) : null;
   let best = null;
   let closest = Infinity;
   for (const enemy of game.enemies) {
+    if (view && !onScreen(enemy, game.time, view)) continue;
     const range = distance(p, enemy) - (enemy.boss && game.weapon === "sword" ? DRAGON.radius - MOB.radius : 0);
     if (range < closest && (game.weapon === "staff" || range <= SLASH.reach)) {
       best = enemy;
@@ -164,17 +187,20 @@ function cast(game, rig) {
   p.facing = game.attack.direction = directionFor(target.x - p.x, target.y - p.y);
   const origin = staffOrigin(p, p.facing, rig);
   game.fireballs.push({ ...origin, target, damage: attackPower(game),
-    angle: Math.atan2(target.y - 18 - origin.y, target.x - origin.x) });
+    angle: Math.atan2(enemyCenterY(target, game.time) - origin.y, target.x - origin.x) });
 }
 
 function fly(game, dt) {
   const step = CAST.speed * dt;
+  const view = cameraView(game);
   game.fireballs = game.fireballs.filter(ball => {
     if (game.victory) return false;
-    if (ball.target.hp <= 0) ball.target = nearest(game, ball);
+    if (ball.target.hp <= 0 || !onScreen(ball.target, game.time, view)) {
+      ball.target = nearest(game, ball);
+    }
     if (!ball.target) return false;
     const target = ball.target;
-    const dx = target.x - ball.x, dy = target.y - (target.boss ? 40 : 18) - ball.y;
+    const dx = target.x - ball.x, dy = enemyCenterY(target, game.time) - ball.y;
     const range = Math.hypot(dx, dy);
     if (range <= step + (target.boss ? 21 : 9)) {
       damageEnemy(game, target, ball.damage);
@@ -256,9 +282,7 @@ function chase(game, dt) {
     }
   }
   // Retire distant stragglers on long straight runs. The dragon always pursues.
-  const focus = game.weapon === "staff" ? nearest(game) : null;
-  game.enemies = game.enemies.filter(e => e.boss || e === focus ||
-    distance(p,e) < WIDTH * 1.25 || game.fireballs.some(ball => ball.target === e));
+  game.enemies = game.enemies.filter(e => e.boss || distance(p,e) < WIDTH * 1.25);
 }
 
 function collect(game, dt) {
