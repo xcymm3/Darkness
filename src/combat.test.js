@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createGame, update, movePlayer, attackPower, xpNeeded, MAX_HP,
+import { chooseUpgrade, moveSpeed, attackSpeed, createGame, update, movePlayer, attackPower, xpNeeded, MAX_HP,
   WIDTH, HEIGHT, PICKUP_RADIUS, MONSTERS, BOSS, SLASH } from "./combat.js";
 
 const idle = {x:0, y:0};
@@ -13,7 +13,7 @@ function empty() {
   return g;
 }
 function enemy(g, dx, hp) {
-  const target = { x:g.player.x+dx, y:g.player.y, hp, maxHp:hp, flash:0 };
+  const target = { kind:0, x:g.player.x+dx, y:g.player.y, hp, maxHp:hp, flash:0 };
   g.enemies.push(target);
   return target;
 }
@@ -49,7 +49,7 @@ test("later waves introduce five fixed HP values, spawn outside the moving view,
     assert(Math.abs(before - range() - 48/60) < 1e-6);
     e.x = g.player.x + 17;
     e.y = g.player.y;
-    tick(g,3);
+    tick(g,6);
     assert.equal(g.player.hp, MAX_HP-2);
   }
 });
@@ -71,15 +71,93 @@ test("auto slash hits the nearest group once and leaves XP until approached", ()
   assert.equal(g.xp,2);
 });
 
-test("several levels in one pickup retain surplus XP and multiply actual damage by 1.2 each time", () => {
+test("each species drops a higher XP value and each new level costs more", () => {
+  for (const [kind, monster] of MONSTERS.entries()) {
+    const g = empty();
+    g.player.hp = 64;
+    g.ranks.sharp = 14;
+    enemy(g, 61, monster.hp).kind = kind;
+    tick(g, 12);
+    assert.equal(g.player.hp, 64);
+    assert.equal(g.gems[0].xp, kind + 1);
+    g.player.x += 26;
+    tick(g, 10);
+    assert.equal(g.xp, (kind + 1) % xpNeeded(1));
+    assert(xpNeeded(kind + 2) > xpNeeded(kind + 1));
+  }
+});
+
+test("excess XP queues one choice per level and freezes the whole run until confirmed", () => {
   const g = empty();
-  for (let i=0; i<xpNeeded(1)+xpNeeded(2)+1; i++) g.gems.push({x:g.player.x,y:g.player.y});
-  const e = enemy(g,40,100);
-  tick(g,14);
-  assert.equal(g.level,3);
-  assert.equal(g.xp,1);
-  assert.equal(attackPower(2),SLASH.damage*1.2);
-  assert(Math.abs(100 - e.hp - SLASH.damage * 1.2**2) < 1e-8);
+  g.gems.push({ ...g.player, xp: xpNeeded(1) + xpNeeded(2) + 1 });
+  const target = enemy(g, 40, 100);
+  tick(g, 1);
+  assert.equal(g.level, 3);
+  assert.equal(g.xp, 1);
+  assert.equal(g.pendingUpgrades, 2);
+  assert.equal(attackPower(g), SLASH.damage);
+  assert(!chooseUpgrade(g, "invalid"));
+  assert(chooseUpgrade(g, "sharp"));
+  const paused = JSON.stringify(g);
+  for (let i = 0; i < 120; i++) update(g, {x:1, y:0}, 1/60);
+  assert.equal(JSON.stringify(g), paused);
+  assert(chooseUpgrade(g, "sharp"));
+  assert(!chooseUpgrade(g, "sharp"));
+  assert.equal(attackPower(g), SLASH.damage * 2);
+  tick(g, 11);
+  assert.equal(target.hp, 100 - SLASH.damage * 2);
+});
+
+test("movement and attack bonuses add from base and swinging never slows movement", () => {
+  const g = empty();
+  g.pendingUpgrades = 4;
+  for (const id of ["swift","swift","dance","dance"]) chooseUpgrade(g, id);
+  assert.equal(moveSpeed(g), 137 * 1.4);
+  assert.equal(attackSpeed(g), 1.6);
+  const start = g.player.x;
+  movePlayer(g, {x:1, y:0}, .5);
+  const halfway = g.player.x;
+  g.attack = { elapsed:0, direction:0, aim:0, hit:false };
+  movePlayer(g, {x:1, y:0}, .5);
+  assert(Math.abs(g.player.x - halfway - (halfway - start)) < 1e-8);
+  assert(Math.abs(g.player.x - start - moveSpeed(g)) < 1e-8);
+  const target = enemy(g, 38, 1000);
+  target.boss = true;
+  tick(g, 60);
+  assert.equal(target.hp, 1000 - 4 * SLASH.damage);
+});
+
+test("contact damage ticks every 100 ms once for a whole crowd, regeneration once a second", () => {
+  for (const count of [1, 5]) {
+    const g = empty();
+    g.cooldown = 10;
+    for (let i=0; i<count; i++) enemy(g, i ? 17 : -34, 1000).boss = !i;
+    tick(g,5);
+    assert.equal(g.player.hp,100);
+    tick(g,1);
+    assert.equal(g.player.hp,98);
+    tick(g,54);
+    assert.equal(g.player.hp,81);
+    g.enemies.length = 0;
+    tick(g,60);
+    assert.equal(g.player.hp,82);
+    tick(g,1200);
+    assert.equal(g.player.hp,MAX_HP);
+  }
+});
+
+test("breaking contact clears partial damage ticks", () => {
+  const g = empty();
+  g.cooldown = 10;
+  const target = enemy(g,17,100);
+  tick(g,5);
+  target.x += 120;
+  tick(g,1);
+  target.x = g.player.x + 17;
+  tick(g,5);
+  assert.equal(g.player.hp,100);
+  tick(g,1);
+  assert.equal(g.player.hp,98);
 });
 
 test("dragon spawns just once at two minutes even when the player outruns it", () => {
@@ -99,7 +177,7 @@ test("death freezes play and prevents a late boss spawn", () => {
   const g = empty();
   g.player.hp = 1;
   enemy(g,17,20);
-  tick(g,1);
+  tick(g,6);
   assert(g.defeat && !g.victory);
   update(g,idle,125);
   assert.equal(g.boss,null);

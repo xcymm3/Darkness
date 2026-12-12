@@ -2,7 +2,7 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { readFile, writeFile } from "node:fs/promises";
 import { createCampaign, advanceCampaign } from "../src/campaign.js";
-import { WIDTH, HEIGHT } from "../src/combat.js";
+import { WIDTH, HEIGHT, chooseUpgrade } from "../src/combat.js";
 import { render } from "../src/render.js";
 
 const assets = { heroes: {}, sword: await loadImage("public/sprites/sword.png") };
@@ -31,6 +31,10 @@ for (let i = 0; i < 9000 && !game.victory && !game.defeat; i++) {
   const {x,y} = game.player;
   const input = gem ? { x: gem.x-x, y: gem.y-y } : { x: 0, y: 0 };
   advanceCampaign(campaign, input, 1/60);
+  while (game.pendingUpgrades) {
+    const choice = ["sharp", "dance", "swift"][(game.level - game.pendingUpgrades - 1) % 3];
+    chooseUpgrade(game, choice);
+  }
   if (i === 7201) await capture("boss");
 }
 console.log({ victory: game.victory, seconds: game.time, level: game.level, kills: game.kills, hp: game.player.hp });

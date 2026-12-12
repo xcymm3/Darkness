@@ -135,7 +135,7 @@ export function drawPlayer(ctx, game, assets, hero) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   if (attack) drawTrail(ctx,clips.attack,pose.column);
-  if (p.hurt > .53 && Math.floor(game.time*24)%2) ctx.globalAlpha = .55;
+  if (p.hurt > 0) ctx.globalAlpha = .78 + .17 * Math.sin(game.time * 16);
   if (pose.feet) {
     // The weapon tracks the target while the lower body continues its step.
     const steps = m.directions[p.moveDirection ?? facing].walk;
@@ -194,6 +194,8 @@ function drawGem(ctx, item, time) {
   shadow(ctx, item.x, item.y, 4);
   ctx.save();
   ctx.translate(item.x, item.y - 7 + Math.sin(time * 5 + item.x) * 1.4);
+  const size = 1 + (item.xp - 1) * .12;
+  ctx.scale(size, size);
   ctx.fillStyle = "#5dfbe64d";
   ctx.beginPath();
   ctx.arc(0, 0, 8, 0, Math.PI * 2);
@@ -265,11 +267,11 @@ export function render(ctx, game, assets, hero) {
   ctx.lineWidth = 2.5;
   for (const effect of game.effects) {
     ctx.globalAlpha = Math.min(1, effect.life * 4);
-    ctx.font = effect.level ? "bold 14px sans-serif" : "bold 12px sans-serif";
-    const nearHero = !effect.level && Math.abs(effect.x - p.x) < 33 && effect.y > p.y - 72;
+    ctx.font = "bold 12px sans-serif";
+    const nearHero = Math.abs(effect.x - p.x) < 33 && effect.y > p.y - 72;
     const x = nearHero ? p.x + (effect.x < p.x ? -36 : 36) : effect.x;
     ctx.strokeText(effect.value, x, effect.y);
-    ctx.fillStyle = effect.level ? "#74ffdf" : "#ffe89e";
+    ctx.fillStyle = "#ffe89e";
     ctx.fillText(effect.value, x, effect.y);
   }
   ctx.globalAlpha = 1;

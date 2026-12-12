@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { advanceCampaign, createCampaign, returnToRoom, saveCampaign, selectHero } from "./campaign.js";
-import { MAX_HP } from "./combat.js";
+import { MAX_HP, chooseUpgrade } from "./combat.js";
 
 test("old saves retain just the selected hero", () => {
   const saved = { hero: "rose", items: [{ level: 9, type: "axe" }], equipped: "axe-9", cleared: ["forge"] };
@@ -22,12 +22,14 @@ test("camp is safe and walking right at any height starts a fresh battle directl
     assert(!c.game.inRoom);
     assert.equal(c.game.time,0);
     c.game.level = 10;
+    c.game.ranks.sharp = 9;
     c.game.player.hp = 0;
     c.game.defeat = true;
     returnToRoom(c);
     assert(c.game.inRoom);
     assert.equal(c.game.xp,0);
     assert.equal(c.game.level,1);
+    assert.deepEqual(c.game.ranks, { sharp:0, swift:0, dance:0 });
     assert.equal(c.game.player.hp,MAX_HP);
     assert.equal(c.hero,"rose");
   }
@@ -43,6 +45,10 @@ test("complete run from camp through XP collection to a single dragon and victor
     const gem = g.gems[0];
     const input = gem && !g.boss ? { x: gem.x - g.player.x, y: gem.y - g.player.y } : { x: 0, y: 0 };
     advanceCampaign(c,input,1/60);
+    while (g.pendingUpgrades) {
+      const choice = ["sharp", "dance", "swift"][(g.level - g.pendingUpgrades - 1) % 3];
+      assert(chooseUpgrade(g, choice));
+    }
     assert(!g.defeat);
     if (frame < 7200) assert.equal(g.boss,null);
     if (frame === 7200) {
@@ -53,6 +59,7 @@ test("complete run from camp through XP collection to a single dragon and victor
     if (boss) assert.equal(g.boss,boss);
   }
   assert(g.victory && boss.hp <= 0 && !g.enemies.includes(boss));
+  assert.equal(g.ranks.sharp + g.ranks.dance + g.ranks.swift, g.level-1);
   const end = g.time;
   advanceCampaign(c,{x:1,y:0},1);
   assert.equal(g.time,end);

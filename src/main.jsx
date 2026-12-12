@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Pressable, StyleSheet, Text } from "react-native";
-import { attackPower, BOSS, BOSS_TIME, xpNeeded, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
+import UpgradeDialog from "./UpgradeDialog.jsx";
+import { chooseUpgrade, attackPower, BOSS, BOSS_TIME, xpNeeded, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
 import { advanceCampaign, createCampaign, cycleHero, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, EXIT_X } from "./campaign.js";
 import { loadAssets, render } from "./render.js";
 import "./style.css";
@@ -14,7 +15,7 @@ const asset = (id) => `${import.meta.env.BASE_URL}sprites/${id}.png`;
 
 function snapshot({ hero, game }) {
   const { player, kills, time, level, xp, inRoom, defeat, victory, boss } = game;
-  return { hero, hp: player.hp, kills, time: Math.floor(time), level, xp, inRoom, defeat, victory,
+  return { hero, hp: player.hp, power: attackPower(game), pendingUpgrades: game.pendingUpgrades, kills, time: Math.floor(time), level, xp, inRoom, defeat, victory,
     bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null };
 }
 
@@ -93,6 +94,7 @@ function App() {
     const context = canvas.current.getContext("2d");
     let assets;
     function keydown(event) {
+      if (campaign.game.pendingUpgrades) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.code === "KeyC" && !event.repeat) {
         cycleHero(campaign);
@@ -110,6 +112,11 @@ function App() {
       touch.current = { x: 0, y: 0 };
     };
     function tick(time) {
+      if (campaign.game.pendingUpgrades) {
+        prior = pending = 0;
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       // Keep attacks and contact damage consistent across phone refresh rates.
       if (prior) pending += Math.min((time - prior) / 1000, .2);
       prior = time;
@@ -123,9 +130,13 @@ function App() {
       while (pending >= step) {
         advanceCampaign(campaign, { x, y }, step);
         pending -= step;
+        if (campaign.game.pendingUpgrades) {
+          touch.current = { x: 0, y: 0 };
+          break;
+        }
       }
       render(context, campaign.game, assets, campaign.hero);
-      if (time - hudTime >= 85 || before !== campaign.game.inRoom) {
+      if (campaign.game.pendingUpgrades || time - hudTime >= 85 || before !== campaign.game.inRoom) {
         const next = snapshot(campaign);
         setHud((last) => Object.keys(next).every((key) => last[key] === next[key]) ? last : next);
         hudTime = time;
@@ -162,7 +173,8 @@ function App() {
     displayHud();
   }
 
-  const { inRoom, level, bossHp } = hud;
+  const { inRoom, level, bossHp, pendingUpgrades } = hud;
+  const choiceLevel = level - pendingUpgrades + 1;
   const ended = hud.defeat || hud.victory;
   return (
     <main className="shell">
@@ -172,7 +184,7 @@ function App() {
           <div><h1>Darkness</h1><span className="subtitle">{inRoom ? "林间营地" : "月影庭园"}</span></div>
         </div>
         <div className="stats">
-          <span><small>攻击力</small><strong>{Math.round(attackPower(level))}</strong></span>
+          <span><small>攻击力</small><strong>{Math.round(hud.power)}</strong></span>
           <span><small>击杀</small><strong>{hud.kills}</strong></span>
           <span><small>{inRoom ? "龙王降临" : "存活"}</small><strong>{clock(inRoom ? BOSS_TIME : hud.time)}</strong></span>
         </div>
@@ -193,7 +205,7 @@ function App() {
         {inRoom && loadState === "ready" && <div className="destination" style={{ left: EXIT_X / WIDTH * 100 + "%" }}>
           <strong>月影庭园</strong>向右走进入 →
         </div>}
-        {loadState === "ready" && !ended && <Joystick movement={touch} />}
+        {loadState === "ready" && !ended && !pendingUpgrades && <Joystick movement={touch} />}
         {loadState !== "ready" && <div className="arena-cover" role="status">
           <span>{loadState === "error" ? "素材载入失败" : "正在载入月影庭园…"}</span>
           {loadState === "error" && <button onClick={() => { setLoadState("loading"); setRevision(revision + 1); }}>重试</button>}
@@ -217,12 +229,17 @@ function App() {
         <div className="control-meta">
           <span className="desktop-hint"><kbd>WASD</kbd> 移动 · <kbd>C</kbd> 换人</span>
           <span className="touch-hint">拖动摇杆移动</span>
-          <span className="rules">{inRoom ? "自动挥砍 · 靠近晶石升级 · 击败龙王获胜" : "每升一级，攻击力提升 20%"}</span>
+          <span className="rules">{inRoom ? "自动挥砍 · 靠近晶石升级 · 击败龙王获胜" : "收集晶石 · 升级选择强化"}</span>
           {!inRoom && !ended && <Pressable onPress={restart} style={styles.back} accessibilityRole="button">
             <Text style={styles.label}>返回营地</Text>
           </Pressable>}
         </div>
       </footer>
+      {pendingUpgrades > 0 && <UpgradeDialog key={choiceLevel} level={choiceLevel}
+        ranks={campaign.game.ranks} onConfirm={id => {
+          chooseUpgrade(campaign.game, id);
+          displayHud();
+        }} />}
     </main>
   );
 }

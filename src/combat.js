@@ -5,15 +5,15 @@ export const BOSS_TIME = 120;
 export const PICKUP_RADIUS = 48;
 export const SLASH = { damage: 22, reach: 61, arc: 2.4, duration: .36, impact: .43, recovery: .045 };
 export const MONSTERS = [
-  { name: "芽露", hp: 20 },
-  { name: "橙伞菇", hp: 38 },
-  { name: "暮翼猫", hp: 56 },
-  { name: "苔石灵", hp: 84 },
-  { name: "赤甲虫", hp: 125 },
+  { name: "芽露", hp: 20, xp: 1 },
+  { name: "橙伞菇", hp: 38, xp: 2 },
+  { name: "暮翼猫", hp: 56, xp: 3 },
+  { name: "苔石灵", hp: 84, xp: 4 },
+  { name: "赤甲虫", hp: 125, xp: 5 },
 ];
-export const BOSS = { name: "夜晶龙王", hp: 1180 };
-const MOB = { speed: 48, damage: 2, radius: 17 };
-const DRAGON = { speed: 88, damage: 7, radius: 34 };
+export const BOSS = { name: "夜晶龙王", hp: 1180, xp: 6 };
+const MOB = { speed: 48, radius: 17 };
+const DRAGON = { speed: 88, radius: 34 };
 const TAU = 2 * Math.PI;
 const WAVES = [
   // Start time, interval and relative chance of each species.
@@ -25,8 +25,24 @@ const WAVES = [
   [110, .42, [1, 1, 2, 3, 6]],
 ];
 
-export const xpNeeded = level => 4 + (level - 1) * 3;
-export const attackPower = level => SLASH.damage * 1.2 ** (level - 1);
+export const xpNeeded = level => 4 + (level - 1) * 5;
+export const UPGRADES = {
+  sharp: { name: "锋利", stat: "武器伤害", percent: 50 },
+  swift: { name: "迅疾", stat: "移动速度", percent: 20 },
+  dance: { name: "剑舞", stat: "攻击速度", percent: 30 },
+};
+const multiplier = (game, id) => 1 + game.ranks[id] * UPGRADES[id].percent / 100;
+export const attackPower = game => SLASH.damage * multiplier(game, "sharp");
+export const moveSpeed = game => 137 * multiplier(game, "swift");
+export const attackSpeed = game => multiplier(game, "dance");
+
+export function chooseUpgrade(game, id) {
+  if (!game.pendingUpgrades || !Object.hasOwn(UPGRADES, id)) return false;
+  game.ranks[id]++;
+  game.pendingUpgrades--;
+  return true;
+}
+
 // Match the atlas order: east, south, west, north. Keep free movement and precise hit angles.
 export const directionFor = (x, y) => Math.abs(x) >= Math.abs(y) ? (x < 0 ? 2 : 0) : (y < 0 ? 3 : 1);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -37,6 +53,7 @@ export function createGame(random = Math.random, inRoom = false) {
   return {
     inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
     enemies: [], gems: [], effects: [], level: 1, xp: 0, attack: null, boss: null,
+    ranks: { sharp: 0, swift: 0, dance: 0 }, pendingUpgrades: 0, contactTime: 0, regenTime: 0,
     cooldown: 0, time: 0, kills: 0, defeat: false, victory: false,
     random, firstEdge: Math.floor(random() * 4), nextSpawn: .25, spawnCount: 0,
   };
@@ -90,7 +107,7 @@ function beginAttack(game) {
 
 function hitEnemies(game) {
   const p = game.player;
-  const damage = attackPower(game.level);
+  const damage = attackPower(game);
   for (const target of game.enemies) {
     const range = distance(p, target);
     const angle = Math.atan2(target.y - p.y, target.x - p.x);
@@ -101,7 +118,8 @@ function hitEnemies(game) {
     game.effects.push({ x: target.x, y: target.y - 35, value: Math.round(damage), life: .5 });
     if (target.hp <= 0) {
       game.kills++;
-      game.gems.push({ x: target.x, y: target.y });
+      const source = target.boss ? BOSS : MONSTERS[target.kind];
+      game.gems.push({ x: target.x, y: target.y, xp: source.xp });
       if (target.boss) game.victory = true;
     } else if (!target.boss) {
       target.x += Math.cos(angle) * 12;
@@ -116,7 +134,7 @@ export function movePlayer(game, input, dt) {
   const length = Math.hypot(input.x, input.y);
   p.moving = length > .08;
   if (!p.moving) return;
-  const speed = game.attack ? 90 : 137;
+  const speed = moveSpeed(game);
   const factor = speed * dt / Math.max(1, length);
   const x = p.x + input.x * factor, y = p.y + input.y * factor;
   const nx = game.inRoom ? clamp(x, 40, WIDTH - 40) : x;
@@ -128,10 +146,31 @@ export function movePlayer(game, input, dt) {
   p.y = ny;
 }
 
+function updateHealth(game, touching, dt) {
+  const p = game.player;
+  game.contactTime = touching ? game.contactTime + dt : 0;
+  game.regenTime += dt;
+  // One shared clock for the entire crowd, including the boss.
+  while (game.contactTime >= .1 - 1e-9) {
+    game.contactTime -= .1;
+    p.hp = Math.max(0, p.hp - 2);
+    p.hurt = .16;
+    if (p.hp === 0) {
+      game.defeat = true;
+      return;
+    }
+  }
+  while (game.regenTime >= 1 - 1e-9) {
+    game.regenTime--;
+    p.hp = Math.min(MAX_HP, p.hp + 1);
+  }
+}
+
 function chase(game, dt) {
+  let touching = false;
   const p = game.player;
   for (const target of game.enemies) {
-    const { radius, speed, damage } = target.boss ? DRAGON : MOB;
+    const { radius, speed } = target.boss ? DRAGON : MOB;
     target.flash = Math.max(0, target.flash - dt);
     const range = distance(p, target);
     if (range > radius && target.flash < .08) {
@@ -139,12 +178,9 @@ function chase(game, dt) {
       target.x += (p.x - target.x) * step;
       target.y += (p.y - target.y) * step;
     }
-    if (distance(p, target) <= radius + 2 && !p.hurt) {
-      p.hp = Math.max(0, p.hp - damage);
-      p.hurt = .8;
-      game.defeat = p.hp === 0;
-    }
+    if (distance(p, target) <= radius + 2) touching = true;
   }
+  updateHealth(game, touching, dt);
   // Push neighbouring bodies apart gently so that a pack remains readable.
   for (let i = 0; i < game.enemies.length; i++) {
     const a = game.enemies[i];
@@ -166,41 +202,37 @@ function chase(game, dt) {
 
 function collect(game, dt) {
   const p = game.player;
-  const before = game.level;
   game.gems = game.gems.filter(gem => {
     const range = distance(p, gem);
     if (!gem.attracted && range > PICKUP_RADIUS) return true;
     gem.attracted = true;
-    const step = 260 * dt;
+    const step = Math.max(260, moveSpeed(game) + 100) * dt;
     if (range > step + 6) {
       gem.x += (p.x - gem.x) * step / range;
       gem.y += (p.y - gem.y) * step / range;
       return true;
     }
-    game.xp++;
-    if (game.xp >= xpNeeded(game.level)) {
+    game.xp += gem.xp;
+    while (game.xp >= xpNeeded(game.level)) {
       game.xp -= xpNeeded(game.level);
       game.level++;
+      game.pendingUpgrades++;
     }
     return false;
   });
-  if (game.level !== before) {
-    game.effects.push({ x: p.x, y: p.y - 66, value: 'Lv.' + game.level + '  攻击 +20%', life: 1.15, level: true });
-  }
 }
 
 export function update(game, input, dt) {
-  if (game.inRoom || game.defeat || game.victory) return;
+  if (game.inRoom || game.defeat || game.victory || game.pendingUpgrades) return;
   game.time += dt;
   if (Math.abs(game.time - BOSS_TIME) < 1e-8) game.time = BOSS_TIME;
   spawnWave(game);
-  game.cooldown = Math.max(0, game.cooldown - dt);
+  const attackDt = dt * attackSpeed(game);
   game.player.hurt = Math.max(0, game.player.hurt - dt);
   movePlayer(game, input, dt);
-  collect(game, dt);
   const attack = game.attack;
   if (attack) {
-    attack.elapsed += dt;
+    attack.elapsed += attackDt;
     if (!attack.hit && attack.elapsed >= SLASH.duration * SLASH.impact) {
       attack.hit = true;
       hitEnemies(game);
@@ -208,11 +240,19 @@ export function update(game, input, dt) {
     }
     if (attack.elapsed >= SLASH.duration) {
       game.attack = null;
-      game.cooldown = SLASH.recovery;
+      game.cooldown = SLASH.duration + SLASH.recovery - attack.elapsed;
     }
+  } else if (game.cooldown > 0) {
+    game.cooldown -= attackDt;
   }
-  if (!game.attack && !game.cooldown) beginAttack(game);
+  if (!game.attack && game.cooldown <= 0) {
+    beginAttack(game);
+    // Carry sub-frame time across consecutive swings so high attack speeds stay accurate.
+    if (game.attack) game.attack.elapsed = -game.cooldown;
+    game.cooldown = 0;
+  }
   chase(game, dt);
+  if (!game.defeat) collect(game, dt);
   for (const effect of game.effects) {
     effect.life -= dt;
     effect.y -= 16 * dt;
