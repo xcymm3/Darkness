@@ -18,7 +18,10 @@ for (const key of Object.keys(WEAPONS)) assets.weapons[key] = await loadImage("p
 test("legacy inventory and clears survive hero selection, dungeon entry and reload", () => {
   const saved = { equipped:"axe-8", items:[{type:"axe",level:8}], cleared:["forge"] };
   const campaign = createCampaign(saved);
-  assert.equal(campaign.hero,"hood");
+  assert.equal(campaign.hero,"cartethyia");
+  assert.equal(createCampaign({ ...saved, hero:"hood" }).hero, "cartethyia");
+  assert.equal(createCampaign({ ...saved, hero:"rose" }).hero, "rose");
+  assert.deepEqual(Object.keys(HEROES), ["cartethyia", "rose"]);
   selectHero(campaign,"rose");
   campaign.panel = "portal";
   enterDungeon(campaign,"crypt");
@@ -31,17 +34,17 @@ test("legacy inventory and clears survive hero selection, dungeon entry and relo
   assert.equal(restored.game.equipped,"axe");
   assert.equal(restored.inventory.size,3);
   assert.deepEqual([...restored.cleared],["forge"]);
-  assert.equal(createCampaign().hero,"rose");
+  assert.equal(createCampaign().hero,"cartethyia");
 });
 
-test("C cycles through all three heroes and persists the third without restarting the run", () => {
+test("C cycles through both heroes and persists Cartethyia without restarting the run", () => {
   const campaign = createCampaign();
   campaign.panel = "portal";
   enterDungeon(campaign, "forge");
   const run = campaign.game;
   run.player.hp = 63;
   run.time = 7.4;
-  for (const expected of ["cartethyia", "hood", "rose", "cartethyia"]) {
+  for (const expected of ["rose", "cartethyia", "rose", "cartethyia"]) {
     cycleHero(campaign);
     assert.equal(campaign.hero, expected);
     assert.equal(campaign.game, run);
@@ -128,9 +131,10 @@ for (const heroId of ["rose", "cartethyia"]) {
         tick(.001);
         assert.equal(game.attack.direction,d);
         const attack = game.attack;
-        selectHero(campaign,"hood");
+        cycleHero(campaign);
+        assert.notEqual(campaign.hero,heroId);
         tick(.04);
-        assert(playerPose(game,assets.heroes.hood.metadata));
+        assert(playerPose(game,assets.heroes[campaign.hero].metadata));
         selectHero(campaign,heroId);
         assert.equal(game.attack,attack);
         tick(weapon.duration*weapon.impact-.04+.0001);

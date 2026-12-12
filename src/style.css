@@ -75,13 +75,12 @@ button:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visib
 }
 .heroes button:hover { border-color: var(--gold); }
 .heroes img { width: 38px; height: 38px; object-fit: contain; }
-.heroes button:first-child img { image-rendering: pixelated; }
 .control-bar { container-type: inline-size; }
 .equipped-label { color: var(--muted); font-size: 11px; margin-right: 3px; white-space: nowrap; }
-@container (max-width: 845px) {
+@container (max-width: 735px) {
   .control-meta .desktop-hint, .control-meta .touch-hint { display: none; }
 }
-@container (max-width: 604px) {
+@container (max-width: 485px) {
   .heroes button { padding: 2px; }
   .heroes span { display: none; }
 }

@@ -7,9 +7,8 @@ export const STATIONS = {
 };
 export const SAVE_KEY = "darkness.campaign.v1";
 export const HEROES = {
-  hood: { label: "兜帽旅人", atlas: "body", format: "png" },
-  rose: { label: "蔷薇", atlas: "rose", format: "webp" },
   cartethyia: { label: "卡提希娅", atlas: "cartethyia", format: "webp" },
+  rose: { label: "蔷薇", atlas: "rose", format: "webp" },
 };
 
 export function selectHero(campaign, id) {
@@ -28,7 +27,7 @@ export function createCampaign(saved, random = Math.random) {
   if (Array.isArray(saved?.items)) items.push(...saved.items.filter(valid));
   const inventory = new Map(items.map((item) => [itemKey(item), item]));
   const equipped = inventory.has(saved?.equipped) ? saved.equipped : "sword-1";
-  const hero = saved == null ? "rose" : Object.hasOwn(HEROES, saved.hero) ? saved.hero : "hood";
+  const hero = Object.hasOwn(HEROES, saved?.hero) ? saved.hero : "cartethyia";
   const campaign = { hero, inventory, equipped, random, game: null, panel: null, lastStation: null, latest: null,
     cleared: new Set(Array.isArray(saved?.cleared) ? saved.cleared.filter((id) => DUNGEONS.some((d) => d.id === id)) : []) };
   returnToRoom(campaign);

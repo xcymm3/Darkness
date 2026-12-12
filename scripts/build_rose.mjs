@@ -105,12 +105,6 @@ const strikes = {
 };
 
 await bake({ id: "rose", folder, rigs, layers, arm, strikes, height: 566 });
-const hood = await loadImage("public/sprites/body.png");
-for (const [id, photo, x, y, size] of [
-  ["rose", front, 315, 127, 403], ["hood", hood, 28, 186, 32],
-]) {
-  const icon = createCanvas(96, 96), brush = icon.getContext("2d");
-  brush.imageSmoothingEnabled = id === "rose";
-  brush.drawImage(photo, x, y, size, size, 0, 0, 96, 96);
-  await writeFile("public/sprites/" + id + "-portrait.png", icon.toBuffer("image/png"));
-}
+const icon = createCanvas(96, 96);
+icon.getContext("2d").drawImage(front, 315, 127, 403, 403, 0, 0, 96, 96);
+await writeFile("public/sprites/rose-portrait.png", icon.toBuffer("image/png"));
