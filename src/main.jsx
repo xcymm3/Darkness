@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { DIRECTIONS, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
-import { advanceCampaign, closePanel, createCampaign, cycleHero, enterDungeon, equipItem, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, STATIONS } from "./campaign.js";
-import { attackPower, DUNGEONS, itemKey, WEAPONS } from "./gear.js";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { attackPower, BOSS, BOSS_TIME, xpNeeded, HEIGHT, MAX_HP, WIDTH } from "./combat.js";
+import { advanceCampaign, createCampaign, cycleHero, HEROES, returnToRoom, SAVE_KEY, saveCampaign, selectHero, EXIT_X } from "./campaign.js";
 import { loadAssets, render } from "./render.js";
 import "./style.css";
 
@@ -13,11 +12,21 @@ const vectors = {
 };
 const asset = (id) => `${import.meta.env.BASE_URL}sprites/${id}.png`;
 
-function snapshot(campaign) {
-  const { player, kills, gold, time, equipped, defeat, dungeon, victory, level, dropCount } = campaign.game;
-  return { hero: campaign.hero, hp: player.hp, facing: player.facing, kills, gold, time: Math.floor(time), equipped, defeat, dungeon,
-    victory, level, dropCount, panel: campaign.panel, itemCount: campaign.inventory.size, cleared: campaign.cleared.size,
-    latest: campaign.latest && time - campaign.latest.time < 4 ? campaign.latest : null };
+function snapshot({ hero, game }) {
+  const { player, kills, time, level, xp, inRoom, defeat, victory, boss } = game;
+  return { hero, hp: player.hp, kills, time: Math.floor(time), level, xp, inRoom, defeat, victory,
+    bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null };
+}
+
+function clock(seconds) {
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
+}
+
+function Meter({ type, label, value, max }) {
+  return <div className={"meter " + type}>
+    <div><span>{label}</span><span>{value} / {max}</span></div>
+    <meter aria-label={label} min={0} max={max} value={value} />
+  </div>;
 }
 
 function readSave() {
@@ -63,7 +72,6 @@ function App() {
   const touch = useRef({ x: 0, y: 0 });
   const keyboard = useRef(new Set());
   const canvas = useRef(null);
-  const dialog = useRef(null);
   const [hud, setHud] = useState(() => snapshot(campaign));
   const [loadState, setLoadState] = useState("loading");
   const [revision, setRevision] = useState(0);
@@ -72,24 +80,20 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveCampaign(campaign))); }
     catch { /* Play remains available when the browser blocks storage. */ }
-  }, [campaign, hud.hero, hud.itemCount, hud.equipped, hud.level, hud.cleared]);
-
-  useEffect(() => {
-    const panel = dialog.current;
-    if (hud.panel && !panel.open) panel.showModal();
-    if (!hud.panel && panel.open) panel.close();
-  }, [hud.panel]);
+  }, [campaign, hud.hero]);
 
   useEffect(() => {
     let cancelled = false;
     let raf = 0;
     let prior = 0;
+    let pending = 0;
+    const step = 1 / 60;
     let hudTime = 0;
     const pressed = keyboard.current;
     const context = canvas.current.getContext("2d");
     let assets;
     function keydown(event) {
-      if (campaign.panel || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.code === "KeyC" && !event.repeat) {
         cycleHero(campaign);
         return;
@@ -101,23 +105,27 @@ function App() {
     }
     const keyup = (event) => pressed.delete(event.code);
     const clearInput = () => {
+      prior = pending = 0;
       pressed.clear();
       touch.current = { x: 0, y: 0 };
     };
     function tick(time) {
-      const dt = prior ? Math.min((time - prior) / 1000, 0.045) : 0;
+      // Keep attacks and contact damage consistent across phone refresh rates.
+      if (prior) pending += Math.min((time - prior) / 1000, .2);
       prior = time;
-      const before = campaign.panel;
+      const before = campaign.game.inRoom;
       let { x, y } = touch.current;
       for (const key of pressed) {
         const [dx, dy] = vectors[key];
         x += dx;
         y += dy;
       }
-      advanceCampaign(campaign, { x, y }, dt);
-      if (!before && campaign.panel) clearInput();
+      while (pending >= step) {
+        advanceCampaign(campaign, { x, y }, step);
+        pending -= step;
+      }
       render(context, campaign.game, assets, campaign.hero);
-      if (time - hudTime >= 85 || before !== campaign.panel) {
+      if (time - hudTime >= 85 || before !== campaign.game.inRoom) {
         const next = snapshot(campaign);
         setHud((last) => Object.keys(next).every((key) => last[key] === next[key]) ? last : next);
         hudTime = time;
@@ -154,59 +162,47 @@ function App() {
     displayHud();
   }
 
-  const inRoom = !hud.dungeon;
+  const { inRoom, level, bossHp } = hud;
   const ended = hud.defeat || hud.victory;
-  const weapon = WEAPONS[hud.equipped];
-  function chooseDungeon(id) {
-    enterDungeon(campaign, id);
-    displayHud();
-  }
-
   return (
     <main className="shell">
       <header className="topbar">
         <div className="title-group">
           <span className="sigil" aria-hidden="true">✦</span>
-          <div><h1>Darkness</h1><span className="subtitle">{hud.dungeon?.name ?? "准备房间"}</span></div>
+          <div><h1>Darkness</h1><span className="subtitle">{inRoom ? "林间营地" : "月影庭园"}</span></div>
         </div>
         <div className="stats">
-          {inRoom ? <>
-            <span><small>武器</small><strong>{hud.itemCount}</strong></span>
-            <span><small>通关</small><strong>{hud.cleared}/3</strong></span>
-          </> : <>
-            <span><small>存活</small><strong>{hud.time}/{hud.dungeon.duration}s</strong></span>
-            <span><small>击杀</small><strong>{hud.kills}</strong></span>
-            <span><small>掉落</small><strong>{hud.dropCount}</strong></span>
-          </>}
+          <span><small>攻击力</small><strong>{Math.round(attackPower(level))}</strong></span>
+          <span><small>击杀</small><strong>{hud.kills}</strong></span>
+          <span><small>{inRoom ? "龙王降临" : "存活"}</small><strong>{clock(inRoom ? BOSS_TIME : hud.time)}</strong></span>
         </div>
       </header>
-      <section className="arena" aria-label={inRoom ? "准备房间" : hud.dungeon.name}>
+      <section className="arena" aria-label={inRoom ? "林间营地" : "月影庭园"}>
         <canvas width={WIDTH * 2} height={HEIGHT * 2} ref={canvas}
-          aria-label={inRoom ? "向左靠近盔甲架装备武器，向右靠近传送门选择副本。" : "生存到目标时间，角色自动攻击最近的敌人。"}>
-          灰烬地窟战斗区需要支持 Canvas 的浏览器。
+          aria-label={inRoom ? "向右移动进入月影庭园" : "自动攻击最近的敌人，拾取经验升级，击败夜晶龙王。"}>
+          需要支持 Canvas 的浏览器。
         </canvas>
         <div className="arena-hud">
-          <div className="health">
-            <div><label htmlFor="player-health">生命</label><span>{hud.hp} / {MAX_HP}</span></div>
-            <meter id="player-health" className="health-track" min={0} max={MAX_HP} value={hud.hp} />
+          <div className="vitals">
+            <Meter type="health" label="生命" value={hud.hp} max={MAX_HP} />
+            <Meter type="xp" label={"Lv." + level + "  经验"} value={hud.xp} max={xpNeeded(level)} />
           </div>
-          <span className="direction">朝向 {DIRECTIONS[hud.facing]}</span>
+          {bossHp !== null ? <Meter type="boss" label={BOSS.name} value={bossHp} max={BOSS.hp} />
+            : !inRoom && <div className="timer">龙王降临 <strong>{clock(BOSS_TIME - hud.time)}</strong></div>}
         </div>
-        {inRoom && loadState === "ready" && Object.entries(STATIONS).map(([id, station]) =>
-          <span key={id} className="station-label" style={{ left: `${station.x / WIDTH * 100}%`, top: `${(station.y + 12) / HEIGHT * 100}%` }}>{station.label}</span>)}
-        {hud.latest && <div className="loot-message" role="status">拾获 LV{hud.latest.level} {WEAPONS[hud.latest.type].label}</div>}
-        {loadState === "ready" && !ended && !hud.panel && <Joystick movement={touch} />}
+        {inRoom && loadState === "ready" && <div className="destination" style={{ left: EXIT_X / WIDTH * 100 + "%" }}>
+          <strong>月影庭园</strong>向右走进入 →
+        </div>}
+        {loadState === "ready" && !ended && <Joystick movement={touch} />}
         {loadState !== "ready" && <div className="arena-cover" role="status">
-          <span>{loadState === "error" ? "地窟素材载入失败" : "正在点燃地窟火把…"}</span>
+          <span>{loadState === "error" ? "素材载入失败" : "正在载入月影庭园…"}</span>
           {loadState === "error" && <button onClick={() => { setLoadState("loading"); setRevision(revision + 1); }}>重试</button>}
         </div>}
-        {ended && <div className="arena-cover defeat">
-          <strong>{hud.victory ? "副本通关" : "余烬熄灭"}</strong>
-          <span>存活 {hud.time} 秒 · 击杀 {hud.kills} · 武器掉落 {hud.dropCount}</span>
-          <button type="button" onClick={restart}>返回准备房间</button>
+        {ended && <div className="arena-cover" role="status">
+          <strong>{hud.victory ? "夜晶龙王已被击败 · 胜利" : "挑战失败"}</strong>
+          <span>存活 {clock(hud.time)} · 击杀 {hud.kills} · Lv.{level}</span>
+          <button type="button" onClick={restart}>返回营地</button>
         </div>}
-        <i className="corner top-left" aria-hidden="true" /><i className="corner top-right" aria-hidden="true" />
-        <i className="corner bottom-left" aria-hidden="true" /><i className="corner bottom-right" aria-hidden="true" />
       </section>
       <footer className="control-bar">
         <div className="heroes" role="group" aria-label="切换角色">
@@ -218,75 +214,23 @@ function App() {
             </button>
           ))}
         </div>
-        <View style={styles.loadout}>
-          <span className="equipped-label">已装备</span>
-            <View style={[styles.weapon, styles.selected]}>
-              <img src={asset(hud.equipped)} alt="" className="weapon-icon" />
-              <View>
-                <Text style={styles.weaponName}>LV{hud.level} {weapon.label}</Text>
-                <Text style={styles.damage}>{attackPower(hud.equipped, hud.level)} 攻击</Text>
-              </View>
-            </View>
-        </View>
         <div className="control-meta">
-          <span className="desktop-hint"><kbd>WASD</kbd> 移动 · <kbd>C</kbd> 换人{inRoom ? " · 靠近交互" : " · 自动挥砍"}</span>
-          <span className="touch-hint">拖动摇杆{inRoom ? " · 靠近地点交互" : " · 自动挥砍"}</span>
-          {!inRoom && !ended && <Pressable onPress={restart} style={styles.weapon} accessibilityRole="button">
-            <Text style={styles.weaponName}>撤回准备房间</Text>
+          <span className="desktop-hint"><kbd>WASD</kbd> 移动 · <kbd>C</kbd> 换人</span>
+          <span className="touch-hint">拖动摇杆移动</span>
+          <span className="rules">{inRoom ? "自动挥砍 · 靠近晶石升级 · 击败龙王获胜" : "每升一级，攻击力提升 20%"}</span>
+          {!inRoom && !ended && <Pressable onPress={restart} style={styles.back} accessibilityRole="button">
+            <Text style={styles.label}>返回营地</Text>
           </Pressable>}
         </div>
       </footer>
-      <dialog className="station-dialog" ref={dialog} aria-labelledby="station-title" onClose={() => {
-        closePanel(campaign);
-        displayHud();
-      }}>
-        <div className="dialog-header">
-          <h1 id="station-title">{hud.panel === "armory" ? "盔甲架" : "选择副本"}</h1>
-          <form method="dialog"><button type="submit">关闭</button></form>
-        </div>
-        {hud.panel === "armory" ? <>
-          <p>铁剑挥砍更快，战斧单次伤害更高。装备等级只提升攻击。</p>
-          <div className="selection-list">
-            {[...campaign.inventory.values()].sort((a, b) => b.level - a.level || a.type.localeCompare(b.type)).map((item) => {
-              const key = itemKey(item);
-              const active = key === campaign.equipped;
-              return <button type="button" className="choice" key={key} aria-pressed={active}
-                onClick={() => { equipItem(campaign, key); displayHud(); }}>
-                <img src={asset(item.type)} alt="" className="weapon-icon" />
-                <span><strong>LV{item.level} {WEAPONS[item.type].label}</strong>
-                  <small>{attackPower(item.type, item.level)} 攻击 · {item.type === "sword" ? "快攻" : "重击"}</small></span>
-                {active && <b>已装备</b>}
-              </button>;
-            })}
-          </div>
-        </> : <>
-          <p>撑到时限即可通关。每次击杀回复 6 点生命，并有 10% 概率掉落武器。掉落会自动收入武器架。</p>
-          <div className="selection-list">
-            {DUNGEONS.map((dungeon) => (
-              <button type="button" key={dungeon.id} className="choice" onClick={() => chooseDungeon(dungeon.id)}>
-                <span><strong>{dungeon.name}</strong>
-                  <small>{dungeon.difficulty} · {dungeon.duration} 秒 · 掉落 LV1–{dungeon.drops.length}</small></span>
-                <b>{campaign.cleared.has(dungeon.id) ? "已通关" : "进入"}</b>
-              </button>
-            ))}
-          </div>
-        </>}
-      </dialog>
     </main>
   );
 }
 
-const palette = {
-  ink: "#e8debd", muted: "#aca081", face: "#262820", line: "#474536",
-  active: "#383021", activeLine: "#a88952",
-};
 const styles = StyleSheet.create({
-  loadout: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 },
-  weapon: { minHeight: 44, minWidth: 84, paddingHorizontal: 8, borderColor: palette.line, borderWidth: 1,
-    backgroundColor: palette.face, flexDirection: "row", alignItems: "center", gap: 5 },
-  selected: { backgroundColor: palette.active, borderColor: palette.activeLine },
-  weaponName: { color: palette.ink, fontWeight: "700", fontSize: 12, lineHeight: 15, whiteSpace: "nowrap" },
-  damage: { color: palette.muted, fontSize: 10, lineHeight: 13, whiteSpace: "nowrap" },
+  back: { minHeight: 44, paddingHorizontal: 14, borderColor: "#567577", borderWidth: 1, borderRadius: 8,
+    backgroundColor: "#173134", justifyContent: "center" },
+  label: { color: "#f3e8c8", fontWeight: "700", fontSize: 12 },
 });
 
 createRoot(document.getElementById("root")).render(<App />);

@@ -1,92 +1,107 @@
-import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createGame, directionFor, equip, HEIGHT, update, WIDTH } from "./combat.js";
+import assert from "node:assert/strict";
+import { createGame, update, movePlayer, attackPower, xpNeeded, MAX_HP,
+  WIDTH, HEIGHT, PICKUP_RADIUS, MONSTERS, BOSS, SLASH } from "./combat.js";
 
-const still = { x: 0, y: 0 };
-const directions = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-
-function advance(game, seconds) {
-  for (let frame = 0; frame < Math.ceil(seconds * 100); frame++) update(game, still, .01);
+const idle = {x:0, y:0};
+function tick(g, frames) {
+  for (let n = 0; n < frames; n++) update(g,idle,1/60);
+}
+function empty() {
+  const g = createGame();
+  g.nextSpawn = Infinity;
+  return g;
+}
+function enemy(g, dx, hp) {
+  const target = { x:g.player.x+dx, y:g.player.y, hp, maxHp:hp, flash:0 };
+  g.enemies.push(target);
+  return target;
 }
 
-function target(game, dx, dy) {
-  return { id: 1, x: game.player.x + dx, y: game.player.y + dy, hp: 34, maxHp: 34, flash: 0 };
-}
+test("unbounded travel in all directions, diagonal movement normalized", () => {
+  const g = empty();
+  const { x,y } = g.player;
+  movePlayer(g,{x:-1,y:-1},100);
+  assert(g.player.x < -WIDTH && g.player.y < -HEIGHT);
+  assert(Math.abs(Math.hypot(g.player.x-x,g.player.y-y) - 13700) < 1e-6);
+  movePlayer(g,{x:1,y:1},200);
+  assert(g.player.x > WIDTH && g.player.y > HEIGHT);
+});
 
-function isolatedGame() {
-  const game = createGame();
-  game.nextSpawn = Infinity;
-  return game;
-}
-
-test("movement selects all eight directions and normalizes diagonal speed", () => {
-  for (const [[x, y], index] of directions.map((value, index) => [value, index])) {
-    const game = isolatedGame();
-    const start = [game.player.x, game.player.y];
-    assert.equal(directionFor(x, y), index);
-    update(game, { x, y }, .04);
-    assert.equal(game.player.facing, index);
-    assert.ok(Math.abs(Math.hypot(game.player.x - start[0], game.player.y - start[1]) - 137 * .04) < 1e-9);
+test("later waves introduce five fixed HP values, spawn outside the moving view, speed and damage stay equal", () => {
+  assert.equal(new Set(MONSTERS.map(m => m.hp)).size,5);
+  let previous = Infinity;
+  for (const [kind,time] of [0,20,40,65,90,110].entries()) {
+    const g = createGame(()=>.999);
+    g.player.x = -6800;
+    g.player.y = 9800;
+    g.time = g.nextSpawn = time;
+    tick(g,1);
+    const e = g.enemies[0];
+    assert.equal(e.kind, Math.min(4,kind));
+    assert.equal(e.hp, MONSTERS[e.kind].hp);
+    assert(g.nextSpawn - time < previous);
+    previous = g.nextSpawn - time;
+    assert(Math.abs(e.x-g.player.x) > WIDTH/2 || Math.abs(e.y-g.player.y) > HEIGHT/2);
+    const range = () => Math.hypot(e.x-g.player.x,e.y-g.player.y);
+    const before = range();
+    tick(g,1);
+    assert(Math.abs(before - range() - 48/60) < 1e-6);
+    e.x = g.player.x + 17;
+    e.y = g.player.y;
+    tick(g,3);
+    assert.equal(g.player.hp, MAX_HP-2);
   }
 });
 
-test("an automatic swing targets the nearest enemy and keeps its original weapon", () => {
-  const game = isolatedGame();
-  const inFront = target(game, 27, 0);
-  const behind = target(game, -42, 0);
-  game.enemies = [behind, inFront];
-  advance(game, .02);
-  assert.equal(game.attack.direction, 0);
-  equip(game, "axe");
-  advance(game, .39);
-  assert.equal(inFront.hp, 12);
-  assert.equal(behind.hp, 34);
-  assert.equal(game.equipped, "axe");
-  assert.equal(game.attack, null);
+test("auto slash hits the nearest group once and leaves XP until approached", () => {
+  const g = empty();
+  const back = enemy(g,-61,20);
+  enemy(g,57,20).y += 13;
+  enemy(g,57,20).y -= 13;
+  tick(g,12);
+  assert.equal(g.kills,2);
+  assert.equal(back.hp,20);
+  assert.equal(g.gems.length,2);
+  assert.equal(g.xp,0);
+  assert(g.gems.every(gem=>Math.hypot(gem.x-g.player.x,gem.y-g.player.y)>PICKUP_RADIUS));
+  g.player.x += 20;
+  tick(g,12);
+  assert.equal(g.gems.length,0);
+  assert.equal(g.xp,2);
 });
 
-test("auto attack selects a nearby target and dropped loot can be collected", () => {
-  const game = isolatedGame();
-  const close = target(game, 0, -28);
-  game.enemies = [close];
-  equip(game, "axe");
-  advance(game, .01);
-  assert.equal(game.attack.direction, 6);
-  advance(game, .54);
-  assert.equal(game.kills, 1);
-  const [loot] = game.loot;
-  game.player.x = loot.x;
-  game.player.y = loot.y;
-  advance(game, .01);
-  assert.equal(game.gold, loot.amount);
+test("several levels in one pickup retain surplus XP and multiply actual damage by 1.2 each time", () => {
+  const g = empty();
+  for (let i=0; i<xpNeeded(1)+xpNeeded(2)+1; i++) g.gems.push({x:g.player.x,y:g.player.y});
+  const e = enemy(g,40,100);
+  tick(g,14);
+  assert.equal(g.level,3);
+  assert.equal(g.xp,1);
+  assert.equal(attackPower(2),SLASH.damage*1.2);
+  assert(Math.abs(100 - e.hp - SLASH.damage * 1.2**2) < 1e-8);
 });
 
-test("spawns continue on all four outside edges while enemies are alive and moving toward the player", () => {
-  const game = createGame(() => 0);
-  const edges = [
-    (enemy) => enemy.y < 0,
-    (enemy) => enemy.x > WIDTH,
-    (enemy) => enemy.y > HEIGHT,
-    (enemy) => enemy.x < 0,
-  ];
-  for (const [index, outside] of edges.entries()) {
-    while (game.spawnCount <= index) update(game, still, 0.01);
-    const spawned = game.enemies.find((enemy) => enemy.id === index);
-    assert.ok(outside(spawned));
-    const distance = () => Math.hypot(spawned.x - game.player.x, spawned.y - game.player.y);
-    const before = distance();
-    advance(game, 0.08);
-    assert.ok(distance() < before);
-  }
-  assert.ok(game.enemies.length > 1);
+test("dragon spawns just once at two minutes even when the player outruns it", () => {
+  const g = empty();
+  g.time = 119.97;
+  tick(g,1);
+  assert.equal(g.boss,null);
+  tick(g,1);
+  assert.equal(g.boss.hp,BOSS.hp);
+  for (let i=0; i<1200; i++) update(g,{x:-1,y:0},1/60);
+  assert.equal(g.enemies.length,1);
+  assert.equal(g.enemies[0],g.boss);
+  assert(!g.victory);
 });
 
-test("standing still is survivable at first and loses near the thirty-second mark", () => {
-  for (const seed of [197753, 791012, 3559554]) {
-    let value = seed;
-    const game = createGame(() => ((value = (Math.imul(value, 1664525) + 1013904223) >>> 0) / 4294967296));
-    while (!game.defeat && game.time < 40) update(game, still, 1 / 60);
-    assert.equal(game.player.hp, 0);
-    assert.ok(game.time >= 26 && game.time <= 34, `survived ${game.time.toFixed(1)}s`);
-  }
+test("death freezes play and prevents a late boss spawn", () => {
+  const g = empty();
+  g.player.hp = 1;
+  enemy(g,17,20);
+  tick(g,1);
+  assert(g.defeat && !g.victory);
+  update(g,idle,125);
+  assert.equal(g.boss,null);
+  assert.equal(g.player.hp,0);
 });

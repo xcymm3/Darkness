@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "sprites": "node scripts/build_equipment.mjs && node scripts/build_cartethyia.mjs && node scripts/build_rose.mjs",
+    "sprites": "node scripts/build_blade.mjs && node scripts/build_cartethyia.mjs && node scripts/build_rose.mjs",
     "sprites:rose": "node scripts/build_rose.mjs",
     "sprites:cartethyia": "node scripts/build_cartethyia.mjs",
     "test": "node --test",

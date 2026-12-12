@@ -1,181 +1,217 @@
 export const WIDTH = 640;
 export const HEIGHT = 344;
 export const MAX_HP = 100;
-export const DIRECTIONS = ["东", "东南", "南", "西南", "西", "西北", "北", "东北"];
-import { attackPower, rollWeapon, WEAPONS } from "./gear.js";
-export { WEAPONS };
-const LIMITS = [69, 101, 566, 294];
-const SPAWN_MARGIN = 38;
-const pressure = (time) => Math.max(0, time - 15.5);
-const spawnInterval = (time) => Math.max(0.24, 1.55 - pressure(time) * 0.055);
+export const BOSS_TIME = 120;
+export const PICKUP_RADIUS = 48;
+export const SLASH = { damage: 22, reach: 61, arc: 2.4, duration: .36, impact: .43, recovery: .045 };
+export const MONSTERS = [
+  { name: "芽露", hp: 20 },
+  { name: "橙伞菇", hp: 38 },
+  { name: "暮翼猫", hp: 56 },
+  { name: "苔石灵", hp: 84 },
+  { name: "赤甲虫", hp: 125 },
+];
+export const BOSS = { name: "夜晶龙王", hp: 1180 };
+const MOB = { speed: 48, damage: 2, radius: 17 };
+const DRAGON = { speed: 88, damage: 7, radius: 34 };
 const TAU = 2 * Math.PI;
+const WAVES = [
+  // Start time, interval and relative chance of each species.
+  [0, 1.25, [1]],
+  [20, .95, [2, 3]],
+  [40, .72, [1, 2, 3]],
+  [65, .56, [1, 1, 2, 3]],
+  [90, .49, [1, 1, 2, 3, 4]],
+  [110, .42, [1, 1, 2, 3, 6]],
+];
 
+export const xpNeeded = level => 4 + (level - 1) * 3;
+export const attackPower = level => SLASH.damage * 1.2 ** (level - 1);
 export const directionFor = (x, y) => (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angleDelta = (angle, center) => ((angle - center + 3 * Math.PI) % TAU) - Math.PI;
 
-function spawnEnemy(game) {
-  const id = game.spawnCount++;
-  const edge = (id + game.firstEdge) % 4;
-  const offset = 0.12 + game.random() * 0.76;
-  const [x, y] = [
-    [offset * WIDTH, -SPAWN_MARGIN],
-    [WIDTH + SPAWN_MARGIN, offset * HEIGHT],
-    [offset * WIDTH, HEIGHT + SPAWN_MARGIN],
-    [-SPAWN_MARGIN, offset * HEIGHT],
-  ][edge];
-  const maxHp = game.dungeon ? game.dungeon.hp + Math.floor(game.time * game.dungeon.hpGrowth)
-    : Math.min(100, 22 + Math.floor(pressure(game.time) * 2.4));
-  game.enemies.push({ id, x, y, maxHp, hp: maxHp, phase: id * 1.7, flash: 0 });
-}
-
-export function createGame(random = Math.random, { dungeon = null } = {}) {
+export function createGame(random = Math.random, inRoom = false) {
   return {
-    player: { x: 308, y: 217, hp: MAX_HP, facing: 1, walk: 0, moving: false, hurt: 0 },
-    enemies: [], loot: [], effects: [], equipped: "sword", level: 1, attack: null,
-    dungeon, victory: false, newDrops: [], dropCount: 0,
-    cooldown: 0, time: 0, kills: 0, gold: 0, defeat: false,
-    random, firstEdge: Math.floor(random() * 4), nextSpawn: 0.35, spawnCount: 0,
+    inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
+    enemies: [], gems: [], effects: [], level: 1, xp: 0, attack: null, boss: null,
+    cooldown: 0, time: 0, kills: 0, defeat: false, victory: false,
+    random, firstEdge: Math.floor(random() * 4), nextSpawn: .25, spawnCount: 0,
   };
 }
 
-export function equip(game, id, level = 1) {
-  if (Object.hasOwn(WEAPONS, id)) {
-    game.equipped = id;
-    game.level = level;
+function spawn(game, kind) {
+  const id = game.spawnCount++;
+  const boss = kind === MONSTERS.length;
+  const hp = (boss ? BOSS : MONSTERS[kind]).hp;
+  const offset = game.random() * 2 - 1;
+  const [dx, dy] = boss ? [195, 0] : [
+    [offset * WIDTH / 2, -HEIGHT / 2 - 65],
+    [WIDTH / 2 + 50, offset * HEIGHT / 2],
+    [offset * WIDTH / 2, HEIGHT / 2 + 65],
+    [-WIDTH / 2 - 50, offset * HEIGHT / 2],
+  ][(id + game.firstEdge) % 4];
+  const enemy = { id, kind, boss, x: game.player.x + dx, y: game.player.y + dy,
+    hp, maxHp: hp, phase: id * 1.7, flash: 0 };
+  game.enemies.push(enemy);
+  if (boss) game.boss = enemy;
+}
+
+function spawnWave(game) {
+  if (!game.boss && game.time >= BOSS_TIME) spawn(game, MONSTERS.length);
+  while (game.time >= game.nextSpawn) {
+    const [, interval, weights] = WAVES.findLast(([start]) => game.nextSpawn >= start);
+    let roll = game.random() * weights.reduce((a, b) => a + b);
+    const kind = weights.findIndex(w => (roll -= w) < 0);
+    // Bound crowd collision work even when kiting in circles indefinitely.
+    if (game.enemies.length < 96) spawn(game, kind);
+    game.nextSpawn += interval;
   }
 }
 
-function beginAttack(game, target) {
-  const aim = Math.atan2(target.y - game.player.y, target.x - game.player.x);
-  const direction = directionFor(target.x - game.player.x, target.y - game.player.y);
-  game.player.facing = direction;
-  game.attack = { direction, aim, elapsed: 0, weapon: game.equipped, damage: attackPower(game.equipped, game.level), hit: false };
-}
-
-function nearestEnemy(game) {
-  const { x, y } = game.player;
-  let best = null;
-  let distance = Infinity;
-  for (const enemy of game.enemies) {
-    const range = Math.hypot(enemy.x - x, enemy.y - y);
-    if (range < distance) {
-      best = enemy;
-      distance = range;
-    }
-  }
-  return { enemy: best, distance };
-}
-
-function hitEnemies(game, attack, weapon) {
+function beginAttack(game) {
   const p = game.player;
-  for (const target of game.enemies) {
-    const dx = target.x - p.x;
-    const dy = target.y - p.y;
-    const distance = Math.hypot(dx, dy);
-    const angle = Math.atan2(dy, dx);
-    if (distance > weapon.reach || (distance > 12 && Math.abs(angleDelta(angle, attack.aim)) > weapon.arc / 2)) continue;
-    target.hp -= attack.damage;
-    target.flash = 0.18;
-    target.x += Math.cos(angle) * 12;
-    target.y += Math.sin(angle) * 9;
-    game.effects.push({ x: target.x, y: target.y - 25, value: attack.damage, life: 0.55 });
-    if (target.hp <= 0) {
-      game.kills += 1;
-      if (game.dungeon) p.hp = Math.min(MAX_HP, p.hp + 6);
-      game.loot.push({ x: target.x, y: target.y, amount: 3 + (target.id % 3) });
-      const drop = game.dungeon && rollWeapon(game.dungeon, game.random);
-      if (drop) {
-        game.newDrops.push(drop);
-        game.dropCount += 1;
-        game.effects.push({ x: target.x, y: target.y - 39, value: `LV${drop.level}`, life: 1.05 });
-      }
+  let best = null;
+  let closest = Infinity;
+  for (const enemy of game.enemies) {
+    const range = distance(p, enemy) - (enemy.boss ? DRAGON.radius - MOB.radius : 0);
+    if (range < closest && range <= SLASH.reach) {
+      best = enemy;
+      closest = range;
     }
   }
-  game.enemies = game.enemies.filter((target) => target.hp > 0);
+  if (!best) return;
+  const dx = best.x - p.x, dy = best.y - p.y;
+  p.facing = directionFor(dx, dy);
+  game.attack = { direction: p.facing, aim: Math.atan2(dy, dx), elapsed: 0, hit: false };
+}
+
+function hitEnemies(game) {
+  const p = game.player;
+  const damage = attackPower(game.level);
+  for (const target of game.enemies) {
+    const range = distance(p, target);
+    const angle = Math.atan2(target.y - p.y, target.x - p.x);
+    if (range > SLASH.reach + (target.boss ? DRAGON.radius - MOB.radius : 0) ||
+        (range > 12 && Math.abs(angleDelta(angle, game.attack.aim)) > SLASH.arc / 2)) continue;
+    target.hp -= damage;
+    target.flash = .18;
+    game.effects.push({ x: target.x, y: target.y - 35, value: Math.round(damage), life: .5 });
+    if (target.hp <= 0) {
+      game.kills++;
+      game.gems.push({ x: target.x, y: target.y });
+      if (target.boss) game.victory = true;
+    } else if (!target.boss) {
+      target.x += Math.cos(angle) * 12;
+      target.y += Math.sin(angle) * 12;
+    }
+  }
+  game.enemies = game.enemies.filter(target => target.hp > 0);
 }
 
 export function movePlayer(game, input, dt) {
   const p = game.player;
   const length = Math.hypot(input.x, input.y);
-  p.moving = length > 0.08;
-  if (p.moving) {
-    const speed = game.attack ? 72 : 137;
-    const factor = speed * dt / Math.max(1, length);
-    const x = clamp(p.x + input.x * factor, LIMITS[0], LIMITS[2]);
-    const y = clamp(p.y + input.y * factor, LIMITS[1], LIMITS[3]);
-    const distance = Math.hypot(x-p.x, y-p.y);
-    p.moveDirection = directionFor(input.x, input.y);
-    if (!game.attack) p.facing = p.moveDirection;
-    p.walk += distance / 137;
-    p.x = x;
-    p.y = y;
+  p.moving = length > .08;
+  if (!p.moving) return;
+  const speed = game.attack ? 90 : 137;
+  const factor = speed * dt / Math.max(1, length);
+  const x = p.x + input.x * factor, y = p.y + input.y * factor;
+  const nx = game.inRoom ? clamp(x, 40, WIDTH - 40) : x;
+  const ny = game.inRoom ? clamp(y, 95, HEIGHT - 30) : y;
+  p.moveDirection = directionFor(input.x, input.y);
+  if (!game.attack) p.facing = p.moveDirection;
+  p.walk += Math.hypot(nx - p.x, ny - p.y) / 137;
+  p.x = nx;
+  p.y = ny;
+}
+
+function chase(game, dt) {
+  const p = game.player;
+  for (const target of game.enemies) {
+    const { radius, speed, damage } = target.boss ? DRAGON : MOB;
+    target.flash = Math.max(0, target.flash - dt);
+    const range = distance(p, target);
+    if (range > radius && target.flash < .08) {
+      const step = Math.min(range - radius, speed * dt) / range;
+      target.x += (p.x - target.x) * step;
+      target.y += (p.y - target.y) * step;
+    }
+    if (distance(p, target) <= radius + 2 && !p.hurt) {
+      p.hp = Math.max(0, p.hp - damage);
+      p.hurt = .8;
+      game.defeat = p.hp === 0;
+    }
+  }
+  // Push neighbouring bodies apart gently so that a pack remains readable.
+  for (let i = 0; i < game.enemies.length; i++) {
+    const a = game.enemies[i];
+    for (let j = i + 1; j < game.enemies.length; j++) {
+      const b = game.enemies[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const spacing = a.boss || b.boss ? 37 : 21;
+      if (Math.abs(dx) >= spacing || Math.abs(dy) >= spacing) continue;
+      const d = Math.hypot(dx, dy);
+      if (d >= spacing || !d) continue;
+      const force = Math.min(.5, 6 * dt) * (spacing - d) / d;
+      if (!a.boss) { a.x -= dx * force; a.y -= dy * force; }
+      if (!b.boss) { b.x += dx * force; b.y += dy * force; }
+    }
+  }
+  // Retire distant stragglers on long straight runs. The dragon always pursues.
+  game.enemies = game.enemies.filter(e => e.boss || distance(p,e) < WIDTH * 1.25);
+}
+
+function collect(game, dt) {
+  const p = game.player;
+  const before = game.level;
+  game.gems = game.gems.filter(gem => {
+    const range = distance(p, gem);
+    if (!gem.attracted && range > PICKUP_RADIUS) return true;
+    gem.attracted = true;
+    const step = 260 * dt;
+    if (range > step + 6) {
+      gem.x += (p.x - gem.x) * step / range;
+      gem.y += (p.y - gem.y) * step / range;
+      return true;
+    }
+    game.xp++;
+    if (game.xp >= xpNeeded(game.level)) {
+      game.xp -= xpNeeded(game.level);
+      game.level++;
+    }
+    return false;
+  });
+  if (game.level !== before) {
+    game.effects.push({ x: p.x, y: p.y - 66, value: 'Lv.' + game.level + '  攻击 +20%', life: 1.15, level: true });
   }
 }
 
 export function update(game, input, dt) {
-  if (game.defeat || game.victory) return;
-  const dungeon = game.dungeon;
+  if (game.inRoom || game.defeat || game.victory) return;
   game.time += dt;
-  if (dungeon && game.time >= dungeon.duration) {
-    game.time = dungeon.duration;
-    game.victory = true;
-    return;
-  }
-  while (game.time >= game.nextSpawn) {
-    spawnEnemy(game);
-    game.nextSpawn += dungeon ? Math.max(dungeon.minSpawn, dungeon.spawn - game.time * .009) : spawnInterval(game.time);
-  }
+  if (Math.abs(game.time - BOSS_TIME) < 1e-8) game.time = BOSS_TIME;
+  spawnWave(game);
   game.cooldown = Math.max(0, game.cooldown - dt);
-  const p = game.player;
-  p.hurt = Math.max(0, p.hurt - dt);
+  game.player.hurt = Math.max(0, game.player.hurt - dt);
   movePlayer(game, input, dt);
-
-  if (game.attack) {
-    const attack = game.attack;
-    const weapon = WEAPONS[attack.weapon];
+  collect(game, dt);
+  const attack = game.attack;
+  if (attack) {
     attack.elapsed += dt;
-    if (!attack.hit && attack.elapsed >= weapon.duration * weapon.impact) {
+    if (!attack.hit && attack.elapsed >= SLASH.duration * SLASH.impact) {
       attack.hit = true;
-      hitEnemies(game, attack, weapon);
+      hitEnemies(game);
+      if (game.victory) return;
     }
-    if (attack.elapsed >= weapon.duration) {
+    if (attack.elapsed >= SLASH.duration) {
       game.attack = null;
-      game.cooldown = weapon.recovery;
+      game.cooldown = SLASH.recovery;
     }
   }
-  if (!game.attack && game.cooldown === 0) {
-    const { enemy: target, distance } = nearestEnemy(game);
-    if (target && distance <= WEAPONS[game.equipped].reach) {
-      beginAttack(game, target);
-    }
-  }
-
-  const chaseSpeed = dungeon ? dungeon.speed + game.time * dungeon.speedGrowth
-    : Math.min(205, 48 + game.time * 0.24 + pressure(game.time) * 4.8);
-  const contactDamage = dungeon ? dungeon.damage + Math.floor(game.time / 40)
-    : Math.min(34, 5 + Math.floor(pressure(game.time) * 0.82));
-  for (const target of game.enemies) {
-    target.flash = Math.max(0, target.flash - dt);
-    const dx = p.x - target.x;
-    const dy = p.y - target.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance > 17 && target.flash < 0.08) {
-      const speed = Math.min(distance - 17, chaseSpeed * dt) / distance;
-      target.x += dx * speed;
-      target.y += dy * speed;
-    }
-    if (Math.hypot(p.x - target.x, p.y - target.y) <= 19 && p.hurt === 0) {
-      p.hp = Math.max(0, p.hp - contactDamage);
-      p.hurt = 0.8;
-      game.defeat = p.hp === 0;
-    }
-  }
-  game.loot = game.loot.filter((item) => {
-    if (Math.hypot(item.x - p.x, item.y - p.y) > 23) return true;
-    game.gold += item.amount;
-    return false;
-  });
+  if (!game.attack && !game.cooldown) beginAttack(game);
+  chase(game, dt);
   for (const effect of game.effects) {
     effect.life -= dt;
     effect.y -= 16 * dt;
