@@ -27,7 +27,8 @@ const WAVES = [
 
 export const xpNeeded = level => 4 + (level - 1) * 3;
 export const attackPower = level => SLASH.damage * 1.2 ** (level - 1);
-export const directionFor = (x, y) => (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
+// Match the atlas order: east, south, west, north. Keep free movement and precise hit angles.
+export const directionFor = (x, y) => Math.abs(x) >= Math.abs(y) ? (x < 0 ? 2 : 0) : (y < 0 ? 3 : 1);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angleDelta = (angle, center) => ((angle - center + 3 * Math.PI) % TAU) - Math.PI;

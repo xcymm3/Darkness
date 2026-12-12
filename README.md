@@ -33,8 +33,8 @@ npm run dev
 
 ## 美术与验证
 
-庭园地面、入口和六个敌人由内置 imagegen 绘制，见[素材来源与提示词](art/survival/sources.json)。庭园采用镜像平铺，战场无碰撞墙。角色图集沿用八方向的待机、走路和挥砍动作，每个动作有 12 帧。移动攻击时下半身按移动方向迈步，上半身朝向目标，第 6 帧命中。剑与角色分别绘制，握点与拖尾坐标见 [blade.js](src/blade.js)。
+庭园地面、入口和六个敌人由内置 imagegen 绘制，见[素材来源与提示词](art/survival/sources.json)。庭园采用镜像平铺，战场无碰撞墙。角色图集沿用上、下、左、右四方向的待机、走路和挥砍动作，仍可自由斜向移动，每个动作有 12 帧。移动攻击时下半身按移动方向迈步，上半身朝向目标，第 6 帧命中。剑与角色分别绘制，握点与拖尾坐标见 [blade.js](src/blade.js)。
 
-- `npm run sprites` 重建两位角色和剑。也可以用 `npm run sprites:cartethyia` 或 `npm run sprites:rose` 单独重建一位角色。两位角色共用 [hd_rig.mjs](scripts/hd_rig.mjs) 计算手肘和握点。可查看[移动挥剑慢放](art/cartethyia/sword-motion.gif)。
+- `npm run sprites` 重建两位角色和剑。也可以用 `npm run sprites:cartethyia` 或 `npm run sprites:rose` 单独重建一位角色。两位角色共用 [hd_rig.mjs](scripts/hd_rig.mjs) 计算手肘和握点。
 - `node scripts/review_survival.mjs` 使用固定随机种子模拟对局，导出营地和龙王登场时的战场画布，不含网页界面。
 - `npm test` 验证战斗、升级、胜负与角色动作。用 `npm run build` 构建静态资源到 `dist/`，再用 `npm run preview` 本地预览。

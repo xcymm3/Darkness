@@ -80,7 +80,7 @@ for (const heroId of ["rose", "cartethyia"]) {
       if (image===body) calls.push(args.slice(0,2));
       draw(image,...args);
     };
-    for (const [x,y,dir] of [[0,-1,6],[-1,0,4],[1,1,1]]) {
+    for (const [x,y,dir] of [[0,-1,3],[-1,0,2],[1,1,0],[-.5,1,1]]) {
       movePlayer(game,{x,y},.05);
       drawPlayer(ctx,game,assets,heroId);
       const i = Math.floor(game.player.walk*m.fps.walk)%12;
@@ -89,10 +89,10 @@ for (const heroId of ["rose", "cartethyia"]) {
     }
   });
 
-  test(heroId + " · all 288 HD frames have alpha margins, a grip in the figure, valid rows and columns", () => {
+  test(heroId + " · all 144 HD frames have alpha margins, a grip in the figure, valid rows and columns", () => {
     const {metadata:m,body} = assets.heroes[heroId];
     const {cell,size} = m;
-    assert.equal(m.directions.length,8);
+    assert.equal(m.directions.length,4);
     const ctx = createCanvas(body.width,body.height).getContext("2d");
     ctx.drawImage(body,0,0);
     const rgba = ctx.getImageData(0,0,body.width,body.height).data;
@@ -122,7 +122,7 @@ for (const heroId of ["rose", "cartethyia"]) {
         }
       }
     }
-    assert.equal(cells.size,288);
+    assert.equal(cells.size,144);
   });
 
   test(heroId + " · idle and walk repeat, the blade draws as a separate layer in every direction", () => {
@@ -132,7 +132,7 @@ for (const heroId of ["rose", "cartethyia"]) {
     ctx.scale(2,2);
     const p = game.player;
     p.x = 60; p.y = 86;
-    for (let d=0;d<8;d++) {
+    for (let d=0;d<4;d++) {
       p.facing = d;
       for (const action of ["idle","walk"]) {
         p.moving = action==="walk";
@@ -154,14 +154,14 @@ for (const heroId of ["rose", "cartethyia"]) {
     }
   });
 
-  test(heroId + " · auto-attack connects on the correct frame in all eight directions even when switching mid-swing", () => {
-    for (let d=0;d<8;d++) {
+  test(heroId + " · auto-attack connects on the correct frame in all four directions even when switching mid-swing", () => {
+    for (let d=0;d<4;d++) {
       const campaign = createCampaign();
       selectHero(campaign,heroId);
       startRun(campaign);
       const {game} = campaign;
       game.nextSpawn = Infinity;
-      const p = game.player, a = d*Math.PI/4;
+      const p = game.player, a = d*Math.PI/2;
       const target = {x:p.x+48*Math.cos(a),y:p.y+48*Math.sin(a),hp:100,flash:0};
       game.enemies.push(target);
       const tick = dt=>advanceCampaign(campaign,{x:0,y:0},dt);
@@ -177,7 +177,7 @@ for (const heroId of ["rose", "cartethyia"]) {
       tick(SLASH.duration*SLASH.impact-.04+.0001);
       const pose = playerPose(game,assets.heroes[heroId].metadata);
       assert.equal(pose.column,5);
-      assert(Math.cos((pose.angle-d*45)*Math.PI/180)>.999);
+      assert(Math.cos((pose.angle-d*90)*Math.PI/180)>.999);
       assert.equal(target.hp,100-SLASH.damage);
       for (let n=0;n<20;n++) tick(.015);
       assert.equal(target.hp,100-SLASH.damage);
