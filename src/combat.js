@@ -1,5 +1,3 @@
-import { staffOrigin } from "./blade.js";
-
 export const WIDTH = 640;
 export const HEIGHT = 344;
 export const MAX_HP = 100;
@@ -7,10 +5,10 @@ export const BOSS_TIME = 120;
 // A gentler first kill leaves single-target builds time to grow.
 export const healthScale = kills => kills === 0 ? 1 : 2 * 4 ** (kills - 1);
 export const PICKUP_RADIUS = 48;
-export const SLASH = { damage: 22, reach: 61, arc: 2.4, duration: .36, impact: .43, recovery: .045 };
+export const SLASH = { damage: 22, reach: 61, arc: 2.4, lifetime: .2, duration: .36, impact: .43, recovery: .045 };
 export const CAST = { damage: 54, duration: .6, impact: .43, recovery: .4, speed: 320 };
 export const WEAPONS = {
-  sword: { name: "长剑", desc: "近战 · 扇形挥砍", action: SLASH },
+  sword: { name: "长剑", desc: "近战 · 扇形剑气", action: SLASH },
   staff: { name: "赤焰法杖", desc: "屏内目标 · 追踪火球", action: CAST },
 };
 export const MONSTERS = [
@@ -63,9 +61,14 @@ export function chooseUpgrade(game, id) {
   return true;
 }
 
-// Keep movement and aim continuous. Only the two side poses are discrete.
-export const directionFor = (x, y, previous = 0) =>
-  Math.abs(x) <= .05 * Math.abs(y) ? previous : x < 0 ? 1 : 0;
+// Facing belongs only to locomotion. Preserve the last axis at diagonal ties.
+export function directionFor(x, y, previous = 0) {
+  if (!x && !y) return previous;
+  const horizontal = Math.abs(x), vertical = Math.abs(y);
+  const keepAxis = Math.abs(horizontal - vertical) <= Math.max(horizontal,vertical)*.08;
+  if (keepAxis ? previous % 2 === 0 : horizontal > vertical) return x < 0 ? 2 : 0;
+  return y < 0 ? 3 : 1;
+}
 
 export function cameraView({ inRoom, player }) {
   return {
@@ -93,7 +96,7 @@ const angleDelta = (angle, center) => ((angle - center + 3 * Math.PI) % TAU) - M
 
 export function createGame(random = Math.random, inRoom = false, weapon = "sword") {
   return {
-    weapon, fireballs: [], inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
+    weapon, fireballs: [], slashes: [], inRoom, player: { x: 260, y: 196, hp: MAX_HP, facing: 0, walk: 0, moving: false, hurt: 0 },
     enemies: [], gems: [], effects: [], level: 1, xp: 0, attack: null, boss: null,
     ranks: { sharp: 0, swift: 0, dance: 0 }, pendingUpgrades: 0, contactTime: 0, regenTime: 0,
     cooldown: 0, time: 0, kills: 0, defeat: false,
@@ -164,13 +167,13 @@ function beginAttack(game) {
   if (!best) return;
   const p = game.player;
   const dx = best.x - p.x, dy = best.y - p.y;
-  p.facing = directionFor(dx, dy, p.facing);
-  game.attack = { direction: p.facing, aim: Math.atan2(dy, dx), elapsed: 0, hit: false };
+  game.attack = { aim: Math.atan2(dy, dx), elapsed: 0, hit: false };
 }
 
 function hitEnemies(game) {
   const p = game.player;
   const damage = attackPower(game);
+  game.slashes.push({ x:p.x, y:p.y-21, angle:game.attack.aim, age:0 });
   for (const target of game.enemies) {
     const range = distance(p, target);
     const angle = Math.atan2(target.y - p.y, target.x - p.x);
@@ -196,13 +199,14 @@ function damageEnemy(game, target, damage, knockback) {
   }
 }
 
-function cast(game, rig) {
+function cast(game) {
   // Reacquire on the release frame, even if the original enemy died during windup.
   const target = nearest(game);
   if (!target) return;
   const p = game.player;
-  p.facing = game.attack.direction = directionFor(target.x - p.x, target.y - p.y, p.facing);
-  const origin = staffOrigin(p, p.facing, rig);
+  // Conjure in free space on the target's side, independent of pose and hero.
+  const angle = Math.atan2(target.y-p.y, target.x-p.x);
+  const origin = { x:p.x+35*Math.cos(angle), y:p.y-34+46*Math.sin(angle) };
   game.fireballs.push({ ...origin, target, damage: attackPower(game),
     angle: Math.atan2(enemyCenterY(target, game.time) - origin.y, target.x - origin.x) });
 }
@@ -211,7 +215,6 @@ function fly(game, dt) {
   const step = CAST.speed * dt;
   const view = cameraView(game);
   game.fireballs = game.fireballs.filter(ball => {
-
     if (ball.target.hp <= 0 || !onScreen(ball.target, game.time, view)) {
       ball.target = nearest(game, ball);
     }
@@ -241,8 +244,7 @@ export function movePlayer(game, input, dt) {
   const x = p.x + input.x * factor, y = p.y + input.y * factor;
   const nx = game.inRoom ? clamp(x, 40, WIDTH - 40) : x;
   const ny = game.inRoom ? clamp(y, 95, HEIGHT - 30) : y;
-  p.moveDirection = directionFor(input.x, input.y, p.facing);
-  if (!game.attack) p.facing = p.moveDirection;
+  p.facing = directionFor(input.x, input.y, p.facing);
   p.walk += Math.hypot(nx - p.x, ny - p.y) / 137;
   p.x = nx;
   p.y = ny;
@@ -335,7 +337,7 @@ function collect(game, dt) {
   });
 }
 
-export function update(game, input, dt, staffRig) {
+export function update(game, input, dt) {
   if (game.inRoom || game.defeat || game.pendingUpgrades) return;
   game.time += dt;
   if (Math.abs(game.time - game.nextBossAt) < 1e-8) game.time = game.nextBossAt;
@@ -343,6 +345,10 @@ export function update(game, input, dt, staffRig) {
   const attackDt = dt * attackSpeed(game);
   game.player.hurt = Math.max(0, game.player.hurt - dt);
   movePlayer(game, input, dt);
+  if (game.slashes.length) {
+    for (const slash of game.slashes) slash.age += dt;
+    game.slashes = game.slashes.filter(slash=>slash.age < SLASH.lifetime);
+  }
   const previousKills = game.bossKills;
   if (game.fireballs.length) fly(game, dt);
 
@@ -352,7 +358,7 @@ export function update(game, input, dt, staffRig) {
     attack.elapsed += attackDt;
     if (!attack.hit && attack.elapsed >= action.duration * action.impact) {
       attack.hit = true;
-      if (game.weapon === "staff") cast(game, staffRig);
+      if (game.weapon === "staff") cast(game);
       else hitEnemies(game);
     }
     if (attack.elapsed >= action.duration) {

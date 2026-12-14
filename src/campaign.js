@@ -38,9 +38,9 @@ export function selectWeapon(campaign, id) {
   campaign.armory = false;
 }
 
-export function advanceCampaign(campaign, input, dt, heroes) {
+export function advanceCampaign(campaign, input, dt) {
   const { game } = campaign;
-  if (!game.inRoom) return update(game, input, dt, heroes?.[campaign.hero + "-staff"]?.metadata);
+  if (!game.inRoom) return update(game, input, dt);
   if (campaign.armory) return;
   game.time += dt;
   movePlayer(game, input, dt);

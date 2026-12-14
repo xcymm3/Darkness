@@ -108,7 +108,7 @@ test("excess XP queues one choice per level and freezes the whole run until conf
   assert.equal(target.hp, 100 - SLASH.damage * 2);
 });
 
-test("movement and attack bonuses add from base and swinging never slows movement", () => {
+test("movement and attack bonuses add from base and sword energy never slows movement", () => {
   const g = empty();
   g.pendingUpgrades = 4;
   for (const id of ["swift","swift","dance","dance"]) chooseUpgrade(g, id);
@@ -117,7 +117,7 @@ test("movement and attack bonuses add from base and swinging never slows movemen
   const start = g.player.x;
   movePlayer(g, {x:1, y:0}, .5);
   const halfway = g.player.x;
-  g.attack = { elapsed:0, direction:0, aim:0, hit:false };
+  g.attack = { elapsed:0, aim:0, hit:false };
   movePlayer(g, {x:1, y:0}, .5);
   assert(Math.abs(g.player.x - halfway - (halfway - start)) < 1e-8);
   assert(Math.abs(g.player.x - start - moveSpeed(g)) < 1e-8);

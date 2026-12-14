@@ -1,10 +1,10 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { writeFile } from "node:fs/promises";
 import { path } from "./hd_rig.mjs";
-import { BLADE } from "../src/blade.js";
 
 const outline = "#1e182b", brass = "#ebb664", gleam = "#fff4bb", shade = "#915331";
-const { size: [w,h], pivot: [x,y] } = BLADE;
+// Icon used only on the equipment card.
+const w = 48, h = 16, x = 9, y = 8;
 const canvas = createCanvas(w*6,h*6), ctx = canvas.getContext("2d");
 ctx.scale(6,6);
 ctx.translate(x,y);

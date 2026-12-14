@@ -143,7 +143,7 @@ function App() {
         y += dy;
       }
       while (pending >= step) {
-        advanceCampaign(campaign, { x, y }, step, assets.heroes);
+        advanceCampaign(campaign, { x, y }, step);
         pending -= step;
         if (campaign.armory || campaign.game.pendingUpgrades) {
           clearInput();

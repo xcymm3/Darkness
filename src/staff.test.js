@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFile } from "node:fs/promises";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { advanceCampaign, createCampaign, selectWeapon, saveCampaign, returnToRoom, HEROES } from "./campaign.js";
+import { advanceCampaign, createCampaign, selectWeapon, saveCampaign, returnToRoom } from "./campaign.js";
 import { CAST, SLASH, attackPower, attackSpeed, chooseUpgrade, createGame, update, upgradeCards } from "./combat.js";
-import { drawPlayer, playerPose } from "./render.js";
-import { STAFF, weaponPoint } from "./blade.js";
 
 const idle = {x:0,y:0};
 function battle() {
@@ -112,7 +108,9 @@ test("nearest is rechecked at release, hits grant one kill and nearby gems grant
   update(g,idle,1/60);
   enemy(g,-80,0,20);
   for (let i=0;i<16;i++) update(g,idle,1/60);
-  assert.equal(g.attack.direction,1);
+  assert.equal(g.player.facing,0);
+  assert(g.fireballs[0].x < g.player.x);
+  assert.equal(g.fireballs[0].target,g.enemies[1]);
   assert.equal(g.kills,0);
   for (let i=0;i<22;i++) update(g,idle,1/60);
   assert.equal(first.hp,500);
@@ -139,34 +137,18 @@ test("staff uses three unique upgrade icons with additive bonuses and faster cas
   assert.equal(attackPower(createGame()),SLASH.damage);
 });
 
-for (const id of Object.keys(HEROES)) {
-  test(id + " · staff grips and fireball origins match on both sides", async () => {
-    const key = id+"-staff";
-    const path = "public/sprites/"+key;
-    const m = JSON.parse(await readFile(path+".json","utf8"));
-    const body = await loadImage(path+".webp");
-    const staff = await loadImage("public/sprites/staff.webp");
-    const ctx = createCanvas(640,344).getContext("2d");
-    assert.equal(m.directions.length,2);
-    for (let d=0;d<2;d++) {
-      const g = battle();
-      const a = d*Math.PI;
-      enemy(g,200*Math.cos(a),200*Math.sin(a));
-      for (const action of ["idle","walk","attack"]) {
-        const track = m.directions[d][action];
-        assert.equal(track.length,12);
-        for (const pose of track) {
-          assert(pose.grip.every(v=>v>0&&v<m.size));
-          assert((pose.row+1)*m.cell<=body.height);
-        }
-      }
-      for (let i=0;i<17;i++) update(g,idle,1/60,m);
-      const pose = playerPose(g,m);
-      assert.equal(pose.column,m.impactFrame);
-      const [x,y] = weaponPoint(pose,STAFF.tip);
-      assert.equal(g.fireballs[0].x,g.player.x+x-m.anchor[0]);
-      assert.equal(g.fireballs[0].y,g.player.y+y-m.anchor[1]);
-      drawPlayer(ctx,g,{heroes:{[key]:{body,metadata:m}}, staff},id);
-    }
-  });
-}
+test("fireballs materialize around the hero without a pose or a weapon rig", () => {
+  for (const [x,y] of [[1,0],[0,-1],[-1,0],[0,1]]) {
+    const g = battle();
+    g.player.facing = 3;
+    const target = enemy(g,130*x,130*y);
+    const [ball] = releases(g,17).keys();
+    assert.equal(ball.target,target);
+    assert.equal(g.player.facing,3);
+    assert.equal(g.player.moving,false);
+    assert((ball.x-g.player.x)*x + (ball.y-g.player.y+34)*y > 30);
+    assert.equal(g.slashes.length,0);
+    releases(g,40);
+    assert.equal(target.hp,500-CAST.damage);
+  }
+});

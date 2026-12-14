@@ -1,10 +1,7 @@
-// Reproducible 60 Hz runs with the same rigs, upgrades and combat loop as the game.
-import { readFileSync } from "node:fs";
+// Reproducible 60 Hz runs with the same upgrades and combat loop as the game.
 import { advanceCampaign, createCampaign } from "../src/campaign.js";
 import { chooseUpgrade } from "../src/combat.js";
 
-const staff = JSON.parse(readFileSync("public/sprites/cartethyia-staff.json","utf8"));
-const heroes = { "cartethyia-staff": { metadata:staff } };
 const builds = {
   sword: ["sharp","dance"],
   staff: ["sharp","dance","dance"],
@@ -32,7 +29,7 @@ function simulate(seed, weapon, keepMoving) {
     }
     if (g.boss && !keepMoving) gem = null;
     const input = gem ? {x:gem.x-p.x,y:gem.y-p.y} : {x:0,y:0};
-    advanceCampaign(campaign,input,1/60,heroes);
+    advanceCampaign(campaign,input,1/60);
     while (g.pendingUpgrades) {
       chooseUpgrade(g,choices[(g.level-g.pendingUpgrades-1)%choices.length]);
     }

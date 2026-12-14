@@ -1,8 +1,7 @@
 // Shared HD animation baker. Rig drawings use 627 × 627 local coordinates.
-// Legs and the weapon arm follow separate joint chains with a fixed foot anchor.
+// Original relaxed hands pivot at the shoulders, with a fixed ground anchor.
 import { createCanvas, Path2D } from "@napi-rs/canvas";
 import { writeFile } from "node:fs/promises";
-import { strict as assert } from "node:assert";
 
 const CELL = 160, SIZE = 96, STEPS = 12, ROOT = [48, 82];
 const TAU = Math.PI * 2, rad = Math.PI / 180;
@@ -25,14 +24,14 @@ function blink(ctx, [x, y, w, h]) {
 
 // Two-link knee solve. The planted ankle moves backward relative to the
 // advancing pelvis. The passing foot lifts and rolls while the other bears weight.
-function leg(ctx, rig, i, step, wave, lunge, facing, bob) {
+function leg(ctx, rig, i, step, wave, facing, bob) {
   const [cx, cy] = rig.root, [ax, ay, x, y, w, h] = rig.shoes[i];
   const dx = Math.cos(facing), dy = Math.sin(facing);
   // cos(t) advances from -1 to +1 when sin(t) is negative.
   const lift = Math.max(0, -wave);
-  const ankleX = cx + rig.stance[i] + dx * (step * 92 + lunge * (i ? 35 : -11));
-  const ankleY = cy - (y + h - ay) - lift * 43 + dy * step * 13 - (i === 1 && dy > 0 && dx > .3 ? 8 : 0);
-  const hx = cx + rig.hips[i] + dx * lunge * 22, hy = cy - (rig.hipHeight ?? 167) + bob;
+  const ankleX = cx + rig.stance[i] * (1 - Math.abs(dx * step)) + dx * step * 96;
+  const ankleY = cy - (y + h - ay) - lift * (45 - 11*Math.abs(dy)) + dy * step * 21;
+  const hx = cx + rig.hips[i], hy = cy - (rig.hipHeight ?? 167) + bob;
   const bend = Math.sqrt(Math.max(0, 74 ** 2 - ((ankleX - hx) ** 2 + (ankleY - hy) ** 2) / 4));
   const kneeX = (hx + ankleX) / 2 + dx * bend * (.06 + .74 * lift);
   const kneeY = (hy + ankleY) / 2 + dy * bend * .16;
@@ -42,7 +41,7 @@ function leg(ctx, rig, i, step, wave, lunge, facing, bob) {
   };
   ctx.save();
   ctx.lineCap = "round";
-  const far = dx > .4 && (rig.slot === 2 ? !i : !!i);
+  const far = dx > .4 && i === 1;
   if (rig.stocking) {
     rig.stocking(ctx, seg, far, hx, hy, kneeX, kneeY, ankleX, ankleY);
   } else {
@@ -58,201 +57,96 @@ function leg(ctx, rig, i, step, wave, lunge, facing, bob) {
   ctx.restore();
 }
 
-// Key poses are wrist targets relative to the shoulder, not screen-space
-// placements. Interpolate the reach and bearing separately to avoid a wrist
-// passing through the shoulder when it crosses from backswing to recovery.
-const drive = [0,-.12,-.36,-.43,.19,1,.98,.72,.45,.21,.05,0];
-const pitch = [0,-2,-6,-8,1,10,12,10,6,3,1,0];
-function tween([ax,ay,a],[bx,by,b],t) {
-  const start = Math.atan2(ay,ax);
-  const delta = Math.atan2(ax*by-ay*bx,ax*bx+ay*by);
-  const r = (1-t)*Math.hypot(ax,ay)+t*Math.hypot(bx,by);
-  return [Math.cos(start+delta*t)*r,Math.sin(start+delta*t)*r,a+(b-a)*t];
-}
-
-// Normalised shoulder-to-hand offsets, plus staff rotation. Lift, channel,
-// extend on frame 5, recoil, then ease back upright. West mirrors east.
-const casting = {
-  0: [[.64,.60,-68],[.64,-.48,-103],[.97,.12,-7],[.78,.14,-31]],
-  2: [[.81,.47,-80],[.83,-.26,-102],[.53,.80,32],[.73,.51,-10]],
-  6: [[.86,.40,-73],[.91,-.18,-47],[.54,-.81,-87],[.76,-.43,-70]],
-};
-function sample(rig, dir, type, n, strikes, staffSpan) {
-  const a = TAU * n / STEPS, facing = dir * Math.PI/4;
-  const attack = type === "attack", walk = type === "walk";
-  const step = walk ? Math.cos(a) : 0, wave = walk ? Math.sin(a) : 0;
-  const dx = Math.cos(facing), dy = Math.sin(facing);
-  if (staffSpan) {
-    const [rest,lift,release,recoil] = casting[dir];
-    const pose = attack ? [rest, tween(rest,lift,.44), tween(rest,lift,.87), lift,
-      tween(lift,release,.37), release, tween(release,recoil,.45), recoil,
-      tween(recoil,rest,.18), tween(recoil,rest,.56), tween(recoil,rest,.88), rest][n] : rest;
-    const focus = attack ? [0,-.22,-.43,-.5,-.18,1,.58,.24,.08,0,0,0][n] : 0;
-    const bob = walk ? Math.cos(2*a)*7 : attack ? focus*6 : Math.sin(a)*5;
-    const lean = attack ? focus*(dx*8 + dy*3) : walk ? 3*dx+step : .6*Math.sin(a);
-    const target = [pose[0]*staffSpan + step*5, pose[1]*staffSpan - bob*.4,
-      pose[2] - lean + (attack ? 0 : 2.4*Math.sin(a))];
-    return {step,wave,bob,lean,shift:focus*dx*18 + wave*dy*5,lunge:focus*.35,facing,target};
+// The source drawing already has open fingers, sleeves and wrist details.
+// Use the original linework on swinging arms, filling the dress underneath.
+function splitArms(rig) {
+  const body = rig.body.getContext("2d");
+  for (const [i,mask] of (rig.armMasks ?? []).entries()) {
+    const arm = layer(), brush = arm.getContext("2d");
+    const outline = new Path2D(mask);
+    brush.clip(outline);
+    brush.drawImage(rig.ref,0,0);
+    body.save();
+    body.clip(outline);
+    body.globalCompositeOperation = "source-atop";
+    for (const patch of rig.fill) path(body,...patch);
+    body.restore();
+    rig.arms.push({image:arm,pivot:rig.shoulders[i]});
   }
-  const lunge = attack ? drive[n] : 0;
-  const bob = walk ? 7*Math.cos(2*a) : attack ? 9*lunge : Math.sin(a)*5;
-  const lean = attack ? pitch[n]*(dx+.38*dy) : walk ? 3*dx+step*1.4 : .65*Math.sin(a);
-  const shift = lunge*dx*27 + wave*dy*6;
-  const [rest, windup, hit, finish] = strikes[dir];
-  let target;
-  if (attack) {
-    target = [rest, tween(rest,windup,.31), tween(rest,windup,.79), windup,
-      tween(windup,hit,.42), hit, tween(hit,finish,.65), finish,
-      tween(finish,rest,.16), tween(finish,rest,.44), tween(finish,rest,.76), rest][n];
-  } else {
-    // Carry close to the waist. Let the elbow counter the stride, with a
-    // small delayed change in blade pitch rather than a full arm swing.
-    const swing = walk ? Math.cos(a-.35) : 0;
-    target = [rest[0]-swing*dx*14 + wave*dy*4,
-      rest[1]-swing*dy*10 - bob*.46,
-      rest[2] + (walk ? 3*Math.cos(a-.8) : 1.25*Math.sin(a)) - lean];
-  }
-  return {step,wave,bob,lean,shift,lunge,facing,target};
+  return rig;
 }
 
-function solveArm([sx,sy],[dx,dy],span,bend) {
-  const r = Math.hypot(dx,dy);
-  assert(r > 0 && r <= span, "wrist outside the arm span");
-  const offset = bend*Math.sqrt(span*span-r*r)/2;
-  return {
-    shoulder: [sx,sy],
-    elbow: [sx+dx/2-dy/r*offset, sy+dy/2+dx/r*offset],
-    hand: [sx+dx,sy+dy],
-  };
+function swing(c, arm, angle, rise) {
+  const [x,y] = arm.pivot;
+  c.save();
+  c.translate(x,y-rise);
+  c.rotate(angle*rad);
+  c.drawImage(arm.image,-x,-y);
+  c.restore();
 }
 
-// Draw a connected upper arm and forearm with rounded, overlapping joints.
-// The cuff and gold armband are attached to their own rotating segments.
-export function drawArm(ctx, {shoulder,elbow,hand}, style) {
-  const {line, cloth, shadow, width, decorate} = style;
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const stroke = (color, thickness, ox=0, oy=0) => {
-    ctx.beginPath();
-    ctx.moveTo(shoulder[0]+ox,shoulder[1]+oy);
-    ctx.lineTo(elbow[0]+ox,elbow[1]+oy);
-    ctx.lineTo(hand[0]+ox,hand[1]+oy);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = thickness;
-    ctx.stroke();
-  };
-  stroke(line,width+7);
-  stroke(shadow,width);
-  stroke(cloth,width*.8,-1,-width*.09);
-  for (const [p,q,upper] of [[shoulder,elbow,true],[elbow,hand,false]]) {
-    ctx.save();
-    ctx.translate(...p);
-    ctx.rotate(Math.atan2(q[1]-p[1],q[0]-p[0])-Math.PI/2);
-    decorate(ctx,upper,Math.hypot(q[0]-p[0],q[1]-p[1]));
-    ctx.restore();
-  }
-  ctx.beginPath();
-  ctx.arc(...hand,19,0,TAU);
-  ctx.fillStyle="#ffe4d2";ctx.fill();
-  ctx.strokeStyle=line;ctx.lineWidth=3;ctx.stroke();
-  ctx.restore();
-}
-
-export async function bake(options) {
-  const rigs = { 0: options.layers(options.rigs[0]) };
-  for (const staff of [false,true]) await bakeSet({...options,rigs},staff);
-}
-
-async function bakeSet({ id, folder, rigs, armStyle, span, strikes, height, drawExtras }, staff) {
-  if (staff) id += "-staff";
+export async function bake({id, rigs, layers, height, drawExtras}) {
   const scale = 68 / height;
-  // Pack walking and planted attack legs beside the main grid. During a
-  // moving strike the upper track can now play over the current stride.
-  const feetWidth = 112, feetHeight = 80;
-  const atlas = createCanvas(CELL * STEPS + 4*feetWidth, CELL * 6);
+  const views = [0,2,6].map(key=>splitArms({...layers(rigs[key]),arms:[]}));
+  const atlas = createCanvas(CELL * STEPS, CELL * 8);
   const sheet = atlas.getContext("2d");
-  const AA = 4;
-  const tile = createCanvas(CELL * AA, CELL * AA);
-  const down = createCanvas(CELL * 2, CELL * 2);
-  const half = down.getContext("2d");
-  const meta = {
-    cell: CELL, size: SIZE, anchor: ROOT, fps: { idle: 7, walk: 24 }, impactFrame: 5,
-    directions: [], feet: { width: feetWidth, height: feetHeight },
-  };
-  function draw(rig, dir, mirrored, type, n, row) {
-    const { step,wave,bob,lean,shift,lunge,facing,target } = sample(rig,dir,type,n,strikes,staff ? span : 0);
+  const tile = createCanvas(CELL*4,CELL*4), c = tile.getContext("2d");
+  const down = createCanvas(CELL*2,CELL*2), half = down.getContext("2d");
+  const meta = {cell:CELL, size:SIZE, anchor:ROOT, fps:{idle:7, walk:24}, directions:[]};
+
+  function draw(rig, dir, type, n, row) {
+    const walking = type === "walk";
+    const phase = TAU*n/STEPS, side = dir===0 || dir===2;
+    const facing = side ? 0 : dir*Math.PI/2;
+    const step = walking ? Math.cos(phase) : 0;
+    const wave = walking ? Math.sin(phase) : 0;
+    const bob = walking ? 7*Math.cos(2*phase) : 5*Math.sin(phase);
+    const lean = walking ? (side ? 2.6+step : -wave*1.5) : .4*Math.sin(phase);
     const [cx,cy] = rig.root;
-    const c = tile.getContext("2d");
-    const destX = n*CELL, destY = row*CELL;
+    c.clearRect(0,0,tile.width,tile.height);
     c.save();
-    c.clearRect(0, 0, tile.width, tile.height);
-    c.scale(tile.width / SIZE, tile.width / SIZE);
+    c.scale(tile.width/SIZE,tile.height/SIZE);
     c.translate(...ROOT);
-    c.scale(mirrored ? -scale : scale,scale);
+    c.scale(dir===2 ? -scale : scale,scale);
     c.translate(-cx,-cy);
-    let feet;
-    const near = 0;
-    for (const i of [1-near,near]) {
-      const side = i === near ? 1 : -1;
-      leg(c,rig,i,step*side,wave*side,lunge,facing,bob);
+    for (const i of [1,0]) {
+      const sign = i ? -1 : 1;
+      leg(c,rig,i,step*sign,wave*sign,facing,bob);
     }
-    if (type !== "idle") {
-      // Two rows per direction, twelve cells each, four tiles per atlas row.
-      const k = (Math.floor(row/3)*2 + (type==="attack" ? 1 : 0))*STEPS+n;
-      feet = [CELL*STEPS+k%4*feetWidth, Math.floor(k/4)*feetHeight];
-      half.clearRect(0,0,down.width,down.height);
-      half.drawImage(tile,0,0,down.width,down.height);
-      sheet.drawImage(down,CELL-feetWidth,(CELL-feetHeight)*2,feetWidth*2,feetHeight*2,
-        ...feet,feetWidth,feetHeight);
-      c.save();
-      c.resetTransform();
-      c.clearRect(0,0,tile.width,tile.height);
-      c.restore();
-    }
-    c.translate(cx+shift,cy-187+bob);
+    c.translate(cx+(side ? 0 : wave*6),cy-187+bob);
     c.rotate(lean*rad);
     c.translate(-cx,187-cy);
-    if (drawExtras) drawExtras(c, rig, type, n, lean, lunge);
-    const joints = solveArm(rig.shoulder,target,span,dir===2 ? -1 : 1);
-    const behind = dir===6;
-    if (behind) drawArm(c,joints,armStyle);
+    drawExtras?.(c,rig,type,n);
+    const beat = walking ? Math.cos(phase-.24) : 0;
+    if (side && walking) {
+      // The far arm swings through the gap beyond the front of the torso.
+      c.save();
+      c.translate(4,0);
+      swing(c,rig.arms[0],-22*beat-6,0);
+      c.restore();
+    }
     c.drawImage(rig.body,0,0);
-    if (type === "idle" && n === 9) rig.eyes?.forEach(eye => blink(c, eye));
-    if (!behind) drawArm(c,joints,armStyle);
-    const m = c.getTransform();
-    const project = ([x,y]) => [(m.a*x+m.c*y+m.e)*SIZE/tile.width,
-      (m.b*x+m.d*y+m.f)*SIZE/tile.height].map(v=>+v.toFixed(3));
-    const grip = project(joints.hand);
+    if (!walking && n===9) rig.eyes?.forEach(eye=>blink(c,eye));
+    for (const [i,arm] of rig.arms.entries()) {
+      const swingPhase = (i ? -1 : 1)*beat;
+      const angle = walking ? (side ? 23*beat-1 : swingPhase*4) : (i ? -1 : 1)*Math.sin(phase-.4);
+      swing(c,arm,angle,side ? 0 : Math.max(0,swingPhase)*7);
+    }
     c.restore();
     half.clearRect(0,0,down.width,down.height);
     half.drawImage(tile,0,0,down.width,down.height);
-    sheet.drawImage(down,destX,destY,CELL,CELL);
-    assert(grip.every(v => v > 0 && v < SIZE));
-    const angle = mirrored ? 180 - target[2] : target[2];
-    return {row,column:n,feet,grip,angle:+angle.toFixed(2),behind,mirror:mirrored,
-      shoulder:project(joints.shoulder),elbow:project(joints.elbow)};
+    sheet.drawImage(down,n*CELL,row*CELL,CELL,CELL);
+    return {row,column:n};
   }
 
-  // A single side rig, mirrored with its grip and blade angle for the left pose.
-  for (const d of [0,1]) {
-    const actions = {};
-    for (const [i,type] of ["idle","walk","attack"].entries()) {
-      actions[type] = Array.from({length:STEPS}, (_,n) => draw(rigs[0],0,d===1,type,n,d*3+i));
+  // Clockwise, starting with east. West uses the mirrored profile.
+  for (const [dir,rig] of [views[0],views[1],views[0],views[2]].entries()) {
+    const tracks = {};
+    for (const [i,type] of ["idle","walk"].entries()) {
+      tracks[type] = Array.from({length:STEPS}, (_,n)=>draw(rig,dir,type,n,dir*2+i));
     }
-    meta.directions.push(actions);
+    meta.directions.push(tracks);
   }
-  await writeFile(`public/sprites/${id}.webp`, await atlas.encode("webp",94));
-  await writeFile(`public/sprites/${id}.json`,JSON.stringify(meta));
-  if (staff) return;
-  const preview = createCanvas(2*152,3*152), p = preview.getContext("2d");
-  p.fillStyle = "#28232c"; p.fillRect(0,0,preview.width,preview.height);
-  for (let d=0;d<2;d++) {
-    for (const [i,n] of [0,2,5].entries()) {
-      const feet = meta.directions[d][["idle","walk","attack"][i]][n].feet;
-      if (feet) p.drawImage(atlas,...feet,feetWidth,feetHeight,d*152+22.8,i*152+76,106.4,76);
-      p.drawImage(atlas,n*CELL,(d*3+i)*CELL,CELL,CELL,d*152,i*152,152,152);
-    }
-  }
-  await writeFile(folder+"/body-check.png",preview.toBuffer("image/png"));
+  await writeFile("public/sprites/"+id+".webp",await atlas.encode("webp",94));
+  await writeFile("public/sprites/"+id+".json",JSON.stringify(meta));
 }
