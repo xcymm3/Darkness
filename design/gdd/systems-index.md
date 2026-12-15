@@ -1,6 +1,6 @@
 # Darkness · 月影庭园｜第一关系统索引
 
-> 2026-12-15 · 单项评审 12/12、全局评审与系统设计阶段验收通过，进入技术准备
+> 2026-12-15 · 单项评审 12/12、全局评审与技术准备验收通过，进入预制作
 >
 > [第一关游戏概念](game-concept.md) · [美术规范](../art/art-bible.md) · [技术配置](../../.claude/docs/technical-preferences.md) · [工作流进度](../../production/session-state/active.md)
 
@@ -115,7 +115,7 @@
 | [11 收藏图鉴](collection-codex.md) | Approved | [2026-12-15 评审记录](reviews/collection-codex-review-log.md) |
 | [12 存档续玩](save-and-resume.md) | Approved | [2026-12-15 评审记录](reviews/save-and-resume-review-log.md) |
 
-第二轮完成《02》至《12》的单项评审，补充 18 项验收场景。第三轮完成[全局评审](gdd-cross-review-2026-12-15.md)、[平衡模拟](../balance/balance-check-first-stage-2026-12-15.md)、[一致性复查](../reviews/consistency-check-round-3-2026-12-15.md)和[策划阶段验收](../../production/gate-checks/systems-design-2026-12-15.md)。第四轮进入技术架构。Boss 第二阶段覆盖、战备耗时和真人通关率待试玩核验。
+第二轮完成《02》至《12》的单项评审，补充 18 项验收场景。第三轮完成[全局评审](gdd-cross-review-2026-12-15.md)、[平衡模拟](../balance/balance-check-first-stage-2026-12-15.md)、[一致性复查](../reviews/consistency-check-round-3-2026-12-15.md)和[策划阶段验收](../../production/gate-checks/systems-design-2026-12-15.md)。第四轮已完成[架构追踪](../../docs/architecture/architecture-traceability.md)和[技术准备验收](../../production/gate-checks/technical-setup-2026-12-15.md)。Boss 第二阶段覆盖、战备耗时和真人通关率待试玩核验。
 
 ## 跨系统一致性检查
 

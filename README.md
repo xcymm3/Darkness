@@ -2,7 +2,13 @@
 
 手机横屏优先的 2D 生存游戏，使用 React Native Web 与 Canvas 2D。
 
-## 试玩
+## 开发进度
+
+当前可运行的是旧版无尽原型。新版十波玩法在第六轮接替现有入口，旧版以 Git 历史保留。第四轮已建立 TypeScript、JSON 校验、测试和架构基线。使用 Node 22.23.1，安装依赖后可运行 `npm run verify`。
+
+[项目进度](production/session-state/active.md) · [总体架构](docs/architecture/architecture.md) · [配置样例](src/catalog/garden.json) · [测试说明](tests/README.md)
+
+## 当前原型试玩
 
 ```powershell
 npm ci

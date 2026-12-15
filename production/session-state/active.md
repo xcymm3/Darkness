@@ -1,6 +1,13 @@
 # Darkness 第一关 · 策划进度
 
-2026-12-15 · 六轮计划第 3 轮完成，当前为技术准备（Technical Setup）。第 4 轮按[项目协作要求](../../AGENTS.md)先做只读检查并集中提问，收齐答案后完成技术架构、关键决策、评审与验收。
+2026-12-15 · 六轮计划第 4 轮完成，当前为预制作（Pre-Production）。第 5 轮按[项目协作要求](../../AGENTS.md)先只读检查并集中提问，收齐答案后细化界面、交互流程、美术资源规格与评审。
+
+## 第 4 轮 · 技术准备
+
+- [总体架构](../../docs/architecture/architecture.md)、[十项决策与追踪](../../docs/architecture/architecture-traceability.md)、[架构评审](../../docs/architecture/architecture-review-2026-12-15.md)和[阶段验收](../gate-checks/technical-setup-2026-12-15.md)完成。44 组需求覆盖 372 条待实现的验收场景。
+- 保留 Canvas 2D 与 React Native Web。新版统一 TypeScript，JSON 集中配置，开发者面板采用独立测试库。旧原型暂时仍是唯一入口，第六轮用新版直接替换，旧版仅以 Git 历史保留。
+- [配置与测试](../../tests/README.md)已建立，运行 npm run verify。旧版回归不代替新玩法。开发工具交付[完整设计和隔离边界](../../docs/architecture/developer-tools.md)，实际操作随玩法开发接入。
+- 第五轮以[标准级无障碍](../../design/accessibility-requirements.md)、[交互模式](../../design/ux/interaction-patterns.md)和[战备草案](../../design/ux/preparation.md)为起点。优先核验战备操作量、左右手与放大文字，随后明确主角、敌人、地图、图标和技能特效的分层资源规格。
 
 ## 第 3 轮 · 全局评审与系统设计验收
 
