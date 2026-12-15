@@ -1,12 +1,12 @@
 # Darkness 技术配置
 
-> 2026-12-15 · 第一轮 · 适用范围为 Darkness 网页版。版本取自本仓库的锁文件与本机安装结果。指标为样板试算，尚无真机性能结论。
+> 2026-12-15 · 第四轮 · 适用范围为 Darkness 网页版。版本取自本仓库的锁文件与本机安装结果。指标为样板试算，尚无真机性能结论。
 
 ## Engine & Language
 
-- Engine: Canvas 2D + React Native Web 0.21.4
+- Engine: Canvas 2D / React Native Web 0.21.4
 - 运行环境为浏览器，Canvas 2D 随浏览器提供。每份真机记录都写明设备、系统、浏览器及其版本。网页端没有独立的 Canvas 引擎版本。
-- 使用 JavaScript ES 模块、JSX、CSS。战场沿用 Canvas 2D，交互面板沿用 React。现有 [Vite 配置](../../vite.config.js) 将 react-native 解析到 react-native-web。开发机 Node.js v22.23.1，锁文件版本 3。
+- 新代码使用 TypeScript 5.9.3 严格模式、TSX、CSS、JSON。当前 JavaScript 原型在第六轮一次替换，只保留 Git 历史。战场沿用 Canvas 2D，交互面板沿用 React。现有 [Vite 配置](../../vite.config.js) 将 react-native 解析到 react-native-web。开发机 Node.js v22.23.1，锁文件版本 3。
 - 现状依据为 [package.json](../../package.json)、[package-lock.json](../../package-lock.json)、[入口](../../src/main.jsx)、[绘制](../../src/render.js)及[战斗](../../src/combat.js)。[游戏概念](../../design/gdd/game-concept.md)规定新版玩法，[美术规范](../../design/art/art-bible.md)规定新版资源。旧原型仅用于验证技术基础。
 
 ## Input & Platform
@@ -21,11 +21,11 @@
 
 ## Naming Conventions
 
-组件名及文件名用 PascalCase，函数和局部变量用 camelCase，常量用 UPPER_SNAKE_CASE，测试沿用 *.test.js。新资源用小写英文和短横线，注明动作、方向和分辨率。业务身份与中文显示名分开。修改角色名或更换素材时仍能找到同一存档记录。
+组件名及文件名用 PascalCase，函数和局部变量用 camelCase，常量用 UPPER_SNAKE_CASE，新测试采用 *.test.ts，旧原型沿用 *.test.js。新资源用小写英文和短横线，注明动作、方向和分辨率。业务身份与中文显示名分开。修改角色名或更换素材时仍能找到同一存档记录。
 
 ## Performance Budgets
 
-目标为中端手机尽量维持 **60 FPS**。以 60 Hz 前台运行试算，每帧约 16.67 ms。下列分配用于定位开销，第四轮评估，第六轮实测后修订。
+目标为中端手机尽量维持 **60 FPS**。以 60 Hz 前台运行试算，每帧约 16.67 ms。下列分配用于定位开销，第四轮沿用该预算，第六轮实测后修订。
 
 | 预算 | 初值 | 优先排查 |
 | --- | ---: | --- |
@@ -41,7 +41,7 @@
 
 ## Testing
 
-现有命令为 npm test（Node 内建测试）、npm run build（Vite 构建）和 npm run dev（本地试玩）。旧版测试覆盖原型行为。新版逻辑按 01～12 的验收条件另建测试，对画面可读性和手感保留真人试玩记录。
+统一运行 npm run verify，含 tsc、JSON 校验、Node 测试、Vite 构建和生产产物隔离。用 npm run dev 在本地启动。当前原型和新版架构测试各自独立，测试通过不等同于 372 项新版场景已执行。见[测试入口](../../tests/README.md)。
 
 | 场景 | 可复现的输入 | 采集内容 |
 | --- | --- | --- |
@@ -58,7 +58,12 @@
 | --- | --- |
 | 运行时 | react 19.3.1、react-dom 19.3.1、react-native-web 0.21.4 |
 | 开发与离线绘制 | vite 8.4.2、@napi-rs/canvas 1.2.1 |
+| 静态检查与测试 | typescript 5.9.3、@types/node 22.20.8、@types/react 19.3.4、@types/react-dom 19.3.0。Node 22.23.1 内建测试工具 |
 
 ## Architecture Decisions Log
 
-第四轮再决定模拟与界面如何同步、随机序列如何重放、存储失败如何恢复、资源如何分批装载。当前没有新增架构决策记录或依赖。原生封装前另测触控、安全区、系统返回、休眠、离线资源和本机存档迁移。
+本轮完成[总体架构](../../docs/architecture/architecture.md)和[决策索引](../../docs/architecture/architecture-traceability.md)。规则由固定步和独立随机流驱动，React 订阅稳定快照，正式持久化采用带写入代次的 IndexedDB。开发工具只连接隔离测试库。JSON 与语义校验首批覆盖地图、九波投放、首领和基础经济，正式切换时接入，运行时依赖未增加。
+
+## Engine Specialists
+
+本项目采用网页平台的 Canvas、React、TypeScript 和存储专项核查，风险见[引擎参考](../../docs/engine-reference/web/VERSION.md)。不使用其他游戏引擎的默认模块或脚手架。
