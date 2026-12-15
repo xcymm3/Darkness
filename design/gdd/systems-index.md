@@ -120,3 +120,7 @@
 ## 跨系统一致性检查
 
 2026-12-15 首次检查覆盖 01～12。见[检查报告](../reviews/consistency-check-2026-12-15.md)与[跨系统登记表](../registry/entities.yaml)。已统一结算、抽奖、商店、战斗和存档等处的规则表述。两项取舍已复查。回流线圈不计五拍回响增伤，纯粹力量按确认合成时的修正品质表抽新词条。
+
+## 第五轮 · 界面与美术交接
+
+[横屏样机和七张设计稿](../ux/README.md) · [页面流程](../ux/screen-flow.md) · [战斗 HUD](../ux/hud.md) · [战备与合成](../ux/preparation.md) · [美术资源登记](../assets/asset-manifest.md) · [评审与实测缺口](../ux/review-round-5.md)。预制作继续，正式游戏入口待第六轮替换。
