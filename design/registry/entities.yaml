@@ -364,15 +364,16 @@ items:
   - name: 回流线圈
     status: active
     source: design/gdd/gold-and-equipment-shop.md
-    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
     category: 装备
     id: F7
     tier: 稀有
     value_gold: 90
     stackable: true
-    effect: "电命中时目标 90 内无其他敌人，追加原段伤害的 24%，适合单挑"
+    # 原段取值原未说明五拍回响的处理。
+    effect: "电命中时目标 90 内无其他敌人，追加剔除五拍回响后原段伤害的 24%"
     added: "2026-12-15"
-    revised: ""
+    revised: "2026-12-15"
   - name: 孢子瓶
     status: active
     source: design/gdd/gold-and-equipment-shop.md
@@ -993,14 +994,15 @@ items:
   - name: 纯粹力量
     status: active
     source: design/gdd/slot-machine.md
-    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/collection-codex.md]
+    referenced_by: [design/gdd/elements-and-affixes.md, design/gdd/inventory-and-fusion.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
     category: 老虎机强化
     id: M3
     stackable: false
     prerequisite: "无"
-    effect: "三枚同种同级合成时额外生成 1 条随机词条。二合一不触发"
+    # 原规则未指定额外词条使用的品质表。
+    effect: "三枚同种同级合成时按当局修正品质表额外生成 1 条随机词条。二合一不触发"
     added: "2026-12-15"
-    revised: ""
+    revised: "2026-12-15"
   - name: 物尽其用
     status: active
     source: design/gdd/slot-machine.md
