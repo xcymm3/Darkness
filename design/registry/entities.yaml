@@ -7,13 +7,14 @@ version: 1
 last_updated: "2026-12-15"
 
 entities:
-  - name: 卡提希娅
+  # 旧版卡提希娅留在原型。新版仅登记玩法身份，角色名和造型另定。
+  - name: 初始主角
     status: active
     source: design/gdd/run-flow.md
     referenced_by: [design/gdd/save-and-resume.md]
     attributes: {"category":"初始角色","initial_element":"固定 Lv.1 火"}
     added: "2026-12-15"
-    revised: ""
+    revised: "2026-12-15"
   - name: 火元素
     status: active
     source: design/gdd/elements-and-affixes.md

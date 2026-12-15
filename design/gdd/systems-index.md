@@ -2,7 +2,7 @@
 
 > 2026-12-14 · 已确认首版范围和设计顺序
 >
-> [第一关游戏概念](game-concept.md) · [工作流进度](../../production/session-state/active.md)
+> [第一关游戏概念](game-concept.md) · [美术规范](../art/art-bible.md) · [技术配置](../../.claude/docs/technical-preferences.md) · [工作流进度](../../production/session-state/active.md)
 
 第一关围绕一个选择展开。玩家在战斗中赚到金币，回到战备阶段后，要决定是继续摇老虎机、合成手里的元素，还是买下能立即改变打法的装备。先检验这个选择是否有趣，再验证从新开局到首通、重玩和中断恢复的完整体验。
 
@@ -93,7 +93,7 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 概念与系统分解 | 范围和顺序已确认 |
+| 概念与系统分解 | [概念评审](reviews/game-concept-review-log.md)与[概念阶段验收](../../production/gate-checks/concept-2026-12-15.md)通过，进入系统设计 |
 | 独立系统设计文档 | 已建立 12/12，已评审 1/12，通过 1/12 |
 | 核心玩法验证阶段 | 8/8 份独立系统文档完成 |
 | 完整第一关阶段 | 4/4 份独立系统文档完成 |
