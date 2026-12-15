@@ -1,0 +1,1367 @@
+# Darkness 第一关跨系统登记表
+# source 指向规则所属文档。referenced_by 列出使用这项规则的其他系统，含表格、简称和算例。
+# 表内数值沿用各来源的确认或试算状态。调参对照组不替代当前试值。
+# 调整规则时同步来源、引用方和 revised，注释旧值。退役项标 deprecated，保留原记录。
+# 时间以秒计。百分数属性按百分点记录。输出区间中的 null 表示没有设定固定上限。
+version: 1
+last_updated: "2026-12-15"
+
+entities:
+  - name: 卡提希娅
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by: [design/gdd/save-and-resume.md]
+    attributes: {"category":"初始角色","initial_element":"固定 Lv.1 火"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 火元素
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/slot-machine.md, design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
+    attributes: {"category":"基础元素","symbol":"火","skill":"火球","attack":[9,15],"interval_s":[1.6,2.4],"crit_percent":[5,20],"crit_damage_percent":[140,200]}
+    added: "2026-12-15"
+    revised: ""
+  - name: 冰元素
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/gold-and-equipment-shop.md, design/gdd/collection-codex.md]
+    attributes: {"category":"基础元素","symbol":"冰","skill":"冰锥","attack":[9,15],"interval_s":[1.6,2.4],"crit_percent":[5,20],"crit_damage_percent":[140,200]}
+    added: "2026-12-15"
+    revised: ""
+  - name: 电元素
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/gold-and-equipment-shop.md, design/gdd/collection-codex.md]
+    attributes: {"category":"基础元素","symbol":"电","skill":"落雷","attack":[9,15],"interval_s":[1.6,2.4],"crit_percent":[5,20],"crit_damage_percent":[140,200]}
+    added: "2026-12-15"
+    revised: ""
+  - name: 毒元素
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"基础元素","symbol":"毒","skill":"毒液","attack":[9,15],"interval_s":[1.6,2.4],"crit_percent":[5,20],"crit_damage_percent":[140,200]}
+    added: "2026-12-15"
+    revised: ""
+  - name: 固定火
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/gold-and-equipment-shop.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    attributes: {"category":"开局元素","attack":12,"interval_s":2,"crit_percent":12,"crit_damage_percent":170,"fire_bonus_percent":4,"counts_as_spin":false,"sets_random_record":false}
+    added: "2026-12-15"
+    revised: ""
+  - name: 暮芽灵
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":12,"speed":54,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 夜翼蝠
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":10,"speed":105,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 苔甲卫
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":58,"speed":34,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 棘角兽
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/results-and-statistics.md, design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":36,"speed":62,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 灯弓偶
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":28,"speed":46,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 烬灯菇
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":18,"speed":78,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 双生荚
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":38,"speed":48,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 铃兰使
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/collection-codex.md]
+    attributes: {"category":"普通敌人","health":40,"speed":44,"eligible_kill_gold":2}
+    added: "2026-12-15"
+    revised: ""
+  - name: 小芽
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/collection-codex.md]
+    attributes: {"category":"双生荚幼体","health":8,"speed":80,"kill_gold":0,"own_card":false}
+    added: "2026-12-15"
+    revised: ""
+  - name: 月蚀庭主
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/movement-and-combat.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    attributes: {"category":"Boss","wave":10,"health":6800,"speed":50,"phase_threshold_percent":50}
+    added: "2026-12-15"
+    revised: ""
+  - name: 爆裂火球
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"火","level":3,"route":1,"evolves_to":"烈阳爆破"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 烈阳爆破
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"火","level":4,"route":1,"evolves_from":"爆裂火球"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 流星火雨
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"火","level":3,"route":2,"evolves_to":"末日陨星"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 末日陨星
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"火","level":4,"route":2,"evolves_from":"流星火雨"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 环绕火焰
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"火","level":3,"route":3,"evolves_to":"炽阳星环"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 炽阳星环
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"火","level":4,"route":3,"evolves_from":"环绕火焰"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 寒冰长矛
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"冰","level":3,"route":1,"evolves_to":"极寒贯穿"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 极寒贯穿
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"冰","level":4,"route":1,"evolves_from":"寒冰长矛"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 暴风雪
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"冰","level":3,"route":2,"evolves_to":"永冬领域"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 永冬领域
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"冰","level":4,"route":2,"evolves_from":"暴风雪"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 寒冰新星
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"冰","level":3,"route":3,"evolves_to":"冰河世纪"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 冰河世纪
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"冰","level":4,"route":3,"evolves_from":"寒冰新星"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 连锁闪电
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"电","level":3,"route":1,"evolves_to":"无限雷链"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 无限雷链
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"电","level":4,"route":1,"evolves_from":"连锁闪电"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 雷霆审判
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"电","level":3,"route":2,"evolves_to":"天罚降临"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 天罚降临
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"电","level":4,"route":2,"evolves_from":"雷霆审判"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 雷电浮游炮
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"电","level":3,"route":3,"evolves_to":"雷神武装"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 雷神武装
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"电","level":4,"route":3,"evolves_from":"雷电浮游炮"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 腐蚀毒池
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"毒","level":3,"route":1,"evolves_to":"腐化大地"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 腐化大地
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"毒","level":4,"route":1,"evolves_from":"腐蚀毒池"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 剧毒飞弹
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"毒","level":3,"route":2,"evolves_to":"致命剂量"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 致命剂量
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"毒","level":4,"route":2,"evolves_from":"剧毒飞弹"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 瘟疫孢子
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"毒","level":3,"route":3,"evolves_to":"黑死病"}
+    added: "2026-12-15"
+    revised: ""
+  - name: 黑死病
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/collection-codex.md]
+    attributes: {"category":"进化形态","element":"毒","level":4,"route":3,"evolves_from":"瘟疫孢子"}
+    added: "2026-12-15"
+    revised: ""
+
+items:
+  - name: 余烬芯
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: F1
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "火命中点燃 2 秒，每 0.5 秒附加 4% 基准火伤，刷新时长但不重置跳伤计时"
+    added: "2026-12-15"
+    revised: ""
+  - name: 薄霜镜
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F2
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "冰命中给目标挂霜 2 秒，后续冰命中该目标增伤 12%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 弧光针
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F3
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "每轮电首次命中时，从落点向 90 内另一名最近敌人追加 25% 基准电伤"
+    added: "2026-12-15"
+    revised: ""
+  - name: 苦叶
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F4
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "同一目标每受 3 次毒系技能伤害，追加 18% 基准毒伤并清除这 3 次计数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 爆炭匣
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F5
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "火技能击杀时在原地爆开，半径 48 内其他敌人受 35% 基准火伤"
+    added: "2026-12-15"
+    revised: ""
+  - name: 冻露
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F6
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "冰首次命中已减速目标时，在其脚下生成 1 枚冰刺，0.4 秒后半径 36 内受 35% 基准冰伤。每轮每目标一次"
+    added: "2026-12-15"
+    revised: ""
+  - name: 回流线圈
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: F7
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "电命中时目标 90 内无其他敌人，追加原段伤害的 24%，适合单挑"
+    added: "2026-12-15"
+    revised: ""
+  - name: 孢子瓶
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F8
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "毒技能击杀后留下半径 44 的毒雾 2 秒，每 0.5 秒造成 10% 基准毒伤"
+    added: "2026-12-15"
+    revised: ""
+  - name: 灰烬日晷
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F9
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "每第 3 轮火攻击首次命中后，0.6 秒后在落点半径 68 内追加 120% 基准火伤"
+    added: "2026-12-15"
+    revised: ""
+  - name: 冰棱冠
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F10
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "每轮冰首次命中，向周围 120 内最近的至多 3 名其他敌人各发 45% 基准冰伤。没有其他敌人时对原目标追加 60%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 引雷塔
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F11
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "每第 2 轮电首次命中，在该点放置半径 64 的雷场，0.5、1、1.5 秒各造成 30% 基准电伤"
+    added: "2026-12-15"
+    revised: ""
+  - name: 腐心花
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: F12
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "毒命中每个目标满 6 次，追加 90% 基准毒伤，消耗 6 次计数。与苦叶及技能剂量分别计数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 雷火共鸣
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: X1
+    tier: 传说
+    value_gold: 230
+    stackable: false
+    effect: "电命中使目标获得火焰易伤，后续火技能伤害 +100%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 冻裂釉
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: X2
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "冰标记后，火技能首次命中时半径 52 内追加 65% 基准火伤。每轮每目标一次"
+    added: "2026-12-15"
+    revised: ""
+  - name: 毒雷藤
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: X3
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "毒标记后，电技能首次命中向 110 内最近的另两名敌人各追加 50% 基准电伤。每轮每目标一次"
+    added: "2026-12-15"
+    revised: ""
+  - name: 烟毒灯
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: X4
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "火标记后，毒技能伤害 +30%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 碎星铃
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: X5
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "冰标记后，电技能伤害 +30%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 寒沼石
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: X6
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "毒标记后，冰技能伤害 +30%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 近月刃
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: T1
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "命中距玩家不超过 80 的目标时，该段增伤 15%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 远星镜
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: T2
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "命中距玩家至少 180 的目标时，该段增伤 18%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 双影扣
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: T3
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "上阵至少两枚同元素时，该种元素的攻速 +18%。三枚同种仍只加一次"
+    added: "2026-12-15"
+    revised: ""
+  - name: 三色棱镜
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: T4
+    tier: 稀有
+    value_gold: 90
+    stackable: true
+    effect: "上阵三种不同元素时，全体技能伤害 +20%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 逐月轮
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: T5
+    tier: 史诗
+    value_gold: 150
+    stackable: true
+    effect: "移动累计满 240 单位获得一次回响。下一轮最先起手的槽对其首次命中点半径 48 内追加 75% 基准伤害。每件最多存一次"
+    added: "2026-12-15"
+    revised: ""
+  - name: 星轨钟
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: T6
+    tier: 传说
+    value_gold: 230
+    stackable: false
+    effect: "三个不同上阵位先后起手各一次后，最后一槽本轮首次命中点半径 72 内追加 160% 基准伤害，清空已记录槽位重新累计"
+    added: "2026-12-15"
+    revised: ""
+  - name: 命运之锁
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: S1
+    tier: 普通
+    value_gold: 45
+    stackable: false
+    effect: "3 次。开抽前锁上次已展示盘面的一格，沿用位置和类型，无历史盘面不可用。只固定本抽首盘生成，首次判线后释放"
+    uses_per_preparation: 3
+    added: "2026-12-15"
+    revised: ""
+  - name: 偏执硬币
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: S2
+    tier: 稀有
+    value_gold: 90
+    stackable: false
+    effect: "2 次。开抽前指定一种元素，新格权重变为 2、1、1、1。指定元素占 40%，其余各 20%，该抽补盘也适用"
+    uses_per_preparation: 2
+    added: "2026-12-15"
+    revised: ""
+  - name: 赌徒骰子
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: S3
+    tier: 稀有
+    value_gold: 90
+    stackable: false
+    effect: "2 次。空首盘按原生成条件重投一次，含原锁格和权重，不再消耗开抽前次数"
+    uses_per_preparation: 2
+    added: "2026-12-15"
+    revised: ""
+  - name: 欺诈手套
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: S4
+    tier: 史诗
+    value_gold: 150
+    stackable: false
+    effect: "1 次。空首盘选择两个不同位置交换。预览只展示选中的交换结果，不代找最优解"
+    uses_per_preparation: 1
+    added: "2026-12-15"
+    revised: ""
+  - name: 百变魔术帽
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: S5
+    tier: 传说
+    value_gold: 230
+    stackable: false
+    effect: "1 次。空首盘指定一格改成另一种元素。可以预览改动后的连线"
+    uses_per_preparation: 1
+    added: "2026-12-15"
+    revised: ""
+  - name: 拾金铃
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: B1
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "每实际拾取一袋金币额外 +2，与袋子面值分列"
+    added: "2026-12-15"
+    revised: ""
+  - name: 猎手印
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: B2
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "本波每满 10 次有奖普通击杀，额外 +2 金币，余数波末清零"
+    added: "2026-12-15"
+    revised: ""
+  - name: 夜市徽章
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: B3
+    tier: 稀有
+    value_gold: 90
+    stackable: false
+    effect: "持有时商店装备享 10% 折扣，不优惠本次买入徽章、刷新费或老虎机"
+    added: "2026-12-15"
+    revised: ""
+  - name: 月庭金库
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: B4
+    tier: 传说
+    value_gold: 230
+    stackable: false
+    effect: "出发时每留 10 金币，全体技能伤害 +1%，最多 +30%。完成第 1～9 波时再按出发留款的 10% 给利息，上限 20 金币"
+    added: "2026-12-15"
+    revised: ""
+  - name: 荆棘软甲
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: H1
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "每波首次受到有效特殊攻击时减免 6 点。叠加后最低仍受 1 点，原伤害不足 1 时保持原值"
+    added: "2026-12-15"
+    revised: ""
+  - name: 风纹靴
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 装备
+    id: H2
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "拾取金币袋后移速 +12%，持续 4 秒，再次拾取刷新持续时间"
+    added: "2026-12-15"
+    revised: ""
+  - name: 守夜花
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
+    category: 装备
+    id: H3
+    tier: 普通
+    value_gold: 45
+    stackable: true
+    effect: "本波生命首次从一半以上降至一半或以下且仍存活时，立刻恢复 8 点生命，不救回致命伤"
+    added: "2026-12-15"
+    revised: ""
+  - name: 横财
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L1
+    stackable: false
+    prerequisite: "无"
+    effect: "每条横线额外发 1 枚同元素"
+    added: "2026-12-15"
+    revised: ""
+  - name: 扶摇直上
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L2
+    stackable: false
+    prerequisite: "无"
+    effect: "每条竖线额外发 1 枚同元素"
+    added: "2026-12-15"
+    revised: ""
+  - name: 剑走偏锋
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L3
+    stackable: false
+    prerequisite: "无"
+    effect: "每条斜线额外发 2 枚同元素"
+    added: "2026-12-15"
+    revised: ""
+  - name: 中心舞台
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L4
+    stackable: false
+    prerequisite: "无"
+    effect: "每条经过正中心的中奖线额外发 1 枚同元素"
+    added: "2026-12-15"
+    revised: ""
+  - name: 十字交汇
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L5
+    stackable: false
+    prerequisite: "无"
+    effect: "每个同时属于至少两条中奖线的格子额外发 1 枚该格元素。三线共用一格仍只加 1"
+    added: "2026-12-15"
+    revised: ""
+  - name: 双喜临门
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L6
+    stackable: false
+    prerequisite: "无"
+    effect: "同轮至少两条线时，每条线额外发 1 枚同元素"
+    added: "2026-12-15"
+    revised: ""
+  - name: 大满贯
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: L7
+    stackable: false
+    prerequisite: "任一其他 L 卡"
+    effect: "同轮至少三条线，该轮元素数量 ×2"
+    added: "2026-12-15"
+    revised: ""
+  - name: 连锁反应
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: C1
+    stackable: false
+    prerequisite: "无"
+    effect: "解锁消除、下落与补盘，含首轮上限 5 轮"
+    added: "2026-12-15"
+    revised: ""
+  - name: 越战越勇
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: C2
+    stackable: false
+    prerequisite: "C1"
+    effect: "第 2 轮每线额外 1 枚，第 3 轮每线额外 2 枚，依次递增，下一抽重新计算"
+    added: "2026-12-15"
+    revised: ""
+  - name: 连锁财富
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/gold-and-equipment-shop.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: C3
+    stackable: false
+    prerequisite: "C1"
+    effect: "从第 2 轮起，每个中奖轮额外 3 金币，与双线金币相加"
+    added: "2026-12-15"
+    revised: ""
+  - name: 精益求精
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: C4
+    stackable: false
+    prerequisite: "C1"
+    effect: "第 3 轮及以后所有主词条至少稀有"
+    added: "2026-12-15"
+    revised: ""
+  - name: 超级连锁
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: C5
+    stackable: false
+    prerequisite: "C1"
+    effect: "含首轮上限提高到 10 轮"
+    added: "2026-12-15"
+    revised: ""
+  - name: 开门红
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    category: 老虎机强化
+    id: E1
+    stackable: false
+    prerequisite: "无"
+    effect: "每次进入新战备获得 1 张免费券，确认选中当轮立即获得。可跨波保留"
+    added: "2026-12-15"
+    revised: ""
+  - name: 精打细算
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: E2
+    stackable: false
+    prerequisite: "无"
+    effect: "付费价格每两抽涨 5 金币，依次为 10、10、15、15、20……"
+    added: "2026-12-15"
+    revised: ""
+  - name: 失手返还
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/gold-and-equipment-shop.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: E3
+    stackable: false
+    prerequisite: "无"
+    effect: "付费抽最终落空时退还实付金币的 50%，向下取整。仍算一次付费抽"
+    added: "2026-12-15"
+    revised: ""
+  - name: 横财不断
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/gold-and-equipment-shop.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: E4
+    stackable: false
+    prerequisite: "无"
+    effect: "每条原始中奖线额外 2 金币，所有轮次可得"
+    added: "2026-12-15"
+    revised: ""
+  - name: 常客礼券
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: E5
+    stackable: false
+    prerequisite: "无"
+    effect: "持有后每累计 5 次付费中奖给 1 张免费券。一次连消只算 1 次，跨战备保留进度"
+    added: "2026-12-15"
+    revised: ""
+  - name: 幸运星
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: Q1
+    stackable: false
+    prerequisite: "无"
+    effect: "初始词条品质表中，从普通移出 10 个百分点给优秀"
+    added: "2026-12-15"
+    revised: ""
+  - name: 蓝色保底
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: Q2
+    stackable: false
+    prerequisite: "无"
+    effect: "获得后每新生成第 5 枚元素，主词条至少稀有。包括倍率新增和溢出枚，不计复制与合成，跨波累计"
+    added: "2026-12-15"
+    revised: ""
+  - name: 天生优越
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: Q3
+    stackable: false
+    prerequisite: "无"
+    effect: "每枚新生成元素独立有 25% 概率多带一条随机词条，最多加 1 条"
+    added: "2026-12-15"
+    revised: ""
+  - name: 黄金传说
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: Q4
+    stackable: false
+    prerequisite: "无"
+    effect: "初始词条品质表中，从普通移出 2 个百分点给传说。无其他修正时传说由 1% 变为 3%"
+    added: "2026-12-15"
+    revised: ""
+  - name: 幸运双生
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: Q5
+    stackable: false
+    prerequisite: "无"
+    effect: "每抽第一枚主词条为传说的元素复制 1 枚，原值与全部词条相同，身份独立。整抽最多复制一次，不再乘倍率"
+    added: "2026-12-15"
+    revised: ""
+  - name: 高效熔炉
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: M1
+    stackable: false
+    prerequisite: "无"
+    effect: "每波可用两枚 Lv.1 合成一枚 Lv.2 一次，仍可选普通三合一"
+    added: "2026-12-15"
+    revised: ""
+  - name: 高级熔炉
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    category: 老虎机强化
+    id: M2
+    stackable: false
+    prerequisite: "M1"
+    effect: "每波可用两枚 Lv.2 合成一枚 Lv.3 一次，与 M1 次数独立"
+    added: "2026-12-15"
+    revised: ""
+  - name: 纯粹力量
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: M3
+    stackable: false
+    prerequisite: "无"
+    effect: "三枚同种同级合成时额外生成 1 条随机词条。二合一不触发"
+    added: "2026-12-15"
+    revised: ""
+  - name: 物尽其用
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: M4
+    stackable: false
+    prerequisite: "无"
+    effect: "每次合成，继承后仍不匹配的专属词条各有 30% 概率改绑为主体类型。预览标为可能转换，确认后固定"
+    added: "2026-12-15"
+    revised: ""
+  - name: 精华提取
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: M5
+    stackable: false
+    prerequisite: "无"
+    effect: "每次合成从继承的普通或优秀数值词条中随机挑 1 条升一档，保留作用域、效果类别和绑定类型。无可选项不触发"
+    added: "2026-12-15"
+    revised: ""
+  - name: 压轴演出
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: R1
+    stackable: false
+    prerequisite: "无"
+    effect: "每逢本局第 5、10、15……次付费抽，该抽所有中奖轮数量 ×2"
+    added: "2026-12-15"
+    revised: ""
+  - name: 幸运暴击
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: R2
+    stackable: false
+    prerequisite: "无"
+    effect: "中奖抽有 8% 概率整抽数量 ×3。每抽只判一次，包含免费抽"
+    added: "2026-12-15"
+    revised: ""
+  - name: 双倍赌注
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: R3
+    stackable: false
+    prerequisite: "无"
+    effect: "付费抽价格提高 50%，向上取整，付费抽所有中奖轮数量 ×2。免费抽不受影响"
+    added: "2026-12-15"
+    revised: ""
+  - name: 厄运积累
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    category: 老虎机强化
+    id: R4
+    stackable: false
+    prerequisite: "无"
+    effect: "每次付费落空积 1 层，最多 3 层。下次付费中奖首轮给第一条线额外发等量同元素，消耗全部层数。免费抽不增不减"
+    added: "2026-12-15"
+    revised: ""
+  - name: 超级大奖
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    category: 老虎机强化
+    id: R5
+    stackable: false
+    prerequisite: "无"
+    effect: "每轮判线前，若有至少 7 格同色，将其余格转为同色后按满盘结算。一次盘面只转换一次"
+    added: "2026-12-15"
+    revised: ""
+
+formulas:
+  - name: 完成波数
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/save-and-resume.md]
+    variables: ["w","q"]
+    output_range: [0,10]
+    expression: "w − 1 + q（w 为当前或刚结束的波，目标达成时 q = 1）"
+    added: "2026-12-15"
+    revised: ""
+  - name: 已确认强化数
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/save-and-resume.md]
+    variables: ["C","u"]
+    output_range: [0,9]
+    expression: "min(C,9) − u（C 为完成波数，强化待领时 u = 1）"
+    added: "2026-12-15"
+    revised: ""
+  - name: 下一付费抽基础价
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/gold-and-equipment-shop.md, design/gdd/preparation-ui.md, design/gdd/save-and-resume.md]
+    variables: ["p","E2"]
+    output_range: [10,null]
+    expression: "10 + 5 × (持有 E2 时取 floor(p/2)，否则取 p)，p 为本次战备已扣付费数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 距下次保底的付费次数
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/preparation-ui.md, design/gdd/save-and-resume.md]
+    variables: ["P"]
+    output_range: [1,5]
+    expression: "5 − (P mod 5)，P 为本局累计已扣付费抽数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 实际入库数
+    status: active
+    source: design/gdd/inventory-and-fusion.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    variables: ["K","U","R"]
+    output_range: [0,48]
+    expression: "min(K − U, R)，K 为当局容量，U 为本抽前占用，R 为应发数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 终局持有
+    status: active
+    source: design/gdd/results-and-statistics.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/save-and-resume.md]
+    variables: ["A","T","B","D"]
+    output_range: [1,51]
+    expression: "1 + A − 2T − B − D，依次为入库、三合一、二合一、销毁数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 有效伤害
+    status: active
+    source: design/gdd/movement-and-combat.md
+    referenced_by: [design/gdd/elements-and-affixes.md, design/gdd/enemies-and-waves.md, design/gdd/gold-and-equipment-shop.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/save-and-resume.md]
+    variables: ["HP","H"]
+    output_range: [0,null]
+    expression: "min(HP, max(0,H))，HP 为本段前余血，H 为本段修正伤害"
+    added: "2026-12-15"
+    revised: ""
+  - name: 攻击间隔
+    status: active
+    source: design/gdd/movement-and-combat.md
+    referenced_by: [design/gdd/elements-and-affixes.md, design/gdd/gold-and-equipment-shop.md, design/gdd/preparation-ui.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md]
+    variables: ["I₀","s"]
+    output_range: [0,24]
+    expression: "I₀ ÷ max(0.10, 1 + s)，I₀ 为原始秒数，s 为攻速增幅。下界 0 不含"
+    added: "2026-12-15"
+    revised: ""
+  - name: 基础刷新费
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/preparation-ui.md, design/gdd/save-and-resume.md]
+    variables: ["r"]
+    output_range: [3,null]
+    expression: "2r + 3，r 为本次战备已成功刷新次数"
+    added: "2026-12-15"
+    revised: ""
+  - name: 出售返还
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/save-and-resume.md]
+    variables: ["paid"]
+    output_range: [0,115]
+    expression: "floor(paid / 2)，paid 为该实例实际支付金币，箱赠为 0"
+    added: "2026-12-15"
+    revised: ""
+  - name: 本局实发
+    status: active
+    source: design/gdd/crystals-and-talents.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/results-and-statistics.md, design/gdd/save-and-resume.md]
+    variables: ["C","V","F"]
+    output_range: [0,90]
+    expression: "sum(ceil(i/2), i=1..min(C,9)) + 15V + 50F，C 为完成波数，V 为胜利，F 为首次胜利"
+    added: "2026-12-15"
+    revised: ""
+
+constants:
+  - name: 普通波时长
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/enemies-and-waves.md, design/gdd/results-and-statistics.md, design/gdd/save-and-resume.md]
+    value: 60
+    unit: 有效战斗秒
+    added: "2026-12-15"
+    revised: ""
+  - name: 普通波数量
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by: [design/gdd/enemies-and-waves.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/save-and-resume.md]
+    value: 9
+    unit: 波
+    added: "2026-12-15"
+    revised: ""
+  - name: 最终 Boss 波次
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by: [design/gdd/enemies-and-waves.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    value: 10
+    unit: 波
+    added: "2026-12-15"
+    revised: ""
+  - name: 每次强化候选数
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/preparation-ui.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    value: 3
+    unit: 张
+    added: "2026-12-15"
+    revised: ""
+  - name: 付费保底周期
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/gold-and-equipment-shop.md, design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/save-and-resume.md]
+    value: 5
+    unit: 次付费抽取
+    added: "2026-12-15"
+    revised: ""
+  - name: 恰好双线奖励
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/gold-and-equipment-shop.md]
+    value: 3
+    unit: 金币/轮
+    added: "2026-12-15"
+    revised: ""
+  - name: 老虎机强化总数
+    status: active
+    source: design/gdd/slot-machine.md
+    referenced_by: [design/gdd/collection-codex.md]
+    value: 32
+    unit: 张
+    added: "2026-12-15"
+    revised: ""
+  - name: 基础仓库容量
+    status: active
+    source: design/gdd/inventory-and-fusion.md
+    referenced_by: [design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/crystals-and-talents.md, design/gdd/collection-codex.md, design/gdd/save-and-resume.md]
+    value: 36
+    unit: 格
+    added: "2026-12-15"
+    revised: ""
+  - name: 上阵位数量
+    status: active
+    source: design/gdd/inventory-and-fusion.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/elements-and-affixes.md, design/gdd/movement-and-combat.md, design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/crystals-and-talents.md, design/gdd/save-and-resume.md]
+    value: 3
+    unit: 个
+    added: "2026-12-15"
+    revised: ""
+  - name: 普通合成输入数
+    status: active
+    source: design/gdd/inventory-and-fusion.md
+    referenced_by: [design/gdd/elements-and-affixes.md, design/gdd/slot-machine.md, design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/save-and-resume.md]
+    value: 3
+    unit: 枚（含主体）
+    added: "2026-12-15"
+    revised: ""
+  - name: 元素等级上限
+    status: active
+    source: design/gdd/elements-and-affixes.md
+    referenced_by: [design/gdd/inventory-and-fusion.md, design/gdd/movement-and-combat.md, design/gdd/preparation-ui.md, design/gdd/results-and-statistics.md, design/gdd/collection-codex.md]
+    value: 4
+    unit: 级
+    added: "2026-12-15"
+    revised: ""
+  - name: 初始生命上限
+    status: active
+    source: design/gdd/movement-and-combat.md
+    referenced_by: [design/gdd/crystals-and-talents.md]
+    value: 100
+    unit: 点
+    added: "2026-12-15"
+    revised: ""
+  - name: 基础移速
+    status: active
+    source: design/gdd/movement-and-combat.md
+    referenced_by: [design/gdd/gold-and-equipment-shop.md, design/gdd/crystals-and-talents.md]
+    value: 137
+    unit: 逻辑单位/秒
+    added: "2026-12-15"
+    revised: ""
+  - name: 金币袋拾取半径
+    status: active
+    source: design/gdd/movement-and-combat.md
+    referenced_by: [design/gdd/enemies-and-waves.md, design/gdd/crystals-and-talents.md]
+    value: 48
+    unit: 逻辑单位（无加成）
+    added: "2026-12-15"
+    revised: ""
+  - name: 特殊攻击保护
+    status: active
+    source: design/gdd/movement-and-combat.md
+    referenced_by: [design/gdd/enemies-and-waves.md, design/gdd/gold-and-equipment-shop.md, design/gdd/crystals-and-talents.md]
+    value: 0.4
+    unit: 秒
+    added: "2026-12-15"
+    revised: ""
+  - name: 宝箱存在时间
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/movement-and-combat.md]
+    value: 15
+    unit: 秒
+    added: "2026-12-15"
+    revised: ""
+  - name: 普通波生存金
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/enemies-and-waves.md, design/gdd/results-and-statistics.md, design/gdd/save-and-resume.md]
+    value: 20
+    unit: 金币/完成波
+    added: "2026-12-15"
+    revised: ""
+  - name: 普通击杀金
+    status: active
+    source: design/gdd/enemies-and-waves.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/gold-and-equipment-shop.md, design/gdd/results-and-statistics.md]
+    value: 2
+    unit: 金币/有奖击杀
+    added: "2026-12-15"
+    revised: ""
+  - name: 商店货位数
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/run-flow.md, design/gdd/preparation-ui.md, design/gdd/save-and-resume.md]
+    value: 4
+    unit: 格
+    added: "2026-12-15"
+    revised: ""
+  - name: 装备总数
+    status: active
+    source: design/gdd/gold-and-equipment-shop.md
+    referenced_by: [design/gdd/collection-codex.md]
+    value: 36
+    unit: 件
+    added: "2026-12-15"
+    revised: ""
+  - name: 首通额外水晶
+    status: active
+    source: design/gdd/crystals-and-talents.md
+    referenced_by: [design/gdd/results-and-statistics.md, design/gdd/save-and-resume.md]
+    value: 50
+    unit: 水晶/关卡
+    added: "2026-12-15"
+    revised: ""
+  - name: 每局保命次数
+    status: active
+    source: design/gdd/crystals-and-talents.md
+    referenced_by: [design/gdd/movement-and-combat.md, design/gdd/save-and-resume.md]
+    value: 1
+    unit: 次（已点亮月影重生）
+    added: "2026-12-15"
+    revised: ""
+  - name: 完整战报保留上限
+    status: active
+    source: design/gdd/save-and-resume.md
+    referenced_by: [design/gdd/results-and-statistics.md, design/gdd/collection-codex.md]
+    value: 10
+    unit: 局
+    added: "2026-12-15"
+    revised: ""
