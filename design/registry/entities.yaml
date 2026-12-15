@@ -1184,6 +1184,31 @@ formulas:
     revised: ""
 
 constants:
+  # 以下区间用于验证第一关体验，不写入按表现调整难度的游戏规则。
+  - name: 零天赋首玩通关率目标
+    status: active
+    source: design/gdd/game-concept.md
+    referenced_by: [design/gdd/enemies-and-waves.md]
+    value: [55, 65]
+    unit: 百分比
+    added: "2026-12-15"
+    revised: ""
+  - name: 零天赋熟悉后通关率目标
+    status: active
+    source: design/gdd/game-concept.md
+    referenced_by: [design/gdd/enemies-and-waves.md]
+    value: [80, 90]
+    unit: 百分比
+    added: "2026-12-15"
+    revised: ""
+  - name: 三枚 Lv.3 参照组最终战目标
+    status: active
+    source: design/gdd/game-concept.md
+    referenced_by: [design/gdd/enemies-and-waves.md]
+    value: [60, 90]
+    unit: 有效战斗秒（普通装备、零天赋）
+    added: "2026-12-15"
+    revised: ""
   - name: 普通波时长
     status: active
     source: design/gdd/run-flow.md

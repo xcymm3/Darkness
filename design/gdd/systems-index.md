@@ -1,6 +1,6 @@
 # Darkness · 月影庭园｜第一关系统索引
 
-> 2026-12-15 · 单项设计评审通过 12/12，待第三轮全局评审
+> 2026-12-15 · 单项评审 12/12、全局评审与系统设计阶段验收通过，进入技术准备
 >
 > [第一关游戏概念](game-concept.md) · [美术规范](../art/art-bible.md) · [技术配置](../../.claude/docs/technical-preferences.md) · [工作流进度](../../production/session-state/active.md)
 
@@ -61,9 +61,9 @@
 
 上述设计顺序没有环形依赖。最容易影响其他模块的是 01 的阶段切换、02 的元素身份、03 的单抽结算，以及 05 的伤害来源。图鉴和战备显示可以在数据规则稳定后单独调整。
 
-## 中断恢复与结算验收草案
+## 中断恢复与结算验收场景
 
-下表用于跨系统验收。阶段与胜负判定见[01 对局流程](run-flow.md)，恢复规则和 45 项验收场景见[12 存档续玩](save-and-resume.md)。当前没有对应的游戏测试结果。
+下表用于跨系统验收。阶段与胜负判定见[01 对局流程](run-flow.md)，恢复规则和 47 项验收场景见[12 存档续玩](save-and-resume.md)。当前没有对应的游戏测试结果。
 
 | 复现场景 | 恢复后应看到的结果 |
 | --- | --- |
@@ -115,7 +115,7 @@
 | [11 收藏图鉴](collection-codex.md) | Approved | [2026-12-15 评审记录](reviews/collection-codex-review-log.md) |
 | [12 存档续玩](save-and-resume.md) | Approved | [2026-12-15 评审记录](reviews/save-and-resume-review-log.md) |
 
-第二轮完成《02》至《12》的单项评审，补充 18 项验收场景。第三轮开展全局设计评审、数值模拟、一致性复查和策划阶段验收。当前结论不代表已通过实机测试。
+第二轮完成《02》至《12》的单项评审，补充 18 项验收场景。第三轮完成[全局评审](gdd-cross-review-2026-12-15.md)、[平衡模拟](../balance/balance-check-first-stage-2026-12-15.md)、[一致性复查](../reviews/consistency-check-round-3-2026-12-15.md)和[策划阶段验收](../../production/gate-checks/systems-design-2026-12-15.md)。第四轮进入技术架构。Boss 第二阶段覆盖、战备耗时和真人通关率待试玩核验。
 
 ## 跨系统一致性检查
 
