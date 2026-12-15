@@ -7,7 +7,11 @@
     "sprites": "node scripts/build_blade.mjs && node scripts/build_cartethyia.mjs && node scripts/build_rose.mjs",
     "sprites:rose": "node scripts/build_rose.mjs",
     "sprites:cartethyia": "node scripts/build_cartethyia.mjs",
-    "test": "node --test",
+    "test": "node --test \"src/**/*.test.js\" \"tests/**/*.test.ts\"",
+    "check:types": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
+    "check:config": "node scripts/checkCatalog.ts",
+    "check:release": "node scripts/checkRelease.ts",
+    "verify": "npm run check:types && npm run check:config && npm test && npm run build && npm run check:release",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"
@@ -22,6 +26,10 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
     "vite": "^8.4.2"
   },
   "type": "module",
