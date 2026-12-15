@@ -1,0 +1,15 @@
+project: Darkness
+stage: Pre-Production
+updated: '2026-12-15'
+sprint: garden-01
+status: playtest-ready
+plan: sprints/garden-01.md
+qa: qa/qa-plan-garden-01.md
+evidence: ../tests/evidence/garden-01.md
+scope:
+  integrated: [run-flow, elements-and-affixes, slot-machine, inventory-and-fusion, movement-and-combat, enemies-and-waves, gold-and-equipment-shop, preparation-ui, results-and-statistics, save-and-resume]
+  partial: [crystals-and-talents]
+  deferred: [talent-tree, collection-codex]
+pending:
+  - 真人试玩与真机性能
+  - 末波绕圈避伤、后期爆发和合成耗时复核

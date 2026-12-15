@@ -4,17 +4,16 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "sprites": "node scripts/build_blade.mjs && node scripts/build_cartethyia.mjs && node scripts/build_rose.mjs",
-    "sprites:rose": "node scripts/build_rose.mjs",
-    "sprites:cartethyia": "node scripts/build_cartethyia.mjs",
-    "test": "node --test \"src/**/*.test.js\" \"tests/**/*.test.ts\"",
+    "test": "node --test \"tests/**/*.test.ts\"",
     "check:types": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
     "check:config": "node scripts/checkCatalog.ts",
     "check:release": "node scripts/checkRelease.ts",
     "verify": "npm run check:types && npm run check:config && npm test && npm run build && npm run check:release",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "sprites": "node scripts/garden.mjs",
+    "simulate": "node scripts/play.ts"
   },
   "keywords": [],
   "author": "",

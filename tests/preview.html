@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><base href="/" /><meta name="viewport" content="width=device-width" />
+  <body>
+    <div id="test"></div>
+    <script type="module">
+      import { Client } from '/src/game/client.ts'
+      import { Battle } from '/src/game/battle.ts'
+      import { paint, loadArt } from '/src/game/paint.ts'
+      import { choose, spin } from '/src/game/prep.ts'
+      import { start, empty, make } from '/src/game/state.ts'
+      import { openStore } from '/src/game/save.ts'
+      import '/src/game/game.css'
+      const root = document.getElementById('test')
+      async function test() {
+        const art = await loadArt()
+        const c = new Client(root, art)
+        c.testing = true
+        const p = empty(),
+          page = location.hash.slice(1) || 'home'
+        const key = 'darkness.debug.v1.preview.' + crypto.randomUUID()
+        const store = await openStore(key)
+        let s = (p.active = start(71))
+        p.rev = 1
+        p.receipt = 'r1'
+        await store.write(p)
+        const b = new Battle(s)
+        while (!b.over) b.advance(Math.cos(b.tick / 65), Math.sin(b.tick / 65))
+        b.finish(p)
+        if (!p.active || s.done !== 0) throw Error('Checkpoint mutated')
+        s = p.active
+        if (page === 'home') p.active = null
+        else if (page !== 'choose') {
+          choose(s, s.options[0])
+          s.gold = 200
+          s.bag = Array.from({ length: 36 }, (_, i) => (i < 18 ? make(s, i % 4) : null))
+          spin(s, false, -1, -1, [0, 1, 0, 2, 0, 3, 0, 2, 0])
+          if (page === 'battle' || page === 'boss') {
+            s.done = page === 'boss' ? 9 : 6
+            s.phase = 'fight'
+            s.slots = [0, 1, 2].map((t) => ({ ...make(s, t), l: 3, route: 1 }))
+          }
+        }
+        p.rev = 2
+        p.receipt = 'r2'
+        await store.write(p)
+        await store.write(p)
+        store.close()
+        const db = await openStore(key)
+        c.profile = await db.read()
+        if (JSON.stringify(c.profile) !== JSON.stringify(p)) throw Error('Roundtrip failed')
+        let stale = false
+        try {
+          await db.write({ ...p, receipt: 'stale' })
+        } catch {
+          stale = true
+        }
+        if (!stale) throw Error('Overwrote concurrent save')
+        db.close()
+        indexedDB.deleteDatabase(key)
+        c.testing = false
+        c.options.skip = true
+        if (page === 'battle' || page === 'boss') {
+          c.show('battle')
+          for (let i = 0; i < (page === 'boss' ? 622 : 1354); i++)
+            c.world.advance(Math.cos(i / 65), Math.sin(i / 65), true)
+          paint(c.canvas.getContext('2d'), c.world, art, false)
+          c.renderHUD()
+        } else c.show(page)
+        document.title = 'OK IndexedDB ' + page
+      }
+      test().catch((e) => {
+        root.textContent = e.stack
+        document.title = 'FAIL'
+      })
+    </script>
+  </body>
+</html>

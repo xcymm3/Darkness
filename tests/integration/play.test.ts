@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { play } from '../../scripts/play.ts'
+import { start, empty } from '../../src/game/state.ts'
+import { Battle } from '../../src/game/battle.ts'
+
+test('固定路径打满十波，九次强化和战备，首通只计一次', () => {
+  const r = play(1)
+  assert.equal(r.end, '胜利')
+  assert.equal(r.reward, 90)
+  assert.equal(r.waves.length, 10)
+  assert.equal(new Set(r.cards).size, 9)
+  assert.ok(r.gear.length)
+  assert.ok(r.waves.slice(0, 9).every((w) => w.time === 60))
+  assert.ok(r.waves[9]!.boss.reduce((a, b) => a + b) > 0)
+  assert.equal(r.waves[9]!.income, 0)
+})
+test('主动结束时只结算已经完成的普通波', () => {
+  const p = empty()
+  p.active = start(41)
+  p.active.done = 4
+  const b = new Battle(p.active)
+  for (let n = 0; n < 50; n++) b.advance(0, 1)
+  b.finish(p, true)
+  b.finish(p, true)
+  assert.equal(p.active, null)
+  assert.equal(p.crystal, 6)
+  assert.equal(p.reports[0]!.end, '放弃')
+})
+test('庭主与角色同刻阵亡时胜利优先，保留末波明细', () => {
+  const p = empty()
+  p.active = start(2026)
+  p.active.done = 9
+  const b = new Battle(p.active)
+  b.hp = 0
+  b.boss!.hp = 0
+  b.advance(0, 0)
+  b.finish(p)
+  assert.equal(p.reports[0]!.done, 10)
+  assert.equal(p.reports[0]!.end, '胜利')
+  assert.equal(p.reports[0]!.waves.at(-1)?.wave, 10)
+})
