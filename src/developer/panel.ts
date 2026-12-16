@@ -91,12 +91,24 @@ export const tools: Tools = {
         gap = num('gap'),
         crit = num('crit'),
         mult = num('mult')
-      if (!Number.isInteger(gold) || gold < 0 || gold > 1e6 || atk <= 0 || gap < 0.1 || crit < 0 || mult < 1)
+      if (
+        !Number.isInteger(gold) ||
+        gold < 0 ||
+        gold > 1e6 ||
+        atk <= 0 ||
+        gap < 0.1 ||
+        crit < 0 ||
+        mult < 1
+      )
         return
       void c.commit(
         (s) => {
           s.gold = gold
-          if (gears[id] && (!gears[id]!.unique || !s.owned.some((o) => o.id === id)))
+          if (
+            s.owned.length < 6 &&
+            gears[id] &&
+            (!gears[id]!.unique || !s.owned.some((o) => o.id === id))
+          )
             s.owned.push({ id, wave: s.done, paid: 0 })
           if (id.startsWith('+') && !s.cards.includes(id.slice(1))) s.cards.push(id.slice(1))
           if (e >= 0 && s.bag.includes(null)) {
@@ -133,12 +145,14 @@ export const tools: Tools = {
   <select id="grant"><option value="">无</option>${[gears, boosts]
     .map((set, i) =>
       Object.entries(set)
-        .map(([id, o]) => '<option value="' + (i ? '+' : '') + id + '">' + id + ' ' + o.name + '</option>')
+        .map(
+          ([id, o]) => '<option value="' + (i ? '+' : '') + id + '">' + id + ' ' + o.name + '</option>',
+        )
         .join(''),
     )
     .join('')}</select>
   <p><select id="element"><option value="-1">不加元素</option>${elements.map((t, n) => '<option value="' + n + '">' + t + '</option>').join('')}</select>
-  等级 ${select('level', ['1', '2', '3', '4'])} 形态 ${select('route', ['0', '1', '2'])} 品质 ${select('quality', ['0', '1', '2', '3', '4'])}</p>
+  等级 ${select('level', ['1', '2', '3', '4'])} 形态 ${select('route', ['0', '1', '2', '3'])} 品质 ${select('quality', ['0', '1', '2', '3', '4'])}</p>
   <p>攻 ${field('attack', 12)} 间隔 ${field('gap', 2)} 暴 ${field('crit', 12)} 伤 ${field('mult', 170)}</p>${btn('应用测试数据', 'inject', 'blue')}`
       : ''
   }

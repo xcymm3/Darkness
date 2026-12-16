@@ -1,5 +1,7 @@
 import {
   active,
+  inherit,
+  statsFor,
   boosts,
   find,
   gears,
@@ -12,72 +14,48 @@ import {
   WILD,
   elements,
 } from './state.ts'
-import type { Gem, Run, Rescue } from './state.ts'
+import type { Gem, Run } from './state.ts'
 
 export function check(ok: unknown, msg = '操作已失效，请重新选择'): asserts ok {
   if (!ok) throw Error(msg)
 }
-export const price = (s: Run, id: string) =>
-  Math.ceil(rules.prices[gears[id]!.tier]! * (own(s, 'B3') ? 0.9 : 1))
+export const price = (_: Run, id: string) => gears[id]!.price
+export const refund = (paid: number) => Math.max(1, Math.round(paid * 0.2))
+export function sell(s: Run, i: number) {
+  const item = s.owned[i]
+  check(s.phase === 'prep' && item)
+  s.vouchers += refund(item.paid)
+  s.owned.splice(i, 1)
+}
 export const spinCost = (s: Run) =>
   s.freeNext ? 0 : rules.firstCost + rules.costStep * Math.floor(s.spins / (has(s, 'E3') ? 2 : 1))
-export const refreshFee = (s: Run) => 3 + s.refresh * 2
-export function gearRoll(s: Run, wave: number, reserved: string[], key = 'shop') {
-  const pools = rules.shelfWeights[wave - 1]!.map((weight, i) => ({
-    weight,
-    pool: Object.keys(gears).filter(
-      (id) => gears[id]!.tier === i && (!gears[id]!.unique || (!own(s, id) && !reserved.includes(id))),
-    ),
-  })).filter((p) => p.weight && p.pool.length)
-  let roll = rand(
-    s,
-    key,
-    pools.reduce((v, p) => p.weight + v, 0),
-  )
-  for (const { pool, weight } of pools) if ((roll -= weight) < 0) return pool[rand(s, key, pool.length)]!
-  return 'F1'
-}
-// Prefer previously locked goods when opening an older four-slot save.
-export function compactShelf(s: Run) {
-  if (s.stock.length <= 3) return
-  const index = s.locks[3] ? s.locks.lastIndexOf(false) : 3
-  if (index < 0) return // Four locked items stay available until the first purchase.
-  const at = index
-  s.stock.splice(at, 1)
-  s.locks.splice(at, 1)
-}
+export const refreshFee = (s: Run) => 2 + s.refresh
 export function refill(s: Run, paid = true) {
   check(s.done > 0, '守住第一波后商店开放')
-  compactShelf(s)
   if (paid) {
-    check(s.phase === 'prep' && !s.locks.every(Boolean) && s.gold >= refreshFee(s), '无法刷新')
-    s.gold -= refreshFee(s)
+    check(s.phase === 'prep' && !s.locks.every(Boolean) && s.vouchers >= refreshFee(s), '无法刷新')
+    s.vouchers -= refreshFee(s)
     s.refresh++
   }
   s.stock = s.stock.map((id, i) => (s.locks[i] ? id : null))
-  for (let i = 0; i < s.stock.length; i++)
-    if (!s.stock[i])
-      s.stock[i] = gearRoll(
-        s,
-        s.done,
-        s.stock.map((id) => id ?? ''),
-      )
+  const pool = Object.keys(gears).filter((id) => !own(s, id) && !s.stock.includes(id))
+  s.stock = s.stock.map((id) => id ?? pool.splice(rand(s, 'shop', pool.length), 1)[0]!)
 }
 export function buy(s: Run, i: number) {
   check(s.done > 0, '守住第一波后商店开放')
   const id = s.stock[i]
   check(s.phase === 'prep' && id && (!gears[id]!.unique || !own(s, id)))
   const paid = price(s, id)
-  check(s.gold >= paid, '金币不足')
+  check(s.owned.length < 6, '装备栏已满，请先出售一件装备')
+  check(s.vouchers >= paid, '兑换券不足')
   s.owned.push({ id, paid, wave: s.done })
-  s.gold -= paid
+  s.vouchers -= paid
   s.locks[i] = false
   s.stock[i] = null
-  compactShelf(s)
 }
 // Odd waves offer a draft, even waves enter the same preparation without a draft.
 export function offer(s: Run) {
-  if (s.done % 2 === 0 && !s.reselect) return beginPrep(s)
+  if (s.done % 2 === 0) return beginPrep(s)
   const pools = [[], []] as [string[], string[]]
   for (const [id, card] of Object.entries(boosts)) if (!has(s, id)) pools[card.gold ? 1 : 0].push(id)
   s.options = seq(3).map(() => {
@@ -92,31 +70,16 @@ export function choose(s: Run, id: string) {
   check(s.phase === 'choose' && boosts[id] && s.options.includes(id) && !has(s, id))
   s.cards.push(id)
   s.options = []
-  if (s.reselect) {
-    if (s.cards.length < Math.ceil(s.done / 2)) return offer(s)
-    s.phase = s.reselect
-    delete s.reselect
-    return
-  }
   beginPrep(s)
 }
 export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
   s.spins = s.refresh = 0
-  s.used = {}
   s.fresh = []
   s.rounds = []
   s.note = ''
   refill(s, false)
-}
-const limits: Record<string, number> = { S1: 3, S2: 2, S3: 2, S4: 1, S5: 1 }
-export function left(s: Run, id: string) {
-  return own(s, id) ? (limits[id] ?? 0) - (s.used[id] ?? 0) : 0
-}
-export function use(s: Run, id: string) {
-  check(left(s, id) > 0, '本波次数不足')
-  s.used[id] = (s.used[id] ?? 0) + 1
 }
 export const lines = [
   [0, 1, 2],
@@ -142,20 +105,17 @@ export function lineType(board: number[], line: number[]) {
 }
 export const matches = (board: number[]) => lines.filter((line) => lineType(board, line) >= 0)
 
-export function reelWeights(s: Run, bias = -1) {
+export function reelWeights(s: Run) {
   const count = elements.length + (has(s, 'W5') ? 2 : 0)
   const focus = has(s, 'W4') ? s.slots.find((g) => g)?.t : undefined
   // 2(n-1) : (n-2) : ... gives the focused symbol exactly 2/n.
-  return seq(count).map(
-    (t) => (focus === undefined ? 1 : t === focus ? 2 * (count - 1) : count - 2) * (t === bias ? 2 : 1),
-  )
+  return seq(count).map((t) => (focus === undefined ? 1 : t === focus ? 2 * (count - 1) : count - 2))
 }
-export function rollBoard(s: Run, bias: number, lock: number, first: boolean, fixture?: number[]) {
-  const weights = reelWeights(s, bias)
+export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
+  const weights = reelWeights(s)
   const total = weights.reduce((a, b) => a + b)
   const board = seq(9).map((i) => {
     if (i === 4 && first && has(s, 'W2')) return WILD
-    if (i === lock) return s.board[i]!
     if (fixture) return fixture[i]!
     if (has(s, 'W1') && rand(s, 'board', 40) === 0) return WILD
     let r = rand(s, 'board', total)
@@ -169,7 +129,6 @@ export function rollBoard(s: Run, bias: number, lock: number, first: boolean, fi
       if (
         top < elements.length &&
         top === board[col + 6] &&
-        mid !== lock &&
         board[mid] !== WILD &&
         rand(s, 'board', 2) === 0
       )
@@ -181,59 +140,17 @@ export function depart(s: Run) {
   check(s.phase === 'prep' && s.slots.some(Boolean), '至少上阵一枚元素')
   s.phase = 'fight'
 }
-export function spin(s: Run, ticket = false, bias = -1, lock = -1, fixture?: number[]) {
-  const free = ticket || s.freeNext
-  const cost = free ? 0 : spinCost(s)
-  check(s.phase === 'prep' && (!ticket || s.tickets > 0) && s.gold >= cost, '余额或券不足')
-  if (lock >= 0) {
-    check(
-      s.board[lock] != null && !(lock === 4 && !s.spins && has(s, 'W2')),
-      '首抽中心为万能符号，请改锁其他格',
-    )
-    use(s, 'S1')
-  }
-  if (bias >= 0) {
-    check(bias < elements.length)
-    use(s, 'S2')
-  }
-  if (ticket && !s.freeNext) s.tickets--
+export function spin(s: Run, fixture?: number[]) {
+  const free = s.freeNext,
+    cost = spinCost(s)
+  check(s.phase === 'prep' && s.gold >= cost, '金币不足')
   s.freeNext = false
-  const first = s.spins === 0
-  s.spins++
+  const first = s.spins++ === 0
   s.total++
   s.gold -= cost
-  let board = rollBoard(s, bias, lock, first, fixture)
-  while (first && !matches(board).length) board = rollBoard(s, bias, lock, true)
-  const p = { free, cost, bias, lock, board }
-  if (!matches(board).length && ['S3', 'S4', 'S5'].some((id) => left(s, id))) {
-    s.pending = p
-    s.phase = 'rescue'
-    return
-  }
-  settle(s, p)
-}
-export function changeBoard(p: Rescue, id: string, a: number, b: number) {
-  const x = p.board.slice()
-  if (id === 'S4') {
-    check(x[a] != null && x[b] != null && a !== b)
-    ;[x[a], x[b]] = [x[b]!, x[a]!]
-  }
-  if (id === 'S5') {
-    check(x[a] != null && b >= 0 && b < elements.length && x[a] !== b)
-    x[a] = b
-  }
-  return x
-}
-export function rescue(s: Run, id = '', a = -1, b = -1) {
-  const p = s.pending
-  check(s.phase === 'rescue' && p && ['', 'S3', 'S4', 'S5'].includes(id))
-  if (id) use(s, id)
-  const board = id === 'S3' ? rollBoard(s, p.bias, p.lock, false) : changeBoard(p, id, a, b)
-  settle(s, { ...p, board })
-}
-function settle(s: Run, p: Rescue) {
-  s.pending = null
-  s.phase = 'prep'
+  let board = rollBoard(s, first, fixture)
+  while (first && !matches(board).length) board = rollBoard(s, true)
+  const p = { free, cost, board }
   s.board = p.board
   const win = matches(p.board),
     n = win.length
@@ -242,7 +159,7 @@ function settle(s: Run, p: Rescue) {
     (n === 2 ? 3 : 0) + (has(s, 'E2') ? 8 * n : 0) + (!n && has(s, 'E1') ? Math.floor(p.cost / 2) : 0)
   s.gold += coins
   s.freeNext = !n && !p.free && has(s, 'E4')
-  // Count final results only: rescue attempts and rejected first-spin boards never count.
+  // Count final results only: rejected first-spin boards never count.
   const epic = has(s, 'Q4') && s.wins === 3
   if (n && has(s, 'Q4')) s.wins = epic ? 1 : s.wins + 1
   const prize = has(s, 'E5') && ++s.bonusSpins === 10
@@ -276,12 +193,7 @@ function settle(s: Run, p: Rescue) {
 }
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
   return (
-    !!g &&
-    g.id !== base.id &&
-    (s.bag.includes(g) || s.tray.includes(g)) &&
-    !g.lock &&
-    g.l === base.l &&
-    base.l < 4
+    !!g && g.id !== base.id && find(s, g.id) === g && g.l === base.l && g.l < 4 && !(g.lock && base.lock)
   )
 }
 const quality = (e: Gem) => Math.max(...e.aff.map((a) => a.q))
@@ -290,6 +202,7 @@ export function fill(s: Run, base: Gem, selected: number[], filter = -1, need = 
   const pool = s.bag.filter(
     (e): e is Gem =>
       eligible(s, base, e) &&
+      !e.lock &&
       !selected.includes(e.id) &&
       (filter === -1 || filter === e.t) &&
       quality(e) < 3 &&
@@ -299,23 +212,53 @@ export function fill(s: Run, base: Gem, selected: number[], filter = -1, need = 
   return [...selected, ...pool.map((e) => e.id)].slice(0, need)
 }
 export function merge(s: Run, id: number, ids: number[]) {
-  const base = find(s, id)
-  check(base && s.phase === 'prep' && ids.length === 2 && new Set(ids).size === ids.length)
-  const mats = ids.map((key) => {
-    const e = find(s, key)
-    check(eligible(s, base, e))
-    return e
+  const keys = [id, ...ids].sort((a, b) => a - b)
+  check(s.phase === 'prep' && keys.length === 3 && new Set(keys).size === 3)
+  const parts = keys.map((k) => {
+    const g = find(s, k)
+    check(g && g.l < 4)
+    return g
   })
-  const aff = [base, ...mats].flatMap((e) => e.aff.map((a) => ({ ...a })))
-  for (const e of mats) {
-    const at = s.tray.indexOf(e)
-    if (at >= 0) s.tray.splice(at, 1)
-    else s.bag[s.bag.indexOf(e)] = null
+  const l = parts[0]!.l + 1
+  check(
+    parts.every((g) => g.l === l - 1) && parts.filter((g) => g.lock).length <= 1,
+    '同级三合一，至多一枚锁定',
+  )
+  const t = parts[rand(s, 'merge', 3)]!.t
+  const aff = inherit(
+    s,
+    parts.flatMap((g) => g.aff),
+    t,
+  )
+  const product: Gem = {
+    id: ++s.serial,
+    t,
+    l,
+    route: -1,
+    lock: parts.some((g) => g.lock),
+    stats: statsFor(t),
+    aff,
   }
-  const list = s.slots.includes(base) ? s.slots : s.tray.includes(base) ? s.tray : s.bag
-  const product = { ...base, id: ++s.serial, aff, l: base.l + 1 }
-  list[list.indexOf(base)] = product
-  if (product.l === 3) {
+  let placed = false
+  for (const list of [s.slots, s.bag]) {
+    for (const [i, g] of list.entries())
+      if (g && parts.includes(g)) {
+        list[i] = placed ? null : product
+        placed = true
+      }
+  }
+  s.tray = s.tray.filter((g) => !parts.includes(g))
+  if (!placed) s.tray.unshift(product)
+  s.choices =
+    l === 3
+      ? [0, 1 + rand(s, 'merge', 3)]
+      : l === 4
+        ? [...new Set(parts.filter((g) => g.t === t).map((g) => g.route))]
+        : []
+  if (s.choices.length === 1) {
+    product.route = s.choices[0]!
+    s.choices = []
+  } else if (s.choices.length) {
     s.product = product.id
     s.phase = 'evolve'
   }
@@ -325,8 +268,9 @@ export function merge(s: Run, id: number, ids: number[]) {
 }
 export function evolve(s: Run, route: number) {
   const g = find(s, s.product)
-  check(s.phase === 'evolve' && g && [0, 1, 2].includes(route))
+  check(s.phase === 'evolve' && g && s.choices.includes(route))
   g.route = route
+  s.choices = []
   s.phase = 'prep'
   s.product = 0
 }

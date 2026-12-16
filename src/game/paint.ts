@@ -142,6 +142,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
         [bone, '#c4e3df', bone, '#ff7479'][e.chest],
         9,
       )
+    const marks = Object.keys(e.marks).filter((k) => e.marks[+k]! > now)
+    marks.forEach((k, i) =>
+      dot({ x: e.x + 6 * (i - (marks.length - 1) / 2), y: e.y - 32 }, 2.5, colors[+k]!, '#000'),
+    )
     if (e.flash > now && !reduced) dot(e, 6, '#fff9d3af')
     if (e.until > now || e.freeze > now) {
       g.save()
@@ -274,7 +278,13 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     if (v.style === 'number') continue
     const color = colors[v.type]!,
       t = (now - v.start) / (v.end - v.start)
-    if (v.style === 'thorn' && v.to) {
+    if (v.style === 'burst') {
+      if (!reduced)
+        for (let i = 0; i < 7; i++) {
+          const a = (i * tau) / 7
+          dot({ x: v.x + Math.cos(a) * v.r * t, y: v.y + Math.sin(a) * v.r * t }, 2.6 * (1 - t), color)
+        }
+    } else if (v.style === 'thorn' && v.to) {
       g.save()
       g.translate(v.x, v.y)
       g.rotate(Math.atan2(v.to.y - v.y, v.to.x - v.x))
@@ -301,7 +311,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
           v.y + ((v.to.y - v.y) * j) / 5,
         )
       g.strokeStyle = color
-      g.lineWidth = 3.5
+      g.lineWidth = Math.max(3.5, v.r)
       g.stroke()
       g.strokeStyle = '#fff'
       g.lineWidth = 1.5
@@ -390,6 +400,6 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
           v.y - 15 - (now - v.start) * 48,
           v.text,
           v.type === 7 ? '#b4e8d6' : '#fff',
-          v.type === 7 ? 13 : 10,
+          v.type === 7 ? 14 : 12,
         )
 }

@@ -14,26 +14,31 @@ export function benchWith(s: Run, current: Bench, index: number, id: number): Be
   const previous = next.indexOf(id)
   if (previous >= 0) next[previous] = next[index]!
   next[index] = id
-  const base = find(s, next[1])
-  for (const side of [0, 2]) {
-    const m = find(s, next[side]!)
-    if (!m) continue
-    check((s.bag.includes(m) || s.tray.includes(m)) && !m.lock, '出战或已锁定的元素只能作主体')
-    check(base ? eligible(s, base, m) : m.l === e.l, '请使用同等级元素')
-  }
+  const gems = next.map((n) => find(s, n))
+  check(
+    gems.every((g) => !g || g.l === e.l),
+    '请使用同等级元素',
+  )
+  check(gems.filter((g) => g?.lock).length <= 1, '一次合成只能保留一枚锁定元素')
   return next
 }
 export function autoFill(s: Run, current: Bench): Bench {
-  const g = find(s, current[1])
-  check(g, '请先放入主体')
-  const materials = [current[0], current[2]].filter(Boolean)
-  const added = fill(s, g, materials, -1, 2).slice(materials.length)
-  return [current[0] || added.shift() || 0, g.id, current[2] || added.shift() || 0]
+  const g = find(s, current.find(Boolean) ?? 0)
+  check(g, '请先放入一枚元素')
+  const selected = current.filter((id) => id && id !== g.id)
+  const added = fill(s, g, selected).slice(selected.length)
+  return current.map((id) => id || added.shift() || 0) as Bench
 }
 export function ready(s: Run, bench: Bench) {
   const [a, b, c] = bench,
-    g = find(s, b)
-  return !!g && eligible(s, g, find(s, a)) && a !== c && eligible(s, g, find(s, c))
+    g = find(s, a)
+  return (
+    !!g &&
+    b !== c &&
+    eligible(s, g, find(s, b)) &&
+    eligible(s, g, find(s, c)) &&
+    bench.filter((id) => find(s, id)?.lock).length <= 1
+  )
 }
 export function moveGem(s: Run, id: number, place: 'slots' | 'bag', index: number) {
   const e = find(s, id)

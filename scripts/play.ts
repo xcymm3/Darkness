@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url'
-import { empty, start, skill } from '../src/game/state.ts'
+import { empty, start, skill, statsFor } from '../src/game/state.ts'
 import { Battle } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
 import {
@@ -68,11 +68,17 @@ export function play(seed: number, log = false) {
         if (chosen.length < 2 && g && g !== base && g.l === base.l && !chosen.includes(g.id))
           chosen.push(g.id)
       merge(s, base.id, chosen)
-      if (s.phase === 'evolve') evolve(s, base.t === 0 ? 0 : 1)
+      if (s.phase === 'evolve') evolve(s, s.choices[0]!)
     }
     for (let i = 0; i < s.stock.length; i++) {
       const id = s.stock[i]
-      if (id && /^(F|X|T|H)/.test(id) && s.gold >= price(s, id)) buy(s, i)
+      if (
+        id &&
+        s.owned.length < 6 &&
+        (!id.startsWith('F') || s.slots.some((g) => g && id === 'F' + (1 + g.t))) &&
+        s.vouchers >= price(s, id)
+      )
+        buy(s, i)
     }
     depart(s)
   }
@@ -80,7 +86,7 @@ export function play(seed: number, log = false) {
   return p.reports[0]!
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  for (let i = 1; i <= 6; i++) play(i, true)
+  for (let i = 1; i <= 10; i++) play(i, true)
 
   // Isolate the final wave from shop luck. Use the starter stat line in all slots.
   for (let seed = 1; seed <= 6; seed++) {
@@ -88,7 +94,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     s.done = 9
     s.phase = 'fight'
     s.slots = [0, 1, 2].map((t) => ({
-      stats: [12, 2, 12, 170],
+      stats: statsFor(t),
       lock: false,
       id: t + 1,
       t,

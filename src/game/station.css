@@ -890,3 +890,55 @@
     opacity: 0;
   }
 }
+
+.voucher {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.86em;
+  color: #07161b;
+  background: #96dbd8;
+  width: 1.45em;
+  height: 1.25em;
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 50%, 100% 62%, 100% 100%, 0 100%, 0 62%, 12% 50%, 0 38%);
+}
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: #a5e5df;
+  font-weight: 800;
+}
+.station .gear-cell {
+  border: 1px solid #867661;
+  background: #0a1b20;
+  color: #847e74;
+  aspect-ratio: 1;
+  height: 100%;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+}
+.station .gear-cell .gear-art {
+  width: 93%;
+  height: 93%;
+}
+.path-art {
+  position: relative;
+  margin: auto;
+}
+.path-art svg,
+.path-art .gem {
+  width: 11vh;
+  height: 11vh;
+}
+.path-art b {
+  position: absolute;
+  bottom: 0;
+  right: -0.65em;
+  font-size: 1.6em;
+  color: var(--paper);
+}
+.paths article small {
+  margin-bottom: 1em;
+}

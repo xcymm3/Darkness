@@ -1,39 +1,11 @@
-import { boosts, elements, empty, rules } from './state.ts'
-import { beginPrep, offer } from './prep.ts'
+import { boosts, elements, empty, rules, gears } from './state.ts'
 import type { Profile, Run } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
-// Old E/Q identifiers have different meanings now. Never reinterpret old choices.
-const oldNames: Record<string, string[]> = {
-  L: ['横财', '扶摇直上', '剑走偏锋', '中心舞台', '十字交汇', '双喜临门', '大满贯'],
-  C: ['连锁反应', '越战越勇', '连锁财富', '精益求精', '超级连锁'],
-  E: ['开门红', '精打细算', '失手返还', '横财不断', '常客礼券'],
-  Q: ['幸运星', '蓝色保底', '天生优越', '黄金传说', '幸运双生'],
-  M: ['高效熔炉', '高级熔炉', '纯粹力量', '物尽其用', '精华提取'],
-  R: ['压轴演出', '幸运暴击', '双倍赌注', '厄运积累', '超级大奖'],
-}
-function migrateRun(s: Run & { paid?: number }) {
-  s.boostVersion = 2
-  s.cards = []
-  s.options = []
-  // Old totals counted paid spins only. Wave records include spent tickets.
-  s.spins = s.phase === 'fight' ? 0 : (s.waves.at(-1)?.spins ?? s.paid ?? 0)
-  s.total = Math.max(
-    s.total,
-    s.waves.reduce((n, wave) => n + wave.spins, 0),
-  )
-  s.wins = s.bonusSpins = 0
-  s.freeNext = false
-  if (s.phase === 'choose') beginPrep(s)
-  if (s.done > 0) {
-    s.reselect = s.phase as NonNullable<Run['reselect']>
-    offer(s)
-  }
-}
 export function validate(p: Profile) {
   if (
     !p ||
-    p.version !== 1 ||
+    p.version !== 2 ||
     !Number.isSafeInteger(p.rev) ||
     p.rev < 0 ||
     !Array.isArray(p.reports) ||
@@ -41,8 +13,6 @@ export function validate(p: Profile) {
     !Number.isSafeInteger(p.crystal)
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
-  for (const r of p.reports)
-    r.cardNames ??= r.cards.map((id) => oldNames[id[0]!]?.[Number(id.slice(1)) - 1] ?? '旧版强化')
   const s = p.active
   if (s !== null) {
     if (
@@ -52,8 +22,12 @@ export function validate(p: Profile) {
       s.done > 9 ||
       s.done < 0 ||
       !s.seed ||
-      !['fight', 'choose', 'prep', 'evolve', 'rescue'].includes(s.phase) ||
-      (s.phase === 'rescue' && !s.pending) ||
+      !['fight', 'choose', 'prep', 'evolve'].includes(s.phase) ||
+      s.owned.length > 6 ||
+      s.owned.some((o) => !gears[o.id]) ||
+      new Set(s.owned.map((o) => o.id)).size !== s.owned.length ||
+      !Number.isInteger(s.vouchers) ||
+      s.vouchers < 0 ||
       (s.phase === 'choose' && s.options.length !== 3)
     )
       throw Error('活动对局无法读取，原数据已保留。')
@@ -66,12 +40,11 @@ export function validate(p: Profile) {
       (s.phase === 'fight' && !s.slots.some(Boolean)) ||
       new Set(all.map((g) => g.id)).size !== all.length ||
       all.some((g) => g.t < 0 || g.t >= elements.length || !g.aff.length) ||
-      (s.phase === 'evolve' && !all.some((g) => g.id === s.product && g.l === 3))
+      (s.phase === 'evolve' &&
+        !all.some((g) => g.id === s.product && (g.l === 3 || g.l === 4) && s.choices.length >= 2))
     )
       throw Error('元素记录异常，原数据已保留。')
-    if (s.boostVersion === undefined) migrateRun(s)
     if (
-      s.boostVersion !== 2 ||
       [...s.options, ...s.cards].some((id) => !boosts[id]) ||
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||
       !Number.isInteger(s.bonusSpins) ||
@@ -94,8 +67,13 @@ export function verifyWrite(current: Profile, next: Profile) {
 }
 export async function openStore(name = SAVE) {
   const db = await new Promise<IDBDatabase>((ok, fail) => {
-    const req = indexedDB.open(name, 1)
-    req.onupgradeneeded = () => req.result.createObjectStore('save')
+    const req = indexedDB.open(name, 2)
+    // Reset only the old game profile during the one-time database upgrade.
+    req.onupgradeneeded = () => {
+      if (req.result.objectStoreNames.contains('save'))
+        req.transaction!.objectStore('save').delete('profile')
+      else req.result.createObjectStore('save')
+    }
     req.onerror = () => fail(req.error)
     req.onblocked = () => fail(Error('请关闭其他游戏页面后重试'))
     req.onsuccess = () => ok(req.result)

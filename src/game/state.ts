@@ -20,18 +20,25 @@ export const boosts = Object.fromEntries(
   ]),
 )
 export const gears = Object.fromEntries(
-  content.gear.map(([id, name, rank, mode, desc]) => [
+  content.gear.map(([id, name, cost, desc]) => [
     id!,
     {
       name: name!,
-      tier: ['普通', '稀有', '史诗', '传说'].indexOf(rank!),
-      unique: mode === '唯一',
+      price: Number(cost),
+      tier: rules.prices.findIndex((limit) => Number(cost) <= limit),
+      unique: true,
       desc: desc!,
     },
   ]),
 )
 export const routes = content.routes
-export const types = ['火球', '冰锥', '落雷', '毒液', '风刃', '暗刺']
+export const types = ['火球', '双冰球', '激光', '毒瓶', '风刃', '暗刺']
+export const statsFor = (t: number): Gem['stats'] => [
+  [10, 10, 14, 5, 4, 20][t]!,
+  [0.9, 0.6, 0.9, 1, 0.28, 0.72][t]!,
+  12,
+  170,
+]
 export type Trait = { bind: number; q: number; kind: number } // -1 自身、-2 全局，其余对应原元素
 export type Gem = {
   id: number
@@ -59,7 +66,8 @@ export type WaveStats = {
   damage: number[]
   boss: number[]
   cause: string
-  free: string[]
+  vouchers: number
+  killGold: number
   bagGold: number
   boxGold: number
   interest: number
@@ -82,7 +90,7 @@ export type Report = {
   at: number
 }
 export type Profile = {
-  version: 1
+  version: 2
   rev: number
   receipt: string
   crystal: number
@@ -93,7 +101,7 @@ export type Profile = {
   ending: boolean
 }
 export const empty = (): Profile => ({
-  version: 1,
+  version: 2,
   rev: 0,
   receipt: '',
   crystal: 0,
@@ -103,7 +111,6 @@ export const empty = (): Profile => ({
   active: null,
   ending: false,
 })
-export type Rescue = { board: number[]; bias: number; lock: number; free: boolean; cost: number }
 export type Payline = {
   board: number[]
   lines: number[][]
@@ -115,30 +122,27 @@ export type Run = {
   id: string
   seed: number
   rng: Record<string, number>
-  phase: 'fight' | 'choose' | 'prep' | 'rescue' | 'evolve'
+  phase: 'fight' | 'choose' | 'prep' | 'evolve'
   done: number
   serial: number
   slots: (Gem | null)[]
   bag: (Gem | null)[]
   tray: Gem[]
   gold: number
+  vouchers: number
+  choices: number[]
   cards: string[]
   options: string[]
   owned: Item[]
   stock: (string | null)[]
   locks: boolean[]
   refresh: number
-  used: Record<string, number>
-  boostVersion: 2
-  reselect?: 'fight' | 'prep' | 'evolve' | 'rescue'
   spins: number
   total: number
-  tickets: number
   freeNext: boolean
   wins: number
   bonusSpins: number
   board: number[]
-  pending: Rescue | null
   product: number
   rounds: Payline[]
   fresh: number[]
@@ -198,22 +202,20 @@ export function start(seed: number, id = String(seed)): Run {
     tray: [],
     bag: Array(rules.capacity).fill(null),
     gold: rules.firstCost,
+    vouchers: 0,
+    choices: [],
     cards: [],
     options: [],
     owned: [],
     stock: Array(3).fill(null),
     locks: Array(3).fill(false),
     refresh: 0,
-    used: {},
-    boostVersion: 2,
     spins: 0,
     total: 0,
-    tickets: 0,
     freeNext: false,
     wins: 0,
     bonusSpins: 0,
     board: [],
-    pending: null,
     product: 0,
     rounds: [],
     fresh: [],
@@ -226,7 +228,7 @@ export const own = (s: Run, id: string) => s.owned.filter((o) => o.id === id).le
 export const has = (s: Run, id: string) => s.cards.includes(id)
 export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
 export const skill = (g: Gem) =>
-  g.l < 3 || g.route < 0 ? types[g.t]! : routes[g.t * 3 + g.route]![g.l - 3]!
+  g.l < 3 || g.route < 0 ? types[g.t]! : routes[g.t * 4 + g.route]![g.l - 3]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null
@@ -259,28 +261,47 @@ export function end(p: Profile, result: Report['end'], at: number) {
   p.active = null
   p.ending = true
 }
-const values = [
-  [[4, 6, 8, 12], [3, 5, 7, 10], [3, 5, 7, 10], [15, 25, 35, 50], [16, 8], [15]],
-  [[2, 3, 5, 8], [2, 3, 5, 8], [2, 3, 5, 8], [10, 15, 25, 40], [10, 5], [10]],
-  [[1, 1.5, 2.5, 4], [1, 1.5, 2.5, 4], [1, 1.5, 2.5, 4], [5, 8, 12, 20], [6, 5], [5]],
+export const legends = ['双重施法', '极限超载', '玻璃大炮', '致命节奏', '奥术共鸣', '迅捷共鸣']
+const effects = [
+  '15%概率额外施放',
+  '伤害+35%，间隔+15%',
+  '伤害+30%，受伤+10%',
+  '每第5轮必暴击',
+  '全体伤害+8%',
+  '全体攻速+8%',
 ]
-export function value(a: Trait, risk = false) {
-  return values[Math.max(0, -a.bind)]![a.kind]![a.kind < 4 ? a.q : Number(risk)]!
+export function value(a: Trait) {
+  if (a.q === 4) return [15, 35, 30, 100, 8, 8][a.kind]!
+  return (
+    a.bind >= 0
+      ? [4, 6, 8, 12]
+      : a.bind === -2
+        ? [1, 1.5, 2.5, 4]
+        : a.kind === 3
+          ? [10, 15, 25, 40]
+          : [2, 3, 5, 8]
+  )[a.q]!
+}
+export function traitName(a: Trait) {
+  return (
+    (a.bind === -2 ? '全体' : a.bind === -1 ? '自身' : elements[a.bind] + '系') +
+    ['伤害', '攻速', '暴击率', '暴击伤害'][a.kind]
+  )
 }
 export function describe(a: Trait, t: number) {
-  const scope = a.bind === -2 ? '全体' : a.bind === -1 ? '自身' : elements[a.bind] + '系'
-  const tag = ['伤害', '攻速', '暴击率', '暴击伤害', '伤害', '额外施放'][a.kind]
-  return (
-    (active(a, t) ? '' : '未激活 · ') +
-    rarities[a.q] +
-    ' ' +
-    scope +
-    tag +
-    ' +' +
-    value(a) +
-    '%' +
-    (a.kind === 4 ? ' / 受伤 +' + value(a, true) + '%' : '')
-  )
+  return a.q === 4
+    ? '★ ' + legends[a.kind] + ' · ' + effects[a.kind]
+    : rarities[a.q] + ' ' + traitName(a) + ' +' + value(a) + '%'
+}
+export function inherit(s: Run, traits: Trait[], t: number, key = 'merge') {
+  const kept = traits.filter((a) => a.q < 4 && active(a, t))
+  let pool = traits.filter((a) => a.q === 4)
+  for (let i = 0; i < 2 && pool.length; i++) {
+    const a = pool[rand(s, key, pool.length)]!
+    kept.push(a)
+    pool = pool.filter((b) => b.kind !== a.kind)
+  }
+  return kept
 }
 // Bonus Lv.3 rewards use an isolated stream and the unmodified trait table.
 function trait(s: Run, t: number, min = 0, prize = false): Trait {
@@ -292,45 +313,67 @@ function trait(s: Run, t: number, min = 0, prize = false): Trait {
     !prize && has(s, 'Q1') ? 2 : 0,
     roll < 55 ? 0 : roll < 80 ? 1 : roll < 93 ? 2 : roll < 99 ? 3 : 4,
   )
-  return {
-    bind: scope < 55 ? t : scope < 90 ? -1 : -2,
-    q,
-    kind: q === 4 ? 5 : rand(s, key, q === 3 ? 5 : 4),
-  }
+  if (q === 4) return { bind: -1, q, kind: rand(s, key, 6) }
+  const bind = scope < 55 ? t : scope < 90 ? -1 : -2
+  return { bind, q, kind: bind >= 0 ? 0 : rand(s, key, bind === -2 ? 2 : 4) }
 }
 export function make(s: Run, t: number, min = 0, prize = false): Gem {
   const r = (n: number) => rand(s, prize ? 'prize' : 'aff', n)
-  const stats: Gem['stats'] = [
-    t === 4 ? 4 : t === 5 ? 21 : 9 + r(7),
-    t === 4 ? 0.36 : t === 5 ? 1.55 : (16 + r(9)) / 10,
-    5 + r(16),
-    140 + r(61),
-  ]
+  const stats = statsFor(t)
   const aff = [trait(s, t, min, prize)]
   const extra = prize ? 8 : (has(s, 'Q2') && r(100) < 25 ? 1 : 0) + (has(s, 'Q5') ? 2 : 0)
   for (let i = 0; i < extra; i++) aff.push(trait(s, t, 0, prize))
-  return { id: ++s.serial, t, l: prize ? 3 : 1, route: prize ? r(3) : -1, lock: false, stats, aff }
+  return {
+    id: ++s.serial,
+    t,
+    l: prize ? 3 : 1,
+    route: prize ? r(4) : -1,
+    lock: false,
+    stats,
+    aff: inherit(s, aff, t, prize ? 'prize' : 'aff'),
+  }
 }
 export function build(s: Run, g: Gem) {
-  const global = s.slots.flatMap((x) => x?.aff.filter((a) => a.bind === -2) ?? [])
-  const aff = [...global, ...g.aff.filter((a) => a.bind !== -2 && active(a, g.t))]
-  const sum = (k: number) => aff.filter((a) => a.kind === k).reduce((v, a) => v + value(a), 0) / 100
+  const team = s.slots.filter((x): x is Gem => !!x)
+  const colors = new Set(team.map((x) => x.t)).size
+  const all = team.flatMap((x) => x.aff)
+  const traits = [...all.filter((a) => a.bind === -2), ...g.aff.filter((a) => a.bind !== -2)]
+  const sum = (k: number) =>
+    traits.reduce((n, a) => n + (a.q !== 4 && a.kind === k ? value(a) / 100 : 0), 0)
+  const hasLegend = (k: number) => Number(g.aff.some((a) => a.q === 4 && a.kind === k))
+  const global = (k: number) => 0.08 * all.filter((a) => a.q === 4 && a.kind === k).length
+  const gear = (id: string) => own(s, id)
+  const triple = colors === 3 ? gear('T1') : 0
+  const pair = colors === 2 && s.slots[0] ? gear('T2') : 0
+  const support = g.t !== s.slots[0]?.t ? pair : 0
+  const vacant = (3 - team.length) * gear('G6')
   const [atk, gap, chance, mult] = g.stats
-  const matched = s.slots.filter((o) => o?.t === g.t).length >= 2
-  const atkSpeed = sum(1) + (matched ? 0.18 * own(s, 'T3') : 0)
-  const damage =
+  const speed =
+    sum(1) +
+    global(5) +
+    0.2 * triple +
+    0.6 * support +
+    0.2 * vacant +
+    0.15 * gear('G2') +
+    (g.t === 4 ? 0.4 * gear('F5') : 0)
+  const boost =
     sum(0) +
-    sum(4) +
-    (new Set(s.slots.flatMap((x) => (x ? [x.t] : []))).size === 3 ? 0.2 * own(s, 'T4') : 0) +
-    (own(s, 'B4') ? Math.min(0.3, Math.floor(s.gold / 10) / 100) : 0)
+    global(4) +
+    0.35 * hasLegend(1) +
+    0.3 * hasLegend(2) +
+    0.35 * triple +
+    0.75 * vacant +
+    Math.min(0.45, Math.floor(s.gold / 20) * 0.03) * gear('B3')
   return {
     g,
-    base: atk * [0, 1, 2.2, 5, 12][g.l]!,
-    damage,
-    interval: Math.round((gap * 1e6) / (1 + atkSpeed)) / 1e6,
-    crit: chance / 100 + sum(2),
-    mult: mult / 100 + sum(3),
-    extra: aff.filter((a) => a.kind === 5).map((a) => value(a)),
+    base: atk * [0, 1, 2.15, 3.5, 8][g.l]! * (1 + 0.2 * gear('G1')),
+    damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
+    interval: (gap * (1 + 0.15 * hasLegend(1))) / (1 + speed),
+    crit: chance / 100 + sum(2) + 0.15 * gear('G3'),
+    mult: mult / 100 + sum(3) + 0.3 * gear('G3'),
+    echo: !!hasLegend(0),
+    rhythm: !!hasLegend(3),
+    risk: 0.1 * hasLegend(2),
   }
 }
 export type Build = ReturnType<typeof build>

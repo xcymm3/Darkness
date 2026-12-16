@@ -12,7 +12,7 @@ function rows(name: string) {
 }
 
 test("06 九波投放量、生命总和与配置逐行一致", () => {
-  const waves = rows("enemies-and-waves").filter(row => row[1]?.includes("/"));
+  const waves = rows("v02").filter(row => row[1]?.includes("/"));
   assert.equal(waves.length, catalog.waves.length);
   catalog.waves.forEach(({ spawn, peaks }, i) => {
     const row = waves[i]!;
@@ -23,11 +23,9 @@ test("06 九波投放量、生命总和与配置逐行一致", () => {
   });
 });
 
-test("07 四档货架及 03 首轮五抽采用同一配置", () => {
+test("兑换券价格档和金币抽价", () => {
   const p = catalog.preparation;
-  const weights = rows("gold-and-equipment-shop").filter(row => row.length === 5);
-  assert.deepEqual(weights.map(row => row.slice(1).map(Number)), p.shelfWeights);
-  assert.deepEqual(p.prices, [45, 90, 150, 230]);
+  assert.deepEqual(p.prices,[3,6,10]);
   assert.equal(p.capacity, 36);
   assert.equal(p.goldChance, 15);
   assert.deepEqual(Array.from({length: 5}, (_,i) => p.firstCost + i*p.costStep),

@@ -5,7 +5,6 @@ import {
   spin,
   spinCost,
   matches,
-  rescue,
   merge,
   evolve,
   fill,
@@ -32,14 +31,14 @@ test('首抽必中，第五抽不再保底。偶数波照常刷新战备', () =>
   assert.equal(matches(miss).length, 0)
   for (const price of [10, 15, 20, 25, 30]) {
     assert.equal(spinCost(s), price)
-    spin(s, false, -1, -1, miss)
+    spin(s, miss)
     assert.equal(s.fresh.length > 0, price === 10)
   }
   s.done = 2
   offer(s)
   assert.equal(s.phase, 'prep')
   assert.equal(spinCost(s), 10)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.ok(s.fresh.length > 0)
   assert.equal(s.total, 6)
 })
@@ -47,7 +46,7 @@ test('八线双倍、满仓和稀有保底', () => {
   const s = prep()
   s.cards = ['W5']
   s.bag.fill(null)
-  for (let n = 0; n < 3; n++) spin(s, false, -1, -1, Array(9).fill(0))
+  for (let n = 0; n < 3; n++) spin(s, Array(9).fill(0))
   assert.equal(s.rounds[0]!.amount, 16)
   assert.equal(s.lost, 0)
   assert.equal(s.fresh.length, 16)
@@ -56,68 +55,45 @@ test('八线双倍、满仓和稀有保底', () => {
   assert.ok(s.bag.every((g) => !g))
   assert.equal(Object.keys(boosts).length, 15)
 })
-test('Rescue restores original board without double charging', () => {
+test('同系三合一，锁定随产物保留，进化候选读档一致', () => {
   const p = empty(),
     s = (p.active = prep())
-  s.spins = 1
-  s.owned.push({ id: 'S5', paid: 230, wave: 1 })
-  spin(s, false, -1, -1, miss)
-  const r = validate(structuredClone(p)).active!
-  assert.deepEqual(r.pending!.board, miss)
-  rescue(r, 'S5', 1, 0)
-  assert.equal(r.total, 1)
-  assert.equal(r.gold, 4985)
-  assert.equal(r.used.S5, 1)
-  assert.throws(() => rescue(r, 'S5', 1, 0))
-})
-test('Protected base, manual cross-type merge, evolution recovery and Lv4 inheritance', () => {
-  const p = empty(),
-    s = (p.active = prep())
-  let g = s.slots[0]!
-  g.lock = true
-  const atk = g.stats
-  for (const level of [1, 2, 3]) {
-    const m = [1, 2].map((t) => ({ ...make(s, t), l: level, aff: [{ bind: t, kind: 0, q: 0 }] }))
-    s.bag[0] = m[0]!
-    s.bag[1] = m[1]!
-    assert.equal(fill(s, g, []).length, 0)
+  s.slots[0]!.lock = true
+  for (const l of [1, 2, 3]) {
+    const a = s.slots[0]!
+    const m = [0, 1].map((i) => (s.bag[i] = { ...make(s, a.t), l, route: l === 3 ? 0 : -1 }))
     m[0]!.lock = true
     assert.throws(() =>
       merge(
         s,
-        g.id,
-        m.map((o) => o.id),
+        a.id,
+        m.map((x) => x.id),
       ),
     )
     m[0]!.lock = false
-    g = find(
+    merge(
       s,
-      merge(
-        s,
-        g.id,
-        m.map((o) => o.id),
-      ),
-    )!
-    if (level === 2) {
+      a.id,
+      m.map((x) => x.id),
+    )
+    if (l === 2) {
       const r = validate(structuredClone(p)).active!
-      assert.equal(r.phase, 'evolve')
-      evolve(r, 1)
-      assert.equal(r.slots[0]!.route, 1)
-      evolve(s, 1)
+      assert.deepEqual(r.choices, s.choices)
+      assert.equal(r.choices.length, 2)
+      assert.equal(r.choices[0], 0)
+      evolve(s, 0)
     }
-    assert.ok(g.lock && s.slots[0] === g)
-    assert.deepEqual(atk, g.stats)
+    assert.ok(s.slots[0]!.lock)
   }
-  assert.equal(g.l, 4)
-  assert.equal(g.route, 1)
-  assert.equal(build(s, g).damage, 0.04)
-  assert.throws(() => merge(s, g.id, [g.id, g.id]))
+  assert.equal(s.slots[0]!.l, 4)
+  assert.equal(s.slots[0]!.route, 0)
 })
-test('All 36 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
-  assert.equal(Object.keys(gears).length, 36)
+test('All 18 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
+  assert.equal(Object.keys(gears).length, 18)
   for (const id in gears) {
     const s = prep(),
       other = s.stock[2]
+    s.vouchers = 20
     s.stock[0] = id
     s.locks[2] = true
     buy(s, 0)
@@ -129,20 +105,20 @@ test('All 36 shop entries can be bought, sold-out slots stay empty until refresh
     assert.ok(s.stock[0])
   }
 })
-test('Equipped materials rejected, full bag swap is atomic', () => {
+test('Same item twice rejected, full bag swap is atomic', () => {
   const s = prep()
   s.bag = seq(36).map(() => make(s, 0))
   const e = s.bag[1]!
   equip(s, e.id, 0)
   assert.equal(s.slots[0], e)
   assert.equal(s.bag[1]!.id, 1)
-  assert.throws(() => merge(s, 1, [e.id, s.bag[3]!.id]))
+  assert.throws(() => merge(s, e.id, [e.id, s.bag[3]!.id]))
 })
 test('Each basic and evolved form can hit, same seed and inputs reproduce a checkpoint', () => {
   const forms = new Set<string>()
   for (const t of seq(6))
     for (const l of [1, 3, 4])
-      for (const route of l === 1 ? [-1] : seq(3)) {
+      for (const route of l === 1 ? [-1] : seq(4)) {
         const s = start(23),
           g = (s.slots[0] = make(s, t))
         Object.assign(g, { t, l, route })
@@ -151,8 +127,8 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
         b.mobs = []
         for (const a of seq(12)) {
           const e = b.spawn(0, {
-            x: 640 + 42 * Math.cos((a * Math.PI) / 6),
-            y: 344 + 42 * Math.sin((a * Math.PI) / 6),
+            x: 640 + (a % 2 ? 76 : 40) * Math.cos((a * Math.PI) / 6),
+            y: 344 + (a % 2 ? 76 : 40) * Math.sin((a * Math.PI) / 6),
           })
           e.hp = e.max = 10000
           e.speed = 0
@@ -161,7 +137,7 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
         forms.add(skill(g))
         assert.ok(b.report.damage[0]! > 0, skill(g))
       }
-  assert.equal(forms.size, 42)
+  assert.equal(forms.size, 54)
   const s = start(12),
     copy = structuredClone(s)
   const run = () => {

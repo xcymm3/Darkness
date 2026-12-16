@@ -6,7 +6,6 @@ import {
   choose,
   spin,
   spinCost,
-  rescue,
   matches,
   rollBoard,
   reelWeights,
@@ -57,7 +56,6 @@ test('单数波三选一，偶数波补货并重置价格和次数，不重复�
     s.phase = 'fight'
     s.done = w
     s.spins = 4
-    s.used = { S1: 2 }
     s.stock.fill(null)
     offer(s)
     if (w % 2) {
@@ -70,12 +68,11 @@ test('单数波三选一，偶数波补货并重置价格和次数，不重复�
     assert.ok(s.stock.every(Boolean))
     assert.equal(s.spins, 0)
     assert.equal(s.cards.length, Math.ceil(w / 2))
-    assert.deepEqual(s.used, {})
   }
 })
 test('万能可匹配交叉线，纯万能和两种污染均不能获奖，双倍只作用于元素', () => {
   const s = prep('W2', 'W5', 'E2')
-  spin(s, false, -1, -1, [0, 1, 2, 5, 4, 5, 2, 3, 0])
+  spin(s, [0, 1, 2, 5, 4, 5, 2, 3, 0])
   assert.equal(s.board[4], WILD)
   assert.equal(s.gold, 5000 - 10 + 3 * 8)
   assert.deepEqual(
@@ -87,18 +84,17 @@ test('万能可匹配交叉线，纯万能和两种污染均不能获奖，双�
     assert.equal(matches(Array(9).fill(t)).length, 0)
     assert.equal(lineType([WILD, t, t], [0, 1, 2]), -1)
   }
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.deepEqual(s.board, miss)
 })
 test('万能降临按格判定，趋同可覆盖污染，提纯跟随首个出战位并翻倍实际概率', () => {
   const s = prep('W1')
   let wild = 0,
     changed = 0
-  for (let i = 0; i < 5000; i++) wild += rollBoard(s, -1, -1, false).filter((x) => x === WILD).length
+  for (let i = 0; i < 5000; i++) wild += rollBoard(s, false).filter((x) => x === WILD).length
   assert.ok(Math.abs(wild / 45000 - 0.025) < 0.003)
   s.cards = ['W3']
-  for (let i = 0; i < 3000; i++)
-    if (rollBoard(s, -1, -1, false, [2, 1, 0, 7, 3, 1, 2, 3, 5])[3] === 2) changed++
+  for (let i = 0; i < 3000; i++) if (rollBoard(s, false, [2, 1, 0, 7, 3, 1, 2, 3, 5])[3] === 2) changed++
   assert.ok(Math.abs(changed / 3000 - 0.5) < 0.035)
   s.cards = ['W4']
   s.slots = [null, make(s, 4), make(s, 5)]
@@ -106,54 +102,53 @@ test('万能降临按格判定，趋同可覆盖污染，提纯跟随首个出�
   s.cards.push('W5')
   s.slots.reverse()
   assert.deepEqual(reelWeights(s), [6, 6, 6, 6, 6, 14, 6, 6])
-  const symbols = new Set(seq(100).flatMap(() => rollBoard(s, -1, -1, false)))
+  const symbols = new Set(seq(100).flatMap(() => rollBoard(s, false)))
   assert.equal(symbols.size, 8)
   assert.ok(symbols.has(7) && symbols.has(8) && !symbols.has(6))
 })
 test('经济叠加，免费抽仍涨价，不能再赠抽或退款，次数跨波累计', () => {
   const s = prep('E1', 'E2', 'E3', 'E4', 'E5')
-  spin(s, false, -1, -1, hit)
+  spin(s, hit)
   assert.equal(s.gold, 4998)
   assert.equal(spinCost(s), 10)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.equal(s.gold, 4993)
   assert.equal(spinCost(s), 0)
   assert.match(new Panel().prep(s), /免费旋转/)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.equal(s.gold, 4993)
   assert.equal(spinCost(s), 15)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.equal(s.gold, 4985)
   assert.equal(s.spins, 4)
   s.done = 2
   offer(s)
   assert.equal(spinCost(s), 0)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.ok(s.fresh.length)
   assert.equal(s.bonusSpins, 5)
   assert.equal(spinCost(s), 10)
 })
-test('补救和存档恢复只结算一次，十抽独立发一个带九词条的随机进化三级元素', () => {
+test('存档恢复只结算一次，十抽独立发一个带九词条的随机进化三级元素', () => {
   const p = empty(),
     s = (p.active = prep('E5', 'Q1', 'Q2', 'Q3', 'Q5', 'W5'))
-  s.owned.push({ id: 'S5', wave: 1, paid: 100 })
-  for (let i = 0; i < 9; i++) spin(s, false, -1, -1, hit)
-  spin(s, false, -1, -1, miss)
-  assert.equal(s.phase, 'rescue')
+
+  for (let i = 0; i < 9; i++) spin(s, hit)
+  spin(s, miss)
+  assert.equal(s.phase, 'prep')
   const next = validate(structuredClone(p)).active!
-  rescue(next)
+
   assert.equal(next.total, 10)
   assert.equal(next.bonusSpins, 0)
   assert.equal(next.fresh.length, 1)
   const g = next.tray.find((a) => a?.id === next.fresh[0])!
   assert.equal(g.l, 3)
-  assert.ok(g.route >= 0 && g.route < 3)
+  assert.ok(g.route >= 0 && g.route < 4)
   assert.equal(g.aff.length, 9)
   assert.ok(g.aff.some((a) => a.q < 2))
   const clean = prep('E5')
-  for (let i = 0; i < 10; i++) spin(clean, false, -1, -1, hit)
+  for (let i = 0; i < 10; i++) spin(clean, hit)
   assert.deepEqual({ ...clean.tray.find((a) => a?.l === 3), id: g.id }, g)
-  assert.throws(() => rescue(next))
 })
 test('品质保底作用于所有追加词条，传奇 6%，天生优越 25%，优胜劣汰逐枚破碎', () => {
   const s = prep('Q1', 'Q2', 'Q3', 'Q5')
@@ -176,21 +171,23 @@ test('品质保底作用于所有追加词条，传奇 6%，天生优越 25%，�
   for (let n = 0; n < 200; n++) {
     s.gold = 5000
     s.tray = []
-    spin(s, false, -1, -1, Array(9).fill(0))
+    spin(s, Array(9).fill(0))
     kept += s.fresh.length
-    assert.ok(s.tray.every((g) => g.aff.length === 3))
+    assert.ok(
+      s.tray.every((g) => g.aff.length === 3 || (g.aff.length < 3 && g.aff.some((a) => a.q === 4))),
+    )
   }
   assert.ok(Math.abs(kept / 3200 - 0.5) < 0.04)
 })
 test('幸运双生按中奖旋转计数，空盘不耗资格，第四次中奖首枚至少史诗', () => {
   const s = prep('Q4')
-  for (let i = 0; i < 3; i++) spin(s, false, -1, -1, Array(9).fill(1))
+  for (let i = 0; i < 3; i++) spin(s, Array(9).fill(1))
   assert.equal(s.wins, 3)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.equal(s.wins, 3)
   s.done = 2
   offer(s)
-  spin(s, false, -1, -1, hit)
+  spin(s, hit)
   assert.ok(s.tray[0]!.aff[0]!.q >= 3)
   assert.equal(s.wins, 1)
 })
@@ -198,33 +195,11 @@ test('满仓时十抽赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
   s.bonusSpins = 9
   s.bag = s.bag.map(() => make(s, 1))
-  spin(s, false, -1, -1, hit)
+  spin(s, hit)
   assert.equal(s.tray[0]?.l, 3)
   assert.equal(s.tray[1]?.l, 1)
   assert.deepEqual([s.lost, s.bonusSpins, s.total], [0, 0, 1])
 })
-test('旧局按已过波次重选，不重置资产，旧战报名保留，读档不重复迁移', () => {
-  const p = empty(),
-    s = (p.active = prep('E1', 'C1', 'M1', 'R1'))
-  s.done = 4
-  s.phase = 'fight'
-  Reflect.deleteProperty(s, 'boostVersion')
-  const archive = empty()
-  archive.active = prep('E1')
-  end(archive, '放弃', 0)
-  p.reports = archive.reports
-  delete p.reports[0]!.cardNames
-  const migrated = validate(structuredClone(p))
-  assert.deepEqual(migrated.reports[0]!.cardNames, ['开门红'])
-  const copy = migrated.active!
-  assert.equal(copy.phase, 'choose')
-  assert.equal(copy.options.length, 3)
-  choose(copy, copy.options[0]!)
-  const back = validate({ ...empty(), active: structuredClone(copy) }).active!
-  choose(back, back.options[0]!)
-  assert.equal(back.phase, 'fight')
-  assert.equal(back.cards.length, 2)
-  assert.equal(back.spins, 0)
-  assert.equal(back.gold, s.gold)
-  assert.deepEqual(back.slots, s.slots)
+test('新版存档拒绝混入旧数据', () => {
+  assert.throws(() => validate({ ...empty(), version: 1 } as unknown as ReturnType<typeof empty>))
 })

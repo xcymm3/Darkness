@@ -1,28 +1,219 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "garden-1",
-  "view": [640,344],
-  "map": [1280,688],
+  "rulesVersion": "garden-2",
+  "view": [
+    640,
+    344
+  ],
+  "map": [
+    1280,
+    688
+  ],
   "enemies": [
-    {"id":"sprout","hp":12,"speed":54},
-    {"id":"bat","hp":10,"speed":105},
-    {"id":"guard","hp":58,"speed":34},
-    {"id":"horn","hp":36,"speed":62},
-    {"id":"archer","hp":28,"speed":46},
-    {"id":"ember","hp":18,"speed":78},
-    {"id":"pod","hp":38,"speed":48},
-    {"id":"bell","hp":40,"speed":44}
+    {
+      "id": "sprout",
+      "hp": 10,
+      "speed": 54
+    },
+    {
+      "id": "bat",
+      "hp": 10,
+      "speed": 105
+    },
+    {
+      "id": "guard",
+      "hp": 58,
+      "speed": 34
+    },
+    {
+      "id": "horn",
+      "hp": 36,
+      "speed": 62
+    },
+    {
+      "id": "archer",
+      "hp": 28,
+      "speed": 46
+    },
+    {
+      "id": "ember",
+      "hp": 18,
+      "speed": 78
+    },
+    {
+      "id": "pod",
+      "hp": 38,
+      "speed": 48
+    },
+    {
+      "id": "bell",
+      "hp": 40,
+      "speed": 44
+    }
   ],
   "waves": [
-    {"spawn":{"sprout":34,"bat":0,"guard":0,"horn":0,"archer":0,"ember":0,"pod":0,"bell":0},"peaks":[6,10,6,12]},
-    {"spawn":{"sprout":36,"bat":10,"guard":0,"horn":0,"archer":0,"ember":0,"pod":0,"bell":0},"peaks":[8,14,8,16]},
-    {"spawn":{"sprout":38,"bat":12,"guard":8,"horn":0,"archer":0,"ember":0,"pod":0,"bell":0},"peaks":[10,18,10,20]},
-    {"spawn":{"sprout":38,"bat":14,"guard":10,"horn":8,"archer":0,"ember":0,"pod":0,"bell":0},"peaks":[12,22,12,24]},
-    {"spawn":{"sprout":40,"bat":16,"guard":12,"horn":8,"archer":6,"ember":0,"pod":0,"bell":0},"peaks":[14,26,14,28]},
-    {"spawn":{"sprout":42,"bat":18,"guard":12,"horn":8,"archer":8,"ember":6,"pod":0,"bell":0},"peaks":[16,30,16,32]},
-    {"spawn":{"sprout":44,"bat":18,"guard":12,"horn":8,"archer":8,"ember":6,"pod":6,"bell":4},"peaks":[18,34,18,36]},
-    {"spawn":{"sprout":40,"bat":24,"guard":14,"horn":12,"archer":10,"ember":6,"pod":6,"bell":6},"peaks":[20,38,20,40]},
-    {"spawn":{"sprout":44,"bat":22,"guard":16,"horn":12,"archer":12,"ember":10,"pod":8,"bell":6},"peaks":[22,42,22,44]}
+    {
+      "spawn": {
+        "sprout": 90,
+        "bat": 0,
+        "guard": 0,
+        "horn": 0,
+        "archer": 0,
+        "ember": 0,
+        "pod": 0,
+        "bell": 0
+      },
+      "peaks": [
+        18,
+        26,
+        16,
+        30
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 96,
+        "bat": 14,
+        "guard": 0,
+        "horn": 0,
+        "archer": 0,
+        "ember": 0,
+        "pod": 0,
+        "bell": 0
+      },
+      "peaks": [
+        22,
+        32,
+        20,
+        36
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 108,
+        "bat": 20,
+        "guard": 7,
+        "horn": 0,
+        "archer": 0,
+        "ember": 0,
+        "pod": 0,
+        "bell": 0
+      },
+      "peaks": [
+        27,
+        39,
+        24,
+        45
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 120,
+        "bat": 24,
+        "guard": 8,
+        "horn": 8,
+        "archer": 0,
+        "ember": 0,
+        "pod": 0,
+        "bell": 0
+      },
+      "peaks": [
+        32,
+        46,
+        29,
+        53
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 133,
+        "bat": 31,
+        "guard": 10,
+        "horn": 10,
+        "archer": 6,
+        "ember": 0,
+        "pod": 0,
+        "bell": 0
+      },
+      "peaks": [
+        38,
+        55,
+        34,
+        63
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 150,
+        "bat": 35,
+        "guard": 12,
+        "horn": 10,
+        "archer": 7,
+        "ember": 6,
+        "pod": 0,
+        "bell": 0
+      },
+      "peaks": [
+        44,
+        64,
+        40,
+        72
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 160,
+        "bat": 42,
+        "guard": 15,
+        "horn": 12,
+        "archer": 8,
+        "ember": 8,
+        "pod": 5,
+        "bell": 0
+      },
+      "peaks": [
+        50,
+        73,
+        45,
+        82
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 182,
+        "bat": 48,
+        "guard": 18,
+        "horn": 14,
+        "archer": 10,
+        "ember": 8,
+        "pod": 6,
+        "bell": 4
+      },
+      "peaks": [
+        58,
+        84,
+        52,
+        96
+      ]
+    },
+    {
+      "spawn": {
+        "sprout": 208,
+        "bat": 60,
+        "guard": 25,
+        "horn": 18,
+        "archer": 12,
+        "ember": 12,
+        "pod": 9,
+        "bell": 6
+      },
+      "peaks": [
+        70,
+        102,
+        63,
+        115
+      ]
+    }
   ],
   "boss": {
     "hp": 6800,
@@ -34,17 +225,10 @@
     "costStep": 5,
     "goldChance": 15,
     "capacity": 36,
-    "prices": [45,90,150,230],
-    "shelfWeights": [
-      [68,26,6,0],
-      [62,29,8,1],
-      [55,32,11,2],
-      [48,34,15,3],
-      [42,35,18,5],
-      [37,35,21,7],
-      [31,35,24,10],
-      [26,34,27,13],
-      [21,32,30,17]
+    "prices": [
+      3,
+      6,
+      10
     ]
   }
 }

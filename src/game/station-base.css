@@ -329,7 +329,7 @@ dialog > .gear-art {
   min-height: 0;
 }
 .forgebox .sockets {
-  grid-template-columns: 1fr 1.18fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
 }
 .forgebox .socket:nth-child(2) {
   outline-offset: 1px;
@@ -544,15 +544,6 @@ dialog > .gear-art {
   color: #101718;
   border: 1px solid var(--paper);
   box-shadow: inset 0 0 0 2px #968a78;
-}
-.station .forgebox .socket:nth-child(2) {
-  outline: 2px solid #de1721;
-  outline-offset: 1px;
-}
-.station .forgebox .socket.vacant:nth-child(2) {
-  color: #42060a;
-  background: #fff1d6;
-  box-shadow: inset 0 0 0 2px #c61722;
 }
 .station .team .sockets {
   gap: 0.45em;

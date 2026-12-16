@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gears, make, start, find } from '../../src/game/state.ts'
-import { buy, compactShelf, merge, refill } from '../../src/game/prep.ts'
+import { buy, sell, merge, refill } from '../../src/game/prep.ts'
 import {
   arrange,
   autoFill,
@@ -39,22 +39,30 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three
   for (const zone of ['slots', 'bench'])
     assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
   assert.ok(!html.includes('data-do="work"') && !html.includes('data-do="shop"'))
-  assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 36)
+  assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 18)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
 })
-test('Legacy shelf preserves locked fourth offer, including a fully locked save', () => {
+test('用券买六件唯一装备，卖出才可换装，刷新逐次涨价', () => {
   const s = fixture()
-  s.stock = ['F1', 'F2', 'F3', 'F4']
-  s.locks = [true, false, true, true]
-  compactShelf(s)
-  assert.deepEqual(s.stock, ['F1', 'F3', 'F4'])
-  s.stock.push('F5')
-  s.locks.push(true)
-  compactShelf(s)
-  assert.equal(s.stock.length, 4)
-  buy(s, 1)
-  assert.deepEqual(s.stock, ['F1', 'F4', 'F5'])
-  assert.deepEqual(s.locks, [true, true, true])
+  s.vouchers = 100
+  for (const [i, id] of Object.keys(gears).slice(0, 6).entries()) {
+    s.stock[0] = id
+    buy(s, 0)
+    assert.equal(s.owned.length, i + 1)
+    s.stock[0] = id
+    assert.throws(() => buy(s, 0))
+  }
+  s.stock[0] = 'G6'
+  assert.throws(() => buy(s, 0))
+  sell(s, 0)
+  buy(s, 0)
+  sell(s, 5)
+  assert.equal(s.vouchers, 57)
+  refill(s)
+  refill(s)
+  assert.equal(s.vouchers, 52)
+  assert.equal(s.gold, 500)
+  assert.ok(s.stock.every((id) => !s.owned.some((o) => o.id === id)))
 })
 test('Drag to free space, exchange locked items, move on and off the team, including full bag', () => {
   const s = fixture(),
@@ -111,9 +119,11 @@ test('Workbench rejects protected or incompatible ingredients and supports const
   e.lock = true
   s.bag[1]!.l = 2
   const base = benchWith(s, [0, 0, 0], 1, e.id)
+  assert.equal(benchWith(s, base, 0, s.slots[0]!.id)[0], s.slots[0]!.id)
+  s.slots[0]!.lock = true
   assert.throws(() => benchWith(s, base, 0, s.slots[0]!.id))
   assert.throws(() => benchWith(s, base, 2, s.bag[1]!.id))
-  assert.throws(() => benchWith(s, base, 0, e.id))
+  assert.deepEqual(benchWith(s, base, 0, e.id), [e.id, 0, 0])
   const filled = autoFill(s, base)
   assert.ok(ready(s, filled))
   assert.notEqual(filled[0], filled[2])

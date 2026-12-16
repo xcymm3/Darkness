@@ -17,6 +17,7 @@ import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
 import {
   empty,
+  routes,
   gears,
   reelNames,
   rarities,
@@ -34,15 +35,14 @@ import {
   buy,
   check,
   choose,
-  compactShelf,
+  refund,
+  sell,
   evolve,
   merge,
   depart,
   price,
   refill,
-  rescue,
   spin,
-  left,
   spinCost,
 } from './prep.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
@@ -210,7 +210,7 @@ export class Client extends Panel {
     try {
       this.store = await openStore(this.testing ? this.dev!.key : SAVE)
       this.profile = await this.store.read()
-      if (this.run) compactShelf(this.run)
+
       this.report = 0
       this.show(this.profile.ending ? 'report' : 'home')
     } catch (err) {
@@ -369,9 +369,6 @@ export class Client extends Panel {
       case 'evolve':
         this.app.innerHTML = this.evolve(s)
         break
-      case 'rescue':
-        this.app.innerHTML = this.rescuePage(s)
-        break
       case 'history':
         this.app.innerHTML =
           title('最近十局') +
@@ -409,8 +406,7 @@ export class Client extends Panel {
   }
   resume() {
     this.reset()
-    this.a = this.b = this.lock = this.bias = -1
-    this.rescue = ''
+
     this.spinIndex = -1
     const s = this.run
     if (s.phase === 'fight') {
@@ -426,8 +422,7 @@ export class Client extends Panel {
           '横、竖、斜三连，每条线给一枚元素。点击领奖槽中的元素入库，右键或长按放到工作台。未收取的元素本局保留。每轮首抽必中。金星可代替任意元素，裂痕和枯骨不能中奖。仓库元素可拖至出战位或工作台，点按查看详情。下一波也能带走余钱。',
         )
     }
-    if (s.phase === 'evolve')
-      this.hint('三级进化', '已消耗材料。选一条技能路线，升至四级会强化主体的这条路线。')
+    if (s.phase === 'evolve') this.hint('元素进化', '选一条技能路线。四级可从同系材料拥有的形态中选择。')
   }
   stopRun(replace = false) {
     const p = this.profile,
@@ -455,17 +450,16 @@ export class Client extends Panel {
     this.bossOnly = false
     this.show('report')
   }
-  draw(free: boolean) {
+  draw() {
     void this.commit(
       (s) => {
-        spin(s, free, this.bias, this.lock, this.forced)
+        spin(s, this.forced)
         const w = s.waves.at(-1)
         if (w) w.spins++
       },
       () => {
         this.forced = undefined
-        this.bias = this.lock = this.a = this.b = -1
-        this.rescue = ''
+
         this.playRoll()
       },
     )
@@ -493,7 +487,7 @@ export class Client extends Panel {
       return
     }
     this.spinIndex = -1
-    if (s.phase === 'rescue') return this.show('rescue')
+
     this.trayPage = 0
     this.landing = true
     this.show('prep')
@@ -528,16 +522,7 @@ export class Client extends Panel {
             ? [btn('继续游戏', 'continue', 'gold')]
             : [
                 btn('返回', 'ok', 'blue'),
-                ...(this.run.phase === 'prep'
-                  ? [
-                      btn('角色', 'party'),
-                      btn('记录', 'records'),
-                      btn('抽前干预', 'intervene'),
-                      this.run.stock[3]
-                        ? btn('旧货架 · ' + gears[this.run.stock[3]]!.name, 'quote 3')
-                        : '',
-                    ]
-                  : []),
+                ...(this.run.phase === 'prep' ? [btn('角色', 'party'), btn('记录', 'records')] : []),
               ]),
           btn('玩法说明', 'help'),
           btn('设置', 'settings'),
@@ -677,9 +662,9 @@ export class Client extends Panel {
   }
   tidy() {
     const s = this.run
-    this.bench = this.bench.map((id, j) => {
+    this.bench = this.bench.map((id) => {
       const g = find(s, id)
-      if (!g || g.l >= 4 || (j !== 1 && (s.slots.includes(g) || g.lock))) return 0
+      if (!g || g.l >= 4) return 0
       return id
     }) as Bench
   }
@@ -707,12 +692,11 @@ export class Client extends Panel {
     const on = s.slots.includes(g),
       bench = this.bench.indexOf(id),
       q = qualityOf(g)
-    const choice = this.bench[0] === 0 ? 0 : 2
-    const asMaterial = !on && !g.lock && g.l < 4 && !this.bench[choice]
+    const choice = this.bench.indexOf(0)
     this.box(
       label(g),
       `<div class="gem-detail"><div class="item-head q${q}">${icon(g.t)}${rarities[q]} · ${on ? '出战中' : '仓库'}${g.lock ? ' · 已锁定' : ''}</div>
-   <p>${stats(g)}</p><p>${terms(g)}</p></div>` +
+   <p>${g.l >= 3 ? routes[g.t * 4 + g.route]![g.l - 1] : ['追踪火球，点燃单个目标', '双冰球环绕，两次命中可冻结', '近程瞬发激光，有概率麻痹', '投掷毒瓶，留下持续伤害毒池', '高速风刃，减速并击退小怪', '朝正面扇区穿刺，侵蚀使目标易伤'][g.t]}</p><p>${stats(g)}</p><p>${terms(g)}</p></div>` +
         row(
           btn(g.lock ? '解锁' : '锁定', 'lock'),
           btn(on ? '换位' : '出战', 'equip', 'blue'),
@@ -720,8 +704,7 @@ export class Client extends Panel {
         ) +
         row(
           bench >= 0 ? btn('撤下工作台', 'unset ' + bench) : '',
-          g.l < 4 && bench !== 1 ? btn('放入主体', 'stage 1', 'gold') : '',
-          asMaterial && bench < 0 ? btn('作为材料', 'stage ' + choice) : '',
+          g.l < 4 && bench < 0 && choice >= 0 ? btn('放入工作台', 'stage ' + choice, 'gold') : '',
         ),
     )
   }
@@ -775,8 +758,8 @@ export class Client extends Panel {
         return this.box(
           '庭园守则',
           `<p>守住九波，每波 60 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
-    <p>击杀、金币袋和打破宝箱带来金币。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费旋转同样推进价格。金钱结转，下一波抽价重置。</p>
-    <p>同级三合一。主体保留胚子，材料贡献词条。三级选择形态。开局只有一抽金币，守住第一波解锁商店。点击奖励入库，右键或长按送到工作台。未领元素本局保留。购买装备后立即生效。</p>
+    <p>火球点燃，冰球环绕，激光麻痹，毒瓶留毒，风刃击退。暗刺只攻击面朝方向，移动可以转身。</p><p>击杀、金币袋和打破宝箱带来金币。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费旋转同样推进价格。金钱结转，下一波抽价重置。</p>
+    <p>同级三合一。按投入数量随机决定系别，异系专属词条消失，传奇最多保留两种。三级二选一，四级延续同系形态。每波过关得3券，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击奖励入库，右键或长按送到工作台。未领元素本局保留。购买装备后立即生效。</p>
     <p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'settings':
@@ -824,7 +807,7 @@ export class Client extends Panel {
           this.result.waves
             .map(
               (w) =>
-                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　收入 ${w.income}　抽取 ${w.spins}　合成 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
+                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}　券 ${w.vouchers}　抽取 ${w.spins}　合成 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
             )
             .join('') || '尚无波次',
         )
@@ -861,8 +844,8 @@ export class Client extends Panel {
       case 'income': {
         const w = s.waves.at(-1)!
         return this.box(
-          '金币明细',
-          `<p>守住 +20　击杀 +${w.kills * 2}　金币袋 +${w.bagGold}　宝箱 +${w.boxGold}　装备 +${w.income - 20 - w.kills * 2 - w.bagGold - w.boxGold}</p><b>共计 +${w.income}</b>`,
+          '本波收入',
+          `<p>守住 +20　击杀 +${w.killGold}　金币袋 +${w.bagGold}　宝箱 +${w.boxGold}　装备 +${w.income - 20 - w.killGold - w.bagGold - w.boxGold}</p><b>共计 +${w.income} 金 · +${w.vouchers} 兑换券</b>`,
         )
       }
       case 'records':
@@ -871,8 +854,7 @@ export class Client extends Panel {
           `<p>累计旋转 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/5</h3><p>${boostProgress(s)}</p>${cards(s)}`,
         )
       case 'pay':
-      case 'free':
-        return this.draw(cmd === 'free')
+        return this.draw()
       case 'skip':
         return this.playRoll(false)
       case 'prizes':
@@ -896,7 +878,7 @@ export class Client extends Panel {
             )
               this.hint(
                 '元素合成',
-                '拖到工作台，中间放主体，两边放同级材料。右键或长按领奖槽内的元素可以直接送到工作台。撤下后回到原位置。',
+                '拖到工作台，三个位置等价，放入同级元素。右键或长按领奖槽内的元素可以直接送到工作台。撤下后回到原位置。',
               )
           },
         )
@@ -906,44 +888,6 @@ export class Client extends Panel {
           check(g && !r.slots.some(Boolean))
           moveGem(r, g.id, 'slots', 0)
         })
-      case 'bias':
-        this.bias = this.bias === i ? -1 : i
-        return this.action('intervene')
-      case 'pin':
-        this.lock = this.lock === i ? -1 : i
-        return this.action('intervene')
-      case 'intervene':
-        return this.box(
-          '抽前干预',
-          `<p>仅下次生效，再点取消，抽取时扣次数。</p>
-    <h3>${gears.S1!.name} · ${left(s, 'S1')}</h3>${s.board.length ? row(...s.board.map((t, n) => btn(n + 1 + ' ' + reelNames[t], 'pin ' + n, this.lock === n ? 'gold' : '', !left(s, 'S1')))) : '先完成一次抽取'}
-    <h3>${gears.S2!.name} · ${left(s, 'S2')}</h3>${row(...elements.map((v, n) => btn(v, 'bias ' + n, this.bias === n ? 'gold' : '', !left(s, 'S2'))))}`,
-        )
-      case 'res':
-        this.rescue = arg
-        this.a = this.b = -1
-        return this.show()
-      case 'cell':
-        if (this.rescue === 'S4' && this.a !== -1 && this.b < 0) this.b = i
-        else {
-          this.a = i
-          if (this.rescue === 'S4') this.b = -1
-        }
-        return this.show()
-      case 'convert':
-        this.b = i
-        return this.show()
-      case 'accept':
-      case 'rescue':
-        return void this.commit(
-          (r) => rescue(r, cmd === 'accept' ? '' : this.rescue, this.a, this.b),
-          () => {
-            this.a = this.b = -1
-            const reroll = cmd === 'rescue' && this.rescue === 'S3'
-            this.rescue = ''
-            this.playRoll(reroll)
-          },
-        )
       case 'party':
       case 'prep':
         this.breaking = false
@@ -984,7 +928,7 @@ export class Client extends Panel {
             this.chime(900, 0.3)
             const g = find(this.run, product)!
             if (this.run.phase === 'evolve') return resume()
-            if (g.l < 4 && !this.run.tray.includes(g)) this.bench[1] = product
+            if (g.l < 4 && !this.run.tray.includes(g)) this.bench[0] = product
             this.show('prep')
             this.toast('合成成功 · ' + label(g) + (this.run.tray.includes(g) ? ' · 已放回领奖槽' : ''))
           },
@@ -1034,19 +978,23 @@ export class Client extends Panel {
           gearArt(id) +
             '<p>' +
             o.desc +
-            '</p><p>已有 ' +
-            s.owned.filter((v) => v.id === id).length +
-            ' 件 · 购买后余 ' +
-            (s.gold - fee) +
-            ' 金币</p>' +
-            btn('购买 ' + fee, 'buy ' + i, 'gold', s.gold < fee),
+            '</p><p>唯一 · 持有 ' +
+            s.owned.length +
+            '/6 · 余券 ' +
+            s.vouchers +
+            '</p>' +
+            btn(
+              s.owned.length >= 6 ? '请先出售装备' : '购买 ' + fee + ' 券',
+              'buy ' + i,
+              'gold',
+              s.vouchers < fee || s.owned.length >= 6,
+            ),
         )
       }
       case 'hold':
         return void this.commit((r) => {
           check(r.done > 0, '守住第一波后商店开放')
           if (r.stock[i]) r.locks[i] = !r.locks[i]
-          compactShelf(r)
         })
       case 'refresh':
         return void this.commit((r) => refill(r))
@@ -1055,25 +1003,16 @@ export class Client extends Panel {
       case 'sell': {
         const o = s.owned[i]!
         return this.box(
-          '移除 ' + gears[o.id]!.name,
-          '<p>效果消失，返还 ' +
-            Math.floor(o.paid / 2) +
-            ' 金币。本波使用次数不重置。</p>' +
-            btn('确认移除', 'sold ' + i, 'danger'),
+          gears[o.id]!.name,
+          gearArt(o.id) +
+            '<p>' +
+            gears[o.id]!.desc +
+            '</p><p>出售后失去效果。</p>' +
+            btn('出售 · 返还 ' + refund(o.paid) + ' 券', 'sold ' + i, 'danger'),
         )
       }
       case 'sold':
-        return void this.commit(
-          (r) => {
-            const o = r.owned.splice(i, 1)[0]!
-            r.gold += Math.floor(o.paid / 2)
-          },
-          () => {
-            if (!left(this.run, 'S1')) this.lock = -1
-            if (!left(this.run, 'S2')) this.bias = -1
-            this.show()
-          },
-        )
+        return void this.commit((r) => sell(r, i))
       default:
         this.dev?.menu(this, input)
     }

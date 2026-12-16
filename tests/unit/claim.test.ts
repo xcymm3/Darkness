@@ -11,7 +11,6 @@ import {
   evolve,
   offer,
   choose,
-  rescue,
 } from '../../src/game/prep.ts'
 import { collect, stagePrize, ready, moveGem, benchWith } from '../../src/game/inventory.ts'
 import { validate } from '../../src/game/save.ts'
@@ -35,7 +34,7 @@ test('初始只够首抽，无初始火，商店锁到首波结束，开局和�
   assert.throws(() => buy(s, 0))
   assert.throws(() => refill(s))
   assert.deepEqual(validate(structuredClone(p)), p)
-  spin(s, false, -1, -1, miss)
+  spin(s, miss)
   assert.ok(s.tray.length > 0 && !s.bag.some(Boolean))
   assert.throws(() => spin(s))
   assert.throws(() => depart(s))
@@ -73,7 +72,7 @@ test('爆奖分页，满仓不丢，直接送到中左右三格，不能重领�
   s.gold = 90
   s.cards = ['W5']
   s.bag = seq(36).map(() => make(s, 1))
-  spin(s, false, -1, -1, Array(9).fill(5))
+  spin(s, Array(9).fill(5))
   const u = new Panel()
   const [a, b, c, d] = s.tray
   assert.equal(s.tray.length, 16)
@@ -103,7 +102,7 @@ test('爆奖分页，满仓不丢，直接送到中左右三格，不能重领�
 test('跨波保留未领取奖励，撤下返回原处，出战主体可消耗领奖槽与仓库材料', () => {
   const s = start(221),
     u = new Panel()
-  spin(s, false, -1, -1, hit)
+  spin(s, hit)
   const id = s.tray[0]!.id
   u.bench = stagePrize(s, u.bench, id)
   assert.equal(unclaimed(s, u).length, 0)
@@ -132,18 +131,19 @@ test('领奖槽主体三级进化可恢复，旧存档补空槽，跨容器重�
     s.tray.slice(0, 2).map((g) => g.id),
   )
   const restored = validate({ ...empty(), active: structuredClone(s) }).active!
-  evolve(restored, 2)
+  const route = restored.choices[1]!
+  evolve(restored, route)
   collect(restored, id)
-  assert.equal(restored.bag[0]!.route, 2)
+  assert.equal(restored.bag[0]!.route, route)
   restored.tray.push(restored.bag[0]!)
   assert.throws(() => validate({ ...empty(), active: restored }))
   Reflect.deleteProperty(restored, 'tray')
   assert.deepEqual(validate({ ...empty(), active: restored }).active!.tray, [])
 })
-test('演出中隐藏结果，停下显示弹出奖励，补救消耗与领奖分开', () => {
+test('演出中隐藏结果，停下显示弹出奖励，空盘不干扰领奖', () => {
   const s = start(574),
     u = new Panel()
-  spin(s, false, -1, -1, hit)
+  spin(s, hit)
   u.spinIndex = 0
   const html = u.prep(s)
   assert.doesNotMatch(html, /data-prize=/)
@@ -154,12 +154,8 @@ test('演出中隐藏结果，停下显示弹出奖励，补救消耗与领奖�
   assert.match(u.prep(s), /prize q\d fall/)
   s.done = 1
   s.gold = 100
-  s.owned.push({ id: 'S5', wave: 1, paid: 0 })
-  spin(s, false, -1, -1, [0, 1, 0, 2, 3, 1, 1, 2, 3])
-  assert.equal(s.phase, 'rescue')
-  rescue(s, 'S5', 1, 0)
+  spin(s, [0, 1, 0, 2, 3, 1, 1, 2, 3])
+  assert.equal(s.phase, 'prep')
   assert.equal(s.total, 2)
-  assert.ok(s.fresh.length)
-  assert.equal(s.tray.length, 1 + s.fresh.length)
-  assert.throws(() => rescue(s))
+  assert.equal(s.tray.length, 1)
 })
