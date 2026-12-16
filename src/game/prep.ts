@@ -41,14 +41,24 @@ export function gearRoll(s: Run, wave: number, reserved: string[], key = 'shop')
   for (const { pool, weight } of pools) if ((roll -= weight) < 0) return pool[rand(s, key, pool.length)]!
   return 'F1'
 }
+// Prefer previously locked goods when opening an older four-slot save.
+export function compactShelf(s: Run) {
+  if (s.stock.length <= 3) return
+  const index = s.locks[3] ? s.locks.lastIndexOf(false) : 3
+  if (index < 0) return // Four locked items stay available until the first purchase.
+  const at = index
+  s.stock.splice(at, 1)
+  s.locks.splice(at, 1)
+}
 export function refill(s: Run, paid = true) {
+  compactShelf(s)
   if (paid) {
     check(s.phase === 'prep' && !s.locks.every(Boolean) && s.gold >= refreshFee(s), '无法刷新')
     s.gold -= refreshFee(s)
     s.refresh++
   }
   s.stock = s.stock.map((id, i) => (s.locks[i] ? id : null))
-  for (let i = 0; i < 4; i++)
+  for (let i = 0; i < s.stock.length; i++)
     if (!s.stock[i])
       s.stock[i] = gearRoll(
         s,
@@ -65,6 +75,7 @@ export function buy(s: Run, i: number) {
   s.gold -= paid
   s.locks[i] = false
   s.stock[i] = null
+  compactShelf(s)
 }
 export function offer(s: Run) {
   const possible = Object.keys(boosts).filter(

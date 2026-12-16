@@ -1,3 +1,4 @@
+@import './station.css';
 * {
   box-sizing: border-box;
 }
@@ -293,38 +294,7 @@ section.home {
 .menu .big {
   font-size: 1.24em;
 }
-.wallet {
-  font-size: 1.08em;
-  justify-content: space-around;
-  min-height: clamp(36px, 8vh, 74px);
-  background: linear-gradient(white, #e7f5ff);
-}
-.money {
-  color: #744016;
-}
-.money:before {
-  content: '✧';
-  display: inline-grid;
-  place-items: center;
-  color: #965515;
-  background: #ffdb76;
-  box-shadow: inset 0 0 0 2px #d6953e;
-  border-radius: 50%;
-  width: 1.35em;
-  height: 1.35em;
-  margin-right: 0.4em;
-}
-section.prep {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(82px, 12%);
-  min-height: 0;
-  flex: 1;
-  gap: 1.25vw;
-}
 .machine,
-.storage,
-.info,
-nav,
 article,
 .album {
   display: flex;
@@ -418,168 +388,9 @@ article,
   stroke-linecap: round;
   filter: drop-shadow(0 0 3px #e87520) drop-shadow(0 0 1px #89341b);
 }
-.reward {
-  text-align: center;
-  color: #ffecb2;
-  line-height: 1.3;
-}
-.loss {
-  background: #fff0ea;
-  color: var(--ruby);
-  padding: 0 0.5em;
-  border-radius: 0.45em;
-}
-.draw {
-  width: 92%;
-  flex-wrap: nowrap;
-  margin-bottom: 6px;
-}
-.draw button {
-  flex: 1;
-  font-size: 1.06em;
-  padding: 0.7em 0.2em;
-}
-.storage .between {
-  padding: 0 0.6em;
-}
-.bag {
-  flex: 1;
-  display: flex;
-  padding: 3px;
-  align-items: safe center;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, var(--cell));
-  gap: max(2px, calc(var(--cell) * 0.06));
-  margin: auto;
-}
-.cell {
-  position: relative;
-  width: var(--cell);
-  height: var(--cell);
-  padding: 0;
-  border-radius: 21%;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(145deg, #f9fbff, #dfebee);
-  box-shadow: inset 0 2px 2px #304e721c;
-  border-color: #b6c8d4;
-  flex: none;
-}
-.cell .gem {
-  width: 72%;
-  height: 72%;
-}
-.cell b,
-.cell i,
-.cell em,
-.cell u {
-  position: absolute;
-  font-size: max(12px, calc(var(--cell) * 0.24));
-  font-style: normal;
-}
-.cell b {
-  right: 3%;
-  bottom: 3%;
-  background: var(--ink);
-  border-radius: 35%;
-  padding: 0 0.18em;
-  color: white;
-}
-.cell i {
-  top: 1%;
-  left: 3%;
-  background: var(--ink);
-  border-radius: 35%;
-  padding: 0 0.2em;
-  color: white;
-}
-.cell em {
-  color: #8c3e09;
-  top: 2%;
-  right: 4%;
-}
-.cell u {
-  background: var(--azure);
-  padding: 0.2em;
-  bottom: 1%;
-  left: 0;
-  color: white;
-}
-.t0 {
-  background: #ffe8d6;
-  border-color: #e2aa81;
-}
-.t1 {
-  background: #d5f5ff;
-}
-.t2 {
-  background: #eee4ff;
-  border-color: #bc98e9;
-}
-.t3 {
-  background: #dff7dd;
-  border-color: #78bba3;
-}
-.fresh {
-  box-shadow:
-    inset 0 0 0 3px #e7a328,
-    0 0 6px #ffb533;
-  background: #ffedab;
-}
 .chosen {
   outline: 3px solid #1268a3;
   outline-offset: -3px;
-}
-.dim {
-  opacity: 0.45;
-  filter: grayscale(0.8);
-}
-nav {
-  overflow: auto;
-  gap: max(6px, 1.5vh);
-  padding: 2px 2px 4px;
-}
-nav button {
-  padding: 0.3em 0.1em;
-  flex: 1;
-  max-height: 14vh;
-}
-nav .gold {
-  margin-top: auto;
-}
-.busy .jewel {
-  animation: fall calc(0.52 * var(--duration)) backwards ease-out;
-  animation-delay: calc(var(--col) * 0.13 * var(--duration));
-}
-.busy .line line {
-  stroke-dasharray: 1;
-  animation: trace calc(0.12 * var(--duration)) both;
-  animation-delay: calc((0.8 + var(--n) * 0.12) * var(--duration));
-}
-.busy .fresh {
-  visibility: hidden;
-}
-@keyframes trace {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes fall {
-  0% {
-    opacity: 0;
-    transform: translateY(-24%);
-  }
-  80% {
-    transform: translateY(6%);
-  }
-  100% {
-    transform: none;
-  }
 }
 .fast {
   --duration: 0.5s;
@@ -596,35 +407,12 @@ section.work,
   min-height: 0;
   flex: 1;
 }
-.info .scroll {
-  flex: 1;
-}
-.info {
-  overflow: auto;
-}
-.info p {
-  margin: 0.6em 0;
-}
-.slots,
-.party {
-  --cell: clamp(44px, 9vh, 68px);
-}
-.slots .cell {
-  font-size: 12px;
-}
 .cards,
-.wares,
 .nodes {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1em;
   padding: 0.8em;
-}
-.wares {
-  grid-template-columns: repeat(4, 1fr);
-  align-content: safe center;
-  flex: 1;
-  overflow: auto;
 }
 article {
   padding: 1.2em;
@@ -707,56 +495,11 @@ main.battle {
   .menu button {
     padding: 0.25em 0.3em;
   }
-  .wallet {
-    min-height: 32px;
-    font-size: 0.96em;
-  }
   .machine h2 {
     display: none;
   }
   .machine {
     padding: 7px;
-  }
-  .draw {
-    width: 100%;
-    margin: 0;
-  }
-  .draw button {
-    padding: 2px;
-    font-size: 0.98em;
-  }
-  .storage .between {
-    padding: 0;
-  }
-  .storage .between h2 {
-    margin: 0;
-  }
-  .bag {
-    padding: 0;
-  }
-  section.prep {
-    grid-template-columns: minmax(160px, 1fr) minmax(292px, 1.3fr) 82px;
-    gap: 5px;
-  }
-  nav {
-    gap: 4px;
-  }
-  nav button {
-    min-height: 44px;
-  }
-  .grid {
-    gap: 2px;
-  }
-  .info button {
-    font-size: 0.96em;
-  }
-  .info .scroll {
-    min-height: 86px;
-  }
-  .wares {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-    padding: 4px;
   }
   .cards,
   .nodes {
@@ -775,48 +518,23 @@ main.battle {
   aside .seal {
     font-size: 1.2em;
   }
-  .money:before {
-    display: none;
-  }
 }
 @media (max-width: 570px) {
-  section.prep {
-    grid-template-columns: minmax(142px, 1fr) minmax(160px, 1.34fr) 76px;
-  }
-  .library {
-    grid-template-columns: 1.4fr 1fr;
-  }
-  .slots {
-    font-size: 12px;
-  }
   .cards,
   .nodes {
     grid-template-columns: 1fr;
   }
 }
 @media (max-height: 330px) {
-  .storage .between {
-    display: none;
-  }
   .machine {
     gap: 1px;
-  }
-  .reward {
-    font-size: 0.88em;
   }
   .menu .kicker,
   .menu small {
     display: none;
   }
-  .wave {
-    right: 16%;
-  }
-  .info .scroll {
-    min-height: 62px;
-  }
 }
 @media (orientation: portrait), (max-width: 405px) {
-  section.prep,
   section.work,
   .library {
     display: flex;
@@ -825,16 +543,6 @@ main.battle {
   }
   .machine {
     height: 55vh;
-  }
-  .storage,
-  .info,
-  .collection {
-    max-height: 62vh;
-  }
-  nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    overflow: visible;
   }
   section.home {
     flex-direction: column;
@@ -845,9 +553,6 @@ main.battle {
   .menu {
     width: 95%;
   }
-  .wares {
-    grid-template-columns: 1fr;
-  }
   .sizes {
     padding: 5px;
     gap: 4px;
@@ -857,249 +562,18 @@ main.battle {
   }
 }
 
-/* 只从仓库可用区域分配格宽，避免卡片边框挤掉最后一列。 */
-.bag {
-  container-type: size;
-  min-height: 88px;
-}
-.grid {
-  --cell: clamp(44px, min(15.65cqw, 15.65cqh), 112px);
-}
 main.battle::before {
   background: #12253c;
 }
 @media (max-height: 530px), (max-width: 760px) {
-  .grid {
-    --cell: clamp(44px, min(15.8cqw, 15.8cqh), 84px);
-  }
-  .wallet {
-    gap: 2px;
-  }
   .machine .dial {
     min-height: 74px;
   }
-  .prep nav {
-    display: grid;
-    grid-template-rows: repeat(5, minmax(44px, 1fr));
-    gap: 5px;
-  }
-  .prep nav button:nth-child(5) {
-    display: none;
-  }
-  .prep nav .gold {
-    margin: 0;
-    position: sticky;
-    bottom: 0;
-  }
-  .machine .draw {
-    position: sticky;
-    bottom: 0;
-  }
-  .tabs button {
-    white-space: normal;
-    min-width: 83px;
-  }
 }
-@media (max-height: 300px) and (orientation: landscape) {
-  .prep nav {
-    display: flex;
-    gap: 4px;
-  }
-  .prep nav button:nth-child(4) {
-    display: none;
-  }
-  .prep nav .gold {
-    margin-top: auto;
-  }
-  .machine {
-    padding: 6px;
-  }
-  .machine .dial {
-    min-height: 60px;
-  }
-  .prep .machine .reward {
-    font-size: 12px;
-  }
-}
-@media (orientation: portrait), (max-width: 405px) {
-  .prep nav {
-    display: flex;
-  }
-  .bag {
-    height: 45vh;
-    flex: none;
-  }
-  .work .info .scroll {
-    max-height: 42vh;
-  }
-}
-
-/* 立绘保持较长比例，战场稿按透明画布中的三段实际边界取景。 */
-
-.wares,
 .nodes,
 .cards {
   grid-auto-rows: max-content;
 }
-@media (max-height: 530px), (max-width: 760px) {
-  .wares {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 5px;
-    padding: 1px;
-  }
-  .wares article {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    text-align: center;
-    padding: 4px;
-    gap: 4px;
-    min-height: 56px;
-  }
-  .wares article .between {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .wares article .gem,
-  .wares article p,
-  .wares article b,
-  .wares article span {
-    display: none;
-  }
-  .wares article h2 {
-    grid-row: 1;
-    grid-column: 1;
-    font-size: 1em;
-  }
-  .wares article > button {
-    grid-column: 3;
-    min-width: 52px;
-  }
-  .wave span {
-    display: none;
-  }
-  .wave {
-    right: 18%;
-  }
-  .boss {
-    left: 30%;
-    width: 34%;
-  }
-  .prep nav button {
-    font-size: 14px;
-  }
-}
-@media (max-height: 300px) {
-  .work .info > .row {
-    flex-wrap: nowrap;
-    gap: 3px;
-    padding: 2px;
-  }
-  .work .info > .row button {
-    font-size: 12px;
-    padding: 1px;
-    flex: 1;
-  }
-  .field .hp,
-  .field .wave,
-  .field .boss {
-    padding: 3px 5px;
-  }
-}
-
-/* 08 D1，按可用区域给 6 列仓库预留 284px。 */
-@media (orientation: landscape) and (min-width: 480px) and (max-height: 530px) {
-  main.prep {
-    --rail: 72px;
-    --load: 36px;
-    padding: 8px;
-    gap: 8px;
-  }
-  main.prep .wallet {
-    min-height: var(--load);
-    padding: 0 4px;
-  }
-  section.prep {
-    grid-template-columns: minmax(156px, 1fr) min(284px, calc(100% - var(--rail) - 172px)) var(--rail);
-    gap: 8px;
-  }
-  section.prep .storage {
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-  }
-  section.prep .grid {
-    --cell: 44px;
-    gap: 4px;
-  }
-  section.prep .between {
-    display: none;
-  }
-  .machine .draw {
-    flex: none;
-  }
-  .machine .draw button {
-    min-height: 44px;
-  }
-  .machine {
-    padding: 3px;
-    gap: 4px;
-  }
-  .machine .board {
-    width: min(152px, 99cqh, 99cqw);
-    padding: 0;
-    gap: 4px;
-    border: 0;
-  }
-  .machine .dial:before,
-  .machine .dial:after {
-    max-width: 205px;
-  }
-  .prep nav {
-    padding: 0;
-    gap: 4px;
-  }
-}
-@media (orientation: landscape) and (max-height: 343px), (max-width: 639px) and (orientation: landscape) {
-  main.prep {
-    --rail: 56px;
-  }
-  .prep nav {
-    display: flex;
-    gap: 7px;
-  }
-  .prep nav button:nth-child(4) {
-    display: none;
-  }
-  .machine .board {
-    max-width: 140px;
-  }
-  .prep nav button {
-    font-size: 13px;
-    line-height: 1.05;
-  }
-  .prep nav .gold {
-    margin-top: auto;
-  }
-}
-@media (orientation: landscape) and (max-height: 319px) {
-  main.prep {
-    --load: 28px;
-  }
-  .machine {
-    padding: 0;
-    border: 0;
-  }
-  .machine .reward {
-    font-size: 12px;
-    line-height: 16px;
-  }
-  .machine .draw button {
-    font-size: 13px;
-  }
-}
-
 .garden {
   font-size: calc(var(--scale) * clamp(14px, 2.15vh, 21px));
   color: var(--ink);
@@ -1237,35 +711,4 @@ main.battle::before {
 }
 main.battle {
   touch-action: none;
-}
-@media (min-height: 356px) and (max-height: 530px) and (orientation: landscape) {
-  .wares article p {
-    display: block;
-    grid-column: 1/-1;
-    grid-row: 2;
-    text-align: left;
-    font-size: 13px;
-    line-height: 1.35;
-    margin: 0.1em 0.55em 0.36em;
-  }
-  .wares article {
-    grid-template-rows: 44px 1fr;
-  }
-  .wares {
-    grid-auto-rows: 1fr;
-    gap: 8px;
-  }
-}
-@media (max-height: 414px) and (orientation: landscape) {
-  section.work .grid {
-    gap: 2px;
-  }
-  section.work .storage {
-    padding: 3px;
-  }
-}
-@media (orientation: portrait) {
-  .wares {
-    grid-template-columns: 1fr;
-  }
 }

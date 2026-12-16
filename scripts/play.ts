@@ -48,7 +48,7 @@ export function play(seed: number, log = false) {
       merge(s, base.id, chosen)
       if (s.phase === 'evolve') evolve(s, base.t === 0 ? 0 : 1)
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < s.stock.length; i++) {
       const id = s.stock[i]
       if (id && /^(F|X|T|H)/.test(id) && s.gold >= price(s, id)) buy(s, i)
     }

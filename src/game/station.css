@@ -1,0 +1,554 @@
+@import './station-base.css';
+.arcade {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 1fr 8%;
+  gap: 1.6%;
+  position: relative;
+  filter: drop-shadow(0 0.3em 0.35em #16224788);
+}
+.cabinet {
+  position: relative;
+  margin: 0 11.5% 0 1.5%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.marquee {
+  width: 104%;
+  height: 17%;
+  position: absolute;
+  left: -2%;
+  top: 0;
+  z-index: 1;
+  filter: drop-shadow(0 0.12em 1px #4a1a02b5);
+}
+.casing {
+  height: 86%;
+  display: grid;
+  position: relative;
+  grid-template-rows: 8fr 63fr 11fr 18fr;
+  border: var(--edge) solid transparent;
+  border-radius: 10% 10% 7% 7% / 8% 8% 6% 6%;
+  background:
+    linear-gradient(100deg, #95132c, #f04b43 8%, #96102b 14%, #620d2a 53%, #b60c26 87%, #ee5947 93%, #92102a)
+      padding-box,
+    var(--filigree) border-box;
+  box-shadow:
+    0 0 0 2px #782c1b,
+    inset 0 0 0 2px #72152a,
+    inset 0 0 0 4px #ff88674d,
+    0 0.26em 0 #d5953e,
+    0 0.38em 0 #753524;
+}
+.lamps {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.lamps i {
+  display: block;
+  width: clamp(4px, 1.44dvh, 18px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, white 20%, #fff582 58%, #ffb117 80%);
+  box-shadow:
+    0 0 0 1px #a75c19,
+    0 0 0.35em #fff157,
+    0 0 0.65em #ff942e;
+}
+.casing > .lamps {
+  padding: 0 4%;
+  margin-top: 1%;
+}
+.reel-area {
+  display: grid;
+  grid-template-columns: 8% 1fr 8%;
+  min-height: 0;
+}
+.reel-area .lamps {
+  flex-direction: column;
+}
+.window {
+  display: grid;
+  position: relative;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.6%;
+  padding: 1.6%;
+  border: 3px solid #ffda7a;
+  border-radius: 0.64em;
+  background: linear-gradient(#572334, #34182b, #712b22);
+  box-shadow:
+    0 0 0 2px #782a19,
+    0 0 0 4px #eca450,
+    inset 0 2px 5px #2a1225;
+}
+.reel {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  border-radius: 0.33em;
+  background: linear-gradient(
+    #bda489 0%,
+    #f9e7cb 8%,
+    #fffaf0 21%,
+    #fff 49%,
+    #fff4df 84%,
+    #ecd3ae 94%,
+    #b69779
+  );
+}
+.reel:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0.28em 0.42em #2e233242,
+    inset 0 -0.24em 0.42em #2e233231;
+}
+.strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.symbol {
+  height: 33.33333%;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1px solid #78523338;
+}
+.symbol .insignia {
+  width: auto;
+  height: 79%;
+  max-width: 96%;
+  filter: drop-shadow(0 2px 1px #702b2466);
+}
+.symbol.won {
+  background: radial-gradient(#fffcee, #ffe36d);
+  box-shadow:
+    inset 0 0 0 2px #ffe897,
+    inset 0 0 0.48em #ff9000;
+}
+.win-lines {
+  width: 97%;
+  height: 97%;
+  position: absolute;
+  top: 1.5%;
+  left: 1.5%;
+  pointer-events: none;
+  stroke: #fff6b7;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px #f8711a) drop-shadow(0 0 3px #fb9b00);
+}
+.win-lines line {
+  stroke-dasharray: 450;
+  animation: traceLine 0.5s ease-out;
+}
+@keyframes traceLine {
+  from {
+    stroke-dashoffset: 450;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.rolling .strip {
+  animation: rotateReel calc(var(--duration) * (0.58 + var(--c) * 0.19)) cubic-bezier(0.23, 0.49, 0.37, 1.08)
+    both;
+}
+.rolling .win-lines {
+  visibility: hidden;
+}
+@keyframes rotateReel {
+  0% {
+    transform: translateY(-300%);
+    filter: blur(4px);
+  }
+  85% {
+    filter: blur(1px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.station .readout {
+  justify-self: center;
+  align-self: end;
+  min-width: 79%;
+  max-width: 94%;
+  min-height: 78%;
+  background: #37172a;
+  color: #ffe991;
+  border: 1px solid #ffca66;
+  box-shadow: inset 0 2px 2px #1b1224;
+  font-size: 0.88em;
+  text-shadow: 0 0 0.4em #ffa6347a;
+  white-space: normal;
+  line-height: 1.08;
+  padding: 0 0.22em;
+}
+.station .readout.spilt {
+  color: #ffc3ab;
+  font-size: 0.72em;
+}
+.spin-buttons {
+  display: flex;
+  gap: 4%;
+  padding: 4% 7%;
+}
+.spin-buttons .crimson {
+  flex: 1.65;
+  font-size: 1.18em;
+  border-radius: 0.8em;
+}
+.spin-buttons .sky {
+  flex: 1;
+}
+.ticket {
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.82em;
+  font-style: normal;
+  color: #ac540d;
+  border: 1px dashed #9b4b0b;
+  outline: 2px solid #ffce54;
+  background: #ffe07c;
+  transform: rotate(-17deg);
+  width: 1.65em;
+  border-radius: 2px;
+  box-shadow: 0 2px 2px #261d35;
+  text-shadow: none;
+}
+.station .lever {
+  position: absolute;
+  left: 100%;
+  width: 16%;
+  bottom: 24%;
+  height: 44%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform-origin: 50% 100%;
+}
+.lever:before {
+  content: '';
+  position: absolute;
+  width: 65%;
+  height: 24%;
+  left: 4%;
+  bottom: 0;
+  border-radius: 0 40% 40% 0;
+  background: linear-gradient(#a75b21, #ffe895 25%, #eaa43b 49%, #8e3e1e 87%, #dc9b45);
+  border: 1px solid #6f3819;
+}
+.lever:after {
+  content: '';
+  position: absolute;
+  bottom: 10%;
+  left: 39%;
+  width: 24%;
+  height: 77%;
+  border-radius: 2em;
+  background: linear-gradient(90deg, #7f492e, #fff4bd 36%, #dc9a42 65%, #91441c);
+  border: 1px solid #6d2c0c;
+}
+.grip {
+  position: absolute;
+  left: 13%;
+  width: 83%;
+  aspect-ratio: 1;
+  top: 0;
+  z-index: 1;
+  border-radius: 50%;
+  border: 1.6px solid #701931;
+  background: radial-gradient(
+    circle at 31% 25%,
+    #fff8c9 6%,
+    #ff8882 13%,
+    #ff3438 30%,
+    #ba0c31 59%,
+    #65152f 80%
+  );
+  box-shadow:
+    inset 0 0 3px #fff8a2,
+    0 0.15em 0.22em #25223b77;
+}
+.rolling .lever {
+  animation: pull 0.45s ease-in-out;
+}
+@keyframes pull {
+  50% {
+    transform: scaleY(0.35);
+  }
+}
+.pity {
+  display: flex;
+  justify-content: center;
+  gap: 0.5em;
+}
+.station .counter {
+  background: #112a4de8;
+  border: 1px solid #f0c580;
+  box-shadow: inset 0 1px 2px #9abbdf90;
+  color: #fff4d8;
+  border-radius: 1.5em;
+  padding: 0 1.25em;
+  font-size: 0.85em;
+  gap: 0.68em;
+}
+.counter i {
+  font-style: normal;
+  color: #ffd358;
+  font-size: 1.1em;
+  letter-spacing: 0.08em;
+}
+@media (max-height: 530px) {
+  .station {
+    gap: var(--gapS);
+    grid-template-rows: 11.6% 1fr;
+  }
+  .ribbon .sun {
+    min-width: 5em;
+  }
+  .ribbon button {
+    padding-inline: 0.7em;
+  }
+  .station .pin {
+    width: 2.4em;
+    height: 2.2em;
+    top: -3%;
+    right: -4%;
+  }
+  .product strong {
+    font-size: 0.95em;
+  }
+  .station .casing {
+    grid-template-rows: 9fr 59fr 12fr 20fr;
+  }
+  .trim {
+    font-size: 1em;
+  }
+  .sorters {
+    height: 86%;
+  }
+  .station .order {
+    font-size: 0.92em;
+  }
+  .station .socket {
+    border-radius: 0.4em;
+  }
+  .station .socket b {
+    font-size: 10px;
+  }
+  .station .pockets {
+    gap: 3px;
+  }
+  .spin-buttons {
+    padding: 3% 6%;
+  }
+  .station .readout {
+    font-size: 0.85em;
+  }
+  .station .sockets {
+    gap: 5px;
+  }
+  .team .skill-names {
+    font-size: 0.83em;
+  }
+  .station .sun small {
+    font-size: 0.8em;
+  }
+  .stations .sockets .socket {
+    height: 92%;
+    aspect-ratio: auto;
+  }
+  .station .socket:nth-child(2) {
+    max-height: 100%;
+  }
+  .forge-actions {
+    padding-top: 2px;
+  }
+  .station .forgebox .socket:nth-child(2) {
+    height: 92%;
+    outline-offset: 0;
+  }
+  .lamps i {
+    width: 1.3dvh;
+  }
+}
+@media (max-width: 730px) {
+  .station {
+    --gapS: 5px;
+    --padS: 4px;
+  }
+  .station .readout,
+  .station .counter,
+  .station .fee {
+    font-size: 10px;
+  }
+  .station .product {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2em;
+    padding: 2px;
+  }
+  .offer .gear-art {
+    height: 48%;
+    width: auto;
+  }
+  .product strong,
+  .product .fee {
+    align-self: center;
+  }
+  .product strong {
+    font-size: 11px;
+  }
+  .station .pockets {
+    gap: 2px;
+  }
+  .stations .sockets {
+    gap: 4px;
+  }
+  .ribbon strong {
+    font-size: 1.05em;
+  }
+  .station .ribbon {
+    gap: 0.6em;
+  }
+  .station .purse,
+  .station .spin-buttons button,
+  .station .ribbon .sun {
+    font-size: 1em;
+  }
+  .station .spin-buttons button {
+    padding: 0 0.2em;
+  }
+  .station .sky,
+  .station .sun {
+    padding-inline: 0.28em;
+  }
+  .station .trim {
+    font-size: 11px;
+  }
+  .station .order {
+    font-size: 10px;
+  }
+  .station .socket b {
+    font-size: 9px;
+  }
+  .station .socket small {
+    font-size: 9px;
+  }
+  .station .skill-names {
+    font-size: 9px;
+  }
+  .station .forge-actions small {
+    font-size: 9px;
+  }
+  .station .shelf > .sky {
+    font-size: 0.95em;
+  }
+}
+@media (orientation: portrait) {
+  .garden main.prep {
+    display: block;
+  }
+  .station {
+    height: auto;
+    gap: 10px;
+  }
+  .station .ribbon {
+    height: 48px;
+    position: sticky;
+    z-index: 2;
+    top: 0;
+  }
+  .station .ribbon strong {
+    display: none;
+  }
+  .station .columns {
+    grid-template-columns: 36% 1fr;
+    grid-template-rows: 79vw 92vw;
+  }
+  .station .vault {
+    grid-column: 1/-1;
+  }
+  .station .wave-next {
+    border: 0;
+    padding: 0;
+  }
+  .station .purse {
+    min-width: 4.5em;
+    padding: 0 0.3em;
+  }
+  .ribbon button {
+    padding-inline: 0.35em;
+  }
+}
+
+.breaking :is(.forgebox, .team, .shelf, .arcade) {
+  opacity: 1;
+  filter: grayscale(0.65) brightness(0.64);
+}
+.station .socket u {
+  inset: 0 auto auto 0;
+  padding: 0.15em 0.27em;
+  background: #1a2244e6;
+  color: #fff3c2;
+  font-size: 0.72em;
+  border-radius: 0.3em;
+}
+.station .socket.selected .insignia {
+  opacity: 0.68;
+}
+.station .socket.selected svg {
+  display: none;
+}
+@media (max-width: 730px) and (orientation: landscape) {
+  .team .skill-names {
+    gap: 0;
+    padding-inline: 1px;
+    letter-spacing: -0.065em;
+  }
+  .station .pin {
+    right: 0;
+    top: 0;
+    height: 2em;
+    width: 2em;
+  }
+  .station .order {
+    padding-inline: 0.36em;
+  }
+  .station .pockets {
+    gap: 3px;
+  }
+}
+@media (min-width: 731px) and (max-height: 530px) {
+  .station .pin {
+    width: 2.3em;
+    height: 2.05em;
+    top: 0;
+    right: 0;
+  }
+  .station .pin svg {
+    width: 1.1em;
+    height: 1.1em;
+  }
+  .team .skill-names {
+    gap: 0;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 21/10) {
+  .station .pockets {
+    gap: clamp(3px, 0.7dvh, 8px);
+  }
+}

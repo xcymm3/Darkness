@@ -1,30 +1,19 @@
+import { arrange, autoFill, benchWith, dismantle, moveGem, qualityOf, ready } from './inventory.ts'
+import type { Bench, Place } from './inventory.ts'
+import { attachDrag } from './drop.ts'
+import { gearArt, icon } from './station.ts'
 import { Battle } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import {
-  empty,
-  gears,
-  boosts,
-  has,
-  find,
-  seq,
-  label,
-  crystals,
-  end,
-  start,
-  elements,
-  skill,
-} from './state.ts'
-import type { Run, Profile, Report } from './state.ts'
+import { empty, gears, boosts, rarities, find, seq, label, crystals, end, start, elements } from './state.ts'
+import type { Run, Profile } from './state.ts'
 import { openStore, SAVE } from './save.ts'
 import {
   buy,
   check,
   choose,
-  equip,
+  compactShelf,
   evolve,
-  fill,
-  eligible,
   merge,
   price,
   refill,
@@ -34,7 +23,7 @@ import {
   spinCost,
 } from './prep.ts'
 import { gem, btn, symbols } from './icons.ts'
-import { row, terms, Panel, title, cards } from './pages.ts'
+import { row, terms, stats, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
 type Options = { hand: number; speed: number; scale: number; silent: boolean; seen: string[]; skip: boolean }
@@ -80,6 +69,7 @@ export class Client extends Panel {
   since = 0
   times: number[] = []
   inputs: number[][] = []
+  cancelDrag: () => void
   constructor(root: HTMLElement, art: Atlas) {
     super()
     this.root = root
@@ -97,6 +87,12 @@ export class Client extends Panel {
       Object.assign(this.options, JSON.parse(localStorage.getItem('garden.options') || '{}'))
     } catch {}
     const opts = { signal: this.stop.signal }
+    this.cancelDrag = attachDrag(
+      this.app,
+      this.stop.signal,
+      () => this.page === 'prep' && !this.busy && !this.breaking && this.spinIndex < 0 && !this.dialog.open,
+      (...args) => this.dropItem(...args),
+    )
     root.addEventListener(
       'click',
       (e) => {
@@ -124,7 +120,8 @@ export class Client extends Panel {
           e.preventDefault()
           if (this.dialog.open) this.action('close')
           else if (this.page === 'battle') this.pause()
-          else if (['work', 'shop', 'party'].includes(this.page)) this.action('prep')
+          else if (this.breaking) this.action('break')
+          else if (this.page === 'party') this.action('prep')
           else if (this.page === 'report') this.action('back')
           else if (this.page === 'history') this.show('home')
           else if (this.page !== 'home') this.action('menu')
@@ -140,10 +137,10 @@ export class Client extends Panel {
           this.keys.add(k)
         }
         const el = e.target as HTMLElement
-        if (el.closest('.grid') && k.startsWith('arrow')) {
-          const buttons = [...this.app.querySelectorAll<HTMLButtonElement>('.grid button')]
+        if (el.closest('.pockets') && k.startsWith('arrow')) {
+          const buttons = [...this.app.querySelectorAll<HTMLButtonElement>('.pockets button')]
           const delta = (
-            { arrowleft: -1, arrowright: 1, arrowup: -6, arrowdown: 6 } as Record<string, number>
+            { arrowleft: -1, arrowright: 1, arrowup: -9, arrowdown: 9 } as Record<string, number>
           )[k]!
           e.preventDefault()
           for (let i = buttons.indexOf(el as HTMLButtonElement) + delta; buttons[i]; i += delta)
@@ -175,6 +172,7 @@ export class Client extends Panel {
     try {
       this.store = await openStore(this.testing ? this.dev!.key : SAVE)
       this.profile = await this.store.read()
+      if (this.run) compactShelf(this.run)
       this.report = 0
       this.show(this.profile.ending ? 'report' : 'home')
     } catch (err) {
@@ -294,12 +292,10 @@ export class Client extends Panel {
     )
   }
   show(page = this.page) {
-    const last = this.app.querySelector('.bag'),
-      leftPos = last?.scrollLeft ?? 0,
-      top = last?.scrollTop ?? 0
     const old = (document.activeElement as HTMLElement)?.dataset.do
     this.close()
     this.release()
+    this.cancelDrag()
     this.page = page
     this.app.onpointerdown =
       this.app.onpointermove =
@@ -320,13 +316,8 @@ export class Client extends Panel {
         this.app.innerHTML = this.choose(s)
         break
       case 'prep':
+        this.tidy()
         this.app.innerHTML = this.prep(s)
-        break
-      case 'shop':
-        this.app.innerHTML = this.shop(s)
-        break
-      case 'work':
-        this.app.innerHTML = this.work(s)
         break
       case 'party':
         this.app.innerHTML = this.party(s)
@@ -363,11 +354,6 @@ export class Client extends Panel {
       this.app
         .querySelector('.menu')!
         .insertAdjacentHTML('beforeend', btn(this.testing ? '测试面板' : '进入测试局', 'dev', 'span'))
-    const bag = this.app.querySelector('.bag')
-    if (bag) {
-      bag.scrollLeft = leftPos
-      bag.scrollTop = top
-    }
     const ref = old && this.app.querySelector<HTMLElement>('[data-do="' + old + '"]:enabled')
     ;(ref || this.app).focus({ preventScroll: true })
   }
@@ -386,7 +372,7 @@ export class Client extends Panel {
       this.lastPrep = performance.now()
       this.hint(
         '炼金阵',
-        '横、竖、斜三连，每条线给一枚元素。每五次付费必出，券不推进保底。点仓库元素可以上阵。下一波也能带走余钱。',
+        '横、竖、斜三连，每条线给一枚元素。每五次付费必出，券不推进保底。仓库元素可拖至出战位或工作台，点按查看详情。下一波也能带走余钱。',
       )
     }
     if (s.phase === 'evolve')
@@ -448,12 +434,12 @@ export class Client extends Panel {
     if (i >= s.rounds.length || this.options.speed === 2) {
       this.spinIndex = -1
       this.show('prep')
-      this.app.querySelector('.fresh')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+
       if (s.fresh.length) this.chime(1047, 0.35)
       if (seq(3).some((j) => [...s.bag, ...s.slots].filter((e) => e?.l === j + 1).length >= 3))
         this.hint(
           '元素合成',
-          '打开工作台，选一个主体，填充另两枚同级元素再确认。允许跨系合成，异系专属词条会暂时失效。锁定能防止误耗。',
+          '拖到下方工作台，主体放中间，同级材料放两边，然后点合成。允许跨系合成，异系专属词条会暂时失效。锁定能防止误耗。',
         )
       return
     }
@@ -484,7 +470,12 @@ export class Client extends Panel {
           : [
               btn('返回', 'ok', 'blue'),
               ...(this.run.phase === 'prep'
-                ? [btn('角色', 'party'), btn('记录', 'records'), btn('抽前干预', 'intervene')]
+                ? [
+                    btn('角色', 'party'),
+                    btn('记录', 'records'),
+                    btn('抽前干预', 'intervene'),
+                    this.run.stock[3] ? btn('旧货架 · ' + gears[this.run.stock[3]]!.name, 'quote 3') : '',
+                  ]
                 : []),
             ]),
         btn('玩法说明', 'help'),
@@ -621,6 +612,59 @@ export class Client extends Panel {
       )
     }
   }
+  tidy() {
+    const s = this.run
+    this.bench = this.bench.map((id, j) => {
+      const g = find(s, id)
+      if (!g || g.l >= 4 || (j !== 1 && (!s.bag.includes(g) || g.lock))) return 0
+      return id
+    }) as Bench
+    if (!this.bench[1]) this.furnace = false
+  }
+  putOnBench(id: number, index: number) {
+    check(!(this.furnace && index === 2), '熔炉只需要左侧材料')
+    this.bench = benchWith(this.run, this.bench, index, id)
+    if (index === 1 && this.furnace && find(this.run, id)!.l > 2) this.furnace = false
+    this.show('prep')
+  }
+  dropItem(id: number, zone: Place, index: number, fromBench: boolean) {
+    try {
+      if (zone === 'bench') return this.putOnBench(id, index)
+      const unstage = () => {
+        if (fromBench) this.bench[this.bench.indexOf(id)] = 0
+        this.show('prep')
+      }
+      if (this.run[zone][index]?.id === id) return unstage()
+      void this.commit((r) => moveGem(r, id, zone, index), unstage)
+    } catch (e) {
+      this.toast((e as Error).message)
+    }
+  }
+  detail(id: number) {
+    const s = this.run,
+      g = find(s, id)!
+    this.base = id
+    const on = s.slots.includes(g),
+      bench = this.bench.indexOf(id),
+      q = qualityOf(g)
+    const choice = this.bench[0] === 0 ? 0 : 2
+    const asMaterial = !on && !g.lock && g.l < 4 && !this.bench[choice] && !(this.furnace && choice === 2)
+    this.box(
+      label(g),
+      `<div class="gem-detail"><div class="item-head q${q}">${icon(g.t)}${rarities[q]} · ${on ? '出战中' : '仓库'}${g.lock ? ' · 已锁定' : ''}</div>
+   <p>${stats(g)}</p><p>${terms(g)}</p></div>` +
+        row(
+          btn(g.lock ? '解锁' : '锁定', 'lock'),
+          btn(on ? '换位' : '出战', 'equip', 'blue'),
+          on ? btn('卸下', 'unequip', '', !s.bag.includes(null)) : '',
+        ) +
+        row(
+          bench >= 0 ? btn('撤下工作台', 'unset ' + bench) : '',
+          g.l < 4 && bench !== 1 ? btn('放入主体', 'stage 1', 'gold') : '',
+          asMaterial && bench < 0 ? btn('作为材料', 'stage ' + choice) : '',
+        ),
+    )
+  }
   action(input: string): void {
     if (this.busy) return
     const [cmd = '', arg = ''] = input.split(' '),
@@ -628,6 +672,8 @@ export class Client extends Panel {
       s = this.run,
       g = s && find(s, this.base)
     if (this.spinIndex >= 0 && cmd !== 'skip') return
+    if (this.breaking && !['break', 'gem', 'blank', 'reload', 'retry'].includes(cmd))
+      return this.toast('请先结束分解')
     const resume = () => this.resume()
     switch (cmd) {
       case 'retry':
@@ -811,108 +857,62 @@ export class Client extends Panel {
         )
       case 'party':
       case 'prep':
-      case 'work':
-      case 'shop':
-        this.reset()
-        this.show(cmd)
-        if (cmd === 'shop')
-          this.hint('装备商店', '每格独立出售，锁住想保留的商品再刷新。已购装备常驻本局，角色页可半价卖出。')
-        return
+        this.breaking = false
+        return this.show(cmd)
       case 'go':
-        if (!s.slots.some(Boolean)) {
-          this.reset()
-          this.emptyEquip = true
-          return this.show('work')
-        }
+        if (!s.slots.some(Boolean)) return this.toast('拖动仓库元素到出战位，至少上阵一枚')
         return void this.commit((r) => {
           r.phase = 'fight'
         }, resume)
-      case 'gem': {
-        if (this.emptyEquip)
-          return void this.commit(
-            (r) => equip(r, i, 0),
-            () => this.action('prep'),
-          )
-        if (this.forge && g) {
-          if (this.materials.includes(i)) this.materials = this.materials.filter((v) => v !== i)
-          else if (!eligible(s, g, find(s, i))) return this.toast('须选择仓库中同级、未锁定的其他元素')
-          else if (this.materials.length >= (this.furnace ? 1 : 2)) return this.toast('材料已满，先点击移除')
-          else this.materials.push(i)
-          return this.show()
-        }
-        this.base = i
-        this.reset()
-        return this.show('work')
-      }
-      case 'filter':
-        return this.box(
-          '筛选 · 其他格变暗',
-          row(
-            ...['全部', ...elements].map((v, n) =>
-              btn(v, 'type ' + (n - 1), n - 1 === this.filter ? 'blue' : ''),
-            ),
-          ) +
-            row(
-              ...seq(5).map((n) =>
-                btn(n ? 'Lv.' + n : '不限', 'tier ' + n, n === this.filterLevel ? 'blue' : ''),
-              ),
-            ) +
-            row(
-              ...['不限', '已锁', '未锁'].map((v, n) =>
-                btn(v, 'mode ' + n, n === this.lockMode ? 'blue' : ''),
-              ),
-            ),
-        )
-      case 'type':
-        this.filter = i
+      case 'blank':
+        if (this.breaking || arg.startsWith('bag')) return
+        return this.toast('将仓库元素拖到这里，或点元素选择出战')
+      case 'break':
+        this.breaking = !this.breaking
         return this.show()
-      case 'tier':
-        this.filterLevel = i
-        return this.show()
-      case 'mode':
-        this.lockMode = i
-        return this.show()
+      case 'gem':
+        if (this.breaking) return void this.commit((r) => dismantle(r, i))
+        return this.detail(i)
+      case 'stage':
+        this.close()
+        return this.putOnBench(this.base, i)
       case 'sort':
-        return void this.commit((r) => {
-          r.bag.sort((a, b) => (!a ? Number(!!b) : !b ? -1 : a.t - b.t || b.l - a.l || a.id - b.id))
-        })
-      case 'remove':
-        this.materials.splice(i, 1)
-        return this.show()
+        return void this.commit((r) => arrange(r, arg === 'type' ? 'type' : 'quality'))
+      case 'unset':
+        this.bench[i] = 0
+        if (i === 1) this.furnace = false
+        return this.show('prep')
       case 'fill':
-        if (this.lockMode !== 1 && (!this.filterLevel || this.filterLevel === g!.l))
-          this.materials = fill(s, g!, this.materials, this.filter, this.furnace ? 1 : 2)
-        if (this.materials.length < (this.furnace ? 1 : 2)) this.toast('安全材料不足，可调整筛选或手动选择')
-        return this.show()
-      case 'change':
-        this.reset()
-        return this.show()
-      case 'forge':
-        this.forge = true
+        this.bench = autoFill(s, this.bench, this.furnace)
+        if (!ready(s, this.bench, this.furnace)) this.toast('安全材料不足，可手动放入其他同级材料')
         return this.show()
       case 'furnace':
         this.furnace = !this.furnace
-        if (this.furnace) this.materials.splice(1)
+        if (this.furnace) this.bench[2] = 0
         return this.show()
       case 'merge': {
-        let next = 0
+        const [a, b, c] = this.bench
+        check(ready(s, this.bench, this.furnace))
+        let product = 0
         return void this.commit(
           (r) => {
-            next = merge(r, this.base, this.materials, this.furnace)
+            product = merge(r, b, this.furnace ? [a] : [a, c], this.furnace)
           },
           () => {
-            this.base = next
             this.reset()
-            this.chime(880, 0.3)
-            if (this.run.phase === 'evolve') resume()
-            else this.show()
+            this.chime(900, 0.3)
+            const g = find(this.run, product)!
+            if (this.run.phase === 'evolve') return resume()
+            if (g.l < 4) this.bench[1] = product
+            this.show('prep')
+            this.toast('合成成功 · ' + label(g))
           },
         )
       }
       case 'evolve':
         return void this.commit(
           (r) => evolve(r, i),
-          () => this.action('work'),
+          () => this.show('prep'),
         )
       case 'lock':
         return void this.commit((r) => {
@@ -924,12 +924,7 @@ export class Client extends Panel {
           '选择上阵位置',
           row(
             ...s.slots.map((e, n) =>
-              btn(
-                n + 1 + ' · ' + label(e),
-                e ? 'swap ' + n : 'put ' + n,
-                '',
-                e === g || (!e && s.slots.includes(g)),
-              ),
+              btn(n + 1 + ' · ' + label(e), e ? 'swap ' + n : 'put ' + n, '', e === g),
             ),
           ),
         )
@@ -940,7 +935,7 @@ export class Client extends Panel {
             btn('交换', 'put ' + i, 'blue'),
         )
       case 'put':
-        return void this.commit((r) => equip(r, this.base, i))
+        return void this.commit((r) => moveGem(r, this.base, 'slots', i))
       case 'unequip':
         return void this.commit((r) => {
           const n = r.bag.indexOf(null),
@@ -949,24 +944,14 @@ export class Client extends Panel {
           r.slots[r.slots.indexOf(e)] = null
           r.bag[n] = e
         })
-      case 'discard':
-        return this.box(
-          '永久销毁 ' + label(g),
-          '传承词条也将丢失，不返还金币。<p>' + terms(g!) + '</p>' + btn('确认销毁', 'destroy', 'danger'),
-        )
-      case 'destroy':
-        return void this.commit((r) => {
-          const e = find(r, this.base)
-          check(e && !e.lock && r.bag.includes(e) && [...r.slots, ...r.bag].filter(Boolean).length > 1)
-          r.bag[r.bag.indexOf(e)] = null
-        })
       case 'quote': {
         const id = s.stock[i]!,
           o = gears[id]!,
           fee = price(s, id)
         return this.box(
           o.name,
-          '<p>' +
+          gearArt(id) +
+            '<p>' +
             o.desc +
             '</p><p>已有 ' +
             s.owned.filter((v) => v.id === id).length +
@@ -979,6 +964,7 @@ export class Client extends Panel {
       case 'hold':
         return void this.commit((r) => {
           if (r.stock[i]) r.locks[i] = !r.locks[i]
+          compactShelf(r)
         })
       case 'refresh':
         return void this.commit((r) => refill(r))

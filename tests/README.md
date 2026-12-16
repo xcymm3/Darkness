@@ -6,7 +6,7 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| tests/preview.html | 仅本地 Vite 的静态场景与独立 IndexedDB 检查。片段可用 #prep、#battle、#boss、#shop、#work、#choose |
+| tests/preview.html | 仅本地 Vite 的静态场景与独立 IndexedDB 检查。片段可用 #prep、#battle、#boss、#forge、#break、#choose |
 | tests/unit/*.test.ts | 纯规则、校验、权限边界 |
 | tests/integration/*.test.ts | 跨系统契约、GDD 数据、ADR 依赖和构建隔离 |
 | [smoke](smoke/critical-paths.md) | 手工检查与真机验证，不以命令行通过代替 |
