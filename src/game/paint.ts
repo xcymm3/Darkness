@@ -1,36 +1,61 @@
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
-export const artNames = ['map', 'garden', 'hero', 'idle', 'walk', 'boss', 'foes']
+export const artNames = ['map', 'garden', 'hero', 'down', 'left', 'right', 'up', 'boss', 'foes']
 export type Atlas = Record<string, HTMLImageElement>
 export async function loadArt() {
   const art: Atlas = {}
   await Promise.all(
     artNames.map(async (key) => {
       const img = new Image()
-      img.src = new URL('./garden/' + key + '.webp', document.baseURI).href
+      img.src = new URL('./moon/' + key + '.webp', document.baseURI).href
       await img.decode()
       art[key] = img
     }),
   )
   return art
 }
-const colors = ['#ff782b', '#72e8ff', '#a971ff', '#4ed179', '#e63653', '#ffe074']
+const bone = '#ffefd4'
+const colors = ['#ff996f', '#a8e1df', '#f4e9d2', '#72bfa7', '#ef142a', bone]
 const tau = Math.PI * 2
-// 原图的脚中点随朝向变化。走路以支撑脚和髋部轴心校准。
-const anchors = [
-  [
-    [206, 491, 772, 1056],
-    [180, 466, 751, 1038],
-    [204, 490, 779, 1061],
-    [178, 466, 749, 1033],
-  ],
-  [
-    [183, 489, 789, 1091],
-    [140, 460, 766, 1076],
-    [188, 485, 790, 1090],
-    [169, 483, 785, 1090],
-  ],
-]
+const facing = ['down', 'left', 'right', 'up'] as const
+// Window-edge boughs are below all attacks, actors and telegraphs.
+let bough: Path2D | undefined
+function border(g: CanvasRenderingContext2D, x: number, y: number, scale: number) {
+  bough ??= new Path2D(
+    'M-4 78L4 61L3 49L11 34L10 30L21 20L34 15L44 18L51 16L57 18L50 14L43 16L36 12L43 8L48 9L51 6L46 8L42 6L33 11L24 13L27 8L26 3L24 9L20 14L11 22L12 11L8 6L10 14L6 23L4 30L-4 36Z M5 45L19 33L27 31L33 26L41 26L33 24L27 29L22 29L23 24L19 31L5 37Z M5 58L11 52L15 45L23 42L14 43L11 48L6 50Z M6 29L1 14L-5 10L0 18L1 33Z',
+  )
+  g.save()
+  g.translate(x, y)
+  g.scale(scale, Math.abs(scale))
+  g.fillStyle = '#103335'
+  g.fill(bough)
+  g.strokeStyle = '#c5b997'
+  g.lineWidth = 0.48
+  g.beginPath()
+  g.moveTo(32, 14)
+  g.lineTo(32, 39)
+  g.stroke()
+  g.fillStyle = '#c5b997'
+  g.beginPath()
+  g.moveTo(32, 31)
+  g.lineTo(33, 37)
+  g.lineTo(36, 38)
+  g.lineTo(33, 39)
+  g.lineTo(32, 44)
+  g.lineTo(31, 39)
+  g.lineTo(28, 38)
+  g.lineTo(31, 37)
+  g.fill()
+  g.restore()
+}
+// Eight columns. The first six rows hold the 48-frame idle, then two rows of walking.
+export function witchFrame(face: number, moving: boolean, distance: number, time: number) {
+  const n = moving
+    ? 48 + (Math.floor((distance * 16) / (137 * 0.64)) % 16)
+    : Math.floor(time / 0.04) % 48
+  return { key: facing[face]!, x: (n % 8) * 140, y: Math.floor(n / 8) * 160 }
+}
+
 export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduced = false) {
   const now = b.time,
     cam = b.cam,
@@ -49,6 +74,14 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     640,
     344,
   )
+  g.save()
+  g.globalAlpha = Math.min(1, cam.x / 64)
+  border(g, cam.x, cam.y + 27, 1)
+  border(g, cam.x, cam.y + 260, 0.83)
+  g.globalAlpha = Math.min(1, (640 - cam.x) / 64)
+  border(g, cam.x + 640, cam.y + 31, -0.86)
+  border(g, cam.x + 640, cam.y + 214, -1)
+  g.restore()
   function dot(a: Point, r: number, fill: string, line = '', width = 1) {
     g.beginPath()
     g.arc(a.x, a.y, r, 0, tau)
@@ -66,7 +99,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     g.font = 'bold ' + size + 'px "Microsoft YaHei",sans-serif'
     g.textAlign = 'center'
     g.lineWidth = 2.5
-    g.strokeStyle = '#283051'
+    g.strokeStyle = '#03090c'
     g.lineJoin = 'round'
     g.strokeText(s, x, y)
     g.fillStyle = color
@@ -81,42 +114,63 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   function shadow(x: number, y: number, r: number) {
     g.beginPath()
     g.ellipse(x, y, r, r * 0.32, 0, 0, tau)
-    g.fillStyle = '#23224455'
+    g.fillStyle = '#22434591'
     g.fill()
   }
   function mob(e: Mob) {
     const bob = reduced || e.warn || e.k === 10 ? 0 : Math.sin(now * 7 + e.id) * 1.6
-    const w = [35, 39, 45, 44, 41, 37, 39, 42, 93, 22, 39][e.k]!
+    const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34][e.k]!
     shadow(e.x, e.y + w * 0.34, w * 0.34)
     if (e.k === 8) {
       const a = art.boss!,
         half = a.width / 2
-      g.drawImage(
-        a,
-        b.second ? half - 21 : 0,
-        0,
-        b.second ? half + 21 : half - 21,
-        a.height,
-        e.x - w / 2,
-        e.y - w * 0.53 + bob,
-        w,
-        w,
-      )
-    } else foe(e.k === 10 ? (e.chest === 3 ? 10 : 9) : e.k === 9 ? 8 : e.k, e.x, e.y + bob, w)
+      g.drawImage(a, b.second ? half : 0, 0, half, a.height, e.x - w / 2, e.y - w * 0.53 + bob, w, w)
+    } else {
+      const facingRight = e.k === 0
+      const turn = [0, 2, 3, 4, 7].includes(e.k) && p.x > e.x !== facingRight
+      g.save()
+      g.translate(e.x, e.y + bob)
+      if (turn) g.scale(-1, 1)
+      foe(e.k === 10 ? (e.chest === 3 ? 10 : 9) : e.k === 9 ? 8 : e.k, 0, 0, w)
+      g.restore()
+    }
     if (e.k === 10)
       text(
         e.x,
         e.y - 15,
         ['木', '银', '金', '秘'][e.chest]! + ' ' + Math.ceil(e.expire - now),
-        ['#fff3d3', '#d9ffff', '#ffdf55', '#f9beff'][e.chest],
+        [bone, '#c4e3df', bone, '#ff7479'][e.chest],
         9,
       )
     if (e.flash > now && !reduced) dot(e, 6, '#fff9d3af')
-    if (e.until > now || e.freeze > now) dot(e, w * 0.36, '#40ccff33', '#deffff', 1)
+    if (e.until > now || e.freeze > now) {
+      g.save()
+      g.translate(e.x, e.y + w * 0.32)
+      g.fillStyle = '#13373b'
+      g.strokeStyle = bone
+      g.lineWidth = 0.75
+      for (const d of [-1, 1]) {
+        g.save()
+        g.scale(d, 1)
+        g.beginPath()
+        g.moveTo(1, 0)
+        g.lineTo(4, -6)
+        g.lineTo(7, -1)
+        g.lineTo(9, -10)
+        g.lineTo(11, -3)
+        g.lineTo(17, -8)
+        g.lineTo(13, 0)
+        g.closePath()
+        g.fill()
+        g.stroke()
+        g.restore()
+      }
+      g.restore()
+    }
     if (e.k !== 8 && e.hp < e.max) {
-      g.fillStyle = '#423155'
+      g.fillStyle = '#1c3031'
       g.fillRect(e.x - 12, e.y - w * 0.44, 24, 3)
-      g.fillStyle = '#ff7785'
+      g.fillStyle = '#e11124'
       g.fillRect(e.x - 11, e.y - w * 0.44 + 0.5, (22 * e.hp) / e.max, 2)
     }
   }
@@ -136,13 +190,13 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.arc(0, 0, 30, tau - Math.PI / 4, Math.PI / 4, true)
       g.closePath()
     } else g.arc(0, 0, a.kind === '落月' ? 54 : 64, 0, tau)
-    g.fillStyle = 'rgba(206,25,71,' + (0.17 + 0.24 * (1 - left)) + ')'
+    g.fillStyle = 'rgba(222,8,26,' + (0.17 + 0.24 * (1 - left)) + ')'
     g.fill()
     g.lineWidth = 3.8
     g.strokeStyle = '#fff5df'
     g.stroke()
     g.lineWidth = 2
-    g.strokeStyle = '#b20d41'
+    g.strokeStyle = '#dc0019'
     g.stroke()
     if (a.kind === '缺月' || a.length) {
       for (const x of [43, 53]) {
@@ -151,7 +205,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
         g.lineTo(x + 6, 0)
         g.lineTo(x, 6)
         g.lineWidth = 5
-        g.strokeStyle = '#1a354d'
+        g.strokeStyle = '#051215'
         g.stroke()
         g.lineWidth = 2.5
         g.strokeStyle = '#fff4c1'
@@ -167,8 +221,53 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       11,
     )
   }
+  // A sparse engraved range marker. A broken line and a different rune for each element.
+  function sigil(a: Point, r: number, k: number, alpha = 1) {
+    const color = colors[k]!
+    g.save()
+    g.translate(a.x, a.y)
+    g.globalAlpha = alpha
+    dot({ x: 0, y: 0 }, r, color + '14', color + 'cc', 0.85)
+    g.setLineDash([1, 2])
+    dot({ x: 0, y: 0 }, r * 0.93, '', color + '80', 0.7)
+    g.setLineDash([])
+    g.strokeStyle = color
+    g.lineWidth = 1
+    for (let n = 0; n < 8; n++) {
+      g.rotate(tau / 8)
+      g.beginPath()
+      g.moveTo(r - 5, 0)
+      g.lineTo(r + 4, 0)
+      g.moveTo(r, -2.5)
+      g.lineTo(r, 2.5)
+      g.stroke()
+    }
+    if (r > 25) {
+      g.fillStyle = bone
+      for (let j = 0; j < 4; j++) {
+        g.rotate(tau / 4)
+        g.beginPath()
+        g.moveTo(r - 8, 0)
+        g.lineTo(r, -1.65)
+        g.lineTo(r + 8, 0)
+        g.lineTo(r, 1.65)
+        g.fill()
+      }
+      g.strokeStyle = bone
+      g.scale(r / 64, r / 64)
+      const rune = [
+        'M0 18Q-22 14 -12 -6L-8 0Q1 -10 -3 -20Q25 9 0 18Z M0 17L1 2',
+        'M0 -16V16 M-14 -8L14 8 M14 -8L-14 8 M-4 -12L0 -9L4 -12 M-4 12L0 9L4 12 M-12 2L-8 5L-8 10 M12 2L8 5L8 10 M-12 -2L-8 -5L-8 -10 M12 -2L8 -5L8 -10',
+        'M1 -16H11L2 -3H10L-9 17L-4 3H-12Z',
+        'M-12 15L8 -7 M-8 10Q-23 -8 12 -15Q18 11 -8 10Z',
+        'M-9 -15L9 15M9 -15L-9 15',
+      ][k]
+      if (rune) g.stroke(new Path2D(rune))
+    }
+    g.restore()
+  }
   for (const bag of b.bags) foe(11, bag.x, bag.y, 22)
-  for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#ffe79416', '#ffc449cc')
+  for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#75beb617', '#88c8b5aa')
   for (const v of b.visuals) {
     if (v.style === 'number') continue
     const color = colors[v.type]!,
@@ -182,28 +281,28 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
           v.y + ((v.to.y - v.y) * j) / 5,
         )
       g.strokeStyle = color
-      g.lineWidth = 4
+      g.lineWidth = 3.5
       g.stroke()
       g.strokeStyle = '#fff'
       g.lineWidth = 1.5
       g.stroke()
     } else if (v.style === 'orb') {
-      dot(v, v.r, color + '44')
-      dot(v, v.r * 0.52, color, '#fff1c6')
-      dot(v, v.r * 0.31, '#fff7ae')
+      dot(v, v.r, color + '33', color, 1)
+      dot(v, v.r * 0.48, color)
+      dot(v, v.r * 0.26, bone)
     } else {
-      const r = v.style === 'blast' ? v.r * (0.4 + 0.6 * t) : v.r
-      dot(v, r, color + '40', color + 'ae', 2)
-      if (!reduced)
-        for (let j = 0; j < 7; j++)
-          dot(
-            {
-              x: v.x + r * 0.77 * Math.cos(now * 3 + (j * 6.28) / 7),
-              y: v.y + r * 0.77 * Math.sin(now * 3 + (j * 6.28) / 7),
-            },
-            1.8,
-            '#ffffffe6',
-          )
+      const blast = v.style === 'blast'
+      const r = blast ? v.r * (0.4 + 0.6 * t) : v.r
+      sigil(v, r, v.type, blast ? Math.max(0, 1 - t) : 1)
+      if (!reduced && r > 25)
+        for (let j = 0; j < 6; j++) {
+          const angle = now * 0.48 + (j * tau) / 6
+          const x = v.x + r * 0.72 * Math.cos(angle),
+            y = v.y + r * 0.72 * Math.sin(angle)
+          g.fillStyle = bone
+          g.fillRect(x - 2, y - 0.4, 4, 0.8)
+          g.fillRect(x - 0.4, y - 2.5, 0.8, 5)
+        }
     }
   }
   for (const e of b.mobs)
@@ -235,39 +334,30 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.lineWidth = 1
       g.stroke()
     } else {
-      dot({ x: 0, y: 0 }, enemy ? 6 : 7, color, enemy ? '#771130' : '#fff', 1.5)
-      dot({ x: 1, y: -1 }, 3, enemy ? '#fff' : '#fff9bf')
+      if (enemy) {
+        dot({ x: 0, y: 0 }, 7, '#340411', '#f21423', 1)
+        dot({ x: 0, y: 0 }, 5, '#f21423')
+        dot({ x: 0, y: 0 }, 3.5, bone)
+      } else {
+        const shape =
+          a.t === 3 ? 'M9 0Q6 10 -10 0Q6 -10 9 0Z' : 'M-14 2Q-8 1 -9 -6L-4 -4Q4 -11 8 -1Q7 9 -6 6L-3 4Z'
+        const form = new Path2D(shape)
+        g.fillStyle = a.t === 0 ? '#cc241a' : color
+        g.fill(form)
+        g.strokeStyle = bone
+        g.lineWidth = 1
+        g.stroke(form)
+        dot({ x: 2, y: 0 }, 2.8, bone)
+      }
     }
     g.restore()
   }
-  const walk = Number(b.moving),
-    a = art[walk ? 'walk' : 'idle']!,
-    d = b.face
-  const i = walk ? Math.floor(b.stride / 10) % 4 : [0, 1, 0, 3, 0, 1, 2, 3][Math.floor(now * 5) % 8]!
-  const y0 = (walk ? [0, 315, 620, 924] : [0, 312, 619, 935])[d]!,
-    y1 = (walk ? [313, 613, 916, 1241] : [310, 615, 927, 1240])[d]!
-  const x = anchors[walk]![d]![i]!,
-    h = 55,
-    ratio = h / (y1 - y0),
-    sx = a.width / 1246,
-    sy = a.height / (walk ? 1263 : 1262)
-  shadow(p.x, p.y, 14)
-  if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#a2f5ff44', '#fff', 1.6)
-  const center = walk ? [160, 475, 779, 1086][i]! : 186 + i * 285
-  const width = walk ? 294 : 254
-  g.drawImage(
-    a,
-    (center - width / 2) * sx,
-    y0 * sy,
-    width * sx,
-    (y1 - y0) * sy,
-    p.x + (center - width / 2 - x) * ratio,
-    p.y - h,
-    width * ratio,
-    h,
-  )
+  const sprite = witchFrame(b.face, b.moving, b.stride, now)
+  shadow(p.x, p.y, 13)
+  if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
+  g.drawImage(art[sprite.key]!, sprite.x, sprite.y, 140, 160, p.x - 28, p.y - 58, 56, 64)
   for (const e of b.mobs) warning(e)
-  dot(p, 3, b.hurt > now ? '#ff3066' : 'white', '#1e3457', 1)
+  dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
   if (!reduced)
     for (const v of b.visuals)
       if (v.text && Math.hypot(v.x - p.x, v.y - p.y) > 16)
@@ -275,7 +365,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
           v.x,
           v.y - 15 - (now - v.start) * 48,
           v.text,
-          v.type === 5 ? '#fff196' : '#fff',
+          v.type === 5 ? '#b4e8d6' : '#fff',
           v.type === 5 ? 13 : 10,
         )
 }

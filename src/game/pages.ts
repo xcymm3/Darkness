@@ -3,7 +3,7 @@ import { station, gearArt } from './station.ts'
 import { build, describe, elements, find, gears, boosts, label, routes, seq, crystals } from './state.ts'
 import type { Gem, Profile, Run, Report } from './state.ts'
 import { left, matches, changeBoard, jackpot } from './prep.ts'
-import { gem, btn } from './icons.ts'
+import { gem, btn, boostArt, phases } from './icons.ts'
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
 export const title = (name: string, back = 'home', side = '') =>
   `<header>${btn('‹ 返回', back)}<h2>${name}</h2>${side}</header>`
@@ -11,7 +11,18 @@ export const stats = (g: Gem) =>
   `攻击 ${g.stats[0]} · 间隔 ${g.stats[1].toFixed(1)}s · 暴击 ${g.stats[2]}% · 暴伤 ${g.stats[3]}%`
 export const terms = (g: Gem, t = g.t) => g.aff.map((a) => describe(a, t)).join('　/　')
 export const cards = (s: Run) =>
-  s.cards.map((id) => '<p><b>' + boosts[id]!.name + '</b>　' + boosts[id]!.desc + '</p>').join('')
+  s.cards
+    .map(
+      (id) =>
+        '<p class="owned-boost">' +
+        boostArt(id) +
+        '<b>' +
+        boosts[id]!.name +
+        '</b>　' +
+        boosts[id]!.desc +
+        '</p>',
+    )
+    .join('')
 export class Panel {
   page = 'home'
   base = 0
@@ -32,9 +43,9 @@ export class Panel {
   }
   home(p: Profile) {
     const s = p.active
-    return `<section class="home"><div class="portrait"><div class="hero"></div></div>
-  <div class="menu paper"><div class="kicker">✧　D A R K N E S S　✧</div>
-  <h1>月影庭园</h1><small>✦ 水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
+    return `<section class="home">
+  <div class="menu"><div class="kicker">DARKNESS</div>
+  <h1>月影庭园</h1>${phases}<small>✦ 水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
   ${btn(s ? '继续' + { prep: '战备', choose: '强化', evolve: '进化', rescue: '补救', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] + '　›' : '进入庭园　›', s ? 'resume' : 'start', 'big gold')}
   ${s ? btn('放弃并开新局', 'replace', 'span') : ''}
   ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings', 'span')}</div></section>`
@@ -43,17 +54,16 @@ export class Panel {
     const w = s.waves.at(-1)!
     return (
       title('第 ' + s.done + ' 波守住了', 'menu', btn('收入 +' + w.income, 'income', 'gold')) +
-      `<section class="paper">
-   <h2>选择一项强化 · 持续至本局结束</h2>
-   <small>击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${s.gold} ${w.free.map((id) => '获得 ' + gears[id]!.name).join(' ')}</small>
+      `<section class="blessings">
+   <h1>老虎机强化</h1>
+   <p>三选一　·　持续至本局结束</p>
    <div class="cards">${s.options
      .map(
-       (
-         id,
-       ) => `<article><div class="rune">${({ L: '✥', C: '∞', Q: '✦', E: '◉', M: '⚗', R: '✷' } as Record<string, string>)[id[0]!]}</div><h2>${boosts[id]!.name}</h2>
+       (id) => `<article><div class="rune">${boostArt(id)}</div><h2>${boosts[id]!.name}</h2>
    <p>${boosts[id]!.desc}</p>${btn('确认选择', 'choose ' + id, 'blue')}</article>`,
      )
-     .join('')}</div></section>`
+     .join('')}</div>
+   <small>击杀 ${w.kills}　·　宝箱 ${w.boxes}　·　金币 ${s.gold} ${w.free.map((id) => '获得 ' + gears[id]!.name).join(' ')}</small></section>`
     )
   }
   board(values: number[], lit: number[][], select = false) {
@@ -138,7 +148,9 @@ export class Panel {
     )
   }
   results(r: Report) {
-    const v = seq(3).map((i) => r.waves.reduce((n, w) => n + (this.bossOnly ? w.boss : w.damage)[i]!, 0)),
+    const v = seq(3).map((i) =>
+        r.waves.reduce((n, w) => n + (this.bossOnly ? w.boss : w.damage)[i]!, 0),
+      ),
       total = v.reduce((a, b) => a + b)
     return (
       title('对局战报', 'back', btn(this.bossOnly ? '全局伤害' : '首领伤害', 'toggle')) +

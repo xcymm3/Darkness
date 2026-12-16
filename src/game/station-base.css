@@ -7,23 +7,16 @@
 }
 .garden main.prep::before {
   filter: none;
-  background:
-    linear-gradient(#0a285c47, #082d57a6),
-    var(--garden) center/cover;
 }
 .station {
   --gapS: clamp(5px, 1.6dvh, 18px);
   --padS: clamp(5px, 1.5dvh, 18px);
-  --rad: clamp(11px, 2.5dvh, 28px);
-  --edge: clamp(2px, 0.4dvh, 5px);
-  --filigree: linear-gradient(115deg, #985725, #f5c166 12%, #fff8c2 29%, #e1a440 48%, #fff3a0 72%, #b16825);
   display: grid;
   grid-template-rows: 10.5% minmax(0, 1fr);
   gap: calc(var(--gapS) * 1.5);
   width: min(100%, 211dvh);
   height: min(100%, 62vw);
   flex: none;
-  color: #17345f;
   font-size: clamp(12px, min(1.47vw, 2.9dvh), 32px);
   font-weight: 750;
   user-select: none;
@@ -41,13 +34,12 @@
   white-space: nowrap;
   line-height: 1.1;
   padding: 0 0.55em;
-  border-radius: 0.65em;
 }
 .station button:disabled {
   opacity: 0.65;
   filter: saturate(0.54);
 }
-.station button svg {
+.station button svg:not(.insignia) {
   width: 1.3em;
   height: 1.3em;
 }
@@ -60,55 +52,26 @@
   vertical-align: middle;
   pointer-events: none;
 }
-.insignia {
-  width: 1.35em;
-  background-image: url('/garden/symbols.webp');
-  background-size: 400% 200%;
-}
 .gear-art {
-  background-image: url('/garden/gear.webp');
+  background-image: url('/moon/gear.webp');
   background-size: 600% 600%;
   width: 2em;
 }
 dialog > .gear-art {
   width: 5.5em;
 }
-.station .ribbon,
-.station .parchment {
-  border: var(--edge) solid transparent;
-  border-radius: var(--rad);
-  background:
-    linear-gradient(110deg, #fffcf0, #fff2d6 60%, #fffbeb) padding-box,
-    var(--filigree) border-box;
-  box-shadow:
-    0 0 0 1px #7f4825,
-    0 0.26em 0.5em #11295366,
-    inset 0 0 0 1px #fff,
-    inset 0 0 1em #d39b5344;
-}
 .station .ribbon {
   display: flex;
   align-items: center;
   gap: 1em;
   padding: 0.32em 0.5em;
-  color: white;
-  background:
-    linear-gradient(180deg, #326396, #162f5d) padding-box,
-    var(--filigree) border-box;
-  box-shadow:
-    0 0 0 1px #8b5026,
-    0 0.2em 0.32em #11295366,
-    inset 0 1px 3px #b1e7ff70;
 }
 .ribbon strong {
   letter-spacing: 0.12em;
   font-size: 1.33em;
-  color: #fff3c4;
-  text-shadow: 0 2px #102545;
 }
 .wave-next {
   padding-left: 1.1em;
-  border-left: 1px solid #fbe2ac6e;
   font-size: 0.96em;
 }
 .purse {
@@ -123,22 +86,12 @@ dialog > .gear-art {
   font-weight: 900;
   padding: 0 0.75em;
   border-radius: 2em;
-  background: #0c2448;
-  color: #ffe899;
-  box-shadow:
-    inset 0 2px 3px #020d21,
-    0 1px 1px #6387af;
-  border: 1px solid #607897;
 }
 .ribbon button {
   height: 100%;
   padding-inline: 1.1em;
 }
 .ribbon .round {
-  background: #153964;
-  color: #fff4d4;
-  border: 1px solid #dbad64;
-  box-shadow: inset 0 1px 4px #89c9ff85;
   width: auto;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -147,43 +100,6 @@ dialog > .gear-art {
 .ribbon .round svg {
   width: 59%;
   height: 59%;
-}
-.ribbon .cut {
-  color: #772d3e;
-  background: linear-gradient(#fffdf2, #ffdfcb);
-  border-color: #fcbd90;
-  box-shadow:
-    inset 0 1px white,
-    0 2px #844343;
-}
-.station .sun,
-.station .sky,
-.station .crimson {
-  border: 1.5px solid #c37924;
-  box-shadow:
-    inset 0 2px 1px #fff9,
-    inset 0 -3px #a843161f,
-    0 2px #8a471d;
-  color: #592a15;
-  background: linear-gradient(#fff5a1, #ffcb52 56%, #ffae29);
-}
-.station .sky {
-  color: white;
-  background: linear-gradient(#6bb9eb, #347fbd 57%, #2961a2);
-  border-color: #264580;
-  box-shadow:
-    inset 0 2px #ffffff7a,
-    0 2px #193b75;
-  text-shadow: 0 1px #14355b;
-}
-.station .crimson {
-  color: white;
-  background: linear-gradient(#ff8b6d, #f44540 50%, #c8182e);
-  border: 2px solid #ffdc87;
-  box-shadow:
-    inset 0 2px #ffe9c1b5,
-    0 2px 2px #630b19;
-  text-shadow: 0 2px #aa1833;
 }
 .ribbon .sun {
   font-size: 1.18em;
@@ -219,22 +135,16 @@ dialog > .gear-art {
   gap: 0;
 }
 .trim {
-  background: linear-gradient(#326095, #1c3a68);
-  color: #fff4d3;
-  text-shadow: 0 1px 2px #0f1f42;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.42em;
   font-size: 1.11em;
   letter-spacing: 0.05em;
-  border-bottom: 2px solid #e3ae59;
-  box-shadow: inset 0 1px 3px #b6ebff70;
   font-weight: 800;
 }
 .trim .insignia {
   width: 1.46em;
-  filter: drop-shadow(0 2px 1px #13294a);
 }
 .shelf {
   grid-template-rows: 10% minmax(0, 1fr) 12%;
@@ -247,32 +157,10 @@ dialog > .gear-art {
 }
 .offer {
   position: relative;
-  border-radius: 0.65em;
   display: flex;
   align-items: center;
   min-height: 0;
   min-width: 0;
-  border: 1.5px solid var(--border, #c99c5c);
-  background: linear-gradient(145deg, #fffdf5 40%, var(--tint, #f7e6bc));
-  box-shadow:
-    inset 0 0 0 2px #fffc,
-    0 2px 2px #713b1326;
-}
-.rank0 {
-  --border: #95adba;
-  --tint: #d9e9f1;
-}
-.rank1 {
-  --border: #58a0d9;
-  --tint: #c7eaff;
-}
-.rank2 {
-  --border: #a476dc;
-  --tint: #e5d1ff;
-}
-.rank3 {
-  --border: #ea9e25;
-  --tint: #ffe29c;
 }
 .station .product {
   display: grid;
@@ -280,8 +168,6 @@ dialog > .gear-art {
   height: 100%;
   padding: 4%;
   background: none;
-  border: none;
-  box-shadow: none;
   grid-template-columns: 42% 1fr;
   grid-template-rows: 1fr 1fr;
   column-gap: 4%;
@@ -297,7 +183,6 @@ dialog > .gear-art {
   grid-row: 1/3;
   width: 100%;
   max-height: 100%;
-  filter: drop-shadow(0 3px 2px #63311244);
 }
 .fee {
   align-self: start;
@@ -305,11 +190,7 @@ dialog > .gear-art {
   align-items: center;
   gap: 0.25em;
   font-size: 1.05em;
-  color: #92430e;
   font-weight: 900;
-}
-.poor .fee {
-  color: #b51d41;
 }
 .station .pin {
   position: absolute;
@@ -317,18 +198,11 @@ dialog > .gear-art {
   top: 2%;
   width: 2.05em;
   height: 2em;
-  color: #697f95;
-  border: 0;
   background: none;
-  box-shadow: none;
   padding: 0;
-}
-.station .held {
-  color: #c06a17;
 }
 .station .gone {
   justify-content: center;
-  color: #967958;
 }
 .shelf > .sky {
   margin: 0 var(--padS) var(--padS);
@@ -345,7 +219,6 @@ dialog > .gear-art {
 .pack small {
   font-size: 0.76em;
   letter-spacing: 0;
-  color: #c9e4ff;
 }
 .sorters {
   margin-left: auto;
@@ -355,15 +228,9 @@ dialog > .gear-art {
 }
 .station .order {
   font-size: 0.78em;
-  color: #17345f;
-  background: linear-gradient(#fff, #d4e9fd);
-  border: 1px solid #bad9ed;
-  border-radius: 0.45em;
-  box-shadow: 0 2px #122749;
 }
 .pack .warn {
   font-size: 0.78em;
-  color: #ffc9cb;
   margin-left: auto;
 }
 .pack .pockets {
@@ -373,66 +240,28 @@ dialog > .gear-art {
   padding: var(--padS);
   gap: clamp(3px, 0.8dvh, 11px);
 }
-.station .pockets {
-  background: linear-gradient(135deg, #1a3053, #2d5076);
-  box-shadow: inset 0 0 0.9em #0a1b3bb3;
-}
-.q0 {
-  --glow: #b6c8dd;
-  --lit: #647e9b;
-}
-.q1 {
-  --glow: #74f79b;
-  --lit: #20c772;
-}
-.q2 {
-  --glow: #76d9ff;
-  --lit: #108aff;
-}
-.q3 {
-  --glow: #e4a4ff;
-  --lit: #a233ff;
-}
-.q4 {
-  --glow: #ffdd6a;
-  --lit: #ff9600;
-}
 .station .socket {
   padding: 0;
   position: relative;
   isolation: isolate;
   touch-action: none;
-  border-radius: 0.48em;
   cursor: grab;
-  background: radial-gradient(ellipse at 50% 105%, var(--lit), #243656 84%);
-  border: 2px solid var(--glow);
-  box-shadow:
-    inset 0 0 0.45em var(--lit),
-    0 0 0.36em var(--lit);
-  color: #fff;
 }
 .station .socket.q0 {
-  box-shadow:
-    inset 0 0 0.25em #deecff7d,
-    0 0 0.1em #96b2d66e;
   border-width: 1px;
 }
 .station .socket.vacant {
-  background: #12294775;
-  border: 1px solid #7389a563;
-  box-shadow: inset 0 2px 4px #0c1f3a99;
   cursor: default;
 }
 .socket .insignia {
   width: auto;
   height: 79%;
   max-width: 88%;
-  filter: drop-shadow(0 1px 2px #0007);
 }
 .socket b,
 .socket em,
 .socket u,
-.socket svg {
+.socket svg:not(.insignia) {
   position: absolute;
   pointer-events: none;
 }
@@ -440,8 +269,6 @@ dialog > .gear-art {
   bottom: 0;
   right: 0;
   padding: 0.08em 0.19em;
-  background: #091d42de;
-  border-radius: 0.3em;
   font-size: 0.73em;
   font-weight: bold;
 }
@@ -449,25 +276,19 @@ dialog > .gear-art {
   font-style: normal;
   top: 0;
   right: 0;
-  color: #fffbc1;
-  text-shadow: 0 0 0.3em #ff8e00;
 }
-.station .socket svg {
+.station .socket svg:not(.insignia) {
   top: 0.08em;
   left: 0.08em;
   width: 1em;
   height: 1em;
-  color: #ffc457;
-  filter: drop-shadow(0 1px 1px #50280a);
 }
 .socket u {
   inset: 0;
   display: grid;
   place-items: center;
   text-decoration: none;
-  background: #142745aa;
   font-size: 0.86em;
-  text-shadow: 0 1px 2px black;
 }
 .station .socket.ghost {
   position: fixed;
@@ -483,7 +304,6 @@ dialog > .gear-art {
   opacity: 0.46;
 }
 .station .socket.drop-here {
-  outline: 3px solid #ffd463;
   outline-offset: 1px;
   filter: brightness(1.4);
 }
@@ -512,20 +332,11 @@ dialog > .gear-art {
   grid-template-columns: 1fr 1.18fr 1fr;
 }
 .forgebox .socket:nth-child(2) {
-  outline: 2px solid #ffc13c;
   outline-offset: 1px;
 }
 .forgebox .socket.vacant,
 .heat {
-  background: #f5e6cf;
-  border: 1px dashed #c8a271;
-  color: #8d673a;
-  box-shadow: inset 0 2px 3px #9d6f4936;
   font-size: 0.82em;
-}
-.forgebox .socket.vacant:nth-child(2) {
-  background: #fff3cb;
-  color: #885313;
 }
 .forge-actions {
   display: flex;
@@ -538,29 +349,18 @@ dialog > .gear-art {
 .station .forge-actions .sun {
   flex: 2;
 }
-.team .trim {
-  background: linear-gradient(#457fc0, #224c85);
-}
-.station .team {
-  background:
-    linear-gradient(#335c94, #15305d) padding-box,
-    var(--filigree) border-box;
-}
 .team .skill-names {
   font-size: 0.78em;
   line-height: 1.08;
   text-align: center;
   letter-spacing: -0.04em;
-  color: #fff8df;
   padding-bottom: var(--padS);
 }
 .team .socket.vacant {
   font-size: 1.5em;
-  color: #badcff;
 }
 .breaking .socket:not(.protect, .vacant) {
   cursor: crosshair;
-  outline: 2px solid #ff6771;
 }
 .breaking :is(.forgebox, .team, .shelf, .arcade, .protect) {
   filter: saturate(0.32);
@@ -578,11 +378,188 @@ dialog > .gear-art {
 }
 .item-head .insignia {
   width: 3em;
-  border-radius: 0.6em;
-  background-color: #243654;
-  box-shadow: 0 0 0.6em var(--lit);
-  border: 2px solid var(--glow);
 }
 .gem-detail + .row {
   margin-bottom: 0.6em;
+}
+
+/* Containers use the same nine-sliced thorn strokes as the battle menu. */
+.station .parchment,
+.station .ribbon {
+  border: 2px solid var(--paper);
+  border-image: var(--thorns);
+  background: #020b0df5;
+  color: var(--paper);
+}
+.station .ribbon {
+  border-image: none;
+  background: transparent;
+  border: none;
+  padding-inline: 0;
+  position: relative;
+  isolation: isolate;
+}
+.ribbon::before,
+.ribbon::after {
+  content: '';
+  position: absolute;
+  top: 1%;
+  bottom: 1%;
+  z-index: -1;
+  background: var(--ink);
+  border: 1.5px solid var(--paper);
+  border-image: var(--thorns);
+  width: 33%;
+  left: 0;
+}
+.ribbon::after {
+  left: auto;
+  right: 0;
+  width: 36%;
+}
+.wave-next {
+  border-left: 1px solid #a69882;
+}
+.ribbon .round,
+.purse {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--paper);
+}
+.ribbon .round {
+  margin-left: 0.34em;
+}
+.ribbon .sun {
+  margin-right: 0.34em;
+}
+.station .insignia {
+  width: 1.25em;
+  height: 1.25em;
+}
+.trim {
+  border-bottom: 1px solid #a99d87;
+}
+.trim .insignia {
+  width: 1.25em;
+  height: 1.25em;
+}
+.station .offer {
+  border: 1px solid #59736f;
+  border-radius: 5px;
+  background: linear-gradient(100deg, #102024, #02090b 64%);
+}
+.station :is(.pin, .product, .lever) {
+  border: none;
+  box-shadow: none;
+  color: var(--paper);
+}
+.station .pin {
+  color: #8ea29e;
+}
+.station .held,
+.station .poor .fee,
+.pack .warn,
+.station .readout.spilt {
+  color: #ff6964;
+}
+.station .gone {
+  color: #a99d87;
+}
+.station :is(.order, .cut, .forge-actions .sun) {
+  color: #080e10;
+  background: #e9ddc7;
+  border: 1px solid #f6ecd6;
+  box-shadow: inset 0 0 0 1px #afa895;
+}
+.station .order {
+  letter-spacing: 0;
+}
+.q0 {
+  --glow: #4a6c6a;
+  --lit: #102527;
+}
+.q1 {
+  --glow: #76aaa1;
+  --lit: #235152;
+}
+.q2 {
+  --glow: #bde8df;
+  --lit: #498587;
+}
+.q3 {
+  --glow: #ffefd1;
+  --lit: #978363;
+}
+.q4 {
+  --glow: #ff5355;
+  --lit: #c01222;
+}
+.station .socket,
+.item-head .insignia {
+  background: #030d0f;
+  border: 1.5px solid var(--glow);
+  box-shadow:
+    inset 0 0 0.38em var(--lit),
+    0 0 0.22em var(--lit);
+  color: var(--paper);
+  border-radius: 0.24em;
+}
+.station .socket:is(.q2, .q3, .q4):before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border: 1px solid var(--glow);
+  clip-path: polygon(0 0, 22% 0, 0 22%, 0 78%, 22% 100%, 0 100%, 0 0, 100% 0, 100% 22%, 78% 0);
+}
+.station .socket.vacant {
+  border: 1px solid #385554;
+  background: #041013;
+  box-shadow: inset 0 0 0 2px #01090a;
+}
+.station .socket .insignia {
+  width: 74%;
+  height: 74%;
+}
+.station .socket b,
+.station .socket u {
+  background: #030a0d;
+  color: var(--paper);
+  letter-spacing: 0;
+}
+.socket em,
+.station .socket svg:not(.insignia) {
+  color: #fff4da;
+  filter: drop-shadow(0 0 2px black);
+}
+.socket em {
+  text-shadow: 0 0 5px red;
+}
+.station .socket.drop-here {
+  outline: 3px solid var(--paper);
+}
+.station .forgebox .socket.vacant,
+.heat {
+  background: #e8dcc6;
+  color: #101718;
+  border: 1px solid var(--paper);
+  box-shadow: inset 0 0 0 2px #968a78;
+}
+.station .forgebox .socket:nth-child(2) {
+  outline: 2px solid #de1721;
+  outline-offset: 1px;
+}
+.station .forgebox .socket.vacant:nth-child(2) {
+  color: #42060a;
+  background: #fff1d6;
+  box-shadow: inset 0 0 0 2px #c61722;
+}
+.station .team .sockets {
+  gap: 0.45em;
+}
+.team .skill-names {
+  color: var(--paper);
+}
+.breaking .socket:not(.protect, .vacant) {
+  outline: 2px solid #ff5355;
 }

@@ -1,8 +1,8 @@
 # Darkness · 月影庭园
 
-[在线试玩](https://xcymm3.github.io/Darkness/) · [首轮开发计划](production/sprints/garden-01.md) · [测试结果](tests/evidence/garden-01.md) · [游戏设计](design/gdd/game-concept.md)
+[在线试玩](https://xcymm3.github.io/Darkness/) · [五张游戏截图](design/ux/moon-preview/) · [首轮开发计划](production/sprints/garden-01.md) · [测试结果](tests/evidence/garden-01.md) · [游戏设计](design/gdd/game-concept.md)
 
-粉发炼金少女在温室里守住九个 60 秒波次，再挑战两阶段的月蚀庭主。最终波不限时。建议手机横屏，桌面也能玩。
+白发魔女在月下庭园里守住九个 60 秒波次，再挑战两阶段的月蚀庭主。最终波不限时。建议手机横屏，桌面也能玩。
 
 ## 试一局
 
@@ -26,6 +26,6 @@ npm run simulate
 npm run dev
 ```
 
-本地开发主页可进入独立测试局，测试数据和正常存档分开。正式构建禁止打入开发者模块。`npm run sprites` 将原画编译成九张 WebP。`npm run build` 以相对路径输出到 dist，可用 `npm run preview` 检查。main 分支通过 [Pages 工作流](.github/workflows/pages.yml) 部署。
+本地开发主页可进入独立测试局，测试数据和正常存档分开。正式构建禁止打入开发者模块。`npm run sprites` 将[美术原稿](art/moon/)和[四向动作](design/art/white-witch/motion/)编译成十二张 WebP。`npm run build` 以相对路径输出到 dist，可用 `npm run preview` 检查。main 分支通过 [Pages 工作流](.github/workflows/pages.yml) 部署。
 
 [架构](docs/architecture/architecture.md) · [测试入口](tests/README.md) · [进度记录](production/session-state/active.md)

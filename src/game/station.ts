@@ -3,7 +3,7 @@ import type { Gem, Run } from './state.ts'
 import { left, price, refreshFee, spinCost } from './prep.ts'
 import { canBreak, qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
-import { btn } from './icons.ts'
+import { btn, gem } from './icons.ts'
 
 export type Station = {
   bench: Bench
@@ -55,11 +55,10 @@ export function gearArt(id: string) {
   const n = inventoryIcons.indexOf(id)
   return `<i class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
 }
-export const icon = (i: number) =>
-  `<i aria-hidden="true" class="insignia" style="background-position:${((i % 4) * 100) / 3}% ${i > 3 ? 100 : 0}%"></i>`
+export const icon = (i: number) => gem(i, 'insignia')
 const coin = icon(4)
 const lockMark = (locked: boolean) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#fff8db" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 4 8 8-8 8M13 4l8 8-8 8"/></svg>'
 const refresh =
@@ -91,29 +90,15 @@ const lamps = (n: number) =>
     .map(() => '<i></i>')
     .join('') +
   '</div>'
-const marquee = `<svg class="marquee" aria-hidden="true" viewBox="0 0 360 90">
- <defs>
- <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff3b2"/><stop offset=".35" stop-color="#ffbd43"/><stop offset=".72" stop-color="#bc581a"/><stop offset=".9" stop-color="#ffe07b"/><stop offset="1" stop-color="#ffb62c"/></linearGradient>
- <linearGradient id="ruby" x2=".2" y2="1"><stop stop-color="#ffac76"/><stop offset=".3" stop-color="#ff4a45"/><stop offset=".64" stop-color="#c20932"/><stop offset="1" stop-color="#ff4c2c"/></linearGradient>
- <g id="goldWing" stroke="#8d451f" stroke-width="2" stroke-linejoin="round">
- <path fill="url(#brass)" d="M136 75Q102 89 68 67L81 64Q53 64 31 37L49 39Q25 31 13 7Q65 27 128 25Z"/>
- <path fill="#fff3b7" stroke="none" d="M24 16Q64 30 103 29L108 43Q55 36 24 16M43 44L105 52L111 60Q65 55 43 44"/>
- <path fill="url(#brass)" d="m71 36 5 11 13 2-10 8 2 12-10-6-11 6 2-12-9-8 13-2z"/></g>
- <path id="lucky7" d="M-18-21H18V-10Q5 3 5 23H-12Q-11 4 5-9H-7L-9-4H-18Z" stroke-linejoin="round" stroke="url(#brass)" stroke-width="5" paint-order="stroke" fill="url(#ruby)"/>
- </defs>
- <use href="#goldWing"/><use href="#goldWing" transform="translate(360 0) scale(-1 1)"/>
- <path d="M86 72 92 25Q140 2 180 5Q224 2 268 25L274 72Z" stroke="#753024" stroke-width="8" fill="#501331"/>
- <path d="M86 72 92 25Q140 2 180 5Q224 2 268 25L274 72Z" stroke="url(#brass)" stroke-width="6" fill="#63132f"/>
- <use href="#lucky7" transform="translate(128 47) rotate(-11)"/><use href="#lucky7" transform="translate(232 47) rotate(11)"/><use href="#lucky7" transform="translate(180 39) scale(1.25)"/>
- <path d="M90 76Q180 66 270 76" fill="none" stroke="#ffda7b" stroke-width="4"/>
- </svg>`
+const marquee = '<div class="marquee" aria-hidden="true"></div>'
 function machine(s: Run, u: Station) {
   const busy = u.spinIndex >= 0,
     r = busy ? s.rounds[u.spinIndex] : s.rounds.at(-1)
   const board = r?.board ?? (s.board.length ? s.board : [0, 2, 3, 1, 0, 1, 3, 1, 2])
   const hit = r?.lines ?? [],
     fee = spinCost(s)
-  const extra = (u.bias >= 0 ? '偏好' + elements[u.bias] : '') + (u.lock >= 0 ? ' 锁格' + (u.lock + 1) : '')
+  const extra =
+    (u.bias >= 0 ? '偏好' + elements[u.bias] : '') + (u.lock >= 0 ? ' 锁格' + (u.lock + 1) : '')
   const tip = busy
     ? '第 ' + (u.spinIndex + 1) + ' 盘 · ' + (r?.amount || 0) + ' 枚'
     : s.note || '横、竖、斜三连得元素'
@@ -167,7 +152,9 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const bench = place === 'bench',
     slot = place === 'slots'
   const desc = bench ? (i === 1 ? '主体' : '材料') : (slot ? '出战位' : '仓位') + (i + 1)
-  const name = g ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '') : desc
+  const name = g
+    ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '')
+    : desc
   const selected = g && !bench ? u.bench.indexOf(g.id) : -1
   const fresh = g && !bench && s.fresh.includes(g.id)
   const protect = u.breaking && g && !canBreak(s, g)

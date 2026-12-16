@@ -4,7 +4,7 @@
 
 ## 试玩后 · 美术方向确认
 
-2026-12-16 选定 **B · 极简暗黑风**。[战斗基准图](../../design/ux/style-comparison/B-battle.png)与[战备基准图](../../design/ux/style-comparison/B-prep.png)作为后续制作依据，详见[美术规范](../../design/art/art-bible.md)。现有试玩资源保持原样。下一步优先验证手机实尺寸下的敌我轮廓、弹道与战备读图，主角具体造型待试画。
+2026-12-16 选定 **B · 极简暗黑风**。[战斗基准图](../../design/ux/style-comparison/B-battle.png)与[战备基准图](../../design/ux/style-comparison/B-prep.png)作为后续制作依据，详见[美术规范](../../design/art/art-bible.md)。试玩版已接入[白发魔女四向动作](../../design/art/white-witch/motion/)、月夜庭园、八种小怪、两阶段庭主、32 个强化和 36 个装备图标。[五张游戏截图](../../design/ux/moon-preview/)记录当前效果。下一步在真机验证敌我轮廓、弹道辨识与战备触控。
 
 ## 第 6 轮 · 十波试玩
 

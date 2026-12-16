@@ -35,7 +35,7 @@
           s.gold = 200
           s.bag = Array.from({ length: 36 }, (_, i) => (i < 18 ? make(s, i % 4) : null))
           spin(s, false, -1, -1, [0, 1, 0, 2, 0, 3, 0, 2, 0])
-          if (page === 'battle' || page === 'boss') {
+          if (['battle', 'boss', 'pause'].includes(page)) {
             s.done = page === 'boss' ? 9 : 6
             s.phase = 'fight'
             s.slots = [0, 1, 2].map((t) => ({ ...make(s, t), l: 3, route: 1 }))
@@ -60,12 +60,14 @@
         indexedDB.deleteDatabase(key)
         c.testing = false
         c.options.skip = true
-        if (page === 'battle' || page === 'boss') {
+        if (['battle', 'boss', 'pause'].includes(page)) {
           c.show('battle')
-          for (let i = 0; i < (page === 'boss' ? 622 : 1354); i++)
-            c.world.advance(Math.cos(i / 65), Math.sin(i / 65), true)
+          const tick = Number(new URLSearchParams(location.search).get('tick') || 3396)
+          const frames = page === 'boss' ? 622 : Math.min(3599, tick)
+          for (let i = 0; i < frames; i++) c.world.advance(Math.cos(i / 65), Math.sin(i / 65), true)
           paint(c.canvas.getContext('2d'), c.world, art, false)
           c.renderHUD()
+          if (page === 'pause') c.pause()
         } else {
           if (['prep', 'forge', 'break'].includes(page)) {
             s = c.profile.active

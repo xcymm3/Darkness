@@ -5,7 +5,19 @@ import { gearArt, icon } from './station.ts'
 import { Battle } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import { empty, gears, boosts, rarities, find, seq, label, crystals, end, start, elements } from './state.ts'
+import {
+  empty,
+  gears,
+  boosts,
+  rarities,
+  find,
+  seq,
+  label,
+  crystals,
+  end,
+  start,
+  elements,
+} from './state.ts'
 import type { Run, Profile } from './state.ts'
 import { openStore, SAVE } from './save.ts'
 import {
@@ -22,11 +34,18 @@ import {
   left,
   spinCost,
 } from './prep.ts'
-import { gem, btn, symbols } from './icons.ts'
+import { gem, btn, symbols, phases } from './icons.ts'
 import { row, terms, stats, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
-type Options = { hand: number; speed: number; scale: number; silent: boolean; seen: string[]; skip: boolean }
+type Options = {
+  hand: number
+  speed: number
+  scale: number
+  silent: boolean
+  seen: string[]
+  skip: boolean
+}
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
 export class Client extends Panel {
@@ -90,7 +109,8 @@ export class Client extends Panel {
     this.cancelDrag = attachDrag(
       this.app,
       this.stop.signal,
-      () => this.page === 'prep' && !this.busy && !this.breaking && this.spinIndex < 0 && !this.dialog.open,
+      () =>
+        this.page === 'prep' && !this.busy && !this.breaking && this.spinIndex < 0 && !this.dialog.open,
       (...args) => this.dropItem(...args),
     )
     root.addEventListener(
@@ -251,6 +271,7 @@ export class Client extends Panel {
     this.toastTimer = window.setTimeout(() => (this.notice.textContent = ''), 2400)
   }
   box(caption: string, body: string, force = false) {
+    this.dialog.classList.remove('pause-menu')
     this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn('返回', 'close', 'cancel')}`
     this.dialog.dataset.force = force ? '1' : '0'
     if (!this.dialog.open) this.dialog.showModal()
@@ -335,7 +356,13 @@ export class Client extends Panel {
           (this.profile.reports
             .map((r, i) =>
               btn(
-                new Date(r.at).toLocaleString() + '　' + r.end + ' · ' + r.done + ' 波 · 水晶 +' + r.reward,
+                new Date(r.at).toLocaleString() +
+                  '　' +
+                  r.end +
+                  ' · ' +
+                  r.done +
+                  ' 波 · 水晶 +' +
+                  r.reward,
                 'report ' + i,
                 'bar',
               ),
@@ -464,28 +491,40 @@ export class Client extends Panel {
     const battle = this.page === 'battle'
     this.box(
       battle ? '暂停' : '本局菜单',
-      row(
-        ...(battle
-          ? [btn('继续', 'continue', 'gold')]
-          : [
-              btn('返回', 'ok', 'blue'),
-              ...(this.run.phase === 'prep'
-                ? [
-                    btn('角色', 'party'),
-                    btn('记录', 'records'),
-                    btn('抽前干预', 'intervene'),
-                    this.run.stock[3] ? btn('旧货架 · ' + gears[this.run.stock[3]]!.name, 'quote 3') : '',
-                  ]
-                : []),
-            ]),
-        btn('玩法说明', 'help'),
-        btn('设置', 'settings'),
-        btn('回到庭园', 'home'),
-        btn('放弃本局', 'abandon', 'danger'),
-        this.dev ? btn(this.testing ? '调试面板' : '进入测试局', 'dev') : '',
-      ) + (battle ? '<p>回营后可从本波起点续玩。</p>' : ''),
+      (battle
+        ? phases +
+          '<p class="pause-info">第 ' +
+          (this.run.done + 1) +
+          ' / 10 波　·　已战斗 ' +
+          Math.floor(this.world!.time) +
+          ' 秒</p>'
+        : '') +
+        row(
+          ...(battle
+            ? [btn('继续游戏', 'continue', 'gold')]
+            : [
+                btn('返回', 'ok', 'blue'),
+                ...(this.run.phase === 'prep'
+                  ? [
+                      btn('角色', 'party'),
+                      btn('记录', 'records'),
+                      btn('抽前干预', 'intervene'),
+                      this.run.stock[3]
+                        ? btn('旧货架 · ' + gears[this.run.stock[3]]!.name, 'quote 3')
+                        : '',
+                    ]
+                  : []),
+              ]),
+          btn('玩法说明', 'help'),
+          btn('设置', 'settings'),
+          btn('回到庭园', 'home'),
+          btn('放弃本局', 'abandon', 'danger'),
+          this.dev ? btn(this.testing ? '调试面板' : '进入测试局', 'dev') : '',
+        ) +
+        (battle ? '<p>回到庭园后，可从本波起点续玩。</p>' : ''),
       true,
     )
+    this.dialog.classList.toggle('pause-menu', battle)
   }
   mountBattle() {
     const b = (this.world = new Battle(this.run))
@@ -558,7 +597,7 @@ export class Client extends Panel {
         : '第 ' + b.wave + ' / 10 波　✦ ' + (b.run.gold + b.income()),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
-    set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(60 - b.time) + ' s')
+    set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(60 - b.time) + ' 秒')
     this.app
       .querySelectorAll('.slotsHud b')
       .forEach((el, i) => (el.textContent = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''))
@@ -648,7 +687,8 @@ export class Client extends Panel {
       bench = this.bench.indexOf(id),
       q = qualityOf(g)
     const choice = this.bench[0] === 0 ? 0 : 2
-    const asMaterial = !on && !g.lock && g.l < 4 && !this.bench[choice] && !(this.furnace && choice === 2)
+    const asMaterial =
+      !on && !g.lock && g.l < 4 && !this.bench[choice] && !(this.furnace && choice === 2)
     this.box(
       label(g),
       `<div class="gem-detail"><div class="item-head q${q}">${icon(g.t)}${rarities[q]} · ${on ? '出战中' : '仓库'}${g.lock ? ' · 已锁定' : ''}</div>
