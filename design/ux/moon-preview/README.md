@@ -7,10 +7,12 @@
 | [主菜单](home.png) | `#home` | 白发魔女、月相和入口 |
 | [初始战备](opening.png) | `#opening` | 10 金币、空出战栏和锁定的商店 |
 | [首抽领奖](rewards.png) | `#rewards` | 双线中奖示例，奖励在领奖槽等待收取 |
-| [游戏内](battle.png) | `?tick=3396#battle` | 第七波、冰系法阵、敌方弹道、技能冷却 |
+| [游戏内](battle.png) | `?tick=3051#battle` | 第七波、六重冰球、追击怪群、技能冷却 |
 | [老虎机强化](choose.png) | `#choose` | 首波三选一及强化图标 |
-| [战备大厅](prep.png) | `#prep` | 装备商店、转轮、仓库、工作台和出战栏 |
-| [ESC 菜单](pause.png) | `?tick=3396#pause` | 暂停状态、已战斗时间和续玩提示 |
+| [战备大厅](prep.png) | `#prep` | 兑换券商店、转轮、仓库、等价工作台、出战栏与装备栏 |
+| [三级进化](evolve.png) | `#evolve` | 数量路线和另一种形态二选一 |
+| [庭主战](boss.png) | `#boss` | 首领血量、正计时 |
+| [ESC 菜单](pause.png) | `?tick=3051#pause` | 暂停状态、已战斗时间和续玩提示 |
 
 通过 `?tick=360#rolling` 查看拉杆下压，`?tick=2130#rolling` 查看分行定格，`?tick=330#land` 查看奖励弹出。时间单位为毫秒。使用 `?jackpot=1#prep` 预览一次掉落 16 枚的分页效果。
 
