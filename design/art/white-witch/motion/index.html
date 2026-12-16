@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Darkness · 白发魔女四向动作</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #f8e8ce;
+      background: #040d10;
+      font:
+        15px/1.45 system-ui,
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: clamp(10px, 2vw, 26px);
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 {
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      margin: 0;
+    }
+    h1 span {
+      font: 18px Georgia;
+      letter-spacing: 0.2em;
+      margin-right: 18px;
+    }
+    nav {
+      gap: 6px;
+    }
+    button,
+    select {
+      border: 1px solid #406468;
+      background: #0b2024;
+      color: inherit;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 7px 12px;
+      font: inherit;
+    }
+    button:hover,
+    select:hover {
+      border-color: #f8e8ce;
+    }
+    button[aria-pressed='true'] {
+      background: #a41521;
+      color: #fff;
+    }
+    section {
+      display: grid;
+      grid-template-columns: clamp(38px, 8vw, 88px) repeat(4, 1fr);
+      place-items: center;
+      text-align: center;
+      margin: 18px auto 15px;
+      border-block: 1px solid #325054;
+      padding: 12px 0;
+    }
+    b {
+      font-size: 16px;
+      line-height: 1.8;
+    }
+    i {
+      display: block;
+      color: #b1cfc9;
+      font: 12px Georgia;
+      letter-spacing: 0.1em;
+    }
+    section::before {
+      content: '✦';
+      color: #d42732;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      width: 224px;
+      min-width: 0;
+    }
+    .small canvas {
+      width: 56px;
+    }
+    .small {
+      row-gap: 20px;
+    }
+    input {
+      accent-color: #df3441;
+      flex: 1;
+      min-width: 100px;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      color: #a2bcb9;
+      font-size: 14px;
+    }
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 16px;
+      }
+      nav {
+        font-size: 13px;
+      }
+      button,
+      select {
+        padding: 6px;
+      }
+      i {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1><span>DARKNESS</span>白发魔女</h1>
+      <nav>
+        <button id="size" aria-pressed="false">游戏尺寸</button>
+        <select aria-label="播放速度" id="rate">
+          <option value=".25">0.25× 慢放</option>
+          <option value=".5">0.5× 慢放</option>
+          <option value="1" selected>1× 原速</option>
+        </select>
+        <button id="play">暂停</button>
+        <button id="next">下一帧</button>
+      </nav>
+    </header>
+    <section><b>上</b><b>下</b><b>左</b><b>右</b></section>
+    <footer>
+      <output></output><input aria-label="逐帧查看" type="range" min="0" max="47" value="0" />
+    </footer>
+    <p>每秒 25 帧。待机循环一次，走路循环三次。拖动进度条可暂停检查落脚和摆臂。</p>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const grid = document.querySelector('section')
+    const images = ['up', 'down', 'left', 'right'].map((name) => {
+      const img = new Image()
+      img.src = name + '.png'
+      return img
+    })
+    const tracks = []
+    for (const [row, title] of ['待机', '走路'].entries()) {
+      const label = document.createElement('b')
+      label.innerHTML = title + '<i>' + (row ? 'WALK' : 'IDLE') + '</i>'
+      grid.append(label)
+      for (const image of images) {
+        const c = document.createElement('canvas')
+        c.width = 224
+        c.height = 256
+        grid.append(c)
+        tracks.push({ ctx: c.getContext('2d'), image, row })
+      }
+    }
+    const slider = document.querySelector('input')
+    let playing = true,
+      time = 0,
+      last = 0,
+      current = -1
+    function draw(n) {
+      if (current === n) return
+      current = n
+      for (const { ctx, image, row } of tracks) {
+        const f = row ? 48 + (n % 16) : n
+        ctx.clearRect(0, 0, 224, 256)
+        ctx.fillStyle = '#13292e'
+        ctx.beginPath()
+        ctx.ellipse(112, 232, 47, 6, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.drawImage(image, (f % 8) * 224, Math.floor(f / 8) * 256, 224, 256, 0, 0, 224, 256)
+      }
+      document.querySelector('output').textContent = `待机 ${n + 1} / 48　走路 ${(n % 16) + 1} / 16`
+      slider.value = n
+    }
+    function toggle(on) {
+      playing = on
+      $('play').textContent = on ? '暂停' : '继续'
+    }
+    function seek(n) {
+      toggle(false)
+      time = n * 40
+      draw(n)
+    }
+    function loop(now) {
+      if (playing && last) time = (time + (now - last) * Number($('rate').value)) % 1920
+      last = now
+      draw(Math.floor(time / 40))
+      requestAnimationFrame(loop)
+    }
+    $('size').onclick = () => $('size').setAttribute('aria-pressed', grid.classList.toggle('small'))
+    $('play').onclick = () => toggle(!playing)
+    $('next').onclick = () => seek((current + 1) % 48)
+    slider.oninput = () => seek(Number(slider.value))
+    Promise.all(images.map((img) => img.decode()))
+      .then(() => {
+        current = -1
+        requestAnimationFrame(loop)
+      })
+      .catch(() => {
+        document.querySelector('p').textContent = '请将四张 PNG 图集与本页面放在同一目录。'
+      })
+  </script>
+</html>

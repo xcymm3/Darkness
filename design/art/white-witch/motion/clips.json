@@ -1,0 +1,28 @@
+{
+  "width": 224,
+  "height": 256,
+  "anchor": [
+    112,
+    232
+  ],
+  "logicalHeight": 56,
+  "columns": 8,
+  "frameMs": 40,
+  "loop": true,
+  "directions": [
+    "up",
+    "down",
+    "left",
+    "right"
+  ],
+  "clips": {
+    "idle": {
+      "start": 0,
+      "count": 48
+    },
+    "walk": {
+      "start": 48,
+      "count": 16
+    }
+  }
+}
