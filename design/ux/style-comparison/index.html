@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darkness · 美术方向对照</title>
+<style>
+* {box-sizing:border-box}
+body {background:#101115;color:#f1f1f3;margin:0 auto;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;max-width:2450px;padding:clamp(12px,2vw,44px)}
+header,nav,h2 {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header {justify-content:space-between;border-bottom:1px solid #373a40;padding:0 0 16px}
+h1,h2 {font-size:18px;margin:0;letter-spacing:.03em}
+h1 span {color:#f2c984;font-family:Georgia,serif;letter-spacing:.14em;margin-right:14px}
+h2 {margin:24px 0 12px}
+p,small {color:#b4b5c0;font-size:14px;font-weight:400}
+nav {gap:5px}
+button,select {color:inherit;font:inherit;background:#202126;border:1px solid #393a41;border-radius:6px;padding:7px 13px;cursor:pointer}
+button:hover,select:hover {border-color:#f2c984}
+button[aria-pressed=true] {background:#f2c984;color:#1d1811;font-weight:700;border-color:transparent}
+#picks {margin-top:17px}
+#picks:not([hidden]) {display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.3vw,26px)}
+a {display:block;text-decoration:none;color:#ddd;min-width:0}
+a:hover {color:#f2c984}
+img {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#17181e;border-radius:4px}
+a:hover img {outline:1px solid #f2c984}
+.caption {display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:14px}
+.caption span {font-size:13px;color:#aaa}
+section+section {border-top:1px solid #34363d;margin-top:15px}
+@media (max-width:760px) {.pair {grid-template-columns:1fr}button,select {padding:6px 9px}h2{margin:18px 0 9px}}
+</style>
+<header>
+<h1><span>DARKNESS</span>美术方向对照</h1>
+<nav aria-label="对照方式">
+<button data-mode="all" aria-pressed="true">全部 14 张</button>
+<button data-mode="battle" aria-pressed="false">战斗对比</button>
+<button data-mode="prep" aria-pressed="false">战备对比</button>
+</nav>
+</header>
+<div id="picks" hidden><label>左图 <select id="left"></select></label><label>右图 <select id="right"></select></label></div>
+<p>母图取自游戏测试场景。A–F 为 AI 绘制的静态概念图，文字、格数与数值以游戏为准。点击图片查看原图。</p>
+<main></main>
+<script>
+const styles = [["00","当前画风","母图"],["A","简洁卡通风","粗描边与大色块"],["B","极简暗黑风","黑白剪影与血红高光"],["C","暗黑奇幻 RPG 风","哥特石雕与旧铜饰件"],["D","高清手绘暗黑奇幻风","二次元角色与月夜蔷薇"],["E","像素简洁风","大像素与明亮限色"],["F","像素二次元风","日式角色与精细像素场景"]]
+const main = document.querySelector('main')
+const choices = document.querySelector('#picks')
+const selects = [...document.querySelectorAll('select')]
+const modes = [...document.querySelectorAll('button')]
+let mode = 'all'
+const title = ([id, name]) => (id === '00' ? '母图' : id) + ' · ' + name
+const panel = (style, view, label) => {
+  const url = style[0] + '-' + view + '.png'
+  const scene = view === 'battle' ? '战斗' : '战备'
+  return `<a href="${url}" target="_blank" rel="noopener">
+    <img src="${url}" alt="${title(style)} · ${scene}" loading="lazy">
+    <div class="caption">${label || scene}<span>原图 ↗</span></div></a>`
+}
+function render() {
+  choices.hidden = mode === 'all'
+  modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)))
+  if (mode === 'all') {
+    main.innerHTML = styles.map(style => `<section><h2>${title(style)} <small>${style[0] === '00' ? '' : style[2]}</small></h2>
+      <div class="pair">${panel(style, 'battle')}${panel(style, 'prep')}</div></section>`).join('')
+  } else {
+    const pair = selects.map(select => styles[select.selectedIndex])
+    main.innerHTML = '<div class="pair">' + pair.map(style => panel(style, mode, title(style))).join('') + '</div>'
+  }
+}
+selects.forEach((select, index) => {
+  styles.forEach(style => select.add(new Option(title(style), style[0])))
+  select.selectedIndex = index
+  select.onchange = render
+})
+modes.forEach(button => button.onclick = () => {
+  mode = button.dataset.mode
+  render()
+})
+render()
+</script>
+</html>
