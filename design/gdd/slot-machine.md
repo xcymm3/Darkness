@@ -1,5 +1,7 @@
 # 03 老虎机与强化
 
+> 试玩修订见[第一关新版强化池](boosts-v2.md)。下文保留首版设计，现行抽取、强化、保底和结算规则以修订稿为准。
+
 > Darkness · 月影庭园 ｜ 第一关 ｜ 2026-12-15 ｜ [单项评审通过](reviews/slot-machine-review-log.md)，待实装验证
 >
 > [游戏概念](game-concept.md) · [系统索引](systems-index.md) · [01 对局流程](run-flow.md) · [02 元素与词条](elements-and-affixes.md)

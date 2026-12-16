@@ -69,7 +69,8 @@ export function parseCatalog(input: unknown) {
   });
   const boss = record(root.boss, "boss", ["hp", "speed", "summonSeconds"]);
   const prep = record(root.preparation, "preparation",
-    ["firstCost", "costStep", "pityEvery", "capacity", "prices", "shelfWeights"]);
+    ["firstCost", "costStep", "goldChance", "capacity", "prices", "shelfWeights"]);
+  requireValue(Number(prep.goldChance) <= 100, "preparation.goldChance", "概率不能超过 100");
   const prices = vector(prep.prices, "preparation.prices", 4);
   requireValue(prices.every((p, i) => p > (prices[i - 1] ?? 0)), "preparation.prices", "价格须严格递增");
   const weights = list(prep.shelfWeights, "preparation.shelfWeights", waves.length).map((value, i) => {
@@ -88,7 +89,7 @@ export function parseCatalog(input: unknown) {
     preparation: Object.freeze({
       firstCost: integer(prep.firstCost, "preparation.firstCost"),
       costStep: integer(prep.costStep, "preparation.costStep"),
-      pityEvery: integer(prep.pityEvery, "preparation.pityEvery"),
+      goldChance: integer(prep.goldChance, "preparation.goldChance"),
       capacity: integer(prep.capacity, "preparation.capacity"),
       prices, shelfWeights: Object.freeze(weights),
     }),

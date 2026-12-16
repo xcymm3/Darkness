@@ -2,9 +2,13 @@
 
 2026-12-16 · 六轮计划已完成首版试玩交付，当前为预制作（Pre-Production）。下批继续按[项目协作要求](../../AGENTS.md)先集中讨论真人反馈与验收。
 
+## 试玩后 · 第一关强化池
+
+第一关已切换到[三流派、15 项强化](../../design/gdd/boosts-v2.md)。仅奇数波结束时选强化，战备首抽必中，新增风、暗和特殊符号。旧局按进度重选。沿用开局固定火、自动入库、三条进化路线和主体合成。下一步在真机验证十抽进度、破碎提示和免费抽反馈。
+
 ## 试玩后 · 美术方向确认
 
-2026-12-16 选定 **B · 极简暗黑风**。[战斗基准图](../../design/ux/style-comparison/B-battle.png)与[战备基准图](../../design/ux/style-comparison/B-prep.png)作为后续制作依据，详见[美术规范](../../design/art/art-bible.md)。试玩版已接入[白发魔女四向动作](../../design/art/white-witch/motion/)、月夜庭园、八种小怪、两阶段庭主、32 个强化和 36 个装备图标。[五张游戏截图](../../design/ux/moon-preview/)记录当前效果。下一步在真机验证敌我轮廓、弹道辨识与战备触控。
+2026-12-16 选定 **B · 极简暗黑风**。[战斗基准图](../../design/ux/style-comparison/B-battle.png)与[战备基准图](../../design/ux/style-comparison/B-prep.png)作为后续制作依据，详见[美术规范](../../design/art/art-bible.md)。试玩版已接入[白发魔女四向动作](../../design/art/white-witch/motion/)、月夜庭园、八种小怪、两阶段庭主、32 个强化图标素材和 36 个装备图标。[五张游戏截图](../../design/ux/moon-preview/)记录当前效果。下一步在真机验证敌我轮廓、弹道辨识与战备触控。
 
 ## 第 6 轮 · 十波试玩
 

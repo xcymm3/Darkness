@@ -3,11 +3,21 @@ import content from '../catalog/items.json' with { type: 'json' }
 import { parseCatalog } from '../catalog/parseCatalog.ts'
 export const cfg = parseCatalog(config)
 export const { preparation: rules } = cfg
-export const elements = ['火', '冰', '电', '毒'],
-  rarities = ['普通', '优秀', '稀有', '史诗', '传说']
+export const elements = ['火', '冰', '电', '毒', '风', '暗'],
+  rarities = ['普通', '优秀', '稀有', '史诗', '传奇']
+export const reelNames = [...elements, '万能', '污染·裂痕', '污染·枯骨']
+export const WILD = elements.length
 export const enemies = [...content.enemies, '小芽', '宝箱']
 export const boosts = Object.fromEntries(
-  content.boosts.map(([id, name, requires, desc]) => [id!, { name: name!, requires, desc: desc! }]),
+  content.boosts.map(([id, name, quality, desc]) => [
+    id!,
+    {
+      name: name!,
+      gold: quality === '金',
+      family: id![0] === 'W' ? '中奖流' : id![0] === 'E' ? '经济流' : '品质流',
+      desc: desc!,
+    },
+  ]),
 )
 export const gears = Object.fromEntries(
   content.gear.map(([id, name, rank, mode, desc]) => [
@@ -21,7 +31,7 @@ export const gears = Object.fromEntries(
   ]),
 )
 export const routes = content.routes
-export const types = ['火球', '冰锥', '落雷', '毒液']
+export const types = ['火球', '冰锥', '落雷', '毒液', '风刃', '暗刺']
 export type Trait = { bind: number; q: number; kind: number } // -1 自身、-2 全局，其余对应原元素
 export type Gem = {
   id: number
@@ -65,6 +75,7 @@ export type Report = {
   first: boolean
   waves: WaveStats[]
   cards: string[]
+  cardNames?: string[]
   gear: Item[]
   lost: number
   seed: number
@@ -93,7 +104,13 @@ export const empty = (): Profile => ({
   ending: false,
 })
 export type Rescue = { board: number[]; bias: number; lock: number; free: boolean; cost: number }
-export type Payline = { board: number[]; lines: number[][]; factor: number; amount: number; coins: number }
+export type Payline = {
+  board: number[]
+  lines: number[][]
+  factor: number
+  amount: number
+  coins: number
+}
 export type Run = {
   id: string
   seed: number
@@ -111,12 +128,14 @@ export type Run = {
   locks: boolean[]
   refresh: number
   used: Record<string, number>
-  paid: number
+  boostVersion: 2
+  reselect?: 'fight' | 'prep' | 'evolve' | 'rescue'
+  spins: number
   total: number
   tickets: number
-  miss: number
+  freeNext: boolean
   wins: number
-  created: number
+  bonusSpins: number
   board: number[]
   pending: Rescue | null
   product: number
@@ -134,7 +153,20 @@ export function rand(s: Run, key: string, n = 100) {
     s.seed ^
       Math.imul(
         0x9e3779b9,
-        1 + ['mob', 'loot', 'cards', 'board', 'proc', 'aff', 'merge', 'shop', 'battle', 'chest'].indexOf(key),
+        1 +
+          [
+            'mob',
+            'loot',
+            'cards',
+            'board',
+            'proc',
+            'aff',
+            'merge',
+            'shop',
+            'battle',
+            'chest',
+            'prize',
+          ].indexOf(key),
       )
   if (!x) x = 12345
   // xorshift32 在非零状态上循环，转成从 0 开始的等概率结果
@@ -181,12 +213,13 @@ export function start(seed: number, id = String(seed)): Run {
     locks: Array(3).fill(false),
     refresh: 0,
     used: {},
-    paid: 0,
+    boostVersion: 2,
+    spins: 0,
     total: 0,
     tickets: 0,
-    miss: 0,
+    freeNext: false,
     wins: 0,
-    created: 0,
+    bonusSpins: 0,
     board: [],
     pending: null,
     product: 0,
@@ -201,7 +234,8 @@ export function start(seed: number, id = String(seed)): Run {
 export const own = (s: Run, id: string) => s.owned.filter((o) => o.id === id).length
 export const has = (s: Run, id: string) => s.cards.includes(id)
 export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
-export const skill = (g: Gem) => (g.l < 3 || g.route < 0 ? types[g.t]! : routes[g.t * 3 + g.route]![g.l - 3]!)
+export const skill = (g: Gem) =>
+  g.l < 3 || g.route < 0 ? types[g.t]! : routes[g.t * 3 + g.route]![g.l - 3]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) => [...s.slots, ...s.bag].find((g) => g?.id === id) ?? null
 export const crystals = (done: number) => [0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 40][done]!
@@ -224,6 +258,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
       at,
       waves: s.waves,
       cards: s.cards,
+      cardNames: s.cards.map((id) => boosts[id]!.name),
       gear: s.owned,
       lost: s.lost,
     },
@@ -255,18 +290,34 @@ export function describe(a: Trait, t: number) {
     (a.kind === 4 ? ' / 受伤 +' + value(a, true) + '%' : '')
   )
 }
-export function trait(s: Run, t: number, min = 0, key = 'aff'): Trait {
-  const scope = rand(s, key),
-    r = rand(s, key) + (has(s, 'Q4') ? 2 : 0)
-  const q = Math.max(min, r < 55 - (has(s, 'Q1') ? 10 : 0) ? 0 : r < 80 ? 1 : r < 93 ? 2 : r < 99 ? 3 : 4)
-  return { bind: scope < 55 ? t : scope < 90 ? -1 : -2, q, kind: q === 4 ? 5 : rand(s, key, q === 3 ? 5 : 4) }
+// Bonus Lv.3 rewards use an isolated stream and the unmodified trait table.
+function trait(s: Run, t: number, min = 0, prize = false): Trait {
+  const key = prize ? 'prize' : 'aff'
+  const scope = rand(s, key)
+  const roll = rand(s, key) + (!prize && has(s, 'Q3') ? 5 : 0)
+  const q = Math.max(
+    min,
+    !prize && has(s, 'Q1') ? 2 : 0,
+    roll < 55 ? 0 : roll < 80 ? 1 : roll < 93 ? 2 : roll < 99 ? 3 : 4,
+  )
+  return {
+    bind: scope < 55 ? t : scope < 90 ? -1 : -2,
+    q,
+    kind: q === 4 ? 5 : rand(s, key, q === 3 ? 5 : 4),
+  }
 }
-export function make(s: Run, t: number, min = 0): Gem {
-  const r = (n: number) => rand(s, 'aff', n)
-  const stats: Gem['stats'] = [9 + r(7), (16 + r(9)) / 10, 5 + r(16), 140 + r(61)]
-  const aff = [trait(s, t, min)]
-  if (has(s, 'Q3') && r(100) < 25) aff.push(trait(s, t))
-  return { id: ++s.serial, t, l: 1, route: -1, lock: false, stats, aff }
+export function make(s: Run, t: number, min = 0, prize = false): Gem {
+  const r = (n: number) => rand(s, prize ? 'prize' : 'aff', n)
+  const stats: Gem['stats'] = [
+    t === 4 ? 4 : t === 5 ? 21 : 9 + r(7),
+    t === 4 ? 0.36 : t === 5 ? 1.55 : (16 + r(9)) / 10,
+    5 + r(16),
+    140 + r(61),
+  ]
+  const aff = [trait(s, t, min, prize)]
+  const extra = prize ? 8 : (has(s, 'Q2') && r(100) < 25 ? 1 : 0) + (has(s, 'Q5') ? 2 : 0)
+  for (let i = 0; i < extra; i++) aff.push(trait(s, t, 0, prize))
+  return { id: ++s.serial, t, l: prize ? 3 : 1, route: prize ? r(3) : -1, lock: false, stats, aff }
 }
 export function build(s: Run, g: Gem) {
   const global = s.slots.flatMap((x) => x?.aff.filter((a) => a.bind === -2) ?? [])

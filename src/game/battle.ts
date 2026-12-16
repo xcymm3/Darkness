@@ -1,11 +1,27 @@
-import { active, build, cfg, end, enemies, gears, own, rand, seq, shuffle, skill, value } from './state.ts'
+import {
+  active,
+  build,
+  cfg,
+  end,
+  enemies,
+  gears,
+  own,
+  rand,
+  seq,
+  shuffle,
+  skill,
+  value,
+} from './state.ts'
 import type { Build, Profile, Run, WaveStats } from './state.ts'
 import { gearRoll, offer } from './prep.ts'
 
 export type Point = { x: number; y: number }
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
-const offset = (a: Point, r: number, t: number) => ({ x: a.x + r * Math.cos(t), y: a.y + r * Math.sin(t) })
+const offset = (a: Point, r: number, t: number) => ({
+  x: a.x + r * Math.cos(t),
+  y: a.y + r * Math.sin(t),
+})
 const at = (p: Point) => ({ x: p.x, y: p.y })
 const tau = Math.PI * 2
 const clamp = (v: number, l: number, h: number) => Math.min(h, Math.max(l, v))
@@ -231,7 +247,8 @@ export class Battle {
               x: this.cam.x + (edge === 0 ? -20 : edge === 2 ? 660 : rand(this.run, 'mob', 640)),
               y: this.cam.y + (edge === 1 ? -20 : edge === 3 ? 364 : rand(this.run, 'mob', 344)),
             }
-      if (p.x < 10 || p.y < 10 || p.x > 1270 || p.y > 678 || this.mobs.some((e) => dist(e, p) < 20)) continue
+      if (p.x < 10 || p.y < 10 || p.x > 1270 || p.y > 678 || this.mobs.some((e) => dist(e, p) < 20))
+        continue
       if (
         k === 10
           ? !this.visible(p) || this.mobs.some((e) => e.warn && dist(p, e.warn) < 70)
@@ -261,7 +278,15 @@ export class Battle {
   }
   fx(p: Point, type: number, style: string, r: number, duration = 0.22, other: Partial<Fx> = {}) {
     if (this.visuals.length < 380)
-      this.visuals.push({ ...at(p), type, style, r, start: this.time, end: this.time + duration, ...other })
+      this.visuals.push({
+        ...at(p),
+        type,
+        style,
+        r,
+        start: this.time,
+        end: this.time + duration,
+        ...other,
+      })
   }
   later(delay: number, fn: () => void) {
     this.events.push({ time: this.time + delay, fn })
@@ -319,7 +344,7 @@ export class Battle {
           ...at(w),
           theta: w.theta,
           until: now + 3,
-          t: 4,
+          t: 6,
           speed: 125,
           width: 5,
           target: null,
@@ -329,7 +354,7 @@ export class Battle {
         e.ready = now + 4
       } else if (k === 5) {
         if (d <= 72) this.hurtBy(20, '烬灯菇')
-        this.fx(e, 4, 'blast', 64)
+        this.fx(e, 6, 'blast', 64)
         e.hp = 0
       } else {
         const radius = dist(p, w)
@@ -345,7 +370,7 @@ export class Battle {
                 radius * Math.cos(edge) - clamp(radius * Math.cos(edge), 30, 108),
               ) <= 8
         if (w.kind === '落月' ? radius <= 62 : inSector) this.hurtBy(25, '月蚀庭主 · ' + w.kind)
-        if (w.kind === '落月') this.fx(w, 4, 'blast', 54)
+        if (w.kind === '落月') this.fx(w, 6, 'blast', 54)
         e.ready = now + 2.5
       }
       return
@@ -389,7 +414,7 @@ export class Battle {
       this.second = true
       this.summon = this.time
       this.dashNext = true
-      this.fx(e, 4, 'blast', 70)
+      this.fx(e, 6, 'blast', 70)
     }
     if (e.hp > 0) return
     if (e.k === 10) {
@@ -397,7 +422,9 @@ export class Battle {
       r.boxKinds[e.chest] = r.boxKinds[e.chest]! + 1
       if (e.chest === 3) r.free.push(gearRoll(this.run, this.wave, r.free, 'chest'))
       else r.boxGold += [20, 40, 80][e.chest]!
-      this.fx(e, 5, 'number', 0, 0.9, { text: e.chest === 3 ? '装备！' : '金 +' + [20, 40, 80][e.chest] })
+      this.fx(e, 7, 'number', 0, 0.9, {
+        text: e.chest === 3 ? '装备！' : '金 +' + [20, 40, 80][e.chest],
+      })
       return
     }
     if (e.k === 8) return
@@ -406,7 +433,8 @@ export class Battle {
       const chance = rand(this.run, 'loot', 1000)
       if (chance < 50) this.bags.push({ ...at(e), amount: chance < 40 ? 5 : chance < 49 ? 20 : 100 })
     } else r.children++
-    if (e.k === 6) for (const dx of [-16, 16]) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
+    if (e.k === 6)
+      for (const dx of [-16, 16]) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
     e.spores.forEach((fn) => fn())
     if (main && c.b.g.t === 0 && this.item('F5')) this.bonusArea(e, 48, 0.35, c, 'F5')
     if (main && c.b.g.t === 3 && this.item('F8')) {
@@ -415,7 +443,8 @@ export class Battle {
     }
   }
   bonus(e: Mob, f: number, c: Cast, id: string) {
-    if (this.item(id)) this.bonuses.push({ e, c, id, n: c.b.base * (1 + c.b.damage) * f * this.item(id) })
+    if (this.item(id))
+      this.bonuses.push({ e, c, id, n: c.b.base * (1 + c.b.damage) * f * this.item(id) })
   }
   bonusArea(p: Point, r: number, f: number, c: Cast, id: string) {
     this.fx(p, c.b.g.t, 'blast', r)
@@ -429,13 +458,16 @@ export class Battle {
       m = (id: string) => this.item(id)
     const marked = (i: number) => (e.marks[i] ?? 0) > now
     const amp =
+      (marked(5) ? 0.2 : 0) +
       (t === 0 && marked(2) ? m('X1') : 0) +
       (t === 3 && marked(0) ? 0.3 * m('X4') : 0) +
       (t === 2 && marked(1) ? 0.3 * m('X5') : 0) +
       (t === 1 && marked(3) ? 0.3 * m('X6') : 0)
     const add =
-      (t === 1 && marked(4) ? 0.12 * m('F2') : 0) + (d <= 80 ? 0.15 * m('T1') : d >= 180 ? 0.18 * m('T2') : 0)
-    const crit = Math.floor(c.b.crit) + (rand(this.run, 'battle', 10000) < (c.b.crit % 1) * 10000 ? 1 : 0)
+      (t === 1 && marked(6) ? 0.12 * m('F2') : 0) +
+      (d <= 80 ? 0.15 * m('T1') : d >= 180 ? 0.18 * m('T2') : 0)
+    const crit =
+      Math.floor(c.b.crit) + (rand(this.run, 'battle', 10000) < (c.b.crit % 1) * 10000 ? 1 : 0)
     const amount = c.b.base * k * (1 + c.b.damage + add) * (1 + amp) * (1 + crit * (c.b.mult - 1))
     const once = (tag: string) => {
       if (c.visited.has(tag)) return false
@@ -450,7 +482,7 @@ export class Battle {
     this.damage(e, amount, c, true)
     this.deferred.push(() => {
       e.marks[t] = now + 3
-      if (t === 1) e.marks[4] = now + 2
+      if (t === 1) e.marks[6] = now + 2
     })
     if (once('first')) {
       if (c.echo) this.bonusArea(e, 48, 0.75, c, 'T5')
@@ -494,9 +526,14 @@ export class Battle {
       }
     }
     if (t === 2) {
-      if (m('F7') && !nearby(90).length) this.bonuses.push({ e, c, id: 'F7', n: amount * 0.24 * m('F7') })
+      if (m('F7') && !nearby(90).length)
+        this.bonuses.push({ e, c, id: 'F7', n: amount * 0.24 * m('F7') })
       if (m('X3') && marked(3) && once('x' + e.id))
         for (const a of nearby(110).slice(0, 2)) this.bonus(a, 0.5, c, 'X3')
+    }
+    if (t === 4) {
+      this.slow(e, 0.15, 0.65)
+      if (e.k !== 8 && e.k !== 10) step(e, this.player, -5)
     }
     if (t === 3) {
       const ix = 'poison' + c.slot
@@ -509,7 +546,7 @@ export class Battle {
     this.shots.push({
       ...at(p),
       t: type,
-      speed: width ? 480 : 320,
+      speed: type === 4 ? 580 : width ? 480 : 320,
       theta,
       until: this.time + 3,
       width,
@@ -527,7 +564,7 @@ export class Battle {
       a.theta = angle(a, a.target)
     }
     Object.assign(a, offset(a, a.speed / 60, a.theta))
-    if (a.t === 4) {
+    if (a.t === 6) {
       if (swept(this.player, p, a) <= 13) {
         this.hurtBy(10, '灯弓偶')
         return false
@@ -586,7 +623,11 @@ export class Battle {
         for (let j = 0; j < (u ? 6 : 3); j++) {
           const hit = new Set<number>(),
             pos = (x: number) =>
-              offset(this.player, 40 + (u ? 30 * (1 - Math.abs(2 * x - 1)) : 0), tau * (x + j / (u ? 6 : 3)))
+              offset(
+                this.player,
+                40 + (u ? 30 * (1 - Math.abs(2 * x - 1)) : 0),
+                tau * (x + j / (u ? 6 : 3)),
+              )
           let prev = pos(0)
           this.zones.push((now) => {
             const x = Math.min(1, (now - start) / b.interval),
@@ -701,7 +742,8 @@ export class Battle {
           if (n < (u ? 10 : 4))
             this.later(0.06, () => {
               const list = this.closest(last).filter(
-                (a) => a !== e && dist(a, last) <= (u ? 120 : 100) && (visited.get(a.id) ?? 0) < (u ? 3 : 1),
+                (a) =>
+                  a !== e && dist(a, last) <= (u ? 120 : 100) && (visited.get(a.id) ?? 0) < (u ? 3 : 1),
               )
               const next = list.find((a) => !visited.has(a.id)) ?? list[0]
               if (next) chain(last, next, n + 1)
@@ -734,7 +776,8 @@ export class Battle {
             for (const a of dots) this.fx(a, 3, 'zone', 36, 1.5)
             for (let j = 1; j <= 3; j++)
               this.later(0.5 * j, () => {
-                for (const e of this.mobs) if (e.hp > 0 && dots.some((d) => dist(d, e) <= 36)) strike(e, 0.15)
+                for (const e of this.mobs)
+                  if (e.hp > 0 && dots.some((d) => dist(d, e) <= 36)) strike(e, 0.15)
               })
           })
       } else {
@@ -770,6 +813,39 @@ export class Battle {
         if (r === 2) for (const j of [0, 1, 2]) bolt((e) => apply(e), group[j % group.length] ?? target)
       }
     }
+    if (i === 4) {
+      if (r < 1) {
+        const count = r < 0 ? 1 : u ? 6 : 3
+        for (const j of seq(count))
+          this.later(j * 0.045, () => bolt((e) => strike(e, r < 0 ? 1 : u ? 0.32 : 0.54)))
+      } else if (r === 1) {
+        for (let j = 0; j < 4; j++) this.later(j * 0.12, () => zone(q, u ? 84 : 60, u ? 0.38 : 0.31))
+      } else {
+        const dir = angle(p, q)
+        this.shoot(p, target, i, (e) => strike(e, 1.15), dir, 16)
+        if (u)
+          this.later(0.24, () =>
+            this.shoot(offset(p, 155, dir), target, i, (e) => strike(e, 0.8), dir + Math.PI, 20),
+          )
+      }
+    }
+    if (i === 5) {
+      const dir = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][this.face]!
+      const count = r === 0 ? (u ? 7 : 3) : r === 1 ? 9 : 1
+      const length = r === 2 ? (u ? 400 : 310) : r === 1 ? (u ? 138 : 104) : u ? 162 : 116
+      const seen = new Set<number>()
+      const targets = this.targets()
+      for (const j of seq(count)) {
+        const theta = dir + (j - (count - 1) / 2) * (r === 1 ? 0.32 : 0.24)
+        const to = offset(p, length, theta)
+        this.fx(p, i, 'thorn', r === 1 ? 5 : 9, 0.22, { to })
+        for (const e of targets) {
+          if (seen.has(e.id) || swept(e, p, to) > (r === 1 ? 24 : u ? 26 : 16)) continue
+          seen.add(e.id)
+          strike(e, r < 0 ? 1 : u ? 1.6 : 1.25)
+        }
+      }
+    }
   }
   dense() {
     const list = this.closest(this.player)
@@ -794,6 +870,7 @@ export class Battle {
       let target: Mob | undefined = list[0]
       if (!target) return
       if ((r === 1 && (t === 0 || t === 1)) || (t === 3 && r === 0)) target = this.dense()
+      if (t === 4 && r === 1) target = this.dense()
       if (t === 2 && r === 1) target = list.sort((a, b) => b.hp - a.hp)[0]
       if (
         target &&
@@ -822,7 +899,8 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed = (137 * (1 + (this.boots > this.time ? 0.12 * this.item('H2') : 0))) / 60 / Math.max(1, m)
+      const speed =
+        (137 * (1 + (this.boots > this.time ? 0.12 * this.item('H2') : 0))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p)
@@ -836,7 +914,9 @@ export class Battle {
         y = p.y - before.y,
         diff = Math.abs(x) - Math.abs(y)
       const horizontal =
-        Math.abs(diff) <= 0.08 * Math.max(Math.abs(x), Math.abs(y)) ? [1, 2].includes(this.face) : diff > 0
+        Math.abs(diff) <= 0.08 * Math.max(Math.abs(x), Math.abs(y))
+          ? [1, 2].includes(this.face)
+          : diff > 0
       this.face = horizontal ? (x > 0 ? 2 : 1) : y > 0 ? 0 : 3
     }
     this.cam = { x: clamp(p.x - 320, 0, 640), y: clamp(p.y - 172, 0, 344) }
@@ -869,7 +949,7 @@ export class Battle {
       this.report.bagGold += n
       this.report.bags++
       this.boots = this.time + 4
-      this.fx(b, 5, 'number', 0, 0.8, { text: '+' + n })
+      this.fx(b, 7, 'number', 0, 0.8, { text: '+' + n })
       return false
     })
     const touching = this.mobs.find(

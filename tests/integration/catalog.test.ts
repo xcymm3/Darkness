@@ -29,6 +29,7 @@ test("07 四档货架及 03 首轮五抽采用同一配置", () => {
   assert.deepEqual(weights.map(row => row.slice(1).map(Number)), p.shelfWeights);
   assert.deepEqual(p.prices, [45, 90, 150, 230]);
   assert.equal(p.capacity, 36);
-  assert.deepEqual(Array.from({length: p.pityEvery}, (_,i) => p.firstCost + i*p.costStep),
+  assert.equal(p.goldChance, 15);
+  assert.deepEqual(Array.from({length: 5}, (_,i) => p.firstCost + i*p.costStep),
     [10,15,20,25,30]);
 });

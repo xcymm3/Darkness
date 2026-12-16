@@ -25,13 +25,13 @@ export function play(seed: number, log = false) {
       ].join(' '),
     )
     if (!p.active) break
-    choose(
-      s,
-      ['C1', 'R1', 'L1', 'L2', 'L4', 'R3', 'L5', 'E2', 'M3'].find((id) => s.options.includes(id)) ??
-        s.options[0]!,
-    )
-    for (let n = 0; n < 5 && spinCost(s) <= s.gold; n++) spin(s)
-    while (s.tickets) spin(s, true)
+    if (s.phase === 'choose')
+      choose(
+        s,
+        ['W3', 'W4', 'E5', 'W5', 'Q1', 'E3', 'W1', 'E4', 'Q2'].find((id) => s.options.includes(id)) ??
+          s.options[0]!,
+      )
+    for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) spin(s)
     for (let i = 0; i < 3; i++)
       if (!s.slots[i]) {
         const g = s.bag.find(Boolean)
@@ -39,7 +39,9 @@ export function play(seed: number, log = false) {
       }
     for (let j = 0; j < 24; j++) {
       const all = [...s.slots, ...s.bag].filter((g) => g !== null).sort((a, b) => b.l - a.l)
-      const base = all.find((g) => g.l < 4 && s.bag.filter((x) => x && x !== g && x.l === g.l).length >= 2)
+      const base = all.find(
+        (g) => g.l < 4 && s.bag.filter((x) => x && x !== g && x.l === g.l).length >= 2,
+      )
       if (!base) break
       const chosen = fill(s, base, [])
       for (const g of s.bag)

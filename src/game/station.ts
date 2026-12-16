@@ -1,4 +1,4 @@
-import { active, elements, find, gears, label, rarities, seq, skill } from './state.ts'
+import { active, elements, has, reelNames, find, gears, label, rarities, seq, skill } from './state.ts'
 import type { Gem, Run } from './state.ts'
 import { left, price, refreshFee, spinCost } from './prep.ts'
 import { canBreak, qualityOf, ready } from './inventory.ts'
@@ -8,7 +8,6 @@ import { btn, gem } from './icons.ts'
 export type Station = {
   bench: Bench
   breaking: boolean
-  furnace: boolean
   spinIndex: number
   bias: number
   lock: number
@@ -56,7 +55,7 @@ export function gearArt(id: string) {
   return `<i class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
 }
 export const icon = (i: number) => gem(i, 'insignia')
-const coin = icon(4)
+const coin = icon(9)
 const lockMark = (locked: boolean) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
 const arrow =
@@ -68,7 +67,7 @@ const shred =
 function shelf(s: Run) {
   const cost = refreshFee(s)
   return `<section class="shelf parchment">
- <div class="trim">${icon(5)}装备商店</div>
+ <div class="trim">${icon(10)}装备商店</div>
  <div class="offers">${s.stock
    .slice(0, 3)
    .map((id, i) => {
@@ -91,6 +90,17 @@ const lamps = (n: number) =>
     .join('') +
   '</div>'
 const marquee = '<div class="marquee" aria-hidden="true"></div>'
+export function boostProgress(s: Run) {
+  return (
+    [
+      !s.spins ? '首抽必中' : '',
+      has(s, 'E5') ? '三级 ' + s.bonusSpins + '/10' : '',
+      has(s, 'Q4') ? (s.wins === 3 ? '下次史诗' : '史诗 ' + s.wins + '/3') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ') || '强化记录 · ' + s.cards.length + '/5'
+  )
+}
 function machine(s: Run, u: Station) {
   const busy = u.spinIndex >= 0,
     r = busy ? s.rounds[u.spinIndex] : s.rounds.at(-1)
@@ -102,7 +112,7 @@ function machine(s: Run, u: Station) {
   const tip = busy
     ? '第 ' + (u.spinIndex + 1) + ' 盘 · ' + (r?.amount || 0) + ' 枚'
     : s.note || '横、竖、斜三连得元素'
-  const pity = 5 - (s.total % 5)
+  const progress = boostProgress(s)
   return `<section class="arcade ${busy ? 'rolling' : ''}" aria-label="幸运老虎机">
  <div class="cabinet">
  ${marquee}
@@ -116,7 +126,7 @@ function machine(s: Run, u: Station) {
        `<div class="reel"><div class="strip" style="--c:${col}">${seq(busy ? 12 : 3)
          .map((n) => {
            const i = (n % 3) * 3 + col
-           return `<div class="symbol ${hit.some((l) => l.includes(i)) ? 'won' : ''}">${icon(board[i]!)}</div>`
+           return `<div title="${reelNames[board[i]!]}" class="symbol ${hit.some((l) => l.includes(i)) ? 'won' : ''}">${icon(board[i]!)}</div>`
          })
          .join('')}</div></div>`,
    )
@@ -129,21 +139,13 @@ function machine(s: Run, u: Station) {
    })
    .join('')}</svg>
  </div>${lamps(8)}</div>
- ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, '拉动摇杆，花费' + fee + '金币')}
+ ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, s.freeNext ? '拉动摇杆，免费旋转' : '拉动摇杆，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout' + (!busy && s.loss.some(Boolean) ? ' spilt' : ''), busy)}
- <div class="spin-buttons">${busy ? btn('跳过演出', 'skip', 'crimson') : btn('旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee) + btn('<i class="ticket">★</i> ×' + s.tickets, 'free', 'sky', !s.tickets, '使用免费券，剩余' + s.tickets + '张')}</div>
+ <div class="spin-buttons">${busy ? btn('跳过演出', 'skip', 'crimson') : btn(s.freeNext ? '免费旋转' : '旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee) + (s.tickets && !s.freeNext ? btn('<i class="ticket">★</i> ×' + s.tickets, 'free', 'sky', false, '使用旧版免费券') : '')}</div>
  </div></div>
  <div class="pity">${
-   btn(
-     (pity === 1 ? '下次付费必出' : '距保底 ' + pity + ' 抽') +
-       '<i>' +
-       seq(5)
-         .map((n) => (n < 5 - pity ? '◆' : '◇'))
-         .join('') +
-       '</i>',
-     'records',
-     'counter',
-   ) + (left(s, 'S1') + left(s, 'S2') > 0 ? btn(extra || '干预', 'intervene', 'sky') : '')
+   btn(progress, 'records', 'counter') +
+   (left(s, 'S1') + left(s, 'S2') > 0 ? btn(extra || '干预', 'intervene', 'sky') : '')
  }</div>
  </section>`
 }
@@ -170,14 +172,12 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
 }
 function vault(s: Run, u: Station) {
   const [a, b, c] = u.bench,
-    base = find(s, b),
-    furnace = u.furnace
-  const canUse = base && base.l < 3 && left(s, 'M' + base.l) > 0
+    base = find(s, b)
   const mats = [find(s, a), find(s, c)]
   const inactive = base
     ? [base, ...mats].flatMap((g) => g?.aff || []).filter((t) => !active(t, base.t)).length
     : 0
-  const ok = ready(s, u.bench, furnace)
+  const ok = ready(s, u.bench)
   const tip = base
     ? inactive
       ? '未激活 ' + inactive + ' 条'
@@ -192,10 +192,10 @@ function vault(s: Run, u: Station) {
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="stations">
- <div class="forgebox parchment"><div class="trim">${icon(6)}工作台${canUse ? btn(furnace ? '二合一' : '熔炉', 'furnace', 'order') : ''}</div>
- <div class="sockets">${u.bench.map((id, i) => (furnace && i === 2 ? '<span class="heat">熔炉</span>' : tile(s, u, 'bench', i, find(s, id)))).join('')}</div>
+ <div class="forgebox parchment"><div class="trim">${icon(11)}工作台</div>
+ <div class="sockets">${u.bench.map((id, i) => tile(s, u, 'bench', i, find(s, id))).join('')}</div>
  <div class="forge-actions">${base && !ok ? btn('填充', 'fill', 'sky') : ''}${btn('合成' + (ok ? '<small> · ' + tip + '</small>' : ''), 'merge', 'sun', !ok)}</div></div>
- <div class="team parchment"><div class="trim">${icon(7)}出战元素</div>
+ <div class="team parchment"><div class="trim">${icon(12)}出战元素</div>
  <div class="sockets">${s.slots.map((g, i) => tile(s, u, 'slots', i, g)).join('')}</div>
  <div class="skill-names">${s.slots.map((g) => '<span>' + (g ? skill(g) : '待上阵') + '</span>').join('')}</div>
  </div></div></section>`

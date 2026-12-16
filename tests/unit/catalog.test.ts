@@ -19,7 +19,7 @@ const invalid: [string, (draft: typeof garden) => void, RegExp][] = [
   ["名额不符", d => { d.waves[8]!.peaks[1] = 1; }, /waves\[8\]/],
   ["非法概率", d => { d.preparation.shelfWeights[1]![0] = 63; }, /shelfWeights\[1\]/],
   ["非法价格", d => { d.preparation.prices[2] = 90; }, /prices/],
-  ["保底周期为零", d => { d.preparation.pityEvery = 0; }, /pityEvery/],
+  ["金卡概率超出范围", d => { d.preparation.goldChance = 101; }, /goldChance/],
   ["越界生命", d => { d.boss.hp = Infinity; }, /boss.hp/],
   ["不兼容结构", d => { d.schemaVersion = 2; }, /schemaVersion/],
   ["不支持的视野", d => { d.view[0] = 1281; }, /map/],

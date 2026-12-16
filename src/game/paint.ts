@@ -15,7 +15,7 @@ export async function loadArt() {
   return art
 }
 const bone = '#ffefd4'
-const colors = ['#ff996f', '#a8e1df', '#f4e9d2', '#72bfa7', '#ef142a', bone]
+const colors = ['#ff996f', '#a8e1df', '#f4e9d2', '#72bfa7', '#6ee9e3', '#cc92fe', '#ef142a', bone]
 const tau = Math.PI * 2
 const facing = ['down', 'left', 'right', 'up'] as const
 // Window-edge boughs are below all attacks, actors and telegraphs.
@@ -260,6 +260,8 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
         'M0 -16V16 M-14 -8L14 8 M14 -8L-14 8 M-4 -12L0 -9L4 -12 M-4 12L0 9L4 12 M-12 2L-8 5L-8 10 M12 2L8 5L8 10 M-12 -2L-8 -5L-8 -10 M12 -2L8 -5L8 -10',
         'M1 -16H11L2 -3H10L-9 17L-4 3H-12Z',
         'M-12 15L8 -7 M-8 10Q-23 -8 12 -15Q18 11 -8 10Z',
+        'M-17 -5H5C19 -5 12 -21 3 -13 M-15 3H10C22 3 17 -9 13 -8 M-10 10H1C9 10 6 20 -2 16',
+        'M2 -18Q-9 -2 14 9Q-3 24 -14 7Q-24 -10 2 -18Z M7 -13V-2 M2 -8H12',
         'M-9 -15L9 15M9 -15L-9 15',
       ][k]
       if (rune) g.stroke(new Path2D(rune))
@@ -272,7 +274,25 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     if (v.style === 'number') continue
     const color = colors[v.type]!,
       t = (now - v.start) / (v.end - v.start)
-    if (v.style === 'ray' && v.to) {
+    if (v.style === 'thorn' && v.to) {
+      g.save()
+      g.translate(v.x, v.y)
+      g.rotate(Math.atan2(v.to.y - v.y, v.to.x - v.x))
+      g.globalAlpha = 1 - t
+      const length = Math.hypot(v.to.y - v.y, v.to.x - v.x)
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.lineTo(length * 0.4, -v.r)
+      g.lineTo(length, 0)
+      g.lineTo(length * 0.25, v.r)
+      g.closePath()
+      g.fillStyle = '#4a245d'
+      g.fill()
+      g.strokeStyle = color
+      g.lineWidth = 1
+      g.stroke()
+      g.restore()
+    } else if (v.style === 'ray' && v.to) {
       g.beginPath()
       g.moveTo(v.x, v.y)
       for (let j = 1; j <= 5; j++)
@@ -309,7 +329,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) mob(e)
   for (const a of b.shots) {
     const color = colors[a.t]!,
-      enemy = a.t === 4
+      enemy = a.t === 6
     g.save()
     g.translate(a.x, a.y)
     g.rotate(a.theta)
@@ -340,7 +360,11 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
         dot({ x: 0, y: 0 }, 3.5, bone)
       } else {
         const shape =
-          a.t === 3 ? 'M9 0Q6 10 -10 0Q6 -10 9 0Z' : 'M-14 2Q-8 1 -9 -6L-4 -4Q4 -11 8 -1Q7 9 -6 6L-3 4Z'
+          a.t === 4
+            ? 'M-7 -8Q17 0 -7 8Q6 0 -7 -8Z'
+            : a.t === 3
+              ? 'M9 0Q6 10 -10 0Q6 -10 9 0Z'
+              : 'M-14 2Q-8 1 -9 -6L-4 -4Q4 -11 8 -1Q7 9 -6 6L-3 4Z'
         const form = new Path2D(shape)
         g.fillStyle = a.t === 0 ? '#cc241a' : color
         g.fill(form)
@@ -365,7 +389,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
           v.x,
           v.y - 15 - (now - v.start) * 48,
           v.text,
-          v.type === 5 ? '#b4e8d6' : '#fff',
-          v.type === 5 ? 13 : 10,
+          v.type === 7 ? '#b4e8d6' : '#fff',
+          v.type === 7 ? 13 : 10,
         )
 }

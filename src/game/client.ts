@@ -1,14 +1,14 @@
 import { arrange, autoFill, benchWith, dismantle, moveGem, qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import { attachDrag } from './drop.ts'
-import { gearArt, icon } from './station.ts'
+import { boostProgress, gearArt, icon } from './station.ts'
 import { Battle } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
 import {
   empty,
   gears,
-  boosts,
+  reelNames,
   rarities,
   find,
   seq,
@@ -27,6 +27,7 @@ import {
   compactShelf,
   evolve,
   merge,
+  needsPrizeSlot,
   price,
   refill,
   rescue,
@@ -399,7 +400,7 @@ export class Client extends Panel {
       this.lastPrep = performance.now()
       this.hint(
         '炼金阵',
-        '横、竖、斜三连，每条线给一枚元素。每五次付费必出，券不推进保底。仓库元素可拖至出战位或工作台，点按查看详情。下一波也能带走余钱。',
+        '横、竖、斜三连，每条线给一枚元素。每轮首抽必中。金星可代替任意元素，裂痕和枯骨不能中奖。仓库元素可拖至出战位或工作台，点按查看详情。下一波也能带走余钱。',
       )
     }
     if (s.phase === 'evolve')
@@ -432,11 +433,12 @@ export class Client extends Panel {
     this.show('report')
   }
   draw(free: boolean, confirmed = false) {
+    if (needsPrizeSlot(this.run)) return this.toast('十抽奖励即将发放，请先腾出一格')
     if (!this.run.bag.includes(null) && !confirmed)
       return this.box(
         '仓库已满',
         '<p>此抽的全部元素都会损失。仍要消耗' +
-          (free ? '一张券' : spinCost(this.run) + ' 金币') +
+          (free ? '一张券' : this.run.freeNext ? '一次免费旋转' : spinCost(this.run) + ' 金币') +
           '吗？</p>' +
           btn('继续抽取', 'risk ' + Number(free), 'danger'),
       )
@@ -658,12 +660,9 @@ export class Client extends Panel {
       if (!g || g.l >= 4 || (j !== 1 && (!s.bag.includes(g) || g.lock))) return 0
       return id
     }) as Bench
-    if (!this.bench[1]) this.furnace = false
   }
   putOnBench(id: number, index: number) {
-    check(!(this.furnace && index === 2), '熔炉只需要左侧材料')
     this.bench = benchWith(this.run, this.bench, index, id)
-    if (index === 1 && this.furnace && find(this.run, id)!.l > 2) this.furnace = false
     this.show('prep')
   }
   dropItem(id: number, zone: Place, index: number, fromBench: boolean) {
@@ -687,8 +686,7 @@ export class Client extends Panel {
       bench = this.bench.indexOf(id),
       q = qualityOf(g)
     const choice = this.bench[0] === 0 ? 0 : 2
-    const asMaterial =
-      !on && !g.lock && g.l < 4 && !this.bench[choice] && !(this.furnace && choice === 2)
+    const asMaterial = !on && !g.lock && g.l < 4 && !this.bench[choice]
     this.box(
       label(g),
       `<div class="gem-detail"><div class="item-head q${q}">${icon(g.t)}${rarities[q]} · ${on ? '出战中' : '仓库'}${g.lock ? ' · 已锁定' : ''}</div>
@@ -755,7 +753,7 @@ export class Client extends Panel {
         return this.box(
           '庭园守则',
           `<p>守住九波，每波 60 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
-    <p>击杀、金币袋和打破宝箱带来金币。每波选一个持续整局的强化。付费每五抽保底一次，免费券单算。金钱结转，下一波抽价重置。</p>
+    <p>击杀、金币袋和打破宝箱带来金币。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费旋转同样推进价格。金钱结转，下一波抽价重置。</p>
     <p>同级三合一。主体保留胚子，材料贡献词条。三级选择形态。仓库满时额外元素会损失。购买装备后立即生效。</p>
     <p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
@@ -812,7 +810,7 @@ export class Client extends Panel {
         const r = this.result
         return this.box(
           '最终构筑',
-          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cards.map((id) => boosts[id]!.name).join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => gears[o.id]!.name).join('、') || '无'}</p><p>溢出损失 ${r.lost} 枚</p>`,
+          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cardNames?.join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => gears[o.id]!.name).join('、') || '无'}</p><p>溢出损失 ${r.lost} 枚</p>`,
         )
       }
       case 'back':
@@ -848,7 +846,7 @@ export class Client extends Panel {
       case 'records':
         return this.box(
           '阵盘记录',
-          `<p>累计付费 ${s.total} 抽　仓满损失 ${s.lost} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<h3>本局强化</h3>${cards(s)}`,
+          `<p>累计旋转 ${s.total} 次　仓满损失 ${s.lost} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/5</h3><p>${boostProgress(s)}</p>${cards(s)}`,
         )
       case 'pay':
       case 'free':
@@ -868,7 +866,7 @@ export class Client extends Panel {
         return this.box(
           '抽前干预',
           `<p>仅下次生效，再点取消，抽取时扣次数。</p>
-    <h3>${gears.S1!.name} · ${left(s, 'S1')}</h3>${s.board.length ? row(...s.board.map((t, n) => btn(n + 1 + ' ' + elements[t], 'pin ' + n, this.lock === n ? 'gold' : '', !left(s, 'S1')))) : '先完成一次抽取'}
+    <h3>${gears.S1!.name} · ${left(s, 'S1')}</h3>${s.board.length ? row(...s.board.map((t, n) => btn(n + 1 + ' ' + reelNames[t], 'pin ' + n, this.lock === n ? 'gold' : '', !left(s, 'S1')))) : '先完成一次抽取'}
     <h3>${gears.S2!.name} · ${left(s, 'S2')}</h3>${row(...elements.map((v, n) => btn(v, 'bias ' + n, this.bias === n ? 'gold' : '', !left(s, 'S2'))))}`,
         )
       case 'res':
@@ -920,23 +918,18 @@ export class Client extends Panel {
         return void this.commit((r) => arrange(r, arg === 'type' ? 'type' : 'quality'))
       case 'unset':
         this.bench[i] = 0
-        if (i === 1) this.furnace = false
         return this.show('prep')
       case 'fill':
-        this.bench = autoFill(s, this.bench, this.furnace)
-        if (!ready(s, this.bench, this.furnace)) this.toast('安全材料不足，可手动放入其他同级材料')
-        return this.show()
-      case 'furnace':
-        this.furnace = !this.furnace
-        if (this.furnace) this.bench[2] = 0
+        this.bench = autoFill(s, this.bench)
+        if (!ready(s, this.bench)) this.toast('安全材料不足，可手动放入其他同级材料')
         return this.show()
       case 'merge': {
         const [a, b, c] = this.bench
-        check(ready(s, this.bench, this.furnace))
+        check(ready(s, this.bench))
         let product = 0
         return void this.commit(
           (r) => {
-            product = merge(r, b, this.furnace ? [a] : [a, c], this.furnace)
+            product = merge(r, b, [a, c])
           },
           () => {
             this.reset()

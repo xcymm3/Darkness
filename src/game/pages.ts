@@ -1,8 +1,20 @@
 import type { Bench } from './inventory.ts'
 import { station, gearArt } from './station.ts'
-import { build, describe, elements, find, gears, boosts, label, routes, seq, crystals } from './state.ts'
+import {
+  build,
+  describe,
+  elements,
+  find,
+  gears,
+  boosts,
+  label,
+  reelNames,
+  routes,
+  seq,
+  crystals,
+} from './state.ts'
 import type { Gem, Profile, Run, Report } from './state.ts'
-import { left, matches, changeBoard, jackpot } from './prep.ts'
+import { left, matches, changeBoard } from './prep.ts'
 import { gem, btn, boostArt, phases } from './icons.ts'
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
 export const title = (name: string, back = 'home', side = '') =>
@@ -14,10 +26,15 @@ export const cards = (s: Run) =>
   s.cards
     .map(
       (id) =>
-        '<p class="owned-boost">' +
+        '<p class="owned-boost ' +
+        (boosts[id]!.gold ? 'gilded' : '') +
+        '">' +
         boostArt(id) +
         '<b>' +
         boosts[id]!.name +
+        ' · ' +
+        boosts[id]!.family +
+        (boosts[id]!.gold ? ' · 金' : ' · 白') +
         '</b>　' +
         boosts[id]!.desc +
         '</p>',
@@ -27,7 +44,6 @@ export class Panel {
   page = 'home'
   base = 0
   bench: Bench = [0, 0, 0]
-  furnace = false
   breaking = false
   bias = -1
   lock = -1
@@ -39,7 +55,7 @@ export class Panel {
   report = 0
   reset() {
     this.bench = [0, 0, 0]
-    this.furnace = this.breaking = false
+    this.breaking = false
   }
   home(p: Profile) {
     const s = p.active
@@ -56,10 +72,12 @@ export class Panel {
       title('第 ' + s.done + ' 波守住了', 'menu', btn('收入 +' + w.income, 'income', 'gold')) +
       `<section class="blessings">
    <h1>老虎机强化</h1>
-   <p>三选一　·　持续至本局结束</p>
+   <p>${s.reselect ? '旧局重选' : '本局强化'} ${s.cards.length + 1} / 5　·　持续至本局结束</p>
    <div class="cards">${s.options
      .map(
-       (id) => `<article><div class="rune">${boostArt(id)}</div><h2>${boosts[id]!.name}</h2>
+       (
+         id,
+       ) => `<article class="${boosts[id]!.gold ? 'gilded' : 'ivory'}"><div class="rune">${boostArt(id)}</div><small class="boost-tag">${boosts[id]!.gold ? '金' : '白'} · ${boosts[id]!.family}</small><h2>${boosts[id]!.name}</h2>
    <p>${boosts[id]!.desc}</p>${btn('确认选择', 'choose ' + id, 'blue')}</article>`,
      )
      .join('')}</div>
@@ -74,7 +92,7 @@ export class Panel {
           (lit.some((l) => l.includes(i)) ? 'hit ' : '') +
           (([this.a, this.b].includes(i) && this.rescue === 'S4') || this.a === i ? 'chosen' : '')
         return select
-          ? btn(gem(t), 'cell ' + i, cl, false, '格 ' + (i + 1) + elements[t])
+          ? btn(gem(t), 'cell ' + i, cl, false, '格 ' + (i + 1) + reelNames[t])
           : `<div style="--col:${i % 3}" class="${cl}">${gem(t)}</div>`
       })
       .join('')}
@@ -95,7 +113,7 @@ export class Panel {
     const ok =
       id === 'S3' ||
       (this.a >= 0 && this.b >= 0 && (id === 'S4' ? this.a !== this.b : p.board[this.a] !== this.b))
-    const board = id === 'S3' || !ok ? p.board : jackpot(s, changeBoard(p, id, this.a, this.b))
+    const board = id === 'S3' || !ok ? p.board : changeBoard(p, id, this.a, this.b)
     return (
       title('首盘未中 · 选择一次补救', 'menu') +
       `<section class="work"><div class="machine paper">${this.board(board, matches(board), id === 'S4' || id === 'S5')}</div>
@@ -120,6 +138,12 @@ export class Panel {
       '持续毒池 · 封锁密集区',
       '连续三发 · 叠加毒伤',
       '三颗孢子 · 分散锁定',
+      '连续三发 · 击退近敌',
+      '持续气旋 · 覆盖密集区',
+      '风刃贯穿 · 直线压制',
+      '正面三刺 · 施加侵蚀',
+      '向前挥斩 · 扇形覆盖',
+      '贯穿暗箭 · 沿朝向射击',
     ]
     return (
       title('三级进化 · 选择形态', 'menu') +

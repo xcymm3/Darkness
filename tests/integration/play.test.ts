@@ -4,12 +4,12 @@ import { play } from '../../scripts/play.ts'
 import { start, empty } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
 
-test('固定路径打满十波，九次强化和战备，首通只计一次', () => {
+test('固定路径打满十波，五次强化和九次战备，首通只计一次', () => {
   const r = play(1)
   assert.equal(r.end, '胜利')
   assert.equal(r.reward, 90)
   assert.equal(r.waves.length, 10)
-  assert.equal(new Set(r.cards).size, 9)
+  assert.equal(new Set(r.cards).size, 5)
   assert.ok(r.gear.length)
   assert.ok(r.waves.slice(0, 9).every((w) => w.time === 60))
   assert.ok(r.waves[9]!.boss.reduce((a, b) => a + b) > 0)

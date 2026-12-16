@@ -11,7 +11,6 @@ import {
   fill,
   equip,
   offer,
-  choose,
   buy,
   refill,
 } from '../../src/game/prep.ts'
@@ -26,51 +25,45 @@ function prep() {
   refill(s, false)
   return s
 }
-test('Paid fifth is global, tickets do not advance pity and price resets', () => {
+test('首抽必中，第五抽不再保底。偶数波照常刷新战备', () => {
   const s = prep()
   assert.equal(matches(miss).length, 0)
-  for (const price of [10, 15, 20, 25]) {
+  for (const price of [10, 15, 20, 25, 30]) {
     assert.equal(spinCost(s), price)
     spin(s, false, -1, -1, miss)
+    assert.equal(s.fresh.length > 0, price === 10)
   }
-  s.tickets++
-  spin(s, true, -1, -1, miss)
-  assert.equal(s.total, 4)
-  assert.equal(s.fresh.length, 0)
+  s.done = 2
   offer(s)
-  choose(s, s.options[0]!)
+  assert.equal(s.phase, 'prep')
   assert.equal(spinCost(s), 10)
   spin(s, false, -1, -1, miss)
   assert.ok(s.fresh.length > 0)
-  assert.equal(s.total, 5)
+  assert.equal(s.total, 6)
 })
-test('Eight lines, multiplier order, full bag overflow and capped chains', () => {
+test('八线双倍、满仓和稀有保底', () => {
   const s = prep()
-  s.cards = ['R1', 'R3', 'L1', 'L7']
-  s.total = 4
-  spin(s, false, -1, -1, Array(9).fill(0))
-  assert.equal(s.rounds[0]!.amount, (8 + 3) * 2 * 2 * 2)
-  assert.equal(s.fresh.length, 36)
-  assert.equal(s.lost, 52)
-  assert.equal(new Set(s.fresh).size, 36)
+  s.cards = ['W5']
+  s.bag.fill(null)
+  for (let n = 0; n < 3; n++) spin(s, false, -1, -1, Array(9).fill(0))
+  assert.equal(s.rounds[0]!.amount, 16)
+  assert.equal(s.lost, 12)
+  assert.equal(s.fresh.length, 4)
+  assert.equal(new Set(s.bag.map((g) => g!.id)).size, 36)
   assert.equal(s.bag[0]!.aff[0]!.q, 4)
-  s.cards = Object.keys(boosts)
-  assert.equal(s.cards.length, 32)
-  for (let i = 0; i < 10; i++) {
-    spin(s, false, -1, -1, Array(9).fill(2))
-    assert.ok(s.rounds.length <= 10)
-  }
+  assert.equal(Object.keys(boosts).length, 15)
 })
 test('Rescue restores original board without double charging', () => {
   const p = empty(),
     s = (p.active = prep())
+  s.spins = 1
   s.owned.push({ id: 'S5', paid: 230, wave: 1 })
   spin(s, false, -1, -1, miss)
   const r = validate(structuredClone(p)).active!
   assert.deepEqual(r.pending!.board, miss)
   rescue(r, 'S5', 1, 0)
   assert.equal(r.total, 1)
-  assert.equal(r.gold, 4990)
+  assert.equal(r.gold, 4985)
   assert.equal(r.used.S5, 1)
   assert.throws(() => rescue(r, 'S5', 1, 0))
 })
@@ -144,7 +137,7 @@ test('Only bag materials allowed, full bag swap is atomic', () => {
 })
 test('Each basic and evolved form can hit, same seed and inputs reproduce a checkpoint', () => {
   const forms = new Set<string>()
-  for (const t of seq(4))
+  for (const t of seq(6))
     for (const l of [1, 3, 4])
       for (const route of l === 1 ? [-1] : seq(3)) {
         const s = start(23),
@@ -165,7 +158,7 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
         forms.add(skill(g))
         assert.ok(b.report.damage[0]! > 0, skill(g))
       }
-  assert.equal(forms.size, 28)
+  assert.equal(forms.size, 42)
   const s = start(12),
     copy = structuredClone(s)
   const run = () => {

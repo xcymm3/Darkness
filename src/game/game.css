@@ -1166,3 +1166,59 @@ dialog.pause-menu {
     padding: 0.28em 0;
   }
 }
+
+/* The frame, emblem and label also distinguish rarity without relying on colour. */
+.blessings .boost-tag {
+  display: block;
+  letter-spacing: 0.13em;
+  color: #e8ede6;
+  font-weight: 800;
+  margin-top: 0.35em;
+}
+.blessings article.gilded {
+  background: radial-gradient(ellipse at top, #513518, #1e170e 50%, #0c0d0b);
+  box-shadow:
+    inset 0 0 0 2px #edba55,
+    0 0 24px #f7be4c20;
+}
+.blessings .gilded .rune {
+  background: radial-gradient(#61440e, #120d05 74%);
+  border-color: #ffd586;
+  box-shadow:
+    0 0 0 3px #231806,
+    0 0 0 5px #ad8236;
+}
+.gilded .boost-tag,
+.gilded h2,
+.owned-boost.gilded b {
+  color: #ffd578;
+}
+.gilded .boost-art {
+  filter: drop-shadow(0 0 5px #ffcd594d);
+}
+.blessings .gilded button.blue {
+  background: linear-gradient(110deg, #af702b, #ffe389, #d49635);
+  color: #1f1509;
+  box-shadow: inset 0 0 0 2px #543b16;
+  border-color: #ffdf94;
+}
+.station .counter {
+  white-space: normal;
+  padding-inline: 0.65em;
+}
+@media (max-height: 530px) {
+  .blessings .boost-tag {
+    font-size: 0.78em;
+    margin-top: 2px;
+  }
+  .blessings .cards article h2 {
+    margin: 0.1em 0 0;
+  }
+  .blessings .cards article p {
+    font-size: 0.91em;
+    line-height: 1.22;
+  }
+  .blessings .cards .rune {
+    width: 13.5dvh;
+  }
+}

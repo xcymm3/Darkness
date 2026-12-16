@@ -79,7 +79,7 @@ export const tools: Tools = {
     }
     if (cmd === 'inject' && c.run?.phase === 'prep') {
       const board = value('board')
-      if (!/^[0123]{9}$/.test(board)) return
+      if (!/^[0-8]{9}$/.test(board)) return
       const id = value('grant'),
         e = num('element'),
         l = num('level'),
@@ -128,7 +128,7 @@ export const tools: Tools = {
   )} 波 ${btn('重开测试局', 'preset')}</p>
   ${
     c.run?.phase === 'prep'
-      ? `<p>金币 ${field('gold', c.run.gold)}　下一盘 0火1冰2电3毒 <input id="board" size="10" value="000012123"></p>
+      ? `<p>金币 ${field('gold', c.run.gold)}　下一盘 0火1冰2电3毒4风5暗6万能7/8污染 <input id="board" size="10" value="000012123"></p>
   <select id="grant"><option value="">无</option>${[gears, boosts]
     .map((set, i) =>
       Object.entries(set)

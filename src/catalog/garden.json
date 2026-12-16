@@ -32,7 +32,7 @@
   "preparation": {
     "firstCost": 10,
     "costStep": 5,
-    "pityEvery": 5,
+    "goldChance": 15,
     "capacity": 36,
     "prices": [45,90,150,230],
     "shelfWeights": [

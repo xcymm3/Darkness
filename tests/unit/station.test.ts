@@ -35,7 +35,8 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three
   assert.equal(html.match(/data-do="quote /g)?.length, 3)
   assert.equal(html.match(/class="symbol /g)?.length, 9)
   assert.equal(html.match(/data-zone="bag"/g)?.length, 36)
-  for (const zone of ['slots', 'bench']) assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
+  for (const zone of ['slots', 'bench'])
+    assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
   assert.ok(!html.includes('data-do="work"') && !html.includes('data-do="shop"'))
   assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 36)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
@@ -95,7 +96,7 @@ test('Both sorts preserve workbench IDs, quality uses best trait, result replace
     s.bag.slice(0, 5).map((g) => g!.t),
     [0, 0, 1, 2, 3],
   )
-  assert.ok(ready(s, bench, false))
+  assert.ok(ready(s, bench))
   const product = merge(s, bench[1], [bench[0], bench[2]])
   assert.equal(s.slots[0]!.id, product)
   assert.ok(s.slots[0]!.lock)
@@ -112,13 +113,10 @@ test('Workbench rejects protected or incompatible ingredients and supports const
   assert.throws(() => benchWith(s, base, 0, s.slots[0]!.id))
   assert.throws(() => benchWith(s, base, 2, s.bag[1]!.id))
   assert.throws(() => benchWith(s, base, 0, e.id))
-  const filled = autoFill(s, base, false)
-  assert.ok(ready(s, filled, false))
+  const filled = autoFill(s, base)
+  assert.ok(ready(s, filled))
   assert.notEqual(filled[0], filled[2])
-  s.cards = ['M1']
-  const furnace = autoFill(s, base, true)
-  assert.ok(ready(s, furnace, true))
-  assert.equal(furnace[2], 0)
+  assert.equal(ready(s, [filled[0], filled[1], 0]), false)
 })
 test('Successive single-click dismantling never sells, never deletes a protected or final gem', () => {
   const s = fixture(),

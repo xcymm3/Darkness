@@ -1,4 +1,4 @@
-import { check, eligible, fill, left } from './prep.ts'
+import { check, eligible, fill } from './prep.ts'
 import { find } from './state.ts'
 import type { Gem, Run } from './state.ts'
 
@@ -23,21 +23,17 @@ export function benchWith(s: Run, current: Bench, index: number, id: number): Be
   }
   return next
 }
-export function autoFill(s: Run, current: Bench, furnace: boolean): Bench {
+export function autoFill(s: Run, current: Bench): Bench {
   const g = find(s, current[1])
   check(g, '请先放入主体')
   const materials = [current[0], current[2]].filter(Boolean)
-  const added = fill(s, g, materials, -1, furnace ? 1 : 2).slice(materials.length)
-  return [current[0] || added.shift() || 0, g.id, furnace ? 0 : current[2] || added.shift() || 0]
+  const added = fill(s, g, materials, -1, 2).slice(materials.length)
+  return [current[0] || added.shift() || 0, g.id, current[2] || added.shift() || 0]
 }
-export function ready(s: Run, bench: Bench, furnace: boolean) {
+export function ready(s: Run, bench: Bench) {
   const [a, b, c] = bench,
     g = find(s, b)
-  return (
-    !!g &&
-    eligible(s, g, find(s, a)) &&
-    (furnace ? g.l < 3 && left(s, 'M' + g.l) > 0 && !c : a !== c && eligible(s, g, find(s, c)))
-  )
+  return !!g && eligible(s, g, find(s, a)) && a !== c && eligible(s, g, find(s, c))
 }
 export function moveGem(s: Run, id: number, place: 'slots' | 'bag', index: number) {
   const e = find(s, id)
