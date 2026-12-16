@@ -39,8 +39,9 @@ export const tools: Tools = {
           p.ending = false
           const s = (p.active = start(seed, crypto.randomUUID()))
           s.done = wave - 1
-          s.gold = 1000
           if (s.done) {
+            s.gold = 1000
+            s.slots[0] = make(s, 0)
             s.phase = 'prep'
             refill(s, false)
           }

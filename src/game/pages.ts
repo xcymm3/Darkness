@@ -48,12 +48,16 @@ export class Panel {
   bias = -1
   lock = -1
   spinIndex = -1
+  trayPage = 0
+  landing = false
   rescue = ''
   a = -1
   b = -1
   bossOnly = false
   report = 0
   reset() {
+    this.trayPage = 0
+    this.landing = false
     this.bench = [0, 0, 0]
     this.breaking = false
   }

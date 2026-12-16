@@ -47,6 +47,7 @@ export function compactShelf(s: Run) {
   s.locks.splice(at, 1)
 }
 export function refill(s: Run, paid = true) {
+  check(s.done > 0, '守住第一波后商店开放')
   compactShelf(s)
   if (paid) {
     check(s.phase === 'prep' && !s.locks.every(Boolean) && s.gold >= refreshFee(s), '无法刷新')
@@ -63,6 +64,7 @@ export function refill(s: Run, paid = true) {
       )
 }
 export function buy(s: Run, i: number) {
+  check(s.done > 0, '守住第一波后商店开放')
   const id = s.stock[i]
   check(s.phase === 'prep' && id && (!gears[id]!.unique || !own(s, id)))
   const paid = price(s, id)
@@ -104,7 +106,6 @@ export function beginPrep(s: Run) {
   s.spins = s.refresh = 0
   s.used = {}
   s.fresh = []
-  s.loss = []
   s.rounds = []
   s.note = ''
   refill(s, false)
@@ -176,12 +177,14 @@ export function rollBoard(s: Run, bias: number, lock: number, first: boolean, fi
     }
   return board
 }
-export const needsPrizeSlot = (s: Run) => has(s, 'E5') && s.bonusSpins === 9 && !s.bag.includes(null)
+export function depart(s: Run) {
+  check(s.phase === 'prep' && s.slots.some(Boolean), '至少上阵一枚元素')
+  s.phase = 'fight'
+}
 export function spin(s: Run, ticket = false, bias = -1, lock = -1, fixture?: number[]) {
   const free = ticket || s.freeNext
   const cost = free ? 0 : spinCost(s)
   check(s.phase === 'prep' && (!ticket || s.tickets > 0) && s.gold >= cost, '余额或券不足')
-  check(!needsPrizeSlot(s), '十抽奖励即将发放，请先腾出一格')
   if (lock >= 0) {
     check(
       s.board[lock] != null && !(lock === 4 && !s.spins && has(s, 'W2')),
@@ -231,8 +234,6 @@ export function rescue(s: Run, id = '', a = -1, b = -1) {
 function settle(s: Run, p: Rescue) {
   s.pending = null
   s.phase = 'prep'
-  s.fresh = []
-  s.loss = elements.map(() => 0)
   s.board = p.board
   const win = matches(p.board),
     n = win.length
@@ -246,18 +247,8 @@ function settle(s: Run, p: Rescue) {
   if (n && has(s, 'Q4')) s.wins = epic ? 1 : s.wins + 1
   const prize = has(s, 'E5') && ++s.bonusSpins === 10
   if (prize) s.bonusSpins = 0
-  function give(g: Gem) {
-    const i = s.bag.indexOf(null)
-    if (i < 0) {
-      s.loss[g.t] = s.loss[g.t]! + 1
-      s.lost++
-      return
-    }
-    s.bag[i] = g
-    s.fresh.push(g.id)
-  }
-  // Reserve space for the guaranteed Lv.3 before filling remaining slots.
-  if (prize) give(make(s, rand(s, 'prize', elements.length), 0, true))
+  const awards: Gem[] = []
+  if (prize) awards.push(make(s, rand(s, 'prize', elements.length), 0, true))
   let broken = 0,
     amount = 0
   for (let copy = 0; copy < factor; copy++)
@@ -267,24 +258,31 @@ function settle(s: Run, p: Rescue) {
         continue
       }
       const min = n === 8 && !amount ? 4 : epic && !amount ? 3 : n >= 4 || (n === 3 && !amount) ? 2 : 0
-      give(make(s, lineType(p.board, line), min))
+      awards.push(make(s, lineType(p.board, line), min))
       amount++
     }
   s.rounds = [{ board: s.board, lines: win, amount, coins, factor }]
-  const lost = s.loss.reduce((a, b) => a + b, 0)
+  s.tray.unshift(...awards)
+  s.fresh = awards.map((g) => g.id)
   s.note = [
     n ? n + ' 线' + (factor === 2 ? ' ×2' : '') : '未中奖',
     prize ? '赠 Lv.3' : '',
     broken ? '碎 ' + broken : '',
-    s.fresh.length ? '入库 ' + s.fresh.length : '',
+    s.fresh.length ? '掉落 ' + s.fresh.length : '',
     coins ? '+' + coins + ' 金' : '',
-    lost ? '损失 ' + lost : '',
   ]
     .filter(Boolean)
     .join(' · ')
 }
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
-  return !!g && g.id !== base.id && s.bag.includes(g) && !g.lock && g.l === base.l && base.l < 4
+  return (
+    !!g &&
+    g.id !== base.id &&
+    (s.bag.includes(g) || s.tray.includes(g)) &&
+    !g.lock &&
+    g.l === base.l &&
+    base.l < 4
+  )
 }
 const quality = (e: Gem) => Math.max(...e.aff.map((a) => a.q))
 export function fill(s: Run, base: Gem, selected: number[], filter = -1, need = 2) {
@@ -309,8 +307,12 @@ export function merge(s: Run, id: number, ids: number[]) {
     return e
   })
   const aff = [base, ...mats].flatMap((e) => e.aff.map((a) => ({ ...a })))
-  mats.forEach((e) => (s.bag[s.bag.indexOf(e)] = null))
-  const list = s.slots.includes(base) ? s.slots : s.bag
+  for (const e of mats) {
+    const at = s.tray.indexOf(e)
+    if (at >= 0) s.tray.splice(at, 1)
+    else s.bag[s.bag.indexOf(e)] = null
+  }
+  const list = s.slots.includes(base) ? s.slots : s.tray.includes(base) ? s.tray : s.bag
   const product = { ...base, id: ++s.serial, aff, l: base.l + 1 }
   list[list.indexOf(base)] = product
   if (product.l === 3) {
@@ -330,7 +332,7 @@ export function evolve(s: Run, route: number) {
 }
 export function equip(s: Run, id: number, slot: number) {
   const e = find(s, id)
-  check(e && s.phase === 'prep' && slot >= 0 && slot < 3)
+  check(e && !s.tray.includes(e) && s.phase === 'prep' && slot >= 0 && slot < 3)
   const src = s.slots.includes(e) ? s.slots : s.bag
   check(src === s.bag || (s.slots[slot] && s.slots[slot] !== e))
   src[src.indexOf(e)] = s.slots[slot] ?? null

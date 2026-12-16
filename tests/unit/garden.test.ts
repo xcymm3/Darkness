@@ -20,6 +20,8 @@ const miss = [0, 1, 0, 2, 3, 1, 1, 2, 3]
 function prep() {
   const s = start(73)
   s.done = 1
+  s.slots[0] = make(s, 0)
+  s.slots[0].aff = [{ kind: 0, q: 0, bind: 0 }]
   s.gold = 5000
   s.phase = 'prep'
   refill(s, false)
@@ -47,10 +49,11 @@ test('八线双倍、满仓和稀有保底', () => {
   s.bag.fill(null)
   for (let n = 0; n < 3; n++) spin(s, false, -1, -1, Array(9).fill(0))
   assert.equal(s.rounds[0]!.amount, 16)
-  assert.equal(s.lost, 12)
-  assert.equal(s.fresh.length, 4)
-  assert.equal(new Set(s.bag.map((g) => g!.id)).size, 36)
-  assert.equal(s.bag[0]!.aff[0]!.q, 4)
+  assert.equal(s.lost, 0)
+  assert.equal(s.fresh.length, 16)
+  assert.equal(new Set(s.tray.map((g) => g.id)).size, 48)
+  assert.equal(s.tray[0]!.aff[0]!.q, 4)
+  assert.ok(s.bag.every((g) => !g))
   assert.equal(Object.keys(boosts).length, 15)
 })
 test('Rescue restores original board without double charging', () => {
@@ -126,7 +129,7 @@ test('All 36 shop entries can be bought, sold-out slots stay empty until refresh
     assert.ok(s.stock[0])
   }
 })
-test('Only bag materials allowed, full bag swap is atomic', () => {
+test('Equipped materials rejected, full bag swap is atomic', () => {
   const s = prep()
   s.bag = seq(36).map(() => make(s, 0))
   const e = s.bag[1]!
@@ -141,7 +144,7 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
     for (const l of [1, 3, 4])
       for (const route of l === 1 ? [-1] : seq(3)) {
         const s = start(23),
-          g = s.slots[0]!
+          g = (s.slots[0] = make(s, t))
         Object.assign(g, { t, l, route })
         const b = new Battle(s)
         b.schedule = []
@@ -173,6 +176,8 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
 test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grants once', () => {
   const p = empty(),
     s = (p.active = start(91))
+  s.slots[0] = make(s, 0)
+  s.phase = 'fight'
   const b = new Battle(s)
   b.schedule = []
   b.mobs = []

@@ -2,7 +2,7 @@
 .arcade {
   min-width: 0;
   display: grid;
-  grid-template-rows: 1fr 8%;
+  grid-template-rows: minmax(0, 1fr) 17% 7%;
   gap: 1.6%;
   position: relative;
 }
@@ -55,7 +55,7 @@
   display: grid;
   position: relative;
   min-height: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 1.6%;
   padding: 1.6%;
 }
@@ -74,10 +74,11 @@
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
 }
 .symbol {
-  height: 33.33333%;
+  width: 33.33333%;
+  height: 100%;
   flex: none;
   display: flex;
   justify-content: center;
@@ -111,22 +112,40 @@
   }
 }
 .rolling .strip {
-  animation: rotateReel calc(var(--duration) * (0.58 + var(--c) * 0.19))
-    cubic-bezier(0.23, 0.49, 0.37, 1.08) both;
+  --loop: calc(var(--duration) * 0.15);
+  --start: calc(var(--duration) * 0.15);
+  animation:
+    rotateReel var(--loop) linear var(--start) var(--turns),
+    brake calc(var(--duration) * 0.56) cubic-bezier(0.15, 0.55, 0.28, 1)
+      calc(var(--start) + var(--loop) * var(--turns)) forwards;
 }
 .rolling .win-lines {
   visibility: hidden;
 }
 @keyframes rotateReel {
-  0% {
-    transform: translateY(-300%);
-    filter: blur(4px);
+  from {
+    transform: translateX(0);
+    filter: blur(1.7px);
   }
-  85% {
-    filter: blur(1px);
+  to {
+    transform: translateX(-200%);
+    filter: blur(1.7px);
+  }
+}
+@keyframes brake {
+  0% {
+    transform: translateX(-200%);
+    filter: blur(1.7px);
+  }
+  84% {
+    transform: translateX(-400%);
+    filter: blur(0);
+  }
+  94% {
+    transform: translateX(-398%);
   }
   100% {
-    transform: translateY(0);
+    transform: translateX(-400%);
   }
 }
 .station .readout {
@@ -199,12 +218,34 @@
   z-index: 1;
   border-radius: 50%;
 }
-.rolling .lever {
-  animation: pull 0.45s ease-in-out;
+.rolling .lever:disabled {
+  opacity: 1;
+  filter: none;
 }
-@keyframes pull {
-  50% {
-    transform: scaleY(0.35);
+.rolling .lever:after {
+  transform-origin: 50% 100%;
+  animation: pullRod calc(var(--duration) * 0.82) ease-in-out;
+}
+.rolling .grip {
+  animation: pullKnob calc(var(--duration) * 0.82) ease-in-out;
+}
+@keyframes pullRod {
+  36%,
+  48% {
+    transform: scaleY(0.12);
+  }
+  83% {
+    transform: scaleY(1.05);
+  }
+}
+@keyframes pullKnob {
+  36%,
+  48% {
+    top: 67%;
+    transform: scale(1.12);
+  }
+  83% {
+    top: -4%;
   }
 }
 .pity {
@@ -505,7 +546,7 @@
   box-shadow: inset 0 0 12px #0008;
 }
 .symbol {
-  border-bottom: 1px solid #5a85824d;
+  border-right: 1px solid #5a85824d;
   background-image: radial-gradient(#02090b61 0.6px, transparent 0.8px);
   background-size: 3px 3px;
 }
@@ -615,5 +656,237 @@
   }
   .garden main.prep .station {
     min-width: 350px;
+  }
+}
+
+/* The tray lives below the cabinet, outside the reels' clipping window. */
+.station .sealed {
+  grid-template-rows: 10% 1fr 25%;
+  text-align: center;
+}
+.seal,
+.first-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+.seal {
+  background: radial-gradient(ellipse, #19393a90, transparent 70%);
+  color: #cfbf9f;
+}
+.seal div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52%;
+  aspect-ratio: 1;
+  border: 1px solid #8b7e67;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 5px #081113,
+    inset 0 0 0 6px #635b49,
+    0 0 1em #0009;
+  margin-bottom: 0.7em;
+}
+.seal div:after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border: 1px solid #8b7e67;
+  transform: rotate(45deg);
+}
+.seal svg {
+  width: 44%;
+}
+.seal strong,
+.first-guide b {
+  letter-spacing: 0.17em;
+}
+.first-guide {
+  border-top: 1px solid #847964;
+  background: #112527;
+  color: var(--paper);
+}
+.first-guide span,
+.seal small {
+  font-size: 0.83em;
+  color: #b5d0c9;
+}
+.arcade .spin-buttons {
+  padding: 1.8% 7% 3%;
+}
+.arcade .readout {
+  font-size: 0.78em;
+  align-self: center;
+  height: 100%;
+  max-width: 98%;
+  letter-spacing: 0;
+}
+.arcade .readout:before,
+.arcade .readout:after {
+  margin-inline: 0.3em;
+}
+.prizes {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 27%;
+  margin: 0 7%;
+  text-align: center;
+  color: #bfd3cb;
+  font-size: max(11px, 0.8em);
+  line-height: 1.1;
+}
+.chute {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 1%;
+  padding: 1% 2%;
+  border-radius: 0.32em 0.32em 0.85em 0.85em;
+  box-shadow:
+    inset 0 0.22em 0.6em #000,
+    0 2px #020809,
+    inset 0 -0.18em #476560;
+  background: linear-gradient(#020508, #0f2728);
+  border: 1px solid #caba9d;
+}
+.loot {
+  display: flex;
+  gap: 3%;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.empty-chute {
+  letter-spacing: 0.14em;
+  color: #a09c89;
+}
+.prizes small {
+  font-size: 1em;
+  align-self: end;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px black;
+}
+.touch-help {
+  display: none;
+}
+@media (pointer: coarse) {
+  .touch-help {
+    display: inline;
+  }
+  .mouse-help {
+    display: none;
+  }
+}
+.station .prize {
+  height: 92%;
+  aspect-ratio: 1;
+  max-width: 17%;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+.station .flip {
+  width: 10%;
+  padding: 0;
+  font-size: 1.4em;
+  color: var(--paper);
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.station .prize.fall {
+  animation: prizeFall calc(var(--duration) * 0.64) cubic-bezier(0.32, 0.02, 0.66, 1)
+    calc(var(--duration) * (0.1 + var(--n) * 0.07)) both;
+}
+@keyframes prizeFall {
+  0% {
+    transform: translate(calc(var(--from) * 120%), -300%) scale(0.32);
+    opacity: 0;
+  }
+  28% {
+    transform: translate(calc(var(--from) * 87%), -385%) rotate(-16deg) scale(1.18);
+    opacity: 1;
+    filter: brightness(1.8);
+  }
+  70% {
+    transform: translateY(0) scale(1.1, 0.87);
+  }
+  84% {
+    transform: translateY(-26%) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.spinning .prizes {
+  pointer-events: none;
+}
+@media (max-height: 530px) {
+  .prizes {
+    margin-inline: 2%;
+    font-size: 10px;
+  }
+  .chute {
+    padding: 1px 3px;
+  }
+  .station .prize {
+    height: 98%;
+  }
+  .station .prize b {
+    font-size: 8px;
+  }
+  .station .flip {
+    width: 13%;
+  }
+  .arcade .spin-buttons {
+    padding: 1% 6% 2.4%;
+  }
+  .station .counter {
+    padding-inline: 0.5em;
+  }
+}
+
+.spill-drop {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 85%;
+  aspect-ratio: 1;
+  z-index: 2;
+  pointer-events: none;
+  animation: toNextPage calc(var(--duration) * 0.65) ease-in
+    calc(var(--duration) * (0.36 + var(--n) * 0.055)) both;
+}
+.spill-drop .insignia {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 3px #000);
+}
+.still .spill-drop {
+  display: none;
+}
+@keyframes toNextPage {
+  0% {
+    transform: translate(-50%, -355%) scale(0.4);
+    opacity: 0;
+  }
+  34% {
+    left: 71%;
+    transform: translate(-50%, -420%) rotate(18deg);
+    opacity: 1;
+  }
+  87% {
+    left: 94%;
+    transform: translate(-50%, -50%) scale(0.65);
+    opacity: 1;
+  }
+  100% {
+    left: 94%;
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
   }
 }

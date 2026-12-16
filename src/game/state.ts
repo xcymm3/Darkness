@@ -120,6 +120,7 @@ export type Run = {
   serial: number
   slots: (Gem | null)[]
   bag: (Gem | null)[]
+  tray: Gem[]
   gold: number
   cards: string[]
   options: string[]
@@ -141,7 +142,6 @@ export type Run = {
   product: number
   rounds: Payline[]
   fresh: number[]
-  loss: number[]
   lost: number
   note: string
   waves: WaveStats[]
@@ -187,25 +187,17 @@ export function shuffle<T>(s: Run, key: string, list: T[]) {
   return list
 }
 export function start(seed: number, id = String(seed)): Run {
-  const fire: Gem = {
-    id: 1,
-    t: 0,
-    l: 1,
-    route: -1,
-    lock: false,
-    stats: [12, 2, 12, 170],
-    aff: [{ kind: 0, q: 0, bind: 0 }],
-  }
   return {
     id,
     seed,
     rng: {},
-    phase: 'fight',
+    phase: 'prep',
     done: 0,
-    serial: 1,
-    slots: [fire, null, null],
+    serial: 0,
+    slots: [null, null, null],
+    tray: [],
     bag: Array(rules.capacity).fill(null),
-    gold: 0,
+    gold: rules.firstCost,
     cards: [],
     options: [],
     owned: [],
@@ -225,7 +217,6 @@ export function start(seed: number, id = String(seed)): Run {
     product: 0,
     rounds: [],
     fresh: [],
-    loss: [],
     lost: 0,
     note: '',
     waves: [],
@@ -237,7 +228,8 @@ export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
 export const skill = (g: Gem) =>
   g.l < 3 || g.route < 0 ? types[g.t]! : routes[g.t * 3 + g.route]![g.l - 3]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
-export const find = (s: Run, id: number) => [...s.slots, ...s.bag].find((g) => g?.id === id) ?? null
+export const find = (s: Run, id: number) =>
+  [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null
 export const crystals = (done: number) => [0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 40][done]!
 export function end(p: Profile, result: Report['end'], at: number) {
   const s = p.active

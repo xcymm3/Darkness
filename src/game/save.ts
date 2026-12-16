@@ -1,4 +1,4 @@
-import { boosts, elements, empty } from './state.ts'
+import { boosts, elements, empty, rules } from './state.ts'
 import { beginPrep, offer } from './prep.ts'
 import type { Profile, Run } from './state.ts'
 
@@ -18,7 +18,10 @@ function migrateRun(s: Run & { paid?: number }) {
   s.options = []
   // Old totals counted paid spins only. Wave records include spent tickets.
   s.spins = s.phase === 'fight' ? 0 : (s.waves.at(-1)?.spins ?? s.paid ?? 0)
-  s.total = Math.max(s.total, s.waves.reduce((n, wave) => n + wave.spins, 0))
+  s.total = Math.max(
+    s.total,
+    s.waves.reduce((n, wave) => n + wave.spins, 0),
+  )
   s.wins = s.bonusSpins = 0
   s.freeNext = false
   if (s.phase === 'choose') beginPrep(s)
@@ -54,9 +57,13 @@ export function validate(p: Profile) {
       (s.phase === 'choose' && s.options.length !== 3)
     )
       throw Error('活动对局无法读取，原数据已保留。')
-    const all = [...s.bag, ...s.slots].filter((g) => g !== null)
+    if (s.tray === undefined) s.tray = []
+    if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
+    const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
+    const all = [...s.bag, ...s.slots, ...s.tray].filter((g) => g !== null)
     if (
-      !all.length ||
+      (!all.length && !opening) ||
+      (s.phase === 'fight' && !s.slots.some(Boolean)) ||
       new Set(all.map((g) => g.id)).size !== all.length ||
       all.some((g) => g.t < 0 || g.t >= elements.length || !g.aff.length) ||
       (s.phase === 'evolve' && !all.some((g) => g.id === s.product && g.l === 3))

@@ -18,7 +18,7 @@ export function benchWith(s: Run, current: Bench, index: number, id: number): Be
   for (const side of [0, 2]) {
     const m = find(s, next[side]!)
     if (!m) continue
-    check(s.bag.includes(m) && !m.lock, '出战或已锁定的元素只能作主体')
+    check((s.bag.includes(m) || s.tray.includes(m)) && !m.lock, '出战或已锁定的元素只能作主体')
     check(base ? eligible(s, base, m) : m.l === e.l, '请使用同等级元素')
   }
   return next
@@ -38,10 +38,32 @@ export function ready(s: Run, bench: Bench) {
 export function moveGem(s: Run, id: number, place: 'slots' | 'bag', index: number) {
   const e = find(s, id)
   check(s.phase === 'prep' && e && Number.isInteger(index) && index >= 0 && index < s[place].length)
+  const prize = s.tray.indexOf(e)
+  if (prize >= 0) {
+    check(!s[place][index], '请拖到空格，或撤下后从领奖槽收取')
+    s.tray.splice(prize, 1)
+    s[place][index] = e
+    return
+  }
   const src = s.slots.includes(e) ? s.slots : s.bag
   const dest = s[place]
   src[src.indexOf(e)] = dest[index] ?? null
   dest[index] = e
+}
+export function collect(s: Run, id: number) {
+  check(
+    s.tray.some((g) => g.id === id),
+    '奖励已领取',
+  )
+  const cell = s.bag.indexOf(null)
+  check(cell >= 0, '仓库已满，奖励仍在领奖槽，可直接送入工作台')
+  moveGem(s, id, 'bag', cell)
+}
+export function stagePrize(s: Run, current: Bench, id: number): Bench {
+  check(s.tray.some((g) => g.id === id) && !current.includes(id), '奖励已放置')
+  const index = [1, 0, 2].find((i) => !current[i])
+  check(index !== undefined, '工作台已满，奖励仍在领奖槽')
+  return benchWith(s, current, index, id)
 }
 export function canBreak(s: Run, e: Gem) {
   return !e.lock && s.bag.includes(e) && [...s.slots, ...s.bag].filter(Boolean).length > 1

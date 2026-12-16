@@ -7,7 +7,8 @@
       import { Client } from '/src/game/client.ts'
       import { Battle } from '/src/game/battle.ts'
       import { paint, loadArt } from '/src/game/paint.ts'
-      import { choose, spin } from '/src/game/prep.ts'
+      import { collect } from '/src/game/inventory.ts'
+      import { choose, spin, equip, depart, matches } from '/src/game/prep.ts'
       import { start, empty, make } from '/src/game/state.ts'
       import { openStore } from '/src/game/save.ts'
       import '/src/game/game.css'
@@ -24,21 +25,30 @@
         p.rev = 1
         p.receipt = 'r1'
         await store.write(p)
-        const b = new Battle(s)
-        while (!b.over) b.advance(Math.cos(b.tick / 65), Math.sin(b.tick / 65))
-        b.finish(p)
-        if (!p.active || s.done !== 0) throw Error('Checkpoint mutated')
-        s = p.active
-        if (page === 'home') p.active = null
-        else if (page !== 'choose') {
-          choose(s, s.options[0])
-          s.gold = 200
-          s.bag = Array.from({ length: 36 }, (_, i) => (i < 18 ? make(s, i % 4) : null))
-          spin(s, false, -1, -1, [0, 1, 0, 2, 0, 3, 0, 2, 0])
-          if (['battle', 'boss', 'pause'].includes(page)) {
-            s.done = page === 'boss' ? 9 : 6
-            s.phase = 'fight'
-            s.slots = [0, 1, 2].map((t) => ({ ...make(s, t), l: 3, route: 1 }))
+        if (['opening', 'rewards', 'rolling', 'land'].includes(page)) {
+          if (page !== 'opening') spin(s, false, -1, -1, [4, 4, 4, 1, 2, 1, 5, 5, 5])
+        } else {
+          spin(s)
+          const first = s.tray[0].id
+          collect(s, first)
+          equip(s, first, 0)
+          depart(s)
+          const b = new Battle(s)
+          while (!b.over) b.advance(Math.cos(b.tick / 65), Math.sin(b.tick / 65))
+          b.finish(p)
+          if (!p.active || s.done !== 0) throw Error('Checkpoint mutated')
+          s = p.active
+          if (page === 'home') p.active = null
+          else if (page !== 'choose') {
+            choose(s, s.options[0])
+            s.gold = 200
+            s.bag = Array.from({ length: 36 }, (_, i) => (i < 18 ? make(s, i % 4) : null))
+            spin(s, false, -1, -1, [0, 1, 0, 2, 0, 3, 0, 2, 0])
+            if (['battle', 'boss', 'pause'].includes(page)) {
+              s.done = page === 'boss' ? 9 : 6
+              s.phase = 'fight'
+              s.slots = [0, 1, 2].map((t) => ({ ...make(s, t), l: 3, route: 1 }))
+            }
           }
         }
         p.rev = 2
@@ -69,7 +79,18 @@
           c.renderHUD()
           if (page === 'pause') c.pause()
         } else {
-          if (['prep', 'forge', 'break'].includes(page)) {
+          if (['opening', 'rewards', 'rolling', 'land'].includes(page)) {
+            c.spinIndex = page === 'rolling' ? 0 : -1
+            c.landing = page === 'land'
+            c.show('prep')
+            const moment = new URLSearchParams(location.search).get('tick')
+            if (moment && ['rolling', 'land'].includes(page)) {
+              for (const a of root.getAnimations({ subtree: true })) {
+                a.pause()
+                a.currentTime = Number(moment)
+              }
+            }
+          } else if (['prep', 'forge', 'break'].includes(page)) {
             s = c.profile.active
             s.stock = ['F1', 'F10', 'S3']
             s.locks = [false, true, false]
@@ -82,7 +103,8 @@
             s.spins = 3
             s.board = [4, 0, 7, 0, 6, 0, 8, 5, 2]
             s.rounds = [{ board: s.board, lines: [[3, 4, 5]], amount: 2, coins: 0, factor: 2 }]
-            s.note = '1 线 ×2 · 入库 2'
+            s.note = '1 线 ×2 · 掉落 2'
+            s.tray = [make(s, 0), make(s, 0)]
             const ts = [0, 0, 3, 2, 4, 2, 5, 3, 0, 2, 0, 1, 1, 2, 3, 0, 1, 0, 3, 2, 1, 0]
             const qs = [4, 0, 1, 3, 2, 0, 1, 2, 0, 2, 0, 1, 3, 1, 0, 2, 0, 1, 0, 2, 0, 1]
             s.bag = Array.from({ length: 36 }, (_, i) =>
@@ -94,7 +116,13 @@
                     aff: [{ q: qs[i], kind: qs[i] === 4 ? 5 : 0, bind: ts[i] }],
                   },
             )
-            s.fresh = [s.bag[0].id, s.bag[1].id]
+            if (new URLSearchParams(location.search).has('jackpot')) {
+              s.board = Array(9).fill(4)
+              s.tray = Array.from({ length: 16 }, () => make(s, 4))
+              s.note = '8 线 ×2 · 掉落 16'
+              s.rounds = [{ board: s.board, lines: matches(s.board), amount: 16, coins: 0, factor: 2 }]
+            }
+            s.fresh = s.tray.map((g) => g.id)
             s.bag[2].lock = true
             s.slots = [0, 1, 2].map((t, i) => ({
               ...make(s, t),

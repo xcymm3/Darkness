@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { play } from '../../scripts/play.ts'
-import { start, empty } from '../../src/game/state.ts'
+import { start, empty, make } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
 
-test('固定路径打满十波，五次强化和九次战备，首通只计一次', () => {
+test('固定路径打满十波，五次强化和含开局的十次战备，首通只计一次', () => {
   const r = play(1)
   assert.equal(r.end, '胜利')
   assert.equal(r.reward, 90)
@@ -19,6 +19,8 @@ test('主动结束时只结算已经完成的普通波', () => {
   const p = empty()
   p.active = start(41)
   p.active.done = 4
+  p.active.slots[0] = make(p.active, 1)
+  p.active.phase = 'fight'
   const b = new Battle(p.active)
   for (let n = 0; n < 50; n++) b.advance(0, 1)
   b.finish(p, true)
@@ -31,6 +33,8 @@ test('庭主与角色同刻阵亡时胜利优先，保留末波明细', () => {
   const p = empty()
   p.active = start(2026)
   p.active.done = 9
+  p.active.slots[0] = make(p.active, 1)
+  p.active.phase = 'fight'
   const b = new Battle(p.active)
   b.hp = 0
   b.boss!.hp = 0

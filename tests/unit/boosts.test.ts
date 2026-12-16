@@ -21,6 +21,7 @@ function prep(...ids: string[]) {
   const s = start(99217)
   s.phase = 'prep'
   s.done = 1
+  s.slots[0] = make(s, 0)
   s.cards = ids
   s.gold = 5000
   return s
@@ -78,7 +79,7 @@ test('万能可匹配交叉线，纯万能和两种污染均不能获奖，双�
   assert.equal(s.board[4], WILD)
   assert.equal(s.gold, 5000 - 10 + 3 * 8)
   assert.deepEqual(
-    s.bag.slice(0, 6).map((g) => g!.t),
+    s.tray.slice(0, 6).map((g) => g!.t),
     [5, 0, 2, 5, 0, 2],
   )
   assert.equal(lineType([WILD, WILD, 4], [0, 1, 2]), 4)
@@ -144,14 +145,14 @@ test('补救和存档恢复只结算一次，十抽独立发一个带九词条�
   assert.equal(next.total, 10)
   assert.equal(next.bonusSpins, 0)
   assert.equal(next.fresh.length, 1)
-  const g = next.bag.find((a) => a?.id === next.fresh[0])!
+  const g = next.tray.find((a) => a?.id === next.fresh[0])!
   assert.equal(g.l, 3)
   assert.ok(g.route >= 0 && g.route < 3)
   assert.equal(g.aff.length, 9)
   assert.ok(g.aff.some((a) => a.q < 2))
   const clean = prep('E5')
   for (let i = 0; i < 10; i++) spin(clean, false, -1, -1, hit)
-  assert.deepEqual({ ...clean.bag.find((a) => a?.l === 3), id: g.id }, g)
+  assert.deepEqual({ ...clean.tray.find((a) => a?.l === 3), id: g.id }, g)
   assert.throws(() => rescue(next))
 })
 test('品质保底作用于所有追加词条，传奇 6%，天生优越 25%，优胜劣汰逐枚破碎', () => {
@@ -174,10 +175,10 @@ test('品质保底作用于所有追加词条，传奇 6%，天生优越 25%，�
   let kept = 0
   for (let n = 0; n < 200; n++) {
     s.gold = 5000
-    s.bag.fill(null)
+    s.tray = []
     spin(s, false, -1, -1, Array(9).fill(0))
     kept += s.fresh.length
-    assert.ok(s.bag.every((g) => !g || g.aff.length === 3))
+    assert.ok(s.tray.every((g) => g.aff.length === 3))
   }
   assert.ok(Math.abs(kept / 3200 - 0.5) < 0.04)
 })
@@ -190,19 +191,17 @@ test('幸运双生按中奖旋转计数，空盘不耗资格，第四次中奖�
   s.done = 2
   offer(s)
   spin(s, false, -1, -1, hit)
-  assert.ok(s.bag[24]!.aff[0]!.q >= 3)
+  assert.ok(s.tray[0]!.aff[0]!.q >= 3)
   assert.equal(s.wins, 1)
 })
-test('十抽奖励优先入库，仓满时拒绝扣款和消耗抽数', () => {
+test('满仓时十抽赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
   s.bonusSpins = 9
   s.bag = s.bag.map(() => make(s, 1))
-  assert.throws(() => spin(s, false, -1, -1, hit), /腾出一格/)
-  assert.deepEqual([s.gold, s.total, s.bonusSpins], [5000, 0, 9])
-  s.bag[10] = null
   spin(s, false, -1, -1, hit)
-  assert.equal(s.bag.find((g) => g?.l === 3)?.id, s.fresh[0])
-  assert.deepEqual([s.lost, s.bonusSpins], [1, 0])
+  assert.equal(s.tray[0]?.l, 3)
+  assert.equal(s.tray[1]?.l, 1)
+  assert.deepEqual([s.lost, s.bonusSpins, s.total], [0, 0, 1])
 })
 test('旧局按已过波次重选，不重置资产，旧战报名保留，读档不重复迁移', () => {
   const p = empty(),

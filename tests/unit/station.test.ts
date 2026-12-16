@@ -18,6 +18,7 @@ function fixture() {
   const s = start(1729)
   s.phase = 'prep'
   s.done = 1
+  s.slots[0] = make(s, 0)
   s.gold = 500
   refill(s, false)
   for (const [i, t] of [0, 2, 1, 3, 0].entries()) {

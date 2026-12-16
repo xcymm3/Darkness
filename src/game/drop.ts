@@ -101,3 +101,55 @@ export function attachDrag(
   signal.addEventListener('abort', cancel)
   return cancel
 }
+
+// Keep the long press separate from dragging items already on the bench.
+export function attachPrizes(app: HTMLElement, signal: AbortSignal, stage: (id: number) => void) {
+  const opts = { signal }
+  let timer = 0,
+    suppress = false
+  const target = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-prize]')
+  const cancel = () => clearTimeout(timer)
+  app.addEventListener(
+    'pointerdown',
+    (e) => {
+      cancel()
+      suppress = false
+      const el = target(e)
+      if (!el || !e.isPrimary || e.pointerType === 'mouse') return
+      timer = window.setTimeout(() => {
+        if (!el.isConnected) return
+        suppress = true
+        stage(Number(el.dataset.prize))
+      }, 450)
+    },
+    opts,
+  )
+  app.addEventListener(
+    'contextmenu',
+    (e) => {
+      const el = target(e)
+      if (!el) return
+      e.preventDefault()
+      if (suppress) return
+      cancel()
+      suppress = true
+      stage(Number(el.dataset.prize))
+    },
+    opts,
+  )
+  app.addEventListener(
+    'click',
+    (e) => {
+      if (suppress && e.detail) {
+        suppress = false
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    },
+    { ...opts, capture: true },
+  )
+  window.addEventListener('pointerup', cancel, opts)
+  window.addEventListener('pointercancel', cancel, opts)
+  window.addEventListener('blur', cancel, opts)
+  signal.addEventListener('abort', cancel)
+}

@@ -1,10 +1,29 @@
 import { pathToFileURL } from 'node:url'
 import { empty, start, skill } from '../src/game/state.ts'
 import { Battle } from '../src/game/battle.ts'
-import { choose, spin, spinCost, fill, merge, evolve, buy, price, equip } from '../src/game/prep.ts'
+import { collect } from '../src/game/inventory.ts'
+import {
+  depart,
+  choose,
+  spin,
+  spinCost,
+  fill,
+  merge,
+  evolve,
+  buy,
+  price,
+  equip,
+} from '../src/game/prep.ts'
 export function play(seed: number, log = false) {
   const p = empty()
-  p.active = start(seed)
+  const opening = (p.active = start(seed))
+  spin(opening)
+  for (const g of [...opening.tray]) collect(opening, g.id)
+  for (let i = 0; i < 3; i++) {
+    const g = opening.bag.find(Boolean)
+    if (g) equip(opening, g.id, i)
+  }
+  depart(opening)
   const summary: string[] = []
   for (let wave = 1; wave <= 10; wave++) {
     const b = new Battle(p.active)
@@ -32,6 +51,7 @@ export function play(seed: number, log = false) {
           s.options[0]!,
       )
     for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) spin(s)
+    while (s.tray.length && s.bag.includes(null)) collect(s, s.tray[0]!.id)
     for (let i = 0; i < 3; i++)
       if (!s.slots[i]) {
         const g = s.bag.find(Boolean)
@@ -54,7 +74,7 @@ export function play(seed: number, log = false) {
       const id = s.stock[i]
       if (id && /^(F|X|T|H)/.test(id) && s.gold >= price(s, id)) buy(s, i)
     }
-    s.phase = 'fight'
+    depart(s)
   }
   if (log) console.log(seed, summary, p.reports[0]?.end)
   return p.reports[0]!
@@ -66,8 +86,10 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   for (let seed = 1; seed <= 6; seed++) {
     const s = start(seed)
     s.done = 9
+    s.phase = 'fight'
     s.slots = [0, 1, 2].map((t) => ({
-      ...s.slots[0]!,
+      stats: [12, 2, 12, 170],
+      lock: false,
       id: t + 1,
       t,
       l: 3,
