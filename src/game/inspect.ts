@@ -53,6 +53,7 @@ export function attachInspect(
   signal: AbortSignal,
   current: () => Run | undefined,
   stage: (id: number) => void,
+  stageTouch = () => false,
 ) {
   const tip = document.createElement('aside')
   tip.className = 'inspect'
@@ -143,7 +144,11 @@ export function attachInspect(
       timer = window.setTimeout(() => {
         if (!el.isConnected) return
         suppress = true
-        if (el.dataset.prize) stage(Number(el.dataset.prize))
+        if (
+          el.dataset.prize ||
+          (stageTouch() && ['bag', 'slots'].includes(el.dataset.zone ?? ''))
+        )
+          stage(Number(el.dataset.prize ?? el.dataset.id))
         else show(el)
       }, 480)
     },

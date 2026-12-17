@@ -50,6 +50,10 @@ const refresh =
 const trash =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6H22M9 6V3H15V6M5 6L6 21H18L19 6M10 9V18M14 9V18"/></svg>'
 function openingTip(s: Run, u: Station) {
+  if (s.tutorial.step === 'pull') return '拉动摇杆，获得首批元素'
+  if (s.tutorial.step === 'collect') return '左键收取第一枚元素'
+  if (s.tutorial.step === 'equip') return '左键上阵 · 右键送工作台'
+  if (s.tutorial.step === 'fusion') return '完成首次合成'
   if (u.spinIndex >= 0) return '等待转轮停下'
   if (!s.total) return '拉动摇杆，首抽必中'
   if (s.slots.some(Boolean)) return '准备就绪，点击出发'

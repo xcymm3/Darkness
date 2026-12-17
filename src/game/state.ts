@@ -89,10 +89,16 @@ export type Report = {
   seed: number
   at: number
 }
+export type Tutorial = {
+  step: 'pull' | 'collect' | 'equip' | 'wait-fusion' | 'fusion' | 'done'
+  itemId?: number
+  materials?: number[]
+}
 export type Profile = {
   version: 2
   rev: number
   receipt: string
+  tutorialSeen: boolean
   crystal: number
   grants: Record<string, number>
   won: boolean
@@ -104,6 +110,7 @@ export const empty = (): Profile => ({
   version: 2,
   rev: 0,
   receipt: '',
+  tutorialSeen: false,
   crystal: 0,
   grants: {},
   won: false,
@@ -146,6 +153,7 @@ export type Run = {
   lost: number
   note: string
   waves: WaveStats[]
+  tutorial: Tutorial
 }
 export const seq = (n: number) => Array.from({ length: n }, (_, i) => i)
 export function rand(s: Run, key: string, n = 100) {
@@ -195,6 +203,7 @@ export function start(seed: number, id = String(seed)): Run {
     rng: {},
     phase: 'prep',
     done: 0,
+    tutorial: { step: 'done' },
     serial: 0,
     slots: [null, null, null],
     tray: [],
