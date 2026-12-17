@@ -32,9 +32,9 @@ const seals: Record<string, number> = {
   E3: 13,
   E4: 16,
   E5: 30,
-  Q1: 18,
-  Q2: 21,
-  Q3: 20,
+  Q1: 20,
+  Q2: 18,
+  Q3: 21,
   Q4: 5,
   Q5: 23,
 }

@@ -1,7 +1,7 @@
-import { elements, has, reelNames, find, gears, label, rarities, seq, skill } from './state.ts'
+import { elements, has, goldRate, reelNames, find, gears, label, rarities, seq, skill } from './state.ts'
 import type { Gem, Run } from './state.ts'
 import { price, refreshFee, spinCost } from './prep.ts'
-import { canBreak, qualityOf, ready } from './inventory.ts'
+import { blockedCell, canBreak, qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import { btn, gem } from './icons.ts'
 
@@ -10,6 +10,8 @@ export type Station = {
   breaking: boolean
   locking: boolean
   spinIndex: number
+  nudging?: number
+  oldColumn?: number[]
   landing: boolean
 }
 const gearCells: Record<string, number> = {
@@ -45,8 +47,8 @@ const arrow =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 4 8 8-8 8M13 4l8 8-8 8"/></svg>'
 const refresh =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>'
-const shred =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 8 7-5 4 3-6 4 3 4-5 2ZM21 16l-7 5-4-3 6-4-3-4 5-2ZM18 2v3m4 0-2 2M6 22v-3m-4 0 2-2"/></svg>'
+const trash =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6H22M9 6V3H15V6M5 6L6 21H18L19 6M10 9V18M14 9V18"/></svg>'
 function openingTip(s: Run, u: Station) {
   if (u.spinIndex >= 0) return '等待转轮停下'
   if (!s.total) return '拉动摇杆，首抽必中'
@@ -92,7 +94,7 @@ export function boostProgress(s: Run) {
     [
       !s.spins ? '首抽必中' : '',
       has(s, 'E5') ? '三级 ' + s.bonusSpins + '/10' : '',
-      has(s, 'Q4') ? (s.wins === 3 ? '下次史诗' : '史诗 ' + s.wins + '/3') : '',
+      !s.spins && has(s, 'Q2') ? '首枚金色' : '金色 ' + goldRate(s) + '%',
     ]
       .filter(Boolean)
       .join(' · ') || '强化记录 · ' + s.cards.length + '/5'
@@ -116,7 +118,7 @@ function prizes(s: Run, u: Station) {
     .map((g, i) => {
       const { x, h, tilt } = landingSpot(g.id)
       const q = qualityOf(g)
-      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" aria-label="${label(g)} · ${rarities[q]}，左键入库，右键合成" class="prize q${q} ${u.landing && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g.t)}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
+      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${label(g)} · ${rarities[q]}，左键入库，右键合成" class="prize q${q} ${u.landing && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g.t)}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
     })
     .reverse()
     .join('')
@@ -128,11 +130,12 @@ function machine(s: Run, u: Station) {
   const board = r?.board ?? (s.board.length ? s.board : [0, 2, 3, 1, 0, 1, 3, 1, 2])
   const hit = r?.lines ?? [],
     fee = spinCost(s)
+  const nudging = busy && (u.nudging ?? -1) >= 0
   const tip = busy
     ? '转轮旋转中…'
     : s.note || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
-  return `<section class="arcade ${busy ? 'rolling' : ''}" aria-label="幸运老虎机">
+  return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="幸运老虎机">
  <div class="cabinet">
  ${marquee}
  <div class="casing">
@@ -145,9 +148,25 @@ function machine(s: Run, u: Station) {
      // A six-symbol loop feeds the brake strip. The last three symbols are the settled column.
      const cycle = seq(6).map((n) => (n + column * 2 + s.total) % elements.length)
      const settled = seq(3).map((row) => board[row * 3 + column]!)
-     const symbols = busy ? [...cycle, ...cycle, ...settled] : settled
-     return `<div class="reel"><div class="strip" style="--turns:${turns}">${symbols.map((t, n) => `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(n * 3 + column)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
+     const shift = nudging && column === u.nudging
+     const symbols = shift
+       ? [settled[0]!, ...(u.oldColumn ?? settled)]
+       : busy && !nudging
+         ? [...cycle, ...cycle, ...settled]
+         : settled
+     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${symbols.map((t, n) => `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(n * 3 + column)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
    })
+   .join('')}
+ ${seq(3)
+   .map((col) =>
+     btn(
+       '↓ 微调 ' + (fee || '免费'),
+       'nudge ' + col,
+       'nudge',
+       busy || !s.spins || s.gold < fee,
+       '微调第' + (col + 1) + '列，向下移动一格，' + (fee ? fee + ' 金币' : '免费'),
+     ),
+   )
    .join('')}
  <svg class="win-lines" viewBox="0 0 300 300" preserveAspectRatio="none">${hit
    .map((l) => {
@@ -184,7 +203,14 @@ function machine(s: Run, u: Station) {
 function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const bench = place === 'bench',
     slot = place === 'slots'
-  const desc = bench ? '同级' : (slot ? '出战位' : '仓位') + (i + 1)
+  const blocked = bench && blockedCell(s, u.bench) === i
+  const desc = bench
+    ? blocked
+      ? '占用'
+      : i === 1
+        ? '主体'
+        : '副材'
+    : (slot ? '出战位' : '仓位') + (i + 1)
   const name = g
     ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '')
     : desc
@@ -193,26 +219,31 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const protect = u.breaking && g && !canBreak(s, g)
   const cl = [
     'socket',
+    blocked ? 'blocked' : '',
     g ? 'q' + qualityOf(g) : 'vacant',
     fresh ? 'recent' : '',
     selected >= 0 ? 'selected' : '',
     protect ? 'protect' : '',
   ].join(' ')
-  return `<button type="button" class="${cl}" data-do="${bench ? 'unset ' + i : g ? 'gem ' + g.id : 'blank ' + place + i}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>
+  return `<button type="button" class="${cl}" ${blocked ? 'disabled' : ''} data-do="${bench ? 'unset ' + i : g ? 'gem ' + g.id : 'blank ' + place + i}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>
  ${g ? icon(g.t) + '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' + (g.lock ? lockMark(true) : '') + (fresh ? '<em>✦</em>' : '') + (selected >= 0 ? '<u>' + (selected + 1) + '</u>' : '') : bench ? desc : slot ? '+' : ''}</button>`
 }
 function vault(s: Run, u: Station) {
-  const base = find(s, u.bench.find(Boolean) ?? 0),
+  const base = find(s, u.bench[1]),
     ok = ready(s, u.bench)
-  const tip = base ? 'Lv.' + (base.l + 1) : '同级三合一'
+  const tip = base
+    ? rarities[qualityOf(base)]! +
+      skill({ ...base, l: base.l + 1 }) +
+      ['', '', 'Ⅱ', 'Ⅲ', 'Ⅳ'][base.l + 1]
+    : ''
   return `<section class="vault">
  <div class="pack parchment">
  <div class="trim"><strong>元素仓库</strong><small>${s.bag.filter(Boolean).length}/36</small>
- ${u.breaking ? '<b class="warn">点选即分解 · 无返还</b>' : `<div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>`}
+ ${u.breaking ? '<b class="warn">点选即销毁 · 无返还</b>' : `<div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>`}
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="stations">
- <div class="forgebox parchment"><div class="trim">${icon(11)}工作台</div>
+ <div class="forgebox parchment"><div class="trim">${icon(11)}工作台 <small>中间为主 · 金抵二</small></div>
  <div class="sockets">${u.bench.map((id, i) => tile(s, u, 'bench', i, find(s, id))).join('')}</div>
  <div class="forge-actions">${base && !ok ? btn('填充', 'fill', 'sky') : ''}${btn('合成' + (ok ? '<small> · ' + tip + '</small>' : ''), 'merge', 'sun', !ok)}</div></div>
  <div class="team parchment"><div class="trim">${icon(12)}出战元素</div>
@@ -226,7 +257,7 @@ export function station(s: Run, u: Station) {
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
  <strong>战备大厅</strong><span class="wave-next">${s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
  <span class="balance">${ticket}${s.vouchers}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
- ${btn(shred + (u.breaking ? '结束分解' : '分解'), 'break', u.breaking ? 'crimson' : 'cut', !u.breaking && !s.bag.some(Boolean))}
+ <button type="button" data-zone="trash" data-do="break" class="${u.breaking ? 'crimson' : 'cut'}" aria-label="拖入销毁，无返还。点击切换连续销毁">${trash}${u.breaking ? '结束销毁' : '销毁'}</button>
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.breaking || u.spinIndex >= 0) : btn((s.done === 9 ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.breaking || u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>
  <div class="columns">${shelf(s, u)}${machine(s, u)}${vault(s, u)}</div>

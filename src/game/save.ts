@@ -35,14 +35,35 @@ export function validate(p: Profile) {
     if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
     const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
     const all = [...s.bag, ...s.slots, ...s.tray].filter((g) => g !== null)
-    for (const gem of all) if (gem?.t === 4 && gem.stats?.[0] === 4) gem.stats[0] = statsFor(4)[0]
+    // 老版本可能存于进化二选一界面。保留原产物，接续当时的首条路线。
+    if (String(s.phase) === 'evolve') {
+      const legacy = s as Run & { choices?: number[]; product?: number }
+      const product = all.find((g) => g.id === legacy.product)
+      const route = legacy.choices?.[0]
+      if (!product || product.l < 3 || route === undefined || ![0, 1, 2, 3].includes(route))
+        throw Error('旧进化记录异常，原数据已保留。')
+      product.route = route
+      s.phase = 'prep'
+      delete legacy.product
+      delete legacy.choices
+    }
+    for (const gem of all) {
+      if (gem?.t === 4 && gem.stats?.[0] === 4) gem.stats[0] = statsFor(4)[0]
+      for (const a of gem.aff) {
+        if (a.q === 4) {
+          a.bind = a.kind >= 4 ? -2 : -1
+          a.kind = a.kind === 5 ? 1 : 0
+        }
+        a.q = 0
+      }
+    }
     if (
       (!all.length && !opening) ||
       (s.phase === 'fight' && !s.slots.some(Boolean)) ||
       new Set(all.map((g) => g.id)).size !== all.length ||
-      all.some((g) => g.t < 0 || g.t >= elements.length || !g.aff.length) ||
-      (s.phase === 'evolve' &&
-        !all.some((g) => g.id === s.product && (g.l === 3 || g.l === 4) && s.choices.length >= 2))
+      all.some(
+        (g) => g.t < 0 || g.t >= elements.length || !g.aff.length || ![-1, 0, 1, 2, 3].includes(g.route),
+      )
     )
       throw Error('元素记录异常，原数据已保留。')
     if (
@@ -50,10 +71,7 @@ export function validate(p: Profile) {
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||
       !Number.isInteger(s.bonusSpins) ||
       s.bonusSpins < 0 ||
-      s.bonusSpins > 9 ||
-      !Number.isInteger(s.wins) ||
-      s.wins < 0 ||
-      s.wins > 3
+      s.bonusSpins > 9
     )
       throw Error('强化记录异常，原数据已保留。')
   }

@@ -1,25 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { boosts, gears, make, start, seq, find, empty, end, build, skill } from '../../src/game/state.ts'
-import {
-  spin,
-  spinCost,
-  matches,
-  merge,
-  evolve,
-  fill,
-  equip,
-  offer,
-  buy,
-  refill,
-} from '../../src/game/prep.ts'
+import { spin, spinCost, matches, merge, fill, equip, offer, buy, refill } from '../../src/game/prep.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { validate, verifyWrite } from '../../src/game/save.ts'
 const miss = [0, 1, 0, 2, 3, 1, 1, 2, 3]
 function prep() {
   const s = start(73)
   s.done = 1
-  s.slots[0] = make(s, 0)
+  s.slots[0] = make(s, 0, { route: -1 })
   s.slots[0].aff = [{ kind: 0, q: 0, bind: 0 }]
   s.gold = 5000
   s.phase = 'prep'
@@ -42,7 +31,7 @@ test('首抽必中，第五抽不再保底。偶数波照常刷新战备', () =>
   assert.ok(s.fresh.length > 0)
   assert.equal(s.total, 6)
 })
-test('八线双倍、满仓和稀有保底', () => {
+test('八线双倍、满仓和普通词条', () => {
   const s = prep()
   s.cards = ['W5']
   s.bag.fill(null)
@@ -51,17 +40,17 @@ test('八线双倍、满仓和稀有保底', () => {
   assert.equal(s.lost, 0)
   assert.equal(s.fresh.length, 16)
   assert.equal(new Set(s.tray.map((g) => g.id)).size, 48)
-  assert.equal(s.tray[0]!.aff[0]!.q, 4)
+  assert.equal(s.tray[0]!.aff[0]!.q, 0)
   assert.ok(s.bag.every((g) => !g))
   assert.equal(Object.keys(boosts).length, 15)
 })
-test('同系三合一，锁定随产物保留，进化候选读档一致', () => {
+test('同系三合一，锁定随产物保留，普通四级不变形', () => {
   const p = empty(),
     s = (p.active = prep())
   s.slots[0]!.lock = true
   for (const l of [1, 2, 3]) {
     const a = s.slots[0]!
-    const m = [0, 1].map((i) => (s.bag[i] = { ...make(s, a.t), l, route: l === 3 ? 0 : -1 }))
+    const m = [0, 1].map((i) => (s.bag[i] = { ...make(s, a.t, { route: -1 }), l }))
     m[0]!.lock = true
     assert.throws(() =>
       merge(
@@ -76,17 +65,11 @@ test('同系三合一，锁定随产物保留，进化候选读档一致', () =>
       a.id,
       m.map((x) => x.id),
     )
-    if (l === 2) {
-      const r = validate(structuredClone(p)).active!
-      assert.deepEqual(r.choices, s.choices)
-      assert.equal(r.choices.length, 2)
-      assert.equal(r.choices[0], 0)
-      evolve(s, 0)
-    }
+    assert.equal(validate(structuredClone(p)).active!.phase, 'prep')
     assert.ok(s.slots[0]!.lock)
   }
   assert.equal(s.slots[0]!.l, 4)
-  assert.equal(s.slots[0]!.route, 0)
+  assert.equal(s.slots[0]!.route, -1)
 })
 test('All 18 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
   assert.equal(Object.keys(gears).length, 18)
@@ -107,7 +90,7 @@ test('All 18 shop entries can be bought, sold-out slots stay empty until refresh
 })
 test('Same item twice rejected, full bag swap is atomic', () => {
   const s = prep()
-  s.bag = seq(36).map(() => make(s, 0))
+  s.bag = seq(36).map(() => make(s, 0, { route: -1 }))
   const e = s.bag[1]!
   equip(s, e.id, 0)
   assert.equal(s.slots[0], e)
@@ -117,11 +100,11 @@ test('Same item twice rejected, full bag swap is atomic', () => {
 test('Each basic and evolved form can hit, same seed and inputs reproduce a checkpoint', () => {
   const forms = new Set<string>()
   for (const t of seq(6))
-    for (const l of [1, 3, 4])
-      for (const route of l === 1 ? [-1] : seq(4)) {
+    for (const l of [1, 2, 3, 4])
+      for (const route of [-1, ...seq(4)]) {
         const s = start(23),
-          g = (s.slots[0] = make(s, t))
-        Object.assign(g, { t, l, route })
+          g = (s.slots[0] = make(s, t, { route }))
+        g.l = l
         const b = new Battle(s)
         b.schedule = []
         b.mobs = []
@@ -152,7 +135,7 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
 test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grants once', () => {
   const p = empty(),
     s = (p.active = start(91))
-  s.slots[0] = make(s, 0)
+  s.slots[0] = make(s, 0, { route: -1 })
   s.phase = 'fight'
   const b = new Battle(s)
   b.schedule = []

@@ -91,7 +91,7 @@
 }
 .win-lines {
   width: 97%;
-  height: 97%;
+  height: 82%;
   position: absolute;
   top: 1.5%;
   left: 1.5%;
@@ -218,15 +218,15 @@
   z-index: 1;
   border-radius: 50%;
 }
-.rolling .lever:disabled {
+.rolling:not(.nudging) .lever:disabled {
   opacity: 1;
   filter: none;
 }
-.rolling .lever:after {
+.rolling:not(.nudging) .lever:after {
   transform-origin: 50% 100%;
   animation: pullRod calc(var(--duration) * 0.82) ease-in-out;
 }
-.rolling .grip {
+.rolling:not(.nudging) .grip {
   animation: pullKnob calc(var(--duration) * 0.82) ease-in-out;
 }
 @keyframes pullRod {
@@ -522,6 +522,7 @@
   visibility: hidden;
 }
 .casing .window {
+  grid-template-rows: minmax(0, 1fr) 14%;
   border: 1px solid var(--paper);
   border-radius: 0.45em;
   background: #03090b;
@@ -853,7 +854,8 @@
 .station .socket:not(.vacant) b {
   color: var(--glow);
 }
-.station .socket.q4:after {
+.station .socket.q1:after,
+.station .prize.q1:after {
   content: '✦';
   position: absolute;
   left: 3%;
@@ -933,4 +935,72 @@
 }
 .paths article small {
   margin-bottom: 1em;
+}
+
+.station .nudge {
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #b79864;
+  background: linear-gradient(#2c2421, #110f10);
+  color: #ffdfa3;
+  font-size: 0.86em;
+  white-space: nowrap;
+  border-radius: 0.3em;
+}
+.station .nudge:disabled {
+  opacity: 0.55;
+}
+.nudging .strip {
+  animation: none;
+}
+.nudging .strip.shift {
+  animation: stepDown calc(var(--duration) * 0.43) cubic-bezier(0.18, 0.7, 0.28, 1.18) both;
+}
+@keyframes stepDown {
+  from {
+    transform: translateY(-33.33333%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.station .forgebox .socket.blocked {
+  background: repeating-linear-gradient(-45deg, #2d2518, #2d2518 4px, #151510 4px, #151510 8px);
+  color: #e3bf74;
+  border-color: #92743b;
+  cursor: not-allowed;
+}
+.station .forgebox .trim small {
+  font-size: 0.68em;
+  color: #dfc392;
+  margin-left: 0.45em;
+}
+.station .forge-actions .sun small {
+  font-size: 0.77em;
+  color: inherit;
+}
+@media (max-height: 520px) {
+  .casing .window {
+    grid-template-rows: minmax(0, 1fr) 20%;
+  }
+  .station .nudge {
+    font-size: clamp(10px, 1.35vw, 13px);
+  }
+  .casing .win-lines {
+    height: 76%;
+  }
+}
+.station [data-zone='trash'].drop-here {
+  background: #a3121b;
+  color: white;
+  box-shadow: 0 0 1em red;
+  transform: scale(1.08);
+}
+.station .prize.ghost {
+  position: fixed;
+  translate: -50% -70%;
+  bottom: auto;
+  z-index: 100;
+  pointer-events: none;
 }

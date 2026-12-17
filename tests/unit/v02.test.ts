@@ -1,38 +1,34 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { make, build, empty, start, statsFor, find } from '../../src/game/state.ts'
-import { merge, evolve } from '../../src/game/prep.ts'
+import { merge } from '../../src/game/prep.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { validate } from '../../src/game/save.ts'
 
-test('同级异系合成与放入顺序无关，删除错系词条，最多两种传奇', () => {
+test('主体决定类型，消除异系词条，兼容词条叠加', () => {
   const s = start(240)
   for (const [i, t] of [0, 0, 1].entries()) {
-    const g = make(s, t)
+    const g = make(s, t, { route: -1 })
     g.aff = [
-      { bind: t, q: 1, kind: 0 },
-      { bind: -1, q: 4, kind: i },
-      { bind: -1, q: 4, kind: i },
+      { bind: t, q: 0, kind: 0 },
+      { bind: -1, q: 0, kind: 1 },
     ]
     s.bag[i] = g
   }
   const copy = structuredClone(s)
-  const g = find(s, merge(s, 1, [2, 3]))!
-  assert.deepEqual(g, find(copy, merge(copy, 3, [1, 2])))
-  assert.deepEqual(g.stats, statsFor(g.t))
-  assert.equal(g.l, 2)
-  assert.equal(new Set(g.aff.filter((a) => a.q === 4).map((a) => a.kind)).size, 2)
-  assert.equal(g.aff.filter((a) => a.q === 4).length, 2)
-  assert.ok(g.aff.every((a) => a.bind === -1 || a.bind === g.t))
+  const fire = find(s, merge(s, 1, [2, 3]))!,
+    ice = find(copy, merge(copy, 3, [1, 2]))!
+  assert.deepEqual([fire.t, fire.aff.length, ice.t, ice.aff.length], [0, 5, 1, 4])
+  assert.deepEqual(ice.stats, statsFor(1))
+  assert.equal(fire.l, 2)
+  assert.ok(fire.aff.every((a) => a.bind === -1 || a.bind === 0))
 })
-test('四级只允许从同系材料的已有形态选，存档恢复不重抽', () => {
+test('四级金色自动沿用主体形态，存档恢复不重抽', () => {
   const s = start(34)
-  for (const i of [0, 1, 2]) s.bag[i] = { ...make(s, 2), l: 3, route: i + 1 }
-  const id = merge(s, 3, [2, 1])
+  s.bag[0] = { ...make(s, 2, { route: 3 }), l: 3 }
+  s.bag[1] = { ...make(s, 1, { route: -1 }), l: 3 }
+  const id = merge(s, 1, [2])
   const restored = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.deepEqual(restored.choices, [1, 2, 3])
-  assert.throws(() => evolve(restored, 0))
-  evolve(restored, 3)
   assert.equal(find(restored, id)!.route, 3)
   assert.equal(restored.phase, 'prep')
 })

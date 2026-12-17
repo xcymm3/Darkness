@@ -1,19 +1,6 @@
 import type { Bench } from './inventory.ts'
 import { station, gearArt } from './station.ts'
-import {
-  build,
-  describe,
-  elements,
-  find,
-  gears,
-  boosts,
-  label,
-  traitName,
-  value,
-  routes,
-  seq,
-  crystals,
-} from './state.ts'
+import { build, elements, gears, boosts, label, traitName, value, seq, crystals } from './state.ts'
 import type { Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt, phases } from './icons.ts'
@@ -22,14 +9,10 @@ export const title = (name: string, back = 'home', side = '') =>
   `<header>${btn('‹ 返回', back)}<h2>${name}</h2>${side}</header>`
 export const stats = (g: Gem) =>
   `攻击 ${g.stats[0]} · 间隔 ${g.stats[1].toFixed(2)}s · 暴击 ${g.stats[2]}% · 暴伤 ${g.stats[3]}%`
-export const terms = (g: Gem, t = g.t) => {
+export const terms = (g: Gem) => {
   const totals = new Map<string, number>()
-  for (const a of g.aff)
-    if (a.q !== 4) totals.set(traitName(a), (totals.get(traitName(a)) ?? 0) + value(a))
-  return [
-    ...Array.from(totals, ([k, v]) => k + ' +' + v + '%'),
-    ...g.aff.filter((a) => a.q === 4).map((a) => describe(a, t)),
-  ].join('　/　')
+  for (const a of g.aff) totals.set(traitName(a), (totals.get(traitName(a)) ?? 0) + value(a))
+  return [...Array.from(totals, ([k, v]) => k + ' +' + v + '%')].join('　/　')
 }
 export const cards = (s: Run) =>
   s.cards
@@ -54,6 +37,8 @@ export class Panel {
   locking = false
   bench: Bench = [0, 0, 0]
   breaking = false
+  nudging = -1
+  oldColumn: number[] = []
   spinIndex = -1
   landing = false
   bossOnly = false
@@ -69,7 +54,7 @@ export class Panel {
     return `<section class="home">
   <div class="menu"><div class="kicker">DARKNESS</div>
   <h1>月影庭园</h1>${phases}<small>✦ 水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
-  ${btn(s ? '继续' + { prep: '战备', choose: '强化', evolve: '进化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] + '　›' : '进入庭园　›', s ? 'resume' : 'start', 'big gold')}
+  ${btn(s ? '继续' + { prep: '战备', choose: '强化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] + '　›' : '进入庭园　›', s ? 'resume' : 'start', 'big gold')}
   ${s ? btn('放弃并开新局', 'replace', 'span') : ''}
   ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings', 'span')}</div></section>`
   }
@@ -93,19 +78,6 @@ export class Panel {
   }
   prep(s: Run) {
     return station(s, this)
-  }
-  evolve(s: Run) {
-    const e = find(s, s.product)!
-    return (
-      title('Lv.' + e.l + ' 进化 · 选择形态', 'menu') +
-      `<section class="blessings"><h1>${elements[e.t]}元素</h1>
- <div class="cards paths" style="grid-template-columns:repeat(${s.choices.length},1fr)">${s.choices
-   .map((j) => {
-     const path = routes[e.t * 4 + j]!
-     return `<article><div class="path-art" data-id="${e.id}">${gem(e.t)}<b>${['✦', '◈', '✧', '☽'][j]}</b></div><h2>${path[e.l - 3]}</h2><p>${path[e.l - 1]}</p><small>${e.l === 3 ? '四级 · ' + path[1] : '最终形态'}</small>${btn('选择此形态', 'evolve ' + j, 'gold')}</article>`
-   })
-   .join('')}</div></section>`
-    )
   }
   party(s: Run) {
     return (

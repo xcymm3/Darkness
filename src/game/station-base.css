@@ -478,18 +478,9 @@ dialog > .gear-art {
   --glow: #f1f5f8;
   --lit: #8f9ca770;
 }
-.q1,
-.q2 {
-  --glow: #51acff;
-  --lit: #1674f7;
-}
-.q3 {
-  --glow: #cc83ff;
-  --lit: #9f39e7;
-}
-.q4 {
-  --glow: #ffab42;
-  --lit: #fb6900;
+.q1 {
+  --glow: #ffda62;
+  --lit: #f5ac19bd;
 }
 .station .socket,
 .item-head .insignia {
@@ -501,7 +492,7 @@ dialog > .gear-art {
   color: var(--paper);
   border-radius: 0.24em;
 }
-.station .socket:is(.q2, .q3, .q4):before {
+.station .socket.q1:before {
   content: '';
   position: absolute;
   inset: 2px;

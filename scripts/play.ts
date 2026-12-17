@@ -1,19 +1,8 @@
 import { pathToFileURL } from 'node:url'
-import { empty, start, skill, statsFor } from '../src/game/state.ts'
+import { empty, start, units, skill, statsFor } from '../src/game/state.ts'
 import { Battle } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
-import {
-  depart,
-  choose,
-  spin,
-  spinCost,
-  fill,
-  merge,
-  evolve,
-  buy,
-  price,
-  equip,
-} from '../src/game/prep.ts'
+import { depart, choose, spin, spinCost, fill, merge, buy, price, equip } from '../src/game/prep.ts'
 export function play(seed: number, log = false) {
   const p = empty()
   const opening = (p.active = start(seed))
@@ -28,7 +17,7 @@ export function play(seed: number, log = false) {
   for (let wave = 1; wave <= 10; wave++) {
     const b = new Battle(p.active)
     while (!b.over && b.tick < 60 * 300) {
-      b.advance(Math.cos(b.tick / 65), Math.sin(b.tick / 65))
+      b.advance(Math.cos(b.tick / 105), Math.sin(b.tick / 105))
     }
     if (!b.over) throw Error('timeout ' + wave)
     b.finish(p)
@@ -52,23 +41,41 @@ export function play(seed: number, log = false) {
       )
     for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) spin(s)
     while (s.tray.length && s.bag.includes(null)) collect(s, s.tray[0]!.id)
+    // 先把金色形态放上阵，避免后续被当作普通元素的副材。
+    for (const g of s.bag.filter((g) => g && g.route >= 0)) {
+      if (!g) continue
+      const slot = s.slots.includes(null)
+        ? s.slots.indexOf(null)
+        : s.slots.findIndex((x) => x && x.l <= g.l && x.route < 0)
+      if (slot >= 0) equip(s, g.id, slot)
+    }
     for (let i = 0; i < 3; i++)
       if (!s.slots[i]) {
         const g = s.bag.find(Boolean)
         if (g) equip(s, g.id, i)
       }
     for (let j = 0; j < 24; j++) {
-      const all = [...s.slots, ...s.bag].filter((g) => g !== null).sort((a, b) => b.l - a.l)
-      const base = all.find(
-        (g) => g.l < 4 && s.bag.filter((x) => x && x !== g && x.l === g.l).length >= 2,
-      )
-      if (!base) break
-      const chosen = fill(s, base, [])
-      for (const g of s.bag)
-        if (chosen.length < 2 && g && g !== base && g.l === base.l && !chosen.includes(g.id))
+      const all = [...s.slots, ...s.bag]
+        .filter((g) => g !== null)
+        .sort((a, b) => units(b) - units(a) || b.l - a.l)
+      let combined = false
+      for (const base of all) {
+        if (base.l === 4) continue
+        const chosen = fill(s, base, [])
+        let left =
+          3 - units(base) - s.bag.reduce((n, g) => n + (g && chosen.includes(g.id) ? units(g) : 0), 0)
+        for (const g of s.bag) {
+          if (!g || g === base || g.l !== base.l || chosen.includes(g.id) || units(g) > left) continue
           chosen.push(g.id)
-      merge(s, base.id, chosen)
-      if (s.phase === 'evolve') evolve(s, s.choices[0]!)
+          left -= units(g)
+        }
+        if (!left) {
+          merge(s, base.id, chosen)
+          combined = true
+          break
+        }
+      }
+      if (!combined) break
     }
     for (let i = 0; i < s.stock.length; i++) {
       const id = s.stock[i]

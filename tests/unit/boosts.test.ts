@@ -150,46 +150,57 @@ test('存档恢复只结算一次，十抽独立发一个带九词条的随机�
   for (let i = 0; i < 10; i++) spin(clean, hit)
   assert.deepEqual({ ...clean.tray.find((a) => a?.l === 3), id: g.id }, g)
 })
-test('品质保底作用于所有追加词条，传奇 6%，天生优越 25%，优胜劣汰逐枚破碎', () => {
-  const s = prep('Q1', 'Q2', 'Q3', 'Q5')
-  let total = 0,
-    extra = 0,
-    legend = 0
-  for (let i = 0; i < 5000; i++) {
-    const g = make(s, 1)
-    total += g.aff.length
-    extra += g.aff.length - 3
-    for (const a of g.aff) {
-      assert.ok(a.q >= 2)
-      if (a.q === 4) legend++
+test('金色基础 15%，黄金时代和优胜劣汰加算，天生优越独立追加词条', () => {
+  for (const [cards, rate] of [
+    [[], 0.15],
+    [['Q1'], 0.25],
+    [['Q5'], 0.45],
+    [['Q1', 'Q5'], 0.55],
+  ] as const) {
+    const s = prep(...cards, 'Q3')
+    let gold = 0,
+      extra = 0
+    for (let i = 0; i < 10000; i++) {
+      const g = make(s, 1)
+      const shiny = Number(g.route >= 0)
+      gold += shiny
+      extra += g.aff.length - 1 - shiny
+      assert.ok(g.aff.every((a) => a.q === 0))
+    }
+    assert.ok(Math.abs(gold / 10000 - rate) < 0.015)
+    assert.ok(Math.abs(extra / 10000 - 0.25) < 0.02)
+  }
+})
+test('优胜劣汰仅破碎一半普通元素，双生同路线不递归，命运馈赠每轮生效', () => {
+  const s = prep('Q5', 'Q4', 'Q2')
+  let normal = 0,
+    gold = 0,
+    twins = 0
+  for (let i = 0; i < 3000; i++) {
+    s.gold = 1e7
+    s.tray = []
+    if (i % 5 === 0) s.spins = 0
+    spin(s, hit)
+    const [a, b] = s.tray
+    if (i % 5 === 0) assert.ok(a && a.route >= 0)
+    if (!a) continue
+    if (a.route < 0) {
+      normal++
+      assert.ok(!b)
+      continue
+    }
+    gold++
+    if (b) {
+      twins++
+      assert.equal(s.tray.length, 2)
+      assert.deepEqual([a.t, a.route], [b.t, b.route])
+      assert.notEqual(a.id, b.id)
+      assert.notEqual(a.aff, b.aff)
     }
   }
-  assert.ok(Math.abs(legend / total - 0.06) < 0.01)
-  assert.ok(Math.abs(extra / 5000 - 0.25) < 0.025)
-  s.cards = ['W5', 'Q5']
-  let kept = 0
-  for (let n = 0; n < 200; n++) {
-    s.gold = 5000
-    s.tray = []
-    spin(s, Array(9).fill(0))
-    kept += s.fresh.length
-    assert.ok(
-      s.tray.every((g) => g.aff.length === 3 || (g.aff.length < 3 && g.aff.some((a) => a.q === 4))),
-    )
-  }
-  assert.ok(Math.abs(kept / 3200 - 0.5) < 0.04)
-})
-test('幸运双生按中奖旋转计数，空盘不耗资格，第四次中奖首枚至少史诗', () => {
-  const s = prep('Q4')
-  for (let i = 0; i < 3; i++) spin(s, Array(9).fill(1))
-  assert.equal(s.wins, 3)
-  spin(s, miss)
-  assert.equal(s.wins, 3)
-  s.done = 2
-  offer(s)
-  spin(s, hit)
-  assert.ok(s.tray[0]!.aff[0]!.q >= 3)
-  assert.equal(s.wins, 1)
+  assert.ok(Math.abs(normal / 2400 - 0.275) < 0.035)
+  assert.ok(Math.abs((gold - 600) / 2400 - 0.45) < 0.035)
+  assert.ok(Math.abs(twins / gold - 0.35) < 0.04)
 })
 test('满仓时十抽赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')

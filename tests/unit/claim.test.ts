@@ -1,17 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { start, empty, make, seq, find } from '../../src/game/state.ts'
-import {
-  spin,
-  spinCost,
-  depart,
-  buy,
-  refill,
-  merge,
-  evolve,
-  offer,
-  choose,
-} from '../../src/game/prep.ts'
+import { spin, spinCost, depart, buy, refill, merge, offer, choose } from '../../src/game/prep.ts'
 import { collect, stagePrize, ready, moveGem, benchWith } from '../../src/game/inventory.ts'
 import { validate } from '../../src/game/save.ts'
 import { Panel } from '../../src/game/pages.ts'
@@ -75,6 +65,7 @@ test('爆奖叠放，满仓不丢，直接送到中左右三格，不能重领�
   spin(s, Array(9).fill(5))
   const u = new Panel()
   const [a, b, c, d] = s.tray
+  for (const g of s.tray) g.route = -1
   assert.equal(s.tray.length, 16)
   assert.doesNotMatch(u.prep(s), /data-do="prizes /)
   assert.equal(u.prep(s).match(/data-prize=/g)?.length, 16)
@@ -107,8 +98,9 @@ test('跨波保留未领取奖励，撤下返回原处，出战主体可消耗�
   assert.equal(unclaimed(s, u).length, 0)
   u.reset()
   assert.equal(unclaimed(s, u)[0]!.id, id)
-  s.slots[0] = make(s, 0)
-  s.bag[0] = make(s, 1)
+  s.tray[0]!.route = -1
+  s.slots[0] = make(s, 0, { route: -1 })
+  s.bag[0] = make(s, 1, { route: -1 })
   depart(s)
   s.done = 1
   offer(s)
@@ -121,19 +113,18 @@ test('跨波保留未领取奖励，撤下返回原处，出战主体可消耗�
   assert.equal(s.slots[0].l, 2)
   assert.ok(!s.tray.length && !s.bag[0])
 })
-test('领奖槽主体三级进化可恢复，旧存档补空槽，跨容器重复编号拒绝写入', () => {
+test('落地主体直升三级可恢复，旧存档补空槽，跨容器重复编号拒绝写入', () => {
   const s = start(222)
-  s.tray = seq(3).map((i) => ({ ...make(s, i), l: 2 }))
+  s.tray = seq(3).map((i) => ({ ...make(s, i, { route: -1 }), l: 2 }))
   const id = merge(
     s,
     s.tray[2]!.id,
     s.tray.slice(0, 2).map((g) => g.id),
   )
   const restored = validate({ ...empty(), active: structuredClone(s) }).active!
-  const route = restored.choices[1]!
-  evolve(restored, route)
+  assert.equal(restored.phase, 'prep')
   collect(restored, id)
-  assert.equal(restored.bag[0]!.route, route)
+  assert.equal(restored.bag[0]!.route, -1)
   restored.tray.push(restored.bag[0]!)
   assert.throws(() => validate({ ...empty(), active: restored }))
   Reflect.deleteProperty(restored, 'tray')

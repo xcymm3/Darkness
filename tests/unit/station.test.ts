@@ -18,12 +18,12 @@ function fixture() {
   const s = start(1729)
   s.phase = 'prep'
   s.done = 1
-  s.slots[0] = make(s, 0)
+  s.slots[0] = make(s, 0, { route: -1 })
   s.gold = 500
   refill(s, false)
   for (const [i, t] of [0, 2, 1, 3, 0].entries()) {
-    const g = make(s, t)
-    g.aff = [{ kind: 0, bind: -1, q: i % 3 }]
+    const g = make(s, t, { route: i === 3 ? 0 : -1 })
+    g.aff = [{ kind: 0, bind: -1, q: 0 }]
     s.bag[i] = g
   }
   return s
@@ -87,18 +87,17 @@ test('Drag to free space, exchange locked items, move on and off the team, inclu
   assert.throws(() => moveGem(s, a.id, 'bag', 36))
   assert.equal(new Set([...s.bag, ...s.slots].filter(Boolean)).size, 38)
 })
-test('Both sorts preserve workbench IDs, quality uses best trait, result replaces locked active base', () => {
+test('Both sorts preserve workbench IDs, quality follows route, result replaces locked active base', () => {
   const s = fixture(),
     base = s.slots[0]!
   base.lock = true
-  s.bag[1]!.aff.push({ kind: 5, bind: -1, q: 4 })
   let bench = benchWith(s, [0, 0, 0], 2, s.bag[1]!.id)
   bench = benchWith(s, bench, 0, s.bag[2]!.id)
   bench = benchWith(s, bench, 1, base.id)
   arrange(s, 'quality')
   assert.deepEqual(
     s.bag.slice(0, 5).map((g) => qualityOf(g!)),
-    [4, 2, 1, 0, 0],
+    [1, 0, 0, 0, 0],
   )
   arrange(s, 'type')
   assert.deepEqual(
@@ -110,7 +109,7 @@ test('Both sorts preserve workbench IDs, quality uses best trait, result replace
   assert.equal(s.slots[0]!.id, product)
   assert.ok(s.slots[0]!.lock)
   assert.equal(s.slots[0]!.l, 2)
-  assert.equal(qualityOf(s.slots[0]!), 4)
+  assert.equal(qualityOf(s.slots[0]!), 0)
   assert.equal(s.bag.filter(Boolean).length, 3)
 })
 test('Workbench rejects protected or incompatible ingredients and supports constrained autofill', () => {
@@ -123,7 +122,7 @@ test('Workbench rejects protected or incompatible ingredients and supports const
   s.slots[0]!.lock = true
   assert.throws(() => benchWith(s, base, 0, s.slots[0]!.id))
   assert.throws(() => benchWith(s, base, 2, s.bag[1]!.id))
-  assert.deepEqual(benchWith(s, base, 0, e.id), [e.id, 0, 0])
+  assert.throws(() => benchWith(s, base, 0, e.id))
   const filled = autoFill(s, base)
   assert.ok(ready(s, filled))
   assert.notEqual(filled[0], filled[2])

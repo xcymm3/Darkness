@@ -85,7 +85,7 @@ export const tools: Tools = {
         e = num('element'),
         l = num('level'),
         route = num('route'),
-        q = num('quality')
+        golden = value('quality') === '金色'
       const gold = num('gold'),
         atk = num('attack'),
         gap = num('gap'),
@@ -112,11 +112,9 @@ export const tools: Tools = {
             s.owned.push({ id, wave: s.done, paid: 0 })
           if (id.startsWith('+') && !s.cards.includes(id.slice(1))) s.cards.push(id.slice(1))
           if (e >= 0 && s.bag.includes(null)) {
-            const g = make(s, e)
+            const g = make(s, e, { route: golden ? route : -1 })
             g.l = l
-            g.route = l >= 3 ? route : -1
             g.stats = [atk, gap, crit, mult]
-            g.aff = [{ bind: e, kind: q === 4 ? 5 : 0, q }]
             s.bag[s.bag.indexOf(null)] = g
           }
         },
@@ -152,7 +150,7 @@ export const tools: Tools = {
     )
     .join('')}</select>
   <p><select id="element"><option value="-1">不加元素</option>${elements.map((t, n) => '<option value="' + n + '">' + t + '</option>').join('')}</select>
-  等级 ${select('level', ['1', '2', '3', '4'])} 形态 ${select('route', ['0', '1', '2', '3'])} 品质 ${select('quality', ['0', '1', '2', '3', '4'])}</p>
+  等级 ${select('level', ['1', '2', '3', '4'])} 形态 ${select('route', ['0', '1', '2', '3'])} 品质 ${select('quality', ['普通', '金色'])}</p>
   <p>攻 ${field('attack', 12)} 间隔 ${field('gap', 2)} 暴 ${field('crit', 12)} 伤 ${field('mult', 170)}</p>${btn('应用测试数据', 'inject', 'blue')}`
       : ''
   }

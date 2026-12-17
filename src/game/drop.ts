@@ -14,7 +14,7 @@ export function attachDrag(
   app: HTMLElement,
   signal: AbortSignal,
   allowed: () => boolean,
-  drop: (id: number, zone: Place, index: number, fromBench: boolean) => void,
+  drop: (id: number, zone: Place | 'trash', index: number, fromBench: boolean) => void,
 ) {
   let drag: Pending | undefined
   const opts = { signal }
@@ -31,7 +31,7 @@ export function attachDrag(
       if (!e.isPrimary) return
       cancel()
       suppress = false
-      const el = (e.target as Element).closest<HTMLElement>('[data-zone]')
+      const el = (e.target as Element).closest<HTMLElement>('[data-zone],[data-prize]')
       if (!allowed() || e.button !== 0 || !el || !Number(el.dataset.id)) return
       drag = { pointer: e.pointerId, source: el, startX: e.clientX, startY: e.clientY }
       el.setPointerCapture(e.pointerId)
@@ -48,6 +48,7 @@ export function attachDrag(
         if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return
         const ghost = (drag.ghost = drag.source.cloneNode(true) as HTMLElement)
         ghost.classList.add('ghost')
+        ghost.classList.remove('fall')
         ghost.inert = true
         ghost.removeAttribute('data-zone')
         const w = drag.source.offsetWidth
@@ -74,7 +75,7 @@ export function attachDrag(
       if (target && target !== src && allowed())
         drop(
           Number(src.dataset.id),
-          target.dataset.zone as Place,
+          target.dataset.zone as Place | 'trash',
           Number(target.dataset.index),
           src.dataset.zone === 'bench',
         )

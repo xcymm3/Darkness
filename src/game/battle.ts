@@ -101,7 +101,6 @@ export class Battle {
   hurt = 0
   incoming = 0
   source = ''
-  risk = 1
   over = false
   win = false
   travel = 0
@@ -135,7 +134,6 @@ export class Battle {
       prepMs: 0,
     }
     this.builds = run.slots.map((g) => (g ? build(run, g) : null))
-    for (const b of this.builds) if (b) this.risk += b.risk
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
     if (this.wave === 10) {
       this.boss = this.spawn(8, { x: 840, y: 344 })
@@ -461,7 +459,7 @@ export class Battle {
     if (e.hp <= 0) return
     const t = c.b.g.t,
       now = this.time
-    const crit = (c.b.rhythm && c.round % 5 === 0) || rand(this.run, 'battle', 10000) < c.b.crit * 10000
+    const crit = rand(this.run, 'battle', 10000) < c.b.crit * 10000
     if (t === 0 || t === 3) this.dot(e, c, t)
     if (t === 1) {
       if (e.marks[1]! > now && this.item('F2')) scale *= 1.5
@@ -509,7 +507,7 @@ export class Battle {
         if (radius > r) this.fx(center, 3, 'zone', radius, 0.32)
         for (const e of this.closest(center, this.near(center, radius)).slice(
           0,
-          wide ? 20 : c.b.g.l > 2 ? 6 : 2,
+          wide ? 20 : c.b.g.route >= 0 ? 6 : 2,
         ))
           this.hit(e, c)
       })
@@ -582,7 +580,7 @@ export class Battle {
     const g = c.b.g,
       t = g.t,
       r = g.route,
-      max = g.l === 4,
+      max = r >= 0 && g.l === 4,
       count = r === 0 ? (max ? 7 : 3) : 1
     const p = at(this.player),
       theta = angle(p, target),
@@ -795,8 +793,7 @@ export class Battle {
       const round = ++this.rounds[slot]!
       const c = { b, slot, n: b.base * (1 + b.damage), round }
       this.cast(c, list[0]!, list)
-      const extra =
-        Number(b.echo && rand(this.run, 'battle') < 15) + Number(round % 5 === 0 && this.item('G5'))
+      const extra = Number(round % 5 === 0 && this.item('G5'))
       for (let i = 0; i < extra; i++) this.later(0.08 * (i + 1), () => this.cast(c, list[0]!, list))
     })
   }
@@ -852,10 +849,10 @@ export class Battle {
       (e) => e.k !== 10 && !(e.k === 9 && e.wait > this.time) && dist(e, p) <= (e.k === 8 ? 36 : 19),
     )
     this.contact = touching ? this.contact + 1 : 0
-    const contact = this.contact && this.contact % 6 === 0 ? 2 * this.risk : 0
+    const contact = this.contact && this.contact % 6 === 0 ? 2 : 0
     let special = 0
     if (this.incoming && this.time >= this.guard - 1e-6) {
-      special = this.incoming * this.risk
+      special = this.incoming
       this.guard = this.time + 0.4
     }
     if (contact + special > 0 && !safe) {

@@ -1,6 +1,7 @@
 import {
   active,
-  inherit,
+  isGold,
+  units,
   statsFor,
   boosts,
   find,
@@ -77,6 +78,7 @@ export function beginPrep(s: Run) {
   s.phase = 'prep'
   s.spins = s.refresh = 0
   s.fresh = []
+  s.board = []
   s.rounds = []
   s.note = ''
   refill(s, false)
@@ -111,29 +113,32 @@ export function reelWeights(s: Run) {
   // 2(n-1) : (n-2) : ... gives the focused symbol exactly 2/n.
   return seq(count).map((t) => (focus === undefined ? 1 : t === focus ? 2 * (count - 1) : count - 2))
 }
+function drawSymbol(s: Run, weights = reelWeights(s)) {
+  const total = weights.reduce((a, b) => a + b)
+  if (has(s, 'W1') && rand(s, 'board', 40) === 0) return WILD
+  let r = rand(s, 'board', total)
+  const index = weights.findIndex((weight) => (r -= weight) < 0)
+  return index < elements.length ? index : index + 1
+}
+function converge(s: Run, board: number[], col: number) {
+  if (has(s, 'W3')) {
+    const top = board[col]!,
+      mid = col + 3
+    if (
+      top < elements.length &&
+      top === board[col + 6] &&
+      board[mid] !== WILD &&
+      rand(s, 'board', 2) === 0
+    )
+      board[mid] = top
+  }
+}
 export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
   const weights = reelWeights(s)
-  const total = weights.reduce((a, b) => a + b)
-  const board = seq(9).map((i) => {
-    if (i === 4 && first && has(s, 'W2')) return WILD
-    if (fixture) return fixture[i]!
-    if (has(s, 'W1') && rand(s, 'board', 40) === 0) return WILD
-    let r = rand(s, 'board', total)
-    const index = weights.findIndex((weight) => (r -= weight) < 0)
-    return index < elements.length ? index : index + 1
-  })
-  if (has(s, 'W3'))
-    for (const col of seq(3)) {
-      const top = board[col]!,
-        mid = col + 3
-      if (
-        top < elements.length &&
-        top === board[col + 6] &&
-        board[mid] !== WILD &&
-        rand(s, 'board', 2) === 0
-      )
-        board[mid] = top
-    }
+  const board = seq(9).map((i) =>
+    i === 4 && first && has(s, 'W2') ? WILD : (fixture?.[i] ?? drawSymbol(s, weights)),
+  )
+  for (const col of seq(3)) converge(s, board, col)
   return board
 }
 export function depart(s: Run) {
@@ -141,6 +146,13 @@ export function depart(s: Run) {
   s.phase = 'fight'
 }
 export function spin(s: Run, fixture?: number[]) {
+  resolveSpin(s, -1, fixture)
+}
+export function nudge(s: Run, column: number, top?: number) {
+  check(s.spins > 0 && s.board.length === 9 && [0, 1, 2].includes(column), '请先旋转一次')
+  resolveSpin(s, column, undefined, top)
+}
+function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   const free = s.freeNext,
     cost = spinCost(s)
   check(s.phase === 'prep' && s.gold >= cost, '金币不足')
@@ -148,36 +160,46 @@ export function spin(s: Run, fixture?: number[]) {
   const first = s.spins++ === 0
   s.total++
   s.gold -= cost
-  let board = rollBoard(s, first, fixture)
-  while (first && !matches(board).length) board = rollBoard(s, true)
-  const p = { free, cost, board }
-  s.board = p.board
-  const win = matches(p.board),
-    n = win.length
+  let board: number[]
+  if (column < 0) {
+    board = rollBoard(s, first, fixture)
+    while (first && !matches(board).length) board = rollBoard(s, true)
+  } else {
+    board = [...s.board]
+    board[column + 6] = board[column + 3]!
+    board[column + 3] = board[column]!
+    board[column] = top ?? drawSymbol(s)
+    converge(s, board, column)
+  }
+  s.board = board
+  const win = matches(board).filter((line) => column < 0 || line.some((i) => i % 3 === column))
+  const n = win.length
   const factor = has(s, 'W5') ? 2 : 1
   const coins =
-    (n === 2 ? 3 : 0) + (has(s, 'E2') ? 8 * n : 0) + (!n && has(s, 'E1') ? Math.floor(p.cost / 2) : 0)
+    (n === 2 ? 3 : 0) + (has(s, 'E2') ? 8 * n : 0) + (!n && has(s, 'E1') ? Math.floor(cost / 2) : 0)
   s.gold += coins
-  s.freeNext = !n && !p.free && has(s, 'E4')
-  // Count final results only: rejected first-spin boards never count.
-  const epic = has(s, 'Q4') && s.wins === 3
-  if (n && has(s, 'Q4')) s.wins = epic ? 1 : s.wins + 1
+  s.freeNext = !n && !free && has(s, 'E4')
   const prize = has(s, 'E5') && ++s.bonusSpins === 10
   if (prize) s.bonusSpins = 0
   const awards: Gem[] = []
-  if (prize) awards.push(make(s, rand(s, 'prize', elements.length), 0, true))
+  if (prize) awards.push(make(s, rand(s, 'prize', elements.length), { prize: true }))
   let broken = 0,
     amount = 0
-  for (let copy = 0; copy < factor; copy++)
+  for (let copy = 0; copy < factor; copy++) {
     for (const line of win) {
-      if (has(s, 'Q5') && rand(s, 'proc', 2) === 0) {
+      const g = make(s, lineType(board, line), { guaranteed: first && amount === 0 && has(s, 'Q2') })
+      if (!isGold(g) && has(s, 'Q5') && rand(s, 'proc', 2) === 0) {
         broken++
         continue
       }
-      const min = n === 8 && !amount ? 4 : epic && !amount ? 3 : n >= 4 || (n === 3 && !amount) ? 2 : 0
-      awards.push(make(s, lineType(p.board, line), min))
+      awards.push(g)
       amount++
+      if (isGold(g) && has(s, 'Q4') && rand(s, 'proc') < 35) {
+        awards.push(make(s, g.t, { route: g.route }))
+        amount++
+      }
     }
+  }
   s.rounds = [{ board: s.board, lines: win, amount, coins, factor }]
   s.tray.unshift(...awards)
   s.fresh = awards.map((g) => g.id)
@@ -193,86 +215,74 @@ export function spin(s: Run, fixture?: number[]) {
 }
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
   return (
-    !!g && g.id !== base.id && find(s, g.id) === g && g.l === base.l && g.l < 4 && !(g.lock && base.lock)
+    !!g &&
+    g.id !== base.id &&
+    find(s, g.id) === g &&
+    g.l === base.l &&
+    g.l < 4 &&
+    !g.lock &&
+    units(g) + units(base) <= 3
   )
 }
-const quality = (e: Gem) => Math.max(...e.aff.map((a) => a.q))
-export function fill(s: Run, base: Gem, selected: number[], filter = -1, need = 2) {
-  const rank = (e: Gem) => (e.t === base.t ? Number(!e.aff.every((a) => active(a, base.t))) : 2)
-  const pool = s.bag.filter(
-    (e): e is Gem =>
-      eligible(s, base, e) &&
-      !e.lock &&
-      !selected.includes(e.id) &&
-      (filter === -1 || filter === e.t) &&
-      quality(e) < 3 &&
-      (base.t === e.t || e.aff.every((a) => active(a, base.t))),
+export function fill(s: Run, base: Gem, selected: number[]) {
+  const ids = [...selected]
+  let need = 3 - units(base) - ids.reduce((total, id) => total + units(find(s, id)!), 0)
+  const pool = s.bag
+    .filter(
+      (g): g is Gem =>
+        eligible(s, base, g) && !ids.includes(g.id) && g.aff.every((a) => active(a, base.t)),
+    )
+    .sort(
+      (a, b) => units(a) - units(b) || Number(b.t === base.t) - Number(a.t === base.t) || a.id - b.id,
+    )
+  // 优先保留金色，普通材料不足两份时才用金色补齐。
+  if (need === 2 && pool.filter((g) => !isGold(g)).length < 2) {
+    const gold = pool.find(isGold)
+    if (gold) return [...ids, gold.id]
+  }
+  for (const g of pool) {
+    if (units(g) > need) continue
+    ids.push(g.id)
+    need -= units(g)
+    if (!need) break
+  }
+  return ids
+}
+export function canMerge(s: Run, base: Gem, parts: Gem[]) {
+  return (
+    s.phase === 'prep' &&
+    find(s, base.id) === base &&
+    new Set(parts).size === parts.length &&
+    parts.every((g) => eligible(s, base, g)) &&
+    units(base) + parts.reduce((n, g) => n + units(g), 0) === 3
   )
-  pool.sort((a, b) => rank(a) - rank(b) || quality(a) - quality(b) || a.id - b.id)
-  return [...selected, ...pool.map((e) => e.id)].slice(0, need)
 }
 export function merge(s: Run, id: number, ids: number[]) {
-  const keys = [id, ...ids].sort((a, b) => a - b)
-  check(s.phase === 'prep' && keys.length === 3 && new Set(keys).size === 3)
-  const parts = keys.map((k) => {
+  const base = find(s, id)
+  const parts = ids.map((k) => {
     const g = find(s, k)
-    check(g && g.l < 4)
+    check(g)
     return g
   })
-  const l = parts[0]!.l + 1
-  check(
-    parts.every((g) => g.l === l - 1) && parts.filter((g) => g.lock).length <= 1,
-    '同级三合一，至多一枚锁定',
-  )
-  const t = parts[rand(s, 'merge', 3)]!.t
-  const aff = inherit(
-    s,
-    parts.flatMap((g) => g.aff),
-    t,
-  )
+  check(base && canMerge(s, base, parts), '同级合成需要三份，金色抵两份，锁定元素只能作主体')
+  const all = [base, ...parts]
   const product: Gem = {
+    ...base,
     id: ++s.serial,
-    t,
-    l,
-    route: -1,
-    lock: parts.some((g) => g.lock),
-    stats: statsFor(t),
-    aff,
+    l: base.l + 1,
+    stats: statsFor(base.t),
+    aff: all.flatMap((g) => g.aff).filter((a) => active(a, base.t)),
   }
-  let placed = false
+  const target = s.slots.includes(base) ? base : (s.slots.find((g) => g && all.includes(g)) ?? base)
   for (const list of [s.slots, s.bag]) {
     for (const [i, g] of list.entries())
-      if (g && parts.includes(g)) {
-        list[i] = placed ? null : product
-        placed = true
-      }
+      if (g && all.includes(g)) list[i] = g === target ? product : null
   }
-  s.tray = s.tray.filter((g) => !parts.includes(g))
-  if (!placed) s.tray.unshift(product)
-  s.choices =
-    l === 3
-      ? [0, 1 + rand(s, 'merge', 3)]
-      : l === 4
-        ? [...new Set(parts.filter((g) => g.t === t).map((g) => g.route))]
-        : []
-  if (s.choices.length === 1) {
-    product.route = s.choices[0]!
-    s.choices = []
-  } else if (s.choices.length) {
-    s.product = product.id
-    s.phase = 'evolve'
-  }
+  s.tray = s.tray.filter((g) => !all.includes(g))
+  if (target === base && !find(s, product.id)) s.tray.unshift(product)
   const w = s.waves.at(-1)
   if (w) w.fusions++
   return product.id
-}
-export function evolve(s: Run, route: number) {
-  const g = find(s, s.product)
-  check(s.phase === 'evolve' && g && s.choices.includes(route))
-  g.route = route
-  s.choices = []
-  s.phase = 'prep'
-  s.product = 0
 }
 export function equip(s: Run, id: number, slot: number) {
   const e = find(s, id)
