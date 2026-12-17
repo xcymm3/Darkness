@@ -17,9 +17,13 @@ function surface(w, h) {
 }
 for (const dir of ['up', 'down', 'left', 'right']) {
   const src = await loadImage('design/art/white-witch/motion/' + dir + '.png')
-  const g = surface(1120, 1280)
-  g.drawImage(src, 0, 0, 1120, 1280)
-  save(g.canvas, dir, 97)
+  // Keep every original pixel. Each direction has a constant crop so the feet never drift.
+  const x0 = { down: 22, up: 22, left: 60, right: 18 }[dir]
+  const g = surface(148 * 8, 240 * 8)
+  for (let y = 0; y < 8; y++)
+    for (let x = 0; x < 8; x++)
+      g.drawImage(src, x * 224 + x0, y * 256 + 2, 148, 240, x * 148, y * 240, 148, 240)
+  save(g.canvas, dir, 100)
 }
 for (const name of ['hero', 'garden', 'map']) {
   const src = await loadImage('art/moon/' + name + '.png')

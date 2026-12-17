@@ -1,3 +1,4 @@
+import { canvasSize, ground } from './ground.ts'
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
 export const artNames = ['map', 'garden', 'hero', 'down', 'left', 'right', 'up', 'boss', 'foes']
@@ -53,13 +54,23 @@ export function witchFrame(face: number, moving: boolean, distance: number, time
   const n = moving
     ? 48 + (Math.floor((distance * 16) / (137 * 0.64)) % 16)
     : Math.floor(time / 0.04) % 48
-  return { key: facing[face]!, x: (n % 8) * 140, y: Math.floor(n / 8) * 160 }
+  return { key: facing[face]!, x: (n % 8) * 148, y: Math.floor(n / 8) * 240 }
 }
 
 export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduced = false) {
   const now = b.time,
     cam = b.cam,
     p = b.player
+  // Keep the CSS field and its backing store in sync, including on rotation or monitor changes.
+  if (g.canvas.clientWidth && g.canvas.clientHeight) {
+    const [w, h] = canvasSize(g.canvas.clientWidth, g.canvas.clientHeight, window.devicePixelRatio)
+    if (g.canvas.width !== w || g.canvas.height !== h) {
+      g.canvas.width = w
+      g.canvas.height = h
+    }
+  }
+  g.imageSmoothingEnabled = true
+  g.imageSmoothingQuality = 'low'
   g.setTransform(g.canvas.width / 640, 0, 0, g.canvas.height / 344, 0, 0)
   g.translate(-cam.x, -cam.y)
   const map = art.map!
@@ -74,6 +85,9 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     640,
     344,
   )
+  g.fillStyle = '#02111255'
+  g.fillRect(cam.x, cam.y, 640, 344)
+  ground(g, cam.x, cam.y)
   g.save()
   g.globalAlpha = Math.min(1, cam.x / 64)
   border(g, cam.x, cam.y + 27, 1)
@@ -389,7 +403,21 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   const sprite = witchFrame(b.face, b.moving, b.stride, now)
   shadow(p.x, p.y, 13)
   if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
-  g.drawImage(art[sprite.key]!, sprite.x, sprite.y, 140, 160, p.x - 28, p.y - 58, 56, 64)
+  const cropX = { down: 22, up: 22, left: 60, right: 18 }[sprite.key]
+  const pixel = (pos: number, origin: number, scale: number) =>
+    origin + Math.round((pos - origin) * scale) / scale
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(
+    art[sprite.key]!,
+    sprite.x,
+    sprite.y,
+    148,
+    240,
+    pixel(p.x - 28 + cropX / 4, cam.x, g.canvas.width / 640),
+    pixel(p.y - 57.5, cam.y, g.canvas.height / 344),
+    37,
+    60,
+  )
   for (const e of b.mobs) warning(e)
   dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
   if (!reduced)

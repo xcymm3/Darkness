@@ -15,8 +15,8 @@ test('四向待机与行走分别循环，切换方向不改变帧位置', () =>
         const time = (i + 0.5) * 0.04
         assert.deepEqual(witchFrame(face, moving, time * 137, time), {
           key,
-          x: (cell % 8) * 140,
-          y: Math.floor(cell / 8) * 160,
+          x: (cell % 8) * 148,
+          y: Math.floor(cell / 8) * 240,
         })
       }
     }
@@ -47,7 +47,7 @@ test('发布图集可解码，格子尺寸与渲染一致，纹理合计不超�
       size.every((n) => n > 0 && n <= 2048),
       name,
     )
-    if (['up', 'down', 'left', 'right'].includes(name)) assert.deepEqual(size, [140 * 8, 160 * 8])
+    if (['up', 'down', 'left', 'right'].includes(name)) assert.deepEqual(size, [148 * 8, 240 * 8])
     if (name === 'boosts') assert.deepEqual(size, [192 * 8, 192 * 4])
     if (name === 'gear') assert.deepEqual(size, [152 * 6, 152 * 6])
     if (name === 'foes') assert.deepEqual(size, [176 * 4, 176 * 3])
