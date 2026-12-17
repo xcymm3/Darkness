@@ -160,7 +160,7 @@ test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grant
   b.cool[0] = 100
   for (let i = 0; i < 4; i++) b.spawn(0, b.player)
   for (let i = 0; i < 6; i++) b.advance(0, 0)
-  assert.equal(b.hp, 98)
+  assert.equal(b.hp, 28)
   b.hp = 2
   b.tick = 3599
   b.contact = 5

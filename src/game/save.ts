@@ -1,4 +1,4 @@
-import { boosts, elements, empty, rules, gears } from './state.ts'
+import { statsFor, boosts, elements, empty, rules, gears } from './state.ts'
 import type { Profile, Run } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
@@ -35,6 +35,7 @@ export function validate(p: Profile) {
     if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
     const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
     const all = [...s.bag, ...s.slots, ...s.tray].filter((g) => g !== null)
+    for (const gem of all) if (gem?.t === 4 && gem.stats?.[0] === 4) gem.stats[0] = statsFor(4)[0]
     if (
       (!all.length && !opening) ||
       (s.phase === 'fight' && !s.slots.some(Boolean)) ||

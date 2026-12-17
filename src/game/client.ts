@@ -12,7 +12,7 @@ import {
 import type { Bench, Place } from './inventory.ts'
 import { attachDrag, attachPrizes } from './drop.ts'
 import { boostProgress, gearArt, icon, ROLL_MS, TRAY_SIZE, unclaimed } from './station.ts'
-import { Battle } from './battle.ts'
+import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
 import {
@@ -598,7 +598,7 @@ export class Client extends Panel {
       el.textContent = t
       if (n != null) el.style.setProperty('--n', n + '%')
     }
-    set('health', '♥ ' + Math.ceil(Math.max(0, b.hp)) + ' / 100', b.hp)
+    set('health', '♥ ' + Math.ceil(Math.max(0, b.hp)) + ' / ' + MAX_HP, (100 * b.hp) / MAX_HP)
     set(
       'waveTitle',
       b.boss

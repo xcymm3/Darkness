@@ -67,16 +67,16 @@ type Missile = Point & {
   until: number
   t: number
   apply: (e: Mob) => void
-  width: number
-  seen: Set<number>
+  landing?: { point: Point; burst: (p: Point) => void }
 }
+export const MAX_HP = 30
 export class Battle {
   run: Run
   wave: number
   report: WaveStats
   tick = 0
   time = 0
-  hp = 100
+  hp: number = MAX_HP
   player = { x: 640, y: 344 }
   cam = { x: 320, y: 172 }
   face = 2
@@ -324,9 +324,9 @@ export class Battle {
           until: now + 3,
           t: 6,
           speed: 125,
-          width: 5,
+
           target: null,
-          seen: new Set(),
+
           apply: () => {},
         })
         e.ready = now + 4
@@ -415,7 +415,7 @@ export class Battle {
       if (rand(this.run, 'loot') < 3) this.bags.push({ ...at(e), amount: 2 })
     } else r.children++
     if ((r.kills + r.children) % 15 === 0 && this.item('G4'))
-      this.hp = Math.min(100, this.hp + (this.hp < 50 ? 6 : 3))
+      this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
     if (e.k === 6)
       for (const dx of [-16, 16]) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
     e.spores.forEach((fn) => fn())
@@ -514,17 +514,38 @@ export class Battle {
           this.hit(e, c)
       })
   }
-  shoot(p: Point, e: Mob, type: number, apply: (e: Mob) => void, theta = 0, width = 0) {
+  shoot(p: Point, e: Mob, type: number, apply: (e: Mob) => void) {
+    // Wind alone steers after launch. A straight projectile may hit an intervening enemy.
     this.shots.push({
       ...at(p),
       t: type,
-      speed: type === 4 ? 580 : width ? 480 : 320,
-      theta,
-      until: this.time + 3,
-      width,
-      target: width ? null : e,
+      speed: type === 4 ? 580 : 320,
+      theta: angle(p, e),
+      until: type === 4 ? Infinity : this.time + 3,
+      target: type === 4 ? e : null,
       apply,
-      seen: new Set(),
+    })
+  }
+  throwBottle(p: Point, e: Mob, burst: (p: Point) => void) {
+    // Estimate an intercept once. Neither the target nor a later turn can move this landing point.
+    const speed = 440
+    const distance = dist(p, e),
+      moving = e.freeze <= this.time && !e.warn && e.wait <= this.time
+    const approach = moving ? e.speed * (e.until > this.time ? 1 - e.slow : 1) : 0
+    const point = offset(
+      e,
+      Math.min(distance, approach * (distance / (speed + approach) + 0.12)),
+      angle(e, p),
+    )
+    this.shots.push({
+      ...at(p),
+      t: 3,
+      speed,
+      theta: angle(p, point),
+      target: null,
+      until: this.time + 3,
+      apply: () => {},
+      landing: { point, burst },
     })
   }
   advanceShot(a: Missile) {
@@ -535,7 +556,12 @@ export class Battle {
       if (!a.target) return false
       a.theta = angle(a, a.target)
     }
+    if (a.landing && dist(a, a.landing.point) <= a.speed / 60) {
+      a.landing.burst(a.landing.point)
+      return false
+    }
     Object.assign(a, offset(a, a.speed / 60, a.theta))
+    if (a.landing) return true
     if (a.t === 6) {
       if (this.shield > this.time && dist(a, this.player) < 105) return false
       if (swept(this.player, p, a) <= 13) {
@@ -544,17 +570,12 @@ export class Battle {
       }
       return a.x > 0 && a.y > 0 && a.x < 1280 && a.y < 688
     }
-    if (a.target) {
-      if (swept(a.target, p, a) <= (a.target.k === 8 ? 21 : 9)) {
-        a.apply(a.target)
-        return false
-      }
-    } else
-      for (const e of this.targets())
-        if (!a.seen.has(e.id) && swept(e, p, a) <= a.width) {
-          a.seen.add(e.id)
-          a.apply(e)
-        }
+    const hits = (e: Mob) => swept(e, p, a) <= (e.k === 8 ? 21 : 9)
+    const victim = a.target ? (hits(a.target) ? a.target : null) : this.targets().find(hits)
+    if (victim) {
+      a.apply(victim)
+      return false
+    }
     return this.visible(a)
   }
   cast(c: Cast, target: Mob, list: Mob[]) {
@@ -668,7 +689,7 @@ export class Battle {
     } else if (t === 3) {
       for (let i = 0; i < count; i++)
         this.later(i * 0.07, () =>
-          this.shoot(p, aim(i), t, (e) => this.pool(e, c, r === 1 ? 52 : 27, r === 1 ? 6 : 2)),
+          this.throwBottle(p, aim(i), (e) => this.pool(e, c, r === 1 ? 52 : 27, r === 1 ? 6 : 2)),
         )
     } else if (t === 4) {
       if (r === 1) {
@@ -844,7 +865,7 @@ export class Battle {
     this.win = this.boss ? this.boss.hp <= 0 : this.tick >= 3600
     this.over = this.win || this.hp <= 0
     if (this.hp <= 0 && !this.win) this.report.cause = special ? this.source : enemies[touching?.k ?? 0]!
-    if (this.tick % 60 === 0 && this.hp > 0) this.hp = Math.min(100, this.hp + 1)
+    if (this.tick % 60 === 0 && this.hp > 0) this.hp = Math.min(MAX_HP, this.hp + 1)
   }
   killGold() {
     const row = cfg.waves[this.wave - 1]

@@ -34,7 +34,7 @@
           equip(s, first, 0)
           depart(s)
           const b = new Battle(s)
-          while (!b.over) b.advance(Math.cos(b.tick / 65), Math.sin(b.tick / 65))
+          while (!b.over) b.advance(Math.cos(b.tick / 65), Math.sin(b.tick / 65), true)
           b.finish(p)
           if (!p.active || s.done !== 0) throw Error('Checkpoint mutated')
           s = p.active

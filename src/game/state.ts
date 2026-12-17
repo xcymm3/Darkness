@@ -34,7 +34,7 @@ export const gears = Object.fromEntries(
 export const routes = content.routes
 export const types = ['火球', '双冰球', '激光', '毒瓶', '风刃', '暗刺']
 export const statsFor = (t: number): Gem['stats'] => [
-  [10, 10, 14, 5, 4, 20][t]!,
+  [10, 10, 14, 5, 3.5, 20][t]!,
   [0.9, 0.6, 0.9, 1, 0.28, 0.72][t]!,
   12,
   170,
