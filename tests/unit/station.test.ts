@@ -33,7 +33,7 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three
     html = new Panel().prep(s)
   assert.equal(s.stock.length, 3)
   assert.equal(s.locks.length, 3)
-  assert.equal(html.match(/data-do="quote /g)?.length, 3)
+  assert.equal(html.match(/data-do="buy /g)?.length, 3)
   assert.equal(html.match(/class="symbol /g)?.length, 9)
   assert.equal(html.match(/data-zone="bag"/g)?.length, 36)
   for (const zone of ['slots', 'bench'])

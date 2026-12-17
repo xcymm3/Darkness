@@ -29,7 +29,7 @@ test('初始只够首抽，无初始火，商店锁到首波结束，开局和�
   assert.deepEqual(s.slots, [null, null, null])
   assert.ok(!s.bag.some(Boolean) && !s.tray.length && !s.stock.some(Boolean))
   assert.match(view.prep(s), /守住第 1 波后解锁/)
-  assert.doesNotMatch(view.prep(s), /data-do="(refresh|quote|hold)/)
+  assert.doesNotMatch(view.prep(s), /data-do="(refresh|buy|hold)/)
   assert.throws(() => depart(s))
   assert.throws(() => buy(s, 0))
   assert.throws(() => refill(s))
@@ -66,7 +66,7 @@ test('连续开局可抽到六系，首抽不中时后台重抽只扣一次', ()
   }
   assert.equal(seen.size, 6)
 })
-test('爆奖分页，满仓不丢，直接送到中左右三格，不能重领、覆盖或跨级', () => {
+test('爆奖叠放，满仓不丢，直接送到中左右三格，不能重领、覆盖或跨级', () => {
   const s = start(57)
   s.done = 2
   s.gold = 90
@@ -76,9 +76,8 @@ test('爆奖分页，满仓不丢，直接送到中左右三格，不能重领�
   const u = new Panel()
   const [a, b, c, d] = s.tray
   assert.equal(s.tray.length, 16)
-  assert.match(u.prep(s), /1\/4/)
-  u.trayPage = 3
-  assert.equal(u.prep(s).match(/data-prize=/g)?.length, 1)
+  assert.doesNotMatch(u.prep(s), /data-do="prizes /)
+  assert.equal(u.prep(s).match(/data-prize=/g)?.length, 16)
   assert.throws(() => collect(s, a!.id), /仓库已满/)
   u.bench = stagePrize(s, u.bench, a!.id)
   assert.throws(() => stagePrize(s, u.bench, a!.id))

@@ -2,7 +2,7 @@
 .arcade {
   min-width: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 17% 7%;
+  grid-template-rows: minmax(0, 1fr) 8% 16%;
   gap: 1.6%;
   position: relative;
 }
@@ -55,7 +55,7 @@
   display: grid;
   position: relative;
   min-height: 0;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.6%;
   padding: 1.6%;
 }
@@ -74,11 +74,11 @@
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
 }
 .symbol {
-  width: 33.33333%;
-  height: 100%;
+  height: 33.33333%;
+  width: 100%;
   flex: none;
   display: flex;
   justify-content: center;
@@ -124,28 +124,28 @@
 }
 @keyframes rotateReel {
   from {
-    transform: translateX(0);
+    transform: translateY(0);
     filter: blur(1.7px);
   }
   to {
-    transform: translateX(-200%);
+    transform: translateY(-200%);
     filter: blur(1.7px);
   }
 }
 @keyframes brake {
   0% {
-    transform: translateX(-200%);
+    transform: translateY(-200%);
     filter: blur(1.7px);
   }
   84% {
-    transform: translateX(-400%);
+    transform: translateY(-400%);
     filter: blur(0);
   }
   94% {
-    transform: translateX(-398%);
+    transform: translateY(-398%);
   }
   100% {
-    transform: translateX(-400%);
+    transform: translateY(-400%);
   }
 }
 .station .readout {
@@ -546,7 +546,7 @@
   box-shadow: inset 0 0 12px #0008;
 }
 .symbol {
-  border-right: 1px solid #5a85824d;
+  border-bottom: 1px solid #5a85824d;
   background-image: radial-gradient(#02090b61 0.6px, transparent 0.8px);
   background-size: 3px 3px;
 }
@@ -659,7 +659,7 @@
   }
 }
 
-/* The tray lives below the cabinet, outside the reels' clipping window. */
+/* Opening guide */
 .station .sealed {
   grid-template-rows: 10% 1fr 25%;
   text-align: center;
@@ -728,120 +728,154 @@
 .arcade .readout:after {
   margin-inline: 0.3em;
 }
-.prizes {
+.station .gear-cell:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+/* Drops share the ground plane and are never clipped to a page or a row. */
+.floor {
   position: relative;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) 27%;
-  margin: 0 7%;
-  text-align: center;
-  color: #bfd3cb;
-  font-size: max(11px, 0.8em);
-  line-height: 1.1;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 78%, #213c3a88, transparent 65%);
+  container-type: size;
 }
-.chute {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: 1%;
-  padding: 1% 2%;
-  border-radius: 0.32em 0.32em 0.85em 0.85em;
-  box-shadow:
-    inset 0 0.22em 0.6em #000,
-    0 2px #020809,
-    inset 0 -0.18em #476560;
-  background: linear-gradient(#020508, #0f2728);
-  border: 1px solid #caba9d;
+.floor small {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  color: #dac6a1;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84em;
 }
-.loot {
-  display: flex;
-  gap: 3%;
-  justify-content: center;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-.empty-chute {
-  letter-spacing: 0.14em;
-  color: #a09c89;
-}
-.prizes small {
-  font-size: 1em;
-  align-self: end;
-  text-shadow:
-    0 1px 2px #000,
-    0 0 4px black;
-}
-.touch-help {
-  display: none;
-}
-@media (pointer: coarse) {
-  .touch-help {
-    display: inline;
-  }
-  .mouse-help {
-    display: none;
-  }
-}
-.station .prize {
-  height: 92%;
+.station .prize,
+.flight {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--h);
+  translate: -50% 0;
+  rotate: var(--tilt);
+  width: min(17cqw, 64cqh);
   aspect-ratio: 1;
-  max-width: 17%;
-  cursor: pointer;
-  -webkit-touch-callout: none;
-}
-.station .flip {
-  width: 10%;
   padding: 0;
-  font-size: 1.4em;
-  color: var(--paper);
-  border: none;
-  background: none;
-  box-shadow: none;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--glow);
+  color: var(--glow);
+  background: radial-gradient(circle at 45% 30%, #163135, #01090d 65%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0.5em var(--lit),
+    0 0 0.55em var(--lit),
+    0 0.24em 0.18em #000a;
+  touch-action: none;
+  cursor: pointer;
 }
-.station .prize.fall {
-  animation: prizeFall calc(var(--duration) * 0.64) cubic-bezier(0.32, 0.02, 0.66, 1)
-    calc(var(--duration) * (0.1 + var(--n) * 0.07)) both;
-}
-@keyframes prizeFall {
-  0% {
-    transform: translate(calc(var(--from) * 120%), -300%) scale(0.32);
-    opacity: 0;
-  }
-  28% {
-    transform: translate(calc(var(--from) * 87%), -385%) rotate(-16deg) scale(1.18);
-    opacity: 1;
-    filter: brightness(1.8);
-  }
-  70% {
-    transform: translateY(0) scale(1.1, 0.87);
-  }
-  84% {
-    transform: translateY(-26%) rotate(4deg);
-  }
-  100% {
-    transform: none;
-  }
-}
-.spinning .prizes {
+.station .prize .insignia,
+.flight .insignia {
+  width: 76%;
+  height: 76%;
   pointer-events: none;
 }
+.station .prize b,
+.flight b {
+  position: absolute;
+  bottom: -2px;
+  right: 0;
+  background: #071519;
+  color: var(--glow);
+  font-size: 0.8em;
+}
+.station .prize:is(:hover, :focus-visible) {
+  z-index: 2;
+  scale: 1.12;
+  filter: brightness(1.25);
+}
+.station .prize.fall {
+  animation: scatter calc(var(--duration) * 0.82) linear calc(var(--duration) * 0.052 * var(--n))
+    backwards;
+}
+@keyframes scatter {
+  0% {
+    left: 50%;
+    bottom: 178%;
+    scale: 0.25;
+    opacity: 0;
+    rotate: -110deg;
+  }
+  16% {
+    left: calc(38% + var(--x) * 0.24);
+    bottom: 204%;
+    opacity: 1;
+    scale: 1.04;
+  }
+  34% {
+    bottom: 166%;
+  }
+  57% {
+    left: calc(10% + var(--x) * 0.8);
+    bottom: 0;
+    scale: 1.12 0.77;
+    rotate: 18deg;
+  }
+  72% {
+    bottom: calc(var(--h) + 32%);
+    scale: 0.97 1.03;
+  }
+  86% {
+    bottom: var(--h);
+    scale: 1.05 0.92;
+  }
+  94% {
+    bottom: calc(var(--h) + 6%);
+  }
+}
+.spinning .floor {
+  pointer-events: none;
+}
+.flight {
+  position: fixed;
+  pointer-events: none;
+  z-index: 60;
+  translate: none;
+  rotate: 0deg;
+  bottom: auto;
+}
+.station .socket:not(.vacant) {
+  color: var(--glow);
+  border: 2px solid var(--glow);
+  box-shadow:
+    inset 0 0 0.64em var(--lit),
+    0 0 0.25em var(--lit);
+}
+.station .socket:not(.vacant) b {
+  color: var(--glow);
+}
+.station .socket.q4:after {
+  content: '✦';
+  position: absolute;
+  left: 3%;
+  bottom: 0;
+  color: #ffab42;
+  text-shadow: 0 0 0.3em #ff5b00;
+}
+.station .pity {
+  align-items: center;
+  min-height: 0;
+}
+.station .pity .gear-cell {
+  height: 98%;
+  max-width: 14%;
+}
+.station .sorters {
+  gap: 0.23em;
+}
+.station .sorters button {
+  padding: 0 0.4em;
+}
 @media (max-height: 530px) {
-  .prizes {
-    margin-inline: 2%;
-    font-size: 10px;
-  }
-  .chute {
-    padding: 1px 3px;
-  }
-  .station .prize {
-    height: 98%;
-  }
-  .station .prize b {
-    font-size: 8px;
-  }
-  .station .flip {
-    width: 13%;
-  }
   .arcade .spin-buttons {
     padding: 1% 6% 2.4%;
   }
@@ -849,48 +883,6 @@
     padding-inline: 0.5em;
   }
 }
-
-.spill-drop {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  height: 85%;
-  aspect-ratio: 1;
-  z-index: 2;
-  pointer-events: none;
-  animation: toNextPage calc(var(--duration) * 0.65) ease-in
-    calc(var(--duration) * (0.36 + var(--n) * 0.055)) both;
-}
-.spill-drop .insignia {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 2px 3px #000);
-}
-.still .spill-drop {
-  display: none;
-}
-@keyframes toNextPage {
-  0% {
-    transform: translate(-50%, -355%) scale(0.4);
-    opacity: 0;
-  }
-  34% {
-    left: 71%;
-    transform: translate(-50%, -420%) rotate(18deg);
-    opacity: 1;
-  }
-  87% {
-    left: 94%;
-    transform: translate(-50%, -50%) scale(0.65);
-    opacity: 1;
-  }
-  100% {
-    left: 94%;
-    transform: translate(-50%, -50%) scale(0.2);
-    opacity: 0;
-  }
-}
-
 .voucher {
   display: inline-grid;
   place-items: center;

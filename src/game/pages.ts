@@ -51,16 +51,15 @@ export const cards = (s: Run) =>
     .join('')
 export class Panel {
   page = 'home'
-  base = 0
+  locking = false
   bench: Bench = [0, 0, 0]
   breaking = false
   spinIndex = -1
-  trayPage = 0
   landing = false
   bossOnly = false
   report = 0
   reset() {
-    this.trayPage = 0
+    this.locking = false
     this.landing = false
     this.bench = [0, 0, 0]
     this.breaking = false
@@ -103,7 +102,7 @@ export class Panel {
  <div class="cards paths" style="grid-template-columns:repeat(${s.choices.length},1fr)">${s.choices
    .map((j) => {
      const path = routes[e.t * 4 + j]!
-     return `<article><div class="path-art">${gem(e.t)}<b>${['✦', '◈', '✧', '☽'][j]}</b></div><h2>${path[e.l - 3]}</h2><p>${path[e.l - 1]}</p><small>${e.l === 3 ? '四级 · ' + path[1] : '最终形态'}</small>${btn('选择此形态', 'evolve ' + j, 'gold')}</article>`
+     return `<article><div class="path-art" data-id="${e.id}">${gem(e.t)}<b>${['✦', '◈', '✧', '☽'][j]}</b></div><h2>${path[e.l - 3]}</h2><p>${path[e.l - 1]}</p><small>${e.l === 3 ? '四级 · ' + path[1] : '最终形态'}</small>${btn('选择此形态', 'evolve ' + j, 'gold')}</article>`
    })
    .join('')}</div></section>`
     )
@@ -115,11 +114,11 @@ export class Panel {
         .map((g, i) => {
           if (!g) return '<p>空槽 ' + (i + 1) + '</p>'
           const b = build(s, g)
-          return `<div class="between">${gem(g.t)}<b>${label(g)}</b>基准 ${(b.base * (1 + b.damage)).toFixed(1)} · ${b.interval.toFixed(2)}s · 暴击 ${Math.round(b.crit * 100)}% ${btn('详情', 'gem ' + g.id)}</div>`
+          return `<div class="between" data-id="${g.id}">${gem(g.t)}<b>${label(g)}</b>基准 ${(b.base * (1 + b.damage)).toFixed(1)} · ${b.interval.toFixed(2)}s · 暴击 ${Math.round(b.crit * 100)}% ${btn('卸下', 'gem ' + g.id)}</div>`
         })
         .join(
           '',
-        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.map(({ id, paid, wave }, i) => `<p>${btn(paid ? '出售 ' + refund(paid) + '券' : '移除', 'sell ' + i)} ${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
+        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.map(({ id, paid, wave }, i) => `<p data-gear="${id}">${btn(paid ? '出售 ' + refund(paid) + '券' : '移除', 'sell ' + i)} ${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
     )
   }
   results(r: Report) {

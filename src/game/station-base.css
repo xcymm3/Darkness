@@ -475,24 +475,21 @@ dialog > .gear-art {
   letter-spacing: 0;
 }
 .q0 {
-  --glow: #4a6c6a;
-  --lit: #102527;
+  --glow: #f1f5f8;
+  --lit: #8f9ca770;
 }
-.q1 {
-  --glow: #76aaa1;
-  --lit: #235152;
-}
+.q1,
 .q2 {
-  --glow: #bde8df;
-  --lit: #498587;
+  --glow: #51acff;
+  --lit: #1674f7;
 }
 .q3 {
-  --glow: #ffefd1;
-  --lit: #978363;
+  --glow: #cc83ff;
+  --lit: #9f39e7;
 }
 .q4 {
-  --glow: #ff5355;
-  --lit: #c01222;
+  --glow: #ffab42;
+  --lit: #fb6900;
 }
 .station .socket,
 .item-head .insignia {

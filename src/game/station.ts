@@ -8,8 +8,8 @@ import { btn, gem } from './icons.ts'
 export type Station = {
   bench: Bench
   breaking: boolean
+  locking: boolean
   spinIndex: number
-  trayPage: number
   landing: boolean
 }
 const gearCells: Record<string, number> = {
@@ -34,7 +34,7 @@ const gearCells: Record<string, number> = {
 }
 export function gearArt(id: string) {
   const n = gearCells[id]!
-  return `<i class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
+  return `<i data-gear="${id}" class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
 }
 export const icon = (i: number) => gem(i, 'insignia')
 const ticket = '<i class="voucher">券</i>'
@@ -51,9 +51,9 @@ function openingTip(s: Run, u: Station) {
   if (u.spinIndex >= 0) return '等待转轮停下'
   if (!s.total) return '拉动摇杆，首抽必中'
   if (s.slots.some(Boolean)) return '准备就绪，点击出发'
-  if (s.bag.some(Boolean)) return '拖入出战位或点上阵'
+  if (s.bag.some(Boolean)) return '点击或拖动元素上阵'
   if (u.bench.some(Boolean)) return '拖至出战位或点格撤下'
-  return '点击领奖槽中的元素'
+  return '点落地元素入库 · 右键合成'
 }
 function shelf(s: Run, u: Station) {
   if (!s.done)
@@ -71,8 +71,8 @@ function shelf(s: Run, u: Station) {
      if (!id) return '<div class="offer gone">✦　已售罄　✦</div>'
      const o = gears[id]!,
        fee = price(s, id)
-     return `<div class="offer rank${o.tier}">
- ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + ticket + fee + '</span>', 'quote ' + i, 'product' + (s.vouchers < fee ? ' poor' : ''), false, o.name + '，' + fee + '兑换券，查看详情')}
+     return `<div class="offer rank${o.tier}" data-gear="${id}">
+ ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + ticket + fee + '</span>', 'buy ' + i, 'product' + (s.vouchers < fee ? ' poor' : ''), false, o.name + '，' + fee + '兑换券，点击购买')}
  ${btn(lockMark(s.locks[i]!), 'hold ' + i, 'pin' + (s.locks[i] ? ' held' : ''), false, (s.locks[i] ? '解锁' : '锁定') + o.name)}
  </div>`
    })
@@ -99,34 +99,28 @@ export function boostProgress(s: Run) {
   )
 }
 export const ROLL_MS = 2850
-export const TRAY_SIZE = 5
 export function unclaimed(s: Run, u: Station) {
   return s.tray.filter((g) => !u.bench.includes(g.id) && (u.spinIndex < 0 || !s.fresh.includes(g.id)))
 }
+// Scatter by stable ID so collecting one drop never moves the others.
+export function landingSpot(id: number) {
+  return {
+    x: 12 + 76 * ((id * 0.61803398875) % 1),
+    h: 5 + ((id * 17) % 27),
+    tilt: ((id * 23) % 33) - 16,
+  }
+}
 function prizes(s: Run, u: Station) {
   const list = unclaimed(s, u)
-  const pages = Math.ceil(list.length / TRAY_SIZE)
-  const page = Math.max(0, Math.min(pages - 1, u.trayPage))
-  const visible = list.slice(page * TRAY_SIZE, (page + 1) * TRAY_SIZE)
-  const items = visible
+  const drops = list
     .map((g, i) => {
-      const title = label(g) + ' · ' + rarities[qualityOf(g)] + ' · 左键入库，右键合成'
-      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" title="${title}" aria-label="${title}" class="socket prize q${qualityOf(g)} ${u.landing && s.fresh.includes(g.id) ? 'fall' : ''}" style="--n:${i};--from:${(visible.length - 1) / 2 - i}">${icon(g.t)}<b>${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l]}</b></button>`
+      const { x, h, tilt } = landingSpot(g.id)
+      const q = qualityOf(g)
+      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" aria-label="${label(g)} · ${rarities[q]}，左键入库，右键合成" class="prize q${q} ${u.landing && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g.t)}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
     })
+    .reverse()
     .join('')
-  // Extra drops land by the next-page arrow. Only the five visible prizes are interactive.
-  const overflow =
-    u.landing && !page
-      ? list
-          .slice(TRAY_SIZE, s.fresh.length)
-          .map((g, i) => `<i aria-hidden="true" class="spill-drop" style="--n:${i}">${icon(g.t)}</i>`)
-          .join('')
-      : ''
-  return `<div class="prizes ${pages > 1 ? 'many' : ''}" aria-label="领奖槽">
- <div class="chute">${overflow}${pages > 1 ? btn('‹', 'prizes ' + (page - 1), 'flip', !page, '上一页') : ''}
- <div class="loot">${items || `<span class="empty-chute">${s.tray.length && u.spinIndex < 0 ? '已放入工作台' : '✦　领奖槽　✦'}</span>`}</div>
- ${pages > 1 ? btn('›', 'prizes ' + (page + 1), 'flip', page + 1 >= pages, '下一页') : ''}</div>
- <small>${pages > 1 ? page + 1 + '/' + pages + ' · ' : ''}<span class="mouse-help">左键入库 · 右键合成</span><span class="touch-help">轻触入库 · 长按合成</span></small></div>`
+  return `<div class="floor" aria-label="掉落元素">${drops}${list.length ? '<small>× ' + list.length + '</small>' : ''}</div>`
 }
 function machine(s: Run, u: Station) {
   const busy = u.spinIndex >= 0,
@@ -146,14 +140,13 @@ function machine(s: Run, u: Station) {
  <div class="reel-area">${lamps(8)}
  <div class="window">
  ${seq(3)
-   .map((row) => {
-     const turns = 8 + row * 3
-     // A six-symbol loop feeds the brake strip. The last three symbols are the settled row.
-     const cycle = seq(6).map((n) => (n + row * 2 + s.total) % elements.length)
-     const symbols = busy
-       ? [...cycle, ...cycle, ...board.slice(row * 3, row * 3 + 3)]
-       : board.slice(row * 3, row * 3 + 3)
-     return `<div class="reel"><div class="strip" style="--turns:${turns}">${symbols.map((t, n) => `<div title="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(row * 3 + n)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
+   .map((column) => {
+     const turns = 8 + column * 3
+     // A six-symbol loop feeds the brake strip. The last three symbols are the settled column.
+     const cycle = seq(6).map((n) => (n + column * 2 + s.total) % elements.length)
+     const settled = seq(3).map((row) => board[row * 3 + column]!)
+     const symbols = busy ? [...cycle, ...cycle, ...settled] : settled
+     return `<div class="reel"><div class="strip" style="--turns:${turns}">${symbols.map((t, n) => `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(n * 3 + column)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
    })
    .join('')}
  <svg class="win-lines" viewBox="0 0 300 300" preserveAspectRatio="none">${hit
@@ -168,7 +161,6 @@ function machine(s: Run, u: Station) {
  ${btn(tip, 'records', 'readout', busy)}
  <div class="spin-buttons">${busy ? btn('跳过演出', 'skip', 'crimson') : btn(s.freeNext ? '免费旋转' : '旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
  </div></div>
- ${prizes(s, u)}
  <div class="pity">${
    s.done
      ? seq(6)
@@ -176,15 +168,16 @@ function machine(s: Run, u: Station) {
            const o = s.owned[i]
            return btn(
              o ? gearArt(o.id) : '＋',
-             o ? 'sell ' + i : 'party',
+             o ? 'sell ' + i : 'emptyGear',
              'gear-cell',
-             busy,
+             busy || !o,
              o ? gears[o.id]!.name : '装备位 ' + (i + 1),
            )
          })
          .join('')
      : btn(progress, 'records', 'counter')
  }</div>
+ ${prizes(s, u)}
  </section>`
 }
 
@@ -215,7 +208,7 @@ function vault(s: Run, u: Station) {
   return `<section class="vault">
  <div class="pack parchment">
  <div class="trim"><strong>元素仓库</strong><small>${s.bag.filter(Boolean).length}/36</small>
- ${u.breaking ? '<b class="warn">点选即分解 · 无返还</b>' : `<div class="sorters">${btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>`}
+ ${u.breaking ? '<b class="warn">点选即分解 · 无返还</b>' : `<div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>`}
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="stations">

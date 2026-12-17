@@ -45,7 +45,7 @@ export function moveGem(s: Run, id: number, place: 'slots' | 'bag', index: numbe
   check(s.phase === 'prep' && e && Number.isInteger(index) && index >= 0 && index < s[place].length)
   const prize = s.tray.indexOf(e)
   if (prize >= 0) {
-    check(!s[place][index], '请拖到空格，或撤下后从领奖槽收取')
+    check(!s[place][index], '请拖到空格，或撤下后从地面收取')
     s.tray.splice(prize, 1)
     s[place][index] = e
     return
@@ -61,13 +61,13 @@ export function collect(s: Run, id: number) {
     '奖励已领取',
   )
   const cell = s.bag.indexOf(null)
-  check(cell >= 0, '仓库已满，奖励仍在领奖槽，可直接送入工作台')
+  check(cell >= 0, '仓库已满，奖励仍在地面，可直接送入工作台')
   moveGem(s, id, 'bag', cell)
 }
 export function stagePrize(s: Run, current: Bench, id: number): Bench {
   check(s.tray.some((g) => g.id === id) && !current.includes(id), '奖励已放置')
   const index = [1, 0, 2].find((i) => !current[i])
-  check(index !== undefined, '工作台已满，奖励仍在领奖槽')
+  check(index !== undefined, '工作台已满，奖励仍在地面')
   return benchWith(s, current, index, id)
 }
 export function canBreak(s: Run, e: Gem) {
