@@ -165,7 +165,7 @@
         }
         if (params.has('metrics')) {
           const bounds = {}
-          for (const selector of ['.garden', 'main', '.menu button', '.nudge', '.pockets .socket', '.sockets .socket', '.prize', '.gear-cell', '.pin', '.order', '.spin-buttons button', '.pause', '#lesson-tip', 'dialog[open]']) {
+          for (const selector of ['.garden', 'main', '.menu button', '.nudge', '.pockets .socket', '.sockets .socket', '.prize', '.gear-cell', '.pin', '.order', '.lever', '.spin-buttons button', '.pause', '#lesson-tip', 'dialog[open]']) {
             const el = document.querySelector(selector)
             if (!el) continue
             bounds[selector] = [el.offsetWidth, el.offsetHeight, el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]

@@ -21,6 +21,7 @@ export const artNames = [
   'foes',
   'gear',
   'boosts',
+  'crest',
 ]
 export type Atlas = Record<string, HTMLImageElement>
 export async function loadArt() {

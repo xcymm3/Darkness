@@ -42,7 +42,6 @@ export class Panel {
   bench: Bench = [0, 0, 0]
   nudging = -1
   previousBoard: number[] = []
-  pulled = false
   spinIndex = -1
   bossOnly = false
   report = 0
@@ -71,7 +70,7 @@ export class Panel {
         ? '<header><h2>第 1 关完成 · 选择强化</h2></header>'
         : title('第 ' + s.done + ' 波守住了', 'menu', btn('收入 +' + w.income, 'income', 'gold'))) +
       `<section class="blessings">
-   <h1>织机强化</h1>
+   <h1>老虎机强化</h1>
    <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : '本局强化 ' + (s.cards.length + 1) + ' / 5　·　持续至本局结束'}</p>
    <div class="cards">${s.options
      .map(

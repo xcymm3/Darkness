@@ -149,18 +149,17 @@ test('演出中隐藏结果，停下显示弹出奖励，空盘不干扰领奖',
   assert.equal(s.tray.length, 1)
 })
 
-test('只有新开奖穿线，入库、上阵、恢复后保留静态连线', () => {
+test('只有新开奖绘制连线，入库、上阵、恢复后保留静态连线', () => {
   const s = start(731),
     panel = new Panel()
   spin(s, hit)
   const id = s.tray[0]!.id
   const result = panel.prep(s, true)
-  assert.match(result, /class="win-lines weaving"/)
-  assert.match(result, /class="shuttle"/)
+  assert.match(result, /class="win-lines reveal"/)
   const checkLine = () => {
     const html = panel.prep(s)
     assert.match(html, /class="win-lines"[^>]+><line /)
-    assert.doesNotMatch(html, /weaving|shuttle|prize q\d fall/)
+    assert.doesNotMatch(html, /reveal|prize q\d fall/)
   }
   collect(s, id)
   checkLine()
