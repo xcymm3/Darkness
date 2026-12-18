@@ -13,6 +13,8 @@ import {
   rules,
   seq,
   WILD,
+  FREE_NUDGES,
+  GOLD_REWARD_COST,
   elements,
 } from './state.ts'
 import type { Gem, Run } from './state.ts'
@@ -28,8 +30,8 @@ function account(s: Run, amount: number) {
   const rewards: Gem[] = []
   if (has(s, 'E5')) {
     s.netSpent += amount
-    while (s.netSpent >= 150) {
-      s.netSpent -= 150
+    while (s.netSpent >= GOLD_REWARD_COST) {
+      s.netSpent -= GOLD_REWARD_COST
       rewards.push(make(s, rand(s, 'prize', elements.length), { route: rand(s, 'prize', 4) }))
     }
   }
@@ -53,7 +55,7 @@ export function sell(s: Run, i: number) {
   s.owned.splice(i, 1)
 }
 export const spinCost = (s: Run) => rules.firstCost + rules.costStep * s.spins
-export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < 3 ? 0 : spinCost(s))
+export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : spinCost(s))
 export const refreshFee = (s: Run) => 10 + 5 * s.refresh
 const shelves = [
   [55, 30, 13, 2],
@@ -70,10 +72,14 @@ export function refill(s: Run, paid = true) {
     s.refresh++
   }
   s.stock = s.stock.map((id, i) => (s.locks[i] ? id : null))
+  stockOffers(s)
+}
+// Save migration replaces only discontinued offers, preserving sold-out slots.
+export function stockOffers(s: Run, replace?: number[]) {
   const pool = Object.keys(gears).filter((id) => !own(s, id) && !s.stock.includes(id))
   const odds = shelves[Math.floor((s.done - 1) / 2)]!
-  s.stock = s.stock.map((id) => {
-    if (id) return id
+  s.stock = s.stock.map((id, i) => {
+    if (id || (replace && !replace.includes(i))) return id
     const weights = odds.map((n, i) => (pool.some((k) => gears[k]!.tier === i) ? n : 0))
     let roll = rand(
       s,

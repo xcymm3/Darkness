@@ -72,17 +72,17 @@ test('开箱达人翻倍刷新，金币靠近拾取，按出战余额计息一�
   s.gold = 400
   s.cards = ['E2']
   s.slots[0] = make(s, 0)
-  s.owned = ['B1', 'B2', 'B3'].map((id) => ({ id, wave: 1, paid: 3 }))
+  s.owned = ['B1', 'B3'].map((id) => ({ id, wave: 1, paid: 3 }))
   const b = new Battle(s)
-  assert.equal(b.schedule.filter((e) => e.k === 10).length, 6)
+  assert.equal(b.schedule.filter((e) => e.k === 10).length, 2)
   b.coins = Array.from({ length: 5 }, () => ({ ...b.player, box: true, pulled: false }))
   b.pickup()
   b.win = b.over = true
   b.finish(p)
   b.finish(p)
-  assert.equal(b.report.handGold, 1)
+  assert.equal(b.report.boxGold, 5)
   assert.equal(b.report.interest, 80)
-  assert.equal(p.active.gold, 486)
+  assert.equal(p.active.gold, 485)
 })
 test('火球持续刷新燃烧仍会跳伤，初始只命中单个目标', () => {
   const s = start(7)

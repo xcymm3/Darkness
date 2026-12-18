@@ -39,7 +39,7 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three
   for (const zone of ['slots', 'bench'])
     assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
   assert.ok(!html.includes('data-do="work"') && !html.includes('data-do="shop"'))
-  assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 22)
+  assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 18)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
 })
 test('用金币买六件唯一装备，卖出才可换装，刷新逐次涨价', () => {

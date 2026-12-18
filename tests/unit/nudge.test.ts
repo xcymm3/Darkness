@@ -28,8 +28,8 @@ test('微调只推动选中列，旧竖线不重复发奖，免费微调推进�
   assert.deepEqual([s.gold, s.total, s.netSpent, spinCost(s)], [90, 2, 10, 20])
   nudge(s, 1, 2)
   assert.deepEqual([s.gold, s.total, s.netSpent, spinCost(s)], [90, 3, 10, 25])
-  nudge(s,2,4)
-  assert.equal(s.nudges,3)
+  nudge(s, 2, 4)
+  assert.deepEqual([s.gold, s.nudges, s.netSpent, spinCost(s)], [65, 3, 35, 30])
   s.gold = 24
   const copy = structuredClone(s)
   assert.throws(() => nudge(s, 1))

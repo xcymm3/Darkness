@@ -1,5 +1,16 @@
 import { moved, holdAction, HOLD_MS, viewport } from './viewport.ts'
-import { build, find, gears, label, rarities, routes, types, reelNames, statsFor } from './state.ts'
+import {
+  build,
+  crownStacks,
+  find,
+  gears,
+  label,
+  rarities,
+  routes,
+  types,
+  reelNames,
+  statsFor,
+} from './state.ts'
 import type { Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
 import { terms, stats } from './pages.ts'
@@ -23,7 +34,10 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
   if (id && gears[id]) {
     const item = gears[id]!,
       owned = s?.owned.find((o) => o.id === id)
-    return `<strong>${gearArt(id)}${item.name}</strong><p>${item.desc}</p><small>唯一 · ${owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : '售价 ' + (s ? price(s, id) : item.price) + ' 金'}</small>`
+    const stacks = s && owned && id === 'B7' ? crownStacks(s) : undefined
+    const effect =
+      stacks === undefined ? '' : '<p>当前伤害 +' + stacks * 2 + '%　暴伤 +' + stacks * 10 + '%</p>'
+    return `<strong>${gearArt(id)}${item.name}</strong><p>${item.desc}</p>${effect}<small>唯一 · ${owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : '售价 ' + (s ? price(s, id) : item.price) + ' 金'}</small>`
   }
   if (data.type !== undefined) {
     const t = Number(data.type)

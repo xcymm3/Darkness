@@ -16,6 +16,7 @@ import {
   lineType,
 } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
+import { boostProgress } from '../../src/game/station.ts'
 import { Panel } from '../../src/game/pages.ts'
 
 const hit = [0, 0, 0, 1, 2, 3, 4, 5, 1]
@@ -114,15 +115,15 @@ test('免费微调推进抽价，退款按实付计算，微调次数每波重�
   const s = prep('E1', 'E3', 'E5')
   spin(s, hit)
   assert.equal(spinCost(s), 15)
-  assert.match(new Panel().prep(s), /免费微调/)
-  for (let j = 0; j < 3; j++) {
+  assert.match(new Panel().prep(s), /免费微调 ×2/)
+  for (let j = 0; j < 2; j++) {
     assert.equal(nudgeCost(s), 0)
     nudge(s, 1, 4)
   }
-  assert.equal(nudgeCost(s), 30)
+  assert.equal(nudgeCost(s), 25)
   assert.equal(s.netSpent, 10)
   spin(s, miss)
-  assert.equal(s.netSpent, 25)
+  assert.equal(s.netSpent, 23)
   s.done = 2
   offer(s)
   assert.equal(nudgeCost(s), 0)
@@ -135,12 +136,18 @@ test('黄金法则按实付净消费跨波结算，商人退回实际买价的�
   assert.equal(s.owned[0]!.paid, 105)
   s.stock[0] = 'B3'
   buy(s, 0)
-  assert.equal(s.netSpent, 18)
+  assert.equal(s.netSpent, 168)
+  assert.equal(s.tray.length, 0)
+  assert.match(boostProgress(s), /168\/200/)
+  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 168)
+  s.stock[0] = 'G3'
+  buy(s, 0)
+  assert.equal(s.netSpent, 3)
   assert.ok(s.tray[0]!.route >= 0)
   assert.equal(s.tray[0]!.l, 1)
   sell(s, 0)
   const next = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.equal(next.netSpent, -66)
+  assert.equal(next.netSpent, -81)
   assert.equal(next.tray.length, 1)
   next.stock[0] = 'B7'
   buy(next, 0)
@@ -200,7 +207,7 @@ test('优胜劣汰仅破碎一半普通元素，双生同路线不递归，命�
 })
 test('满仓时黄金法则赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
-  s.netSpent = 140
+  s.netSpent = 190
   s.bag = s.bag.map(() => make(s, 1))
   spin(s, hit)
   assert.equal(s.tray[0]?.l, 1)

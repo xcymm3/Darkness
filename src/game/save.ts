@@ -1,7 +1,37 @@
-import { statsFor, boosts, elements, empty, rules, gears } from './state.ts'
+import { stockOffers } from './prep.ts'
+import { GOLD_REWARD_COST, statsFor, boosts, elements, empty, rules, gears } from './state.ts'
 import type { Profile, Run } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
+// Retain display names for old reports without putting retired items back in the shop.
+export const retiredGear = new Map([
+  ['B2', '贪婪之手'],
+  ['B4', '黄金磁石'],
+  ['B5', '贪欲诅咒'],
+  ['B6', '亡者遗产'],
+])
+function migrateEquipment(s: Run) {
+  s.compassTenths ??= 0
+  Reflect.deleteProperty(s, 'handCount')
+  s.owned = s.owned.filter((item) => {
+    if (!retiredGear.has(item.id)) return true
+    if (!Number.isSafeInteger(item.paid) || item.paid < 0 || !Number.isSafeInteger(s.gold + item.paid))
+      throw Error('旧装备金额异常')
+    s.gold += item.paid
+    if (s.cards.includes('E5')) s.netSpent -= item.paid
+    return false
+  })
+  const replace: number[] = []
+  s.stock.forEach((id, i) => {
+    if (id && retiredGear.has(id)) {
+      s.stock[i] = null
+      s.locks[i] = false
+      replace.push(i)
+    }
+  })
+  if (replace.length && s.phase === 'prep' && s.done) stockOffers(s, replace)
+}
+
 export function validate(p: Profile) {
   if (
     !p ||
@@ -27,7 +57,7 @@ export function validate(p: Profile) {
       !s.seed ||
       !['fight', 'choose', 'prep', 'evolve'].includes(s.phase) ||
       s.owned.length > 6 ||
-      s.owned.some((o) => !gears[o.id]) ||
+      s.owned.some((o) => !gears[o.id] && !retiredGear.has(o.id)) ||
       new Set(s.owned.map((o) => o.id)).size !== s.owned.length ||
       !Number.isSafeInteger(s.gold) ||
       s.gold < 0 ||
@@ -40,12 +70,13 @@ export function validate(p: Profile) {
       if (!Number.isSafeInteger(legacyCurrency.vouchers) || legacyCurrency.vouchers < 0)
         throw Error('旧存档货币异常')
       s.gold += legacyCurrency.vouchers * 10
-      for (const item of s.owned) item.paid = Math.min(gears[item.id]!.price, item.paid * 10)
+      for (const item of s.owned) item.paid = Math.min(gears[item.id]?.price ?? Infinity, item.paid * 10)
       delete legacyCurrency.vouchers
       Reflect.deleteProperty(s, 'bonusSpins')
       Reflect.deleteProperty(s, 'freeNext')
-      s.carry = s.handCount = s.nudges = s.netSpent = 0
+      s.carry = s.nudges = s.netSpent = 0
     }
+    migrateEquipment(s)
     if (s.tray === undefined) s.tray = []
     if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
     // Older builds kept mandatory tutorial targets in the real run.
@@ -89,9 +120,9 @@ export function validate(p: Profile) {
       [...s.options, ...s.cards].some((id) => !boosts[id]) ||
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||
       !Number.isSafeInteger(s.netSpent) ||
-      s.netSpent >= 150 ||
-      ![s.carry, s.handCount, s.nudges].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-      s.handCount >= 5
+      s.netSpent >= GOLD_REWARD_COST ||
+      ![s.carry, s.compassTenths, s.nudges].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      s.compassTenths >= 10
     )
       throw Error('强化记录异常，原数据已保留。')
   }

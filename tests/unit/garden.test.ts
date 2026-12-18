@@ -71,8 +71,8 @@ test('同系三合一，锁定随产物保留，普通四级不变形', () => {
   assert.equal(s.slots[0]!.l, 4)
   assert.equal(s.slots[0]!.route, -1)
 })
-test('All 22 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
-  assert.equal(Object.keys(gears).length, 22)
+test('All 18 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
+  assert.equal(Object.keys(gears).length, 18)
   for (const id in gears) {
     const s = prep(),
       other = s.stock[2]

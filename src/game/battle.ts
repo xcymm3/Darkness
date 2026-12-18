@@ -99,7 +99,6 @@ export class Battle {
   mobs: Mob[] = []
   duration: number
   coins: (Point & { box: boolean; pulled: boolean })[] = []
-  fastUntil = 0
   companions: (Point & { slot: number; kind: number; index: number; side: number; strike: number })[] =
     []
   visuals: Fx[] = []
@@ -143,7 +142,6 @@ export class Battle {
       best: 0,
       items: {},
       bonusGold: 0,
-      handGold: 0,
       missed: 0,
       income: 0,
       slots: run.slots.map((g) => (g ? skill(g) + ' #' + g.id : '空槽')),
@@ -177,7 +175,7 @@ export class Battle {
         this.schedule.push({ time, k: pool.pop()!, phase, expires: time + 2 })
       }),
     )
-    const spawns = Math.ceil(this.wave / 3) + 2 * this.item('B1')
+    const spawns = Math.ceil(this.wave / 3)
     for (let i = 0; i < spawns; i++) {
       const time = (this.duration * (i + 0.32 + rand(this.run, 'chest') * 0.003)) / spawns
       for (let j = 0; j < (has(this.run, 'E2') ? 2 : 1); j++)
@@ -427,7 +425,13 @@ export class Battle {
     if (e.k === 10) {
       r.boxes++
       r.boxKinds[e.chest]!++
-      const amount = [5, 10, 20, 25 + rand(this.run, 'loot', 16)][e.chest]!
+      let amount = [5, 10, 20, 25 + rand(this.run, 'loot', 16)][e.chest]!
+      if (this.item('B1')) {
+        // Keep tenths across chests and waves so two 5-gold chests drop 13 coins.
+        const tenths = this.run.compassTenths + amount * 3
+        amount += Math.floor(tenths / 10)
+        this.run.compassTenths = tenths % 10
+      }
       for (let i = 0; i < amount; i++) {
         const coin = offset(e, 5 * Math.sqrt(i), i * 2.4)
         bound(coin)
@@ -440,8 +444,6 @@ export class Battle {
     else r.children++
     if (!this.boss) {
       this.coins.push({ ...at(e), box: false, pulled: false })
-      if (this.item('B5') && rand(this.run, 'loot') < 35)
-        this.coins.push({ ...offset(e, 6, 0), box: false, pulled: false })
     }
     if ((r.kills + r.children) % 15 === 0 && this.item('G4'))
       this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
@@ -870,10 +872,7 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed =
-        (137 * (1 + 0.1 * this.item('G2') + (this.time < this.fastUntil ? 0.5 : 0))) /
-        60 /
-        Math.max(1, m)
+      const speed = (137 * (1 + 0.1 * this.item('G2'))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p)
@@ -917,7 +916,7 @@ export class Battle {
       this.guard = this.time + 0.4
     }
     if (contact + special > 0 && !safe) {
-      this.hp -= (contact + special) * (this.item('B5') ? 1.2 : 1)
+      this.hp -= contact + special
       this.hurt = this.time + 0.13
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration
@@ -929,28 +928,20 @@ export class Battle {
     if (!this.coins.length) return
     const s = this.run,
       r = this.report,
-      magnet = 1 + this.item('B4'),
-      before = this.income(),
-      hand = this.item('B2'),
-      extra = 1 + this.item('B6')
+      before = this.income()
     this.coins = this.coins.filter((coin) => {
       const d = dist(coin, this.player)
-      if (d > 45 * magnet && !coin.pulled) return true
+      if (d > 45 && !coin.pulled) return true
       coin.pulled = true
       if (d > 10 && this.time < this.duration) {
-        step(coin, this.player, Math.min(d, 7 * magnet))
+        step(coin, this.player, Math.min(d, 7))
         return true
       }
       if (coin.box) r.boxGold++
       else r.mobGold++
       if (s.carry > 0) {
         s.carry--
-        r.bonusGold += extra
-      }
-      if (hand && ++s.handCount >= 5) {
-        s.handCount = 0
-        r.handGold++
-        this.fastUntil = this.time + 1
+        r.bonusGold++
       }
       return false
     })
@@ -964,7 +955,7 @@ export class Battle {
   }
   income() {
     const r = this.report
-    return r.mobGold + r.boxGold + r.bonusGold + r.handGold
+    return r.mobGold + r.boxGold + r.bonusGold
   }
   finish(profile: Profile, abandon = false) {
     const s = this.run,

@@ -1,4 +1,17 @@
-import { elements, has, goldRate, reelNames, find, gears, label, rarities, seq, skill } from './state.ts'
+import {
+  elements,
+  has,
+  FREE_NUDGES,
+  GOLD_REWARD_COST,
+  goldRate,
+  reelNames,
+  find,
+  gears,
+  label,
+  rarities,
+  seq,
+  skill,
+} from './state.ts'
 import type { Gem, Run } from './state.ts'
 import { price, refreshFee, spinCost, nudgeCost } from './prep.ts'
 import { blockedCell, canBreak, qualityOf, ready } from './inventory.ts'
@@ -27,11 +40,7 @@ const gearCells: Record<string, number> = {
   T2: 20,
   T3: 14,
   B1: 24,
-  B2: 31,
   B3: 16,
-  B4: 4,
-  B5: 13,
-  B6: 26,
   B7: 35,
   G1: 8,
   G2: 34,
@@ -98,7 +107,7 @@ export function boostProgress(s: Run) {
   return (
     [
       !s.spins ? '首抽必中' : '',
-      has(s, 'E5') ? '净消费 ' + s.netSpent + '/150' : '',
+      has(s, 'E5') ? '净消费 ' + s.netSpent + '/' + GOLD_REWARD_COST : '',
       !s.spins && has(s, 'Q2') ? '首枚金色' : '金色 ' + goldRate(s) + '%',
     ]
       .filter(Boolean)
@@ -217,9 +226,7 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
         ? '主体'
         : '副材'
     : (slot ? '出战位' : '仓位') + (i + 1)
-  const name = g
-    ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '')
-    : desc
+  const name = g ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '') : desc
   const selected = g && !bench ? u.bench.indexOf(g.id) : -1
   const fresh = g && !bench && s.fresh.includes(g.id)
   const protect = u.breaking && g && !canBreak(s, g)
@@ -238,9 +245,7 @@ function vault(s: Run, u: Station) {
   const base = find(s, u.bench[1]),
     ok = ready(s, u.bench)
   const tip = base
-    ? rarities[qualityOf(base)]! +
-      skill({ ...base, l: base.l + 1 }) +
-      ['', '', 'Ⅱ', 'Ⅲ', 'Ⅳ'][base.l + 1]
+    ? rarities[qualityOf(base)]! + skill({ ...base, l: base.l + 1 }) + ['', '', 'Ⅱ', 'Ⅲ', 'Ⅳ'][base.l + 1]
     : ''
   return `<section class="vault">
  <div class="pack parchment">
@@ -287,7 +292,7 @@ export function station(s: Run, u: Station) {
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
  <strong>${guide ? '新手演练' : '战备大厅'}</strong><span class="wave-next">${guide ? '练习局' : s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
- <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (3 - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
+ <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  <button type="button" data-zone="trash" data-do="break" class="${u.breaking ? 'crimson' : 'cut'}" aria-label="拖入销毁，无返还。点击切换连续销毁">${trash}${u.breaking ? '结束销毁' : '销毁'}</button>
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.breaking || u.spinIndex >= 0) : btn((s.done === 9 ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.breaking || u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>

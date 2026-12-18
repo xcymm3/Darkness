@@ -35,7 +35,7 @@ test('强化和装备逐项对应独立图标，坐标不超出图集', () => {
     assert.equal(new Set(entries).size, count)
   }
   check(Object.keys(boosts), boostArt, 15)
-  check(Object.keys(gears), gearArt, 22)
+  check(Object.keys(gears), gearArt, 18)
 })
 
 test('发布图集可解码，格子尺寸与渲染一致，纹理合计不超过 64 MiB', async () => {

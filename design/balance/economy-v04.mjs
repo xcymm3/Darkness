@@ -3,7 +3,7 @@ import { Worker, isMainThread, workerData, parentPort } from 'node:worker_thread
 import { availableParallelism, tmpdir } from 'node:os'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { start, make, gears, empty, units } from '../../src/game/state.ts'
+import { start, make, gears, empty, units, GOLD_REWARD_COST } from '../../src/game/state.ts'
 import { Battle, dist, MAX_HP } from '../../src/game/battle.ts'
 import {
   spin,
@@ -30,7 +30,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i)
 const round = (v) => Math.round(v * 100) / 100
 const mean = (a) => round(avg(a))
 const loadout = (ids) => ids.map((id) => ({ id, paid: gears[id].price, wave: 1 }))
-const groups = ['-', 'B1', 'B2', 'B4', 'B5', 'E2', 'B1E2', 'B2B4', 'B4B5']
+const groups = ['-', 'B1', 'E2', 'B1E2']
 const styles = [0, 0.4, 1]
 
 // The same fixed progression for all arms. Count lethal waves before
@@ -38,14 +38,14 @@ const styles = [0, 0.4, 1]
 function waves(i, style, id, from = 2) {
   const run = []
   let carry = 0,
-    handCount = 0
+    compassTenths = 0
   for (let w = 1; w <= 9; w++) {
     const s = start(seed(i * 100 + w))
     s.phase = 'fight'
     s.done = w - 1
     s.gold = 0
     s.carry = carry
-    s.handCount = handCount
+    s.compassTenths = compassTenths
     if (w >= from) {
       s.owned = loadout(id.match(/B\d/g) || [])
       if (id.includes('E2')) s.cards = ['E2']
@@ -63,8 +63,7 @@ function waves(i, style, id, from = 2) {
     b.fx = () => {}
     let dx = 0,
       dy = 0,
-      dead = 0,
-      fast = 0
+      dead = 0
     while (!b.over) {
       if (b.tick % 12 === 0) {
         let g,
@@ -82,7 +81,6 @@ function waves(i, style, id, from = 2) {
         dy = g ? g.y - b.player.y : Math.sin(b.tick / 105)
       }
       b.advance(dx, dy)
-      if (b.fastUntil > b.time) fast++
       if (b.over && !b.win) {
         dead = 1
         b.hp = MAX_HP
@@ -92,11 +90,10 @@ function waves(i, style, id, from = 2) {
     b.finish({ ...empty(), active: s })
     const r = b.report
     carry = b.run.carry
-    handCount = b.run.handCount
+    compassTenths = b.run.compassTenths
     run.push({
       w,
       dead,
-      fast,
       ticks: b.tick,
       kills: r.kills + r.children,
       boxes: r.boxes,
@@ -104,7 +101,6 @@ function waves(i, style, id, from = 2) {
       mob: r.mobGold,
       bonus: r.bonusGold,
       miss: r.missed,
-      hand: r.handGold,
       gold: r.income,
     })
   }
@@ -117,7 +113,8 @@ async function simulate(late = false) {
     for (const style of styles) for (const id of groups) jobs.push([i + 1, style, id])
   if (late) {
     jobs.length = 0
-    for (const i of range(count)) for (const w of [4, 6, 8, 9]) jobs.push([i + 1, 0.4, 'B2', w])
+    for (const i of range(count))
+      for (const w of [4, 6, 8, 9]) for (const id of ['B1', 'B1E2']) jobs.push([i + 1, 0.4, id, w])
   }
   const n = Math.min(6, availableParallelism(), jobs.length)
   const data = await Promise.all(
@@ -158,6 +155,9 @@ function boss() {
         ['B7', 150],
         ['B7', 200],
         ['B7', 250],
+        ['B7', 500],
+        ['B7', 1000],
+        ['B7', 2500],
       ]) {
         const times = []
         for (let i = 1; i <= 64; i++) {
@@ -199,28 +199,18 @@ function save(name, rows) {
 if (isMainThread && (mode === 'boss' || mode === 'all')) save('boss', boss())
 
 // Counterfactual start w: keep the paired baseline's carry from w-1.
-// B6 changes the payout, not movement, attack, drop count or carry consumption.
-function compensation(id) {
-  const s = start(1)
-  s.carry = 1
-  if (id === 'B6') s.owned = loadout([id])
-  const b = new Battle(s)
-  b.coins.push({ ...b.player, box: false, pulled: false })
-  b.pickup()
-  return b.report.bonusGold
-}
+// For later compass purchases replay the fractional coin carry from zero.
 function compare(data, late) {
   const out = []
   for (const st of styles) {
     const pick = (id) => data.filter((a) => a.style === st && a.id === id)
     const base = pick('-')
-    for (const id of [...groups, 'B6'])
-      for (const w of id.includes('B2') && (id !== 'B2' || st !== 0.4) ? [2] : [2, 4, 6, 8, 9]) {
+    for (const id of groups)
+      for (const w of id.includes('B1') && st !== 0.4 ? [2] : [2, 4, 6, 8, 9]) {
         const other =
-          id === 'B2' && w > 2 ? late.filter((r) => r.from === w) : pick(id === 'B6' ? '-' : id)
+          id.includes('B1') && w > 2 ? late.filter((r) => r.id === id && r.from === w) : pick(id)
         const keys = id.match(/B\d/g) || []
         const price = sum(keys.map((k) => gears[k].price))
-        const rate = compensation(id)
         const rows = other.map((arm, j) => {
           if (arm.i !== base[j].i) throw Error('unpaired seeds')
           const a = arm.run.slice(w - 1),
@@ -228,11 +218,7 @@ function compare(data, late) {
           const total = (k) => sum(a.map((x) => x[k]))
           const bonus =
             total('bonus') - a[0].bonus + Math.min(base[j].run[w - 2].miss, a[0].mob + a[0].box)
-          const income =
-            total('mob') +
-            total('box') +
-            rate * bonus +
-            (id.includes('B2') ? Math.floor((total('mob') + total('box')) / 5) : 0)
+          const income = total('mob') + total('box') + bonus
           const delta = income - sum(b.map((x) => x.gold))
           return {
             income,
@@ -244,8 +230,6 @@ function compare(data, late) {
             bonus,
             miss: total('miss'),
             boxes: total('boxes'),
-            hand: total('hand'),
-            fast: (100 * total('fast')) / total('ticks'),
             kills: total('kills'),
             dead: (100 * total('dead')) / a.length,
           }
@@ -378,7 +362,7 @@ function trading() {
       s.done = 6
       s.gold = 2000
       s.cards = cards.match(/[EQ]\d/g) || []
-      const shop = ['B4', 'B1', 'B2', 'B3', 'B6', 'B7', 'G1', 'G3', 'F1', 'T2', 'G5', 'T1']
+      const shop = ['G2', 'B1', 'F3', 'B3', 'F2', 'B7', 'G1', 'G3', 'F1', 'T2', 'G5', 'T1']
       for (let j = 0; j < 6 + turns; j++) {
         if (j >= 6) sell(s, 0)
         s.stock[0] = shop[j]
@@ -403,7 +387,6 @@ function ledger(data, smart) {
     'E3',
     'E4',
     'E5',
-    'E3x2',
     'E3late',
     'Q2',
     'Q5',
@@ -412,7 +395,7 @@ function ledger(data, smart) {
     'B3-250',
   ]) {
     for (const after of [1, 5, 9]) {
-      if ((smart && cards === 'E3late') || (!smart && cards === 'E3x2')) continue
+      if (smart && cards === 'E3late') continue
       const results = []
       for (let i = 1; i <= 480; i++) {
         const s = start(seed(i))
@@ -439,8 +422,6 @@ function ledger(data, smart) {
           s.gold += inc[j - 1].gold
           if (j === after) s.cards = cards.match(/[EQ]\d/g) || []
           beginPrep(s)
-          // Count one free nudge as used for the two-free-nudge proposal.
-          if (cards === 'E3x2' && j >= after) s.nudges = 1
 
           const want = cards.startsWith('B3') && j >= after
           if (want && !began && j < 9 && s.gold >= 90 && s.owned.length < 6) {
@@ -495,7 +476,7 @@ function ledger(data, smart) {
           }
         }
         spent = sum(inc.map((r) => r.gold)) + interest - s.gold
-        const eligible = prizes * 150 + s.netSpent
+        const eligible = prizes * GOLD_REWARD_COST + s.netSpent
         results.push({
           early,
           draws,

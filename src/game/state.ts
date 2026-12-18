@@ -61,7 +61,6 @@ export type WaveStats = {
   best: number
   items: Record<string, number>
   bonusGold: number
-  handGold: number
   missed: number
   income: number
   slots: string[]
@@ -132,7 +131,7 @@ export type Run = {
   tray: Gem[]
   gold: number
   carry: number
-  handCount: number
+  compassTenths: number
   cards: string[]
   options: string[]
   owned: Item[]
@@ -204,7 +203,7 @@ export function start(seed: number, id = String(seed)): Run {
     bag: Array(rules.capacity).fill(null),
     gold: rules.firstCost,
     carry: 0,
-    handCount: 0,
+    compassTenths: 0,
     cards: [],
     options: [],
     owned: [],
@@ -299,7 +298,9 @@ export function make(
   }
 }
 export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (g.l === 4 ? 5 : 3) : 1)
-export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(25, Math.floor(s.gold / 10)) : 0)
+export const FREE_NUDGES = 2
+export const GOLD_REWARD_COST = 200
+export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 50)) : 0)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size

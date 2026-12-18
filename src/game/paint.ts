@@ -306,7 +306,6 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     dot(coin, w, '#e8aa38', '#fff2a6', 0.9)
     dot({ x: coin.x - 1, y: coin.y - 1 }, 1.1, '#fffae0')
   }
-  if (b.fastUntil > now) dot(p, 13, '', '#f8d46b', 1.4)
   if (b.item('B1'))
     for (const e of b.mobs) {
       if (e.k !== 10 || b.visible(e)) continue

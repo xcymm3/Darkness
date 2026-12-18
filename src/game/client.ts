@@ -21,7 +21,7 @@ import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
 import { empty, gears, find, label, crystals, end, start } from './state.ts'
 import type { Run, Profile } from './state.ts'
-import { openStore, SAVE } from './save.ts'
+import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
 import { row, Panel, title, cards } from './pages.ts'
@@ -692,7 +692,7 @@ export class Client extends Panel {
             b.wave +
             ' / 10 波　✦ ' +
             b.run.gold +
-            (b.run.carry ? ' ×' + (b.item('B6') ? 3 : 2) + '·' + b.run.carry : ''),
+            (b.run.carry ? ' ×2·' + b.run.carry : ''),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
     if (this.lesson) {
@@ -867,7 +867,7 @@ export class Client extends Panel {
           '庭园守则',
           `<p>守住九波，首波 20 秒，之后每波延长 5 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
-    <p>首抽后可微调一列，下移一格，顶部随机补入。默认与旋转同价，精打细算每轮免前三次微调费用，只结算经过该列的线。</p><p>合成用同级三份，金色抵两份。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖到垃圾桶销毁，无返还。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
+    <p>首抽后可微调一列，下移一格，顶部随机补入。默认与旋转同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成用同级三份，金色抵两份。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖到垃圾桶销毁，无返还。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'settings':
@@ -917,7 +917,7 @@ export class Client extends Panel {
         const r = this.result
         return this.box(
           '最终构筑',
-          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cardNames?.join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => '<span data-gear="' + o.id + '">' + gears[o.id]!.name + '</span>').join('、') || '无'}</p>${r.lost ? '<p>溢出损失 ' + r.lost + ' 枚</p>' : ''}`,
+          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cardNames?.join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => retiredGear.get(o.id) ?? '<span data-gear="' + o.id + '">' + gears[o.id]!.name + '</span>').join('、') || '无'}</p>${r.lost ? '<p>溢出损失 ' + r.lost + ' 枚</p>' : ''}`,
         )
       }
       case 'back':
@@ -952,7 +952,7 @@ export class Client extends Panel {
         const w = s.waves.at(-1)!
         return this.box(
           '本波收入',
-          `<p>怪物 +${w.mobGold ?? 0}　宝箱 +${w.boxGold}　遗落奖励 +${w.bonusGold ?? 0}　贪婪之手 +${w.handGold ?? 0}　利息 +${w.interest}</p><b>共计 +${w.income} 金</b>`,
+          `<p>怪物 +${w.mobGold ?? 0}　宝箱 +${w.boxGold}　遗落奖励 +${w.bonusGold ?? 0}${'handGold' in w && w.handGold ? '　旧装备 +' + Number(w.handGold) : ''}　利息 +${w.interest}</p><b>共计 +${w.income} 金</b>`,
         )
       }
       case 'records':
