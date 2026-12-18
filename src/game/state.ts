@@ -242,8 +242,21 @@ export const fireForms = [
   'inferno',
 ] as const
 export type FireForm = (typeof fireForms)[number]
-export const fireForm = (g: Pick<Gem, 'route' | 'l'>) =>
-  fireForms[g.route < 0 ? 0 : 1 + 2 * g.route + Number(g.l === 4)]!
+export const iceForms = [
+  'twins',
+  'six',
+  'halo',
+  'ring',
+  'domain',
+  'nova',
+  'zero',
+  'rebound',
+  'storm',
+] as const
+export type IceForm = (typeof iceForms)[number]
+const formIndex = (g: Pick<Gem, 'route' | 'l'>) => (g.route < 0 ? 0 : 1 + 2 * g.route + Number(g.l === 4))
+export const fireForm = (g: Pick<Gem, 'route' | 'l'>) => fireForms[formIndex(g)]!
+export const iceForm = (g: Pick<Gem, 'route' | 'l'>) => iceForms[formIndex(g)]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null

@@ -1,0 +1,57 @@
+body {
+  background: #020b0e;
+  color: #ffefd3;
+}
+#sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 0 20px 20px;
+}
+#sheet article {
+  position: relative;
+  overflow: hidden;
+  height: 352px;
+  border: 1px solid #74634f;
+  background: #021214;
+}
+#sheet canvas {
+  position: absolute;
+}
+#sheet .caption {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 11px;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  font: bold 23px 'Microsoft YaHei';
+  background: linear-gradient(180deg, #00090bef 65%, transparent);
+}
+#sheet .caption svg {
+  width: 44px;
+  height: 44px;
+}
+#sheet small {
+  margin-left: auto;
+  font: 15px 'Microsoft YaHei';
+  color: #d6bd96;
+  letter-spacing: 2px;
+}
+#banner {
+  margin: 0 20px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 26px;
+  letter-spacing: 4px;
+}
+#banner span {
+  font-size: 15px;
+  color: #bcae94;
+  margin-left: auto;
+}

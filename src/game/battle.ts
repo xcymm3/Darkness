@@ -3,6 +3,7 @@ import {
   has,
   familiarCount,
   fireForm,
+  iceForm,
   crownStacks,
   cfg,
   end,
@@ -14,7 +15,7 @@ import {
   shuffle,
   skill,
 } from './state.ts'
-import type { FireForm, Build, Profile, Run, WaveStats } from './state.ts'
+import type { IceForm, FireForm, Build, Profile, Run, WaveStats } from './state.ts'
 import { offer } from './prep.ts'
 
 export type Point = { x: number; y: number }
@@ -67,6 +68,7 @@ export type Mob = Point & {
 }
 type Cast = { slot: number; b: Build; n: number; round: number }
 export type Fx = Point & {
+  ice?: IceForm
   form?: FireForm
   theta?: number
   type: number
@@ -501,12 +503,14 @@ export class Battle {
     const crit = rand(this.run, 'battle', 10000) < c.b.crit * 10000
     if (t === 0 || t === 3) this.dot(e, c, t)
     if (t === 1) {
+      const shatter = c.b.g.route === 2 && c.b.g.l === 4 && e.freeze > now
       if (e.marks[1]! > now && this.item('F2')) scale *= 1.5
       e.counts.ice = (e.counts.ice ?? 0) + 1
       if (e.counts.ice % 2 === 0) {
         e.marks[1] = now + 0.6 * (1 + this.item('F2'))
         if (e.k < 8 || e.k === 9) e.freeze = e.marks[1]
       }
+      this.fx(e, 1, shatter ? 'shatter' : 'chip', shatter ? 36 : 16, shatter ? 0.32 : 0.18)
     }
     if (t === 2) {
       if (rand(this.run, 'battle') < 25) {
@@ -627,7 +631,9 @@ export class Battle {
       theta = angle(p, target),
       aim = (i: number) => list[i % list.length]!
     const ray = (a: Point, b: Point, w = 2) =>
-      this.fx(a, t, t === 5 ? 'thorn' : 'ray', w, 0.18, { to: at(b) })
+      t === 1
+        ? this.fx(a, t, 'returning', w, 0.22, { to: at(b), ice: iceForm(g) })
+        : this.fx(a, t, t === 5 ? 'thorn' : 'ray', w, 0.18, { to: at(b) })
     const area = (center: Point, radius: number, m = 1) => {
       this.fx(center, t, 'blast', radius, 0.22, t === 0 ? { form: fireForm(g) } : {})
       for (const f of this.near(center, radius)) this.hit(f, c, m)
@@ -698,7 +704,7 @@ export class Battle {
     } else if (t === 1) {
       if (r === 1 || r === 2) {
         const radius = r === 1 ? 96 : 132
-        this.fx(p, t, r === 1 ? 'zone' : 'blast', radius, 0.45)
+        this.fx(p, t, r === 1 ? 'zone' : 'blast', radius, 0.45, { ice: iceForm(g) })
         for (const e of this.near(p, radius)) {
           if (r === 1 && !max && dist(p, e) < 48) continue
           if (max) this.slow(e, 0.45, 1)
@@ -859,12 +865,10 @@ export class Battle {
       const balls = orbit
         ? seq(r === 0 ? (l === 4 ? 12 : 6) : 2).map((i) => {
             const outer = i >= 6
-            const point = offset(
-              p,
-              outer ? 105 : 76,
-              (outer ? -1 : 1) * this.time * 4.8 + (tau * i) / (r === 0 ? 6 : 2) + slot * 0.6,
-            )
-            this.fx(point, 1, 'orb', 10, 0.016)
+            const radius = outer ? 105 : 76
+            const theta = (outer ? -1 : 1) * this.time * 4.8 + (tau * i) / (r === 0 ? 6 : 2) + slot * 0.6
+            const point = offset(p, radius, theta)
+            this.fx(point, 1, 'orb', radius, 0.016, { ice: iceForm(b.g), theta })
             return point
           })
         : []

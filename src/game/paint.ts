@@ -1,5 +1,6 @@
 import { canvasSize, ground } from './ground.ts'
 import { burning, fireEffect, fireShot } from './fire.ts'
+import { frostCage, iceEffect, iceShard } from './ice.ts'
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
 export const artNames = [
@@ -175,7 +176,8 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       else dot({ x, y }, 2.5, colors[+k]!, '#000')
     })
     if (e.flash > now && !reduced) dot(e, 6, '#fff9d3af')
-    if (e.until > now || e.freeze > now) {
+    if (e.freeze > now && e.marks[1]! > now) frostCage(g, e.x, e.y, w)
+    else if (e.until > now || e.freeze > now) {
       g.save()
       g.translate(e.x, e.y + w * 0.32)
       g.fillStyle = '#13373b'
@@ -326,6 +328,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#75beb617', '#88c8b5aa')
   for (const v of b.visuals) {
     if (v.style === 'number') continue
+    if (v.type === 1) {
+      iceEffect(g, v, now, reduced)
+      continue
+    }
     if (v.type === 0) {
       fireEffect(g, v, now, reduced)
       continue
@@ -370,10 +376,6 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.strokeStyle = '#fff'
       g.lineWidth = 1.5
       g.stroke()
-    } else if (v.style === 'orb') {
-      dot(v, v.r, color + '33', color, 1)
-      dot(v, v.r * 0.48, color)
-      dot(v, v.r * 0.26, bone)
     } else {
       const blast = v.style === 'blast'
       const r = blast ? v.r * (0.4 + 0.6 * t) : v.r
@@ -397,6 +399,11 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     g.save()
     g.translate(a.x, a.y)
     g.rotate(a.theta)
+    if (a.t === 1) {
+      iceShard(g, reduced)
+      g.restore()
+      continue
+    }
     if (a.t === 0) {
       fireShot(g, a.form ?? 'ember', now, reduced)
       g.restore()
@@ -410,38 +417,24 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.lineTo(0, 5)
       g.fill()
     }
-    if (a.t === 1) {
-      g.fillStyle = color
-      g.beginPath()
-      g.moveTo(10, 0)
-      g.lineTo(-6, -5)
-      g.lineTo(-10, 0)
-      g.lineTo(-6, 5)
-      g.closePath()
-      g.fill()
-      g.strokeStyle = 'white'
-      g.lineWidth = 1
-      g.stroke()
+    if (enemy) {
+      dot({ x: 0, y: 0 }, 7, '#340411', '#f21423', 1)
+      dot({ x: 0, y: 0 }, 5, '#f21423')
+      dot({ x: 0, y: 0 }, 3.5, bone)
     } else {
-      if (enemy) {
-        dot({ x: 0, y: 0 }, 7, '#340411', '#f21423', 1)
-        dot({ x: 0, y: 0 }, 5, '#f21423')
-        dot({ x: 0, y: 0 }, 3.5, bone)
-      } else {
-        const shape =
-          a.t === 4
-            ? 'M-7 -8Q17 0 -7 8Q6 0 -7 -8Z'
-            : a.t === 3
-              ? 'M9 0Q6 10 -10 0Q6 -10 9 0Z'
-              : 'M-14 2Q-8 1 -9 -6L-4 -4Q4 -11 8 -1Q7 9 -6 6L-3 4Z'
-        const form = new Path2D(shape)
-        g.fillStyle = color
-        g.fill(form)
-        g.strokeStyle = bone
-        g.lineWidth = 1
-        g.stroke(form)
-        dot({ x: 2, y: 0 }, 2.8, bone)
-      }
+      const shape =
+        a.t === 4
+          ? 'M-7 -8Q17 0 -7 8Q6 0 -7 -8Z'
+          : a.t === 3
+            ? 'M9 0Q6 10 -10 0Q6 -10 9 0Z'
+            : 'M-14 2Q-8 1 -9 -6L-4 -4Q4 -11 8 -1Q7 9 -6 6L-3 4Z'
+      const form = new Path2D(shape)
+      g.fillStyle = color
+      g.fill(form)
+      g.strokeStyle = bone
+      g.lineWidth = 1
+      g.stroke(form)
+      dot({ x: 2, y: 0 }, 2.8, bone)
     }
     g.restore()
   }

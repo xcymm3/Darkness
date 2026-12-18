@@ -1,5 +1,7 @@
 # 月影庭园 · 极简暗黑风
 
+[冰系九种形态与战斗截图](ice/) · [特效动图](ice/ice.gif)
+
 [火系九种形态与战斗截图](fire/) · [特效慢放](fire/fire.gif)
 
 [命运织机动图](loom.gif) · [微信小图](loom-wechat.gif)

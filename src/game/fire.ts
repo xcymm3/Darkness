@@ -1,38 +1,15 @@
 import type { FireForm } from './state.ts'
 import type { Fx } from './battle.ts'
 
+import { type Brush, arc, fill, glint } from './ink.ts'
+
 // Ink-cut silhouettes. All distances are in game units, so the edge stays sharp at any DPR.
-type Brush = CanvasRenderingContext2D
 const bone = '#ffefd1',
   heat = '#ff9966',
   red = '#f32b32',
   dark = '#880e28',
   ink = '#1b0b18'
 const tau = Math.PI * 2
-const paths = new Map<string, Path2D>()
-function fill(g: Brush, d: string, color: string) {
-  let path = paths.get(d)
-  if (!path) {
-    path = new Path2D(d)
-    paths.set(d, path)
-  }
-  g.fillStyle = color
-  g.fill(path)
-}
-function arc(g: Brush, r: number, start: number, end: number, color: string, width: number) {
-  g.beginPath()
-  g.arc(0, 0, r, start, end)
-  g.lineWidth = width
-  g.strokeStyle = color
-  g.stroke()
-}
-function glint(g: Brush, x: number, y: number, r: number, color = bone) {
-  g.save()
-  g.translate(x, y)
-  g.scale(r, r)
-  fill(g, 'M-0.8 0L-.16 -.15L0 -1.2L.16 -.15L.8 0L.16 .15L0 1.2L-.16 .15Z', color)
-  g.restore()
-}
 function flecks(g: Brush, t: number, r: number, n: number) {
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + 0.36,

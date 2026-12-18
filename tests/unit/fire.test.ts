@@ -17,7 +17,7 @@ function encounter(route: number, l = 1) {
   b.advance(0, 0)
   return { b, g, e }
 }
-test('九个火系形态都有独立图案，普通四级不进阶，非火系图标保持原样', () => {
+test('九个火系形态都有独立图案，普通四级不进阶，电系图标保持原样', () => {
   const s = start(11),
     seen = new Set<string>()
   for (const route of [-1, 0, 1, 2, 3]) {
@@ -32,7 +32,7 @@ test('九个火系形态都有独立图案，普通四级不进阶，非火系�
     }
   }
   assert.equal(seen.size, 9)
-  assert.equal(gem(make(s, 1, { route: 2 })), gem(1))
+  assert.equal(gem(make(s, 2, { route: 2 })), gem(2))
   const top = { ...make(s, 0, { route: 2 }), l: 4 }
   s.bag[0] = top
   assert.match(new Panel().prep(s), /href="#fire-meteor"/)
