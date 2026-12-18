@@ -154,6 +154,29 @@
             c.show('prep')
           } else c.show(page)
         }
+        const params = new URLSearchParams(location.search)
+        if (params.has('notch')) {
+          root.style.setProperty('--safe-left', '47px')
+          root.style.setProperty('--safe-right', '47px')
+          root.style.setProperty('--safe-bottom', '21px')
+        }
+        if (params.has('tip')) {
+          const {facts, placeTip} = await import('/src/game/inspect.ts')
+          const el = root.querySelector(params.get('tip') === 'gear' ? '.product .gear-art' : '.team .socket')
+          const tip = document.createElement('aside')
+          tip.className = 'inspect'
+          tip.innerHTML = facts(c.run, el.dataset)
+          placeTip(root, el, tip)
+        }
+        if (params.has('metrics')) {
+          const bounds = {}
+          for (const selector of ['.garden', 'main', '.menu button', '.nudge', '.pockets .socket', '.sockets .socket', '.prize', '.gear-cell', '.pin', '.order', '.spin-buttons button', '.pause', '.lesson-card button', 'dialog[open]']) {
+            const el = document.querySelector(selector)
+            if (!el) continue
+            bounds[selector] = [el.offsetWidth, el.offsetHeight, el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]
+          }
+          document.body.dataset.metrics = JSON.stringify(bounds)
+        }
         document.title = 'OK IndexedDB ' + page
       }
       test().catch((e) => {

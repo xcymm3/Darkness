@@ -1,3 +1,4 @@
+import { moved, holdAction, HOLD_MS, viewport } from './viewport.ts'
 import { build, find, gears, label, rarities, routes, types, reelNames, statsFor } from './state.ts'
 import type { Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
@@ -48,12 +49,45 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
  <p class="affixes">${terms(g)}</p>${action ? '<small class="mouse-only">' + action + '</small>' : ''}`
 }
 
+export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
+  ;(el.closest('dialog') ?? root).append(tip)
+  const view = viewport(),
+    { width: innerWidth, height: innerHeight } = view,
+    r = view.rect(el.getBoundingClientRect()),
+    w = tip.offsetWidth,
+    h = tip.offsetHeight
+  const right = r.right + 10 + w < innerWidth
+  const left = r.left - w - 10 > 0
+  tip.style.left =
+    Math.max(6, Math.min(innerWidth - w - 6, right ? r.right + 10 : left ? r.left - w - 10 : r.left)) +
+    'px'
+  const y = left || right ? (r.top + r.bottom - h) / 2 : r.top > h + 10 ? r.top - h - 10 : r.bottom + 10
+  tip.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px'
+  const dialog = el.closest('dialog')
+  if (dialog && window.innerHeight >= window.innerWidth) {
+    // In portrait the transformed native dialog is the containing block for fixed children.
+    const box = view.rect(dialog.getBoundingClientRect())
+    tip.style.left =
+      Math.max(
+        0,
+        Math.min(dialog.clientWidth - w, parseFloat(tip.style.left) - box.left - dialog.clientLeft),
+      ) + 'px'
+    tip.style.top =
+      dialog.scrollTop +
+      Math.max(
+        0,
+        Math.min(dialog.clientHeight - h, parseFloat(tip.style.top) - box.top - dialog.clientTop),
+      ) +
+      'px'
+  }
+}
 export function attachInspect(
   root: HTMLElement,
   signal: AbortSignal,
   current: () => Run | undefined,
   stage: (id: number) => void,
   stageTouch = () => false,
+  cancelDrag: () => void = () => {},
 ) {
   const tip = document.createElement('aside')
   tip.className = 'inspect'
@@ -70,7 +104,9 @@ export function attachInspect(
     if (!el || el.closest('.rolling .reel,.ghost,.flight')) return null
     return el.matches('.gear-cell') ? el.querySelector<HTMLElement>('[data-gear]') : el
   }
+  let tracking = -1
   function hide() {
+    tracking = -1
     window.clearTimeout(timer)
     tip.remove()
     source = null
@@ -82,18 +118,7 @@ export function attachInspect(
     if (!html) return
     source = el
     tip.innerHTML = html
-    ;(el.closest('dialog') ?? root).append(tip)
-    const r = el.getBoundingClientRect(),
-      w = tip.offsetWidth,
-      h = tip.offsetHeight
-    const right = r.right + 10 + w < innerWidth
-    const left = r.left - w - 10 > 0
-    tip.style.left =
-      Math.max(6, Math.min(innerWidth - w - 6, right ? r.right + 10 : left ? r.left - w - 10 : r.left)) +
-      'px'
-    const y =
-      left || right ? (r.top + r.bottom - h) / 2 : r.top > h + 10 ? r.top - h - 10 : r.bottom + 10
-    tip.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px'
+    placeTip(root, el, tip)
   }
   // Suppress the native menu across the entire game, including the letterbox and modals.
   window.addEventListener('contextmenu', (e) => e.preventDefault(), opts)
@@ -121,14 +146,20 @@ export function attachInspect(
     },
     opts,
   )
-  root.addEventListener('focusout', hide, opts)
+  root.addEventListener(
+    'focusout',
+    () => {
+      if (source) hide()
+    },
+    opts,
+  )
   let startX = 0,
     startY = 0
   root.addEventListener(
     'pointerdown',
     (e) => {
-      hide()
       if (!e.isPrimary) return
+      hide()
       suppress = false
       const el = target(e)
       if (!el) return
@@ -139,22 +170,31 @@ export function attachInspect(
         return
       }
       if (e.pointerType === 'mouse' || el.closest('.field')) return
+      tracking = e.pointerId
       startX = e.clientX
       startY = e.clientY
       timer = window.setTimeout(() => {
         if (!el.isConnected) return
         suppress = true
-        if (el.dataset.prize || (stageTouch() && ['bag', 'slots'].includes(el.dataset.zone ?? '')))
+        cancelDrag()
+        if (holdAction(!!el.dataset.prize, stageTouch(), el.dataset.zone) === 'stage')
           stage(Number(el.dataset.prize ?? el.dataset.id))
         else show(el)
-      }, 480)
+      }, HOLD_MS)
     },
     opts,
   )
   root.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) hide()
+      if (
+        tracking === e.pointerId &&
+        !suppress &&
+        moved(e.pointerType, e.clientX - startX, e.clientY - startY)
+      ) {
+        suppress = true
+        hide()
+      }
     },
     opts,
   )
@@ -162,7 +202,7 @@ export function attachInspect(
     'click',
     (e) => {
       hide()
-      if (suppress && e.detail) {
+      if (suppress && (e.detail || ('pointerType' in e && e.pointerType))) {
         suppress = false
         e.preventDefault()
         e.stopPropagation()
@@ -170,8 +210,11 @@ export function attachInspect(
     },
     opts,
   )
-  window.addEventListener('pointerup', hide, opts)
-  window.addEventListener('pointercancel', hide, opts)
+  const end = (e: PointerEvent) => {
+    if (e.isPrimary) hide()
+  }
+  window.addEventListener('pointerup', end, opts)
+  window.addEventListener('pointercancel', end, opts)
   window.addEventListener('blur', hide, opts)
   window.addEventListener('resize', hide, opts)
   window.addEventListener('scroll', hide, opts)
@@ -185,12 +228,12 @@ export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag' | 'sl
     `[data-prize="${id}"],[data-zone="bag"][data-id="${id}"],[data-zone="slots"][data-id="${id}"]`,
   )
   if (!source || speed === 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
-  const from = source.getBoundingClientRect()
+  const from = viewport().rect(source.getBoundingClientRect())
   const ghost = source.cloneNode(true) as HTMLElement
   return () => {
     const dest = app.querySelector<HTMLElement>(`[data-zone="${zone}"][data-id="${id}"]`)
     if (!dest || !ghost.animate) return
-    const to = dest.getBoundingClientRect(),
+    const to = viewport().rect(dest.getBoundingClientRect()),
       dx = to.left + to.width / 2 - from.left - from.width / 2,
       dy = to.top + to.height / 2 - from.top - from.height / 2
     ghost.className = 'flight ' + Array.from(ghost.classList).find((c) => /^q\d$/.test(c))
@@ -202,7 +245,7 @@ export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag' | 'sl
       width: from.width + 'px',
       height: from.height + 'px',
     })
-    document.body.append(ghost)
+    app.closest('.garden')?.append(ghost)
     const duration = speed === 1 ? 190 : 360
     const animation = ghost.animate(
       [

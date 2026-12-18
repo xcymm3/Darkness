@@ -13,6 +13,7 @@ import {
 import type { Bench, Place } from './inventory.ts'
 import { Lesson, DRILL_SECONDS } from './tutorial.ts'
 import { attachInspect, flight } from './inspect.ts'
+import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
 import { boostProgress, ROLL_MS, unclaimed } from './station.ts'
 import { Battle, MAX_HP } from './battle.ts'
@@ -77,6 +78,7 @@ export class Client extends Panel {
   constructor(root: HTMLElement, art: Atlas) {
     super()
     this.root = root
+    this.root.classList.add('garden')
     this.art = art
     for (const key of ['garden', 'hero', 'gear', 'boosts', 'crest'])
       root.style.setProperty('--' + key, 'url("' + art[key]!.src + '")')
@@ -123,6 +125,16 @@ export class Client extends Panel {
         }
       },
       () => this.lesson?.step === 'main',
+      this.cancelDrag,
+    )
+    watchFullscreen(root, this.stop.signal)
+    window.addEventListener(
+      'resize',
+      () => {
+        this.release()
+        this.cancelDrag()
+      },
+      opts,
     )
     root.addEventListener(
       'click',
@@ -313,6 +325,7 @@ export class Client extends Panel {
         '<h3>菜单文字</h3>' +
         alt('scale', opt.scale, ['100%', '125%', '150%']) +
         row(
+          fullscreenButton(),
           btn(opt.silent ? '开启声音' : '静音', 'sound'),
           this.page === 'home' ? btn('新手演练', 'lesson') : '',
         ),
@@ -625,11 +638,13 @@ export class Client extends Panel {
     this.app.onpointerdown = (e) => {
       if (e.button !== 0 || this.pointer || this.paused || (e.target as Element).closest('button'))
         return
-      const rect = field.getBoundingClientRect(),
-        x = Math.min(rect.width - 24, Math.max(24, e.clientX - rect.left)),
-        y = e.clientY - rect.top
+      const view = viewport(),
+        rect = view.rect(field.getBoundingClientRect()),
+        point = view.point(e.clientX, e.clientY),
+        x = Math.min(rect.width - 24, Math.max(24, point.x - rect.left)),
+        y = point.y - rect.top
       if (Number(x > rect.width / 2) !== this.options.hand) return
-      this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }
+      this.pointer = { id: e.pointerId, x: point.x, y: point.y, dx: 0, dy: 0 }
       field.setPointerCapture(e.pointerId)
       stick.hidden = false
       stick.style.left = x + 'px'
@@ -639,8 +654,9 @@ export class Client extends Panel {
     this.app.onpointermove = (e) => {
       const q = this.pointer
       if (!q || q.id !== e.pointerId) return
-      q.dx = (e.clientX - q.x) / 40
-      q.dy = (e.clientY - q.y) / 40
+      const point = viewport().point(e.clientX, e.clientY)
+      q.dx = (point.x - q.x) / 40
+      q.dy = (point.y - q.y) / 40
       const k = 28 / Math.max(1, Math.hypot(q.dx, q.dy))
       ;(stick.firstElementChild as HTMLElement).style.transform =
         'translate(' + q.dx * k + 'px,' + q.dy * k + 'px)'
@@ -795,6 +811,10 @@ export class Client extends Panel {
     }
   }
   action(input: string): void {
+    if (input === 'fullscreen') {
+      void toggleFullscreen().catch(() => this.toast('浏览器未允许全屏，已保留横屏布局'))
+      return
+    }
     if (this.busy) return
     if (this.lesson) return this.lessonAction(input)
     const [cmd = '', arg = ''] = input.split(' '),

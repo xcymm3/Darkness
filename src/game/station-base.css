@@ -1,7 +1,7 @@
 .garden main.prep {
-  --pad: clamp(5px, 1.75dvh, 20px);
-  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
-    max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  --pad: clamp(5px, 1.75dvmin, 20px);
+  padding: max(var(--pad), var(--safe-top)) max(var(--pad), var(--safe-right))
+    max(var(--pad), var(--safe-bottom)) max(var(--pad), var(--safe-left));
   justify-content: safe center;
   align-items: safe center;
 }
@@ -9,15 +9,15 @@
   filter: none;
 }
 .station {
-  --gapS: clamp(5px, 1.6dvh, 18px);
-  --padS: clamp(5px, 1.5dvh, 18px);
+  --gapS: clamp(5px, 1.6dvmin, 18px);
+  --padS: clamp(5px, 1.5dvmin, 18px);
   display: grid;
   grid-template-rows: 10.5% minmax(0, 1fr);
   gap: calc(var(--gapS) * 1.5);
-  width: min(100%, 211dvh);
-  height: min(100%, 62vw);
+  width: min(100%, 211dvmin);
+  height: min(100%, 62dvmax);
   flex: none;
-  font-size: clamp(12px, min(1.47vw, 2.9dvh), 32px);
+  font-size: clamp(12px, min(1.47dvmax, 2.9dvmin), 32px);
   font-weight: 750;
   user-select: none;
   -webkit-user-select: none;
@@ -238,7 +238,7 @@ dialog > .gear-art {
   grid-template-columns: repeat(9, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(0, 1fr));
   padding: var(--padS);
-  gap: clamp(3px, 0.8dvh, 11px);
+  gap: clamp(3px, 0.8dvmin, 11px);
 }
 .station .socket {
   padding: 0;

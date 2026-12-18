@@ -1,3 +1,4 @@
+import { fullscreenButton } from './viewport.ts'
 import { VERSION } from './version.ts'
 import type { Lesson } from './tutorial.ts'
 import type { Bench } from './inventory.ts'
@@ -54,7 +55,7 @@ export class Panel {
   }
   home(p: Profile) {
     const s = p.active
-    return `<section class="home"><span class="build-tag">${VERSION}</span>
+    return `<section class="home">${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
   <div class="menu"><div class="kicker">DARKNESS</div>
   <h1>月影庭园</h1>${phases}<small>✦ 水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
   ${btn(s ? '继续' + { prep: '战备', choose: '强化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] + '　›' : '进入庭园　›', s ? 'resume' : 'start', 'big gold')}

@@ -1,0 +1,155 @@
+/* Keep all three panes and redistribute space to the controls used between waves. */
+@media (max-height: 530px), (max-width: 530px) {
+  .garden main.prep {
+    --pad: 4px;
+  }
+  .station {
+    --gapS: 4px;
+    --padS: 3px;
+    --tap: clamp(32px, 10.5dvmin, 40px);
+    width: min(100%, 236dvmin);
+    grid-template-rows: calc(var(--tap) + 4px) minmax(0, 1fr);
+  }
+  .station .columns {
+    grid-template-columns: 19fr 33fr 48fr;
+  }
+  .station .vault {
+    grid-template-rows: 65.5fr 34.5fr;
+  }
+  .station .pack {
+    grid-template-rows: var(--tap) minmax(0, 1fr);
+  }
+  .station .pockets {
+    gap: 2px;
+    padding: 2px;
+  }
+  .station .sorters {
+    height: 100%;
+  }
+  .station .sorters button {
+    min-width: var(--tap);
+    padding: 0 0.6em;
+  }
+  .station .forgebox,
+  .station .team {
+    grid-template-rows: 22% minmax(0, 1fr) 34%;
+  }
+  .station .sockets {
+    padding: 0 4px;
+  }
+  .station .sockets .socket,
+  .station .forgebox .socket:nth-child(2) {
+    height: 96%;
+  }
+  .station .arcade {
+    gap: 3px;
+    grid-template-rows: minmax(0, 1fr) var(--tap) 15%;
+  }
+  .station .pity {
+    gap: 2px;
+  }
+  .station .pity .gear-cell {
+    max-width: 16%;
+    height: 100%;
+  }
+  .station .prize {
+    width: min(19cqw, 84cqh, 46px);
+    bottom: min(var(--h), 14%);
+  }
+  .station .casing {
+    height: 88%;
+    grid-template-rows: 6% 1fr 11% 23%;
+  }
+  .station .spin-buttons {
+    padding: 1% 6% 1%;
+  }
+  .station .window {
+    grid-template-rows: minmax(0, 1fr) var(--tap);
+  }
+  .station .win-lines {
+    height: calc(94% - var(--tap));
+  }
+  .station .nudge {
+    font-size: clamp(10px, 1.37dvmax, 14px);
+  }
+  .station .shelf:not(.sealed) {
+    grid-template-rows: 9% 1fr 14%;
+  }
+  .station .pin {
+    height: var(--tap);
+    width: var(--tap);
+    top: 0;
+    right: 0;
+  }
+  .station .offer .product {
+    column-gap: 2%;
+    grid-template-columns: 38% 1fr;
+  }
+  .station .product strong {
+    align-self: end;
+  }
+  .station .pin svg {
+    width: 16px;
+    height: 16px;
+  }
+  .station .pin {
+    align-items: start;
+    justify-content: end;
+    padding: 4px;
+  }
+  .station :is(.product, .gear-cell, .pin, .symbol) {
+    touch-action: none;
+  }
+  .garden .station .lesson-card button {
+    min-height: var(--tap);
+  }
+  .garden .menu button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 730px) and (max-height: 730px) {
+  .station .columns {
+    grid-template-columns: 18fr 34fr 48fr;
+  }
+  .station .sorters button {
+    padding: 0 0.32em;
+  }
+  .station .pity .gear-cell {
+    max-height: 9dvmin;
+  }
+  .station .pack .trim {
+    padding: 0 0.35em;
+    gap: 0.24em;
+  }
+  .station .pin {
+    width: 32px;
+    height: 32px;
+  }
+  .station .vault {
+    grid-template-rows: 64fr 36fr;
+  }
+  .station .sockets {
+    gap: 3px;
+  }
+  .station .product strong {
+    align-self: center;
+  }
+}
+@media (max-height: 355px), (max-width: 355px) {
+  .station {
+    --tap: 30px;
+    grid-template-rows: 36px 1fr;
+  }
+  .station .arcade {
+    grid-template-rows: minmax(0, 1fr) 28px 15%;
+  }
+  .station .vault {
+    grid-template-rows: 62fr 38fr;
+  }
+  .station .casing {
+    grid-template-rows: 6% 1fr 12% 21%;
+  }
+  .garden .menu button {
+    min-height: 35px;
+  }
+}

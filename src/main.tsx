@@ -36,7 +36,7 @@ function Garden() {
   }, [])
   return (
     <View accessibilityLabel="月影庭园">
-      <div ref={mount}>正在点亮庭园…</div>
+      <div ref={mount} className="garden">正在点亮庭园…</div>
     </View>
   )
 }

@@ -1,3 +1,4 @@
+import { moved, viewport } from './viewport.ts'
 import type { Place } from './inventory.ts'
 
 type Pending = {
@@ -45,9 +46,10 @@ export function attachDrag(
     (e) => {
       if (!drag || e.pointerId !== drag.pointer) return
       if (!drag.ghost) {
-        if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return
+        if (!moved(e.pointerType, e.clientX - drag.startX, e.clientY - drag.startY)) return
         const ghost = (drag.ghost = drag.source.cloneNode(true) as HTMLElement)
         ghost.classList.add('ghost')
+        if (e.pointerType === 'touch') ghost.classList.add('lift')
         ghost.classList.remove('fall')
         ghost.inert = true
         ghost.removeAttribute('data-zone')
@@ -57,8 +59,10 @@ export function attachDrag(
         drag.source.classList.add('held-gem')
         suppress = true
       }
-      drag.ghost.style.left = e.clientX + 'px'
-      drag.ghost.style.top = e.clientY + 'px'
+      const point = viewport().point(e.clientX, e.clientY)
+      drag.ghost.style.left = point.x + 'px'
+      drag.ghost.style.top =
+        point.y + (drag.ghost.classList.contains('lift') ? (point.y < 66 ? 52 : -28) : 0) + 'px'
       drag.target?.classList.remove('drop-here')
       drag.target = under(e)
       drag.target?.classList.add('drop-here')
@@ -85,7 +89,7 @@ export function attachDrag(
   app.addEventListener(
     'click',
     (e) => {
-      if (suppress && e.detail) {
+      if (suppress && (e.detail || ('pointerType' in e && e.pointerType))) {
         e.preventDefault()
         e.stopPropagation()
         suppress = false
