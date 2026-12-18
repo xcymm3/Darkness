@@ -1,0 +1,247 @@
+import type { Fx } from './battle.ts'
+import { type Brush, arc, fill, glint } from './ink.ts'
+
+const gold = '#ffca39',
+  amber = '#ff8e22',
+  hot = '#fffce3',
+  lilac = '#d8abff',
+  violet = '#9957ff',
+  ink = '#251738'
+const tau = Math.PI * 2
+
+export function voltMark(g: Brush, x: number, y: number) {
+  g.save()
+  g.translate(x, y)
+  fill(g, 'M0 -6H5L1 -1H4L-4 6L-1 1H-4Z', gold)
+  g.restore()
+}
+
+export function paralysis(g: Brush, x: number, y: number, w: number, now: number, reduced: boolean) {
+  g.save()
+  g.translate(x, y)
+  const offset = reduced ? 0 : 1.4 * Math.sin(now * 31)
+  for (let i = 0; i < 2; i++) {
+    g.save()
+    g.translate(w * 0.38 + offset, 0)
+    fill(g, 'M-4 -12L5 -1L1 -1L5 12L-4 -4L0 -3Z', gold)
+    glint(g, 4, 9, 2.6, hot)
+    g.restore()
+    g.rotate(Math.PI)
+  }
+  g.restore()
+}
+
+// Sparks follow a fixed pattern. Rendering never consumes the combat random stream.
+function sparks(g: Brush, n: number, r: number, t: number, c: string) {
+  g.save()
+  for (let i = 0; i < n; i++) {
+    g.rotate(2.4)
+    const d = r * (0.37 + 0.63 * t) * (1 - 0.12 * (i % 4))
+    glint(g, d, 0, (1 - t) * (i % 2 ? 4 : 2.2), i % 2 ? c : hot)
+  }
+  g.restore()
+}
+
+function seal(g: Brush, r: number, a: number, c: string) {
+  g.save()
+  g.rotate(a)
+  for (let i = 0; i < 4; i++) {
+    arc(g, r, 0.13, 1.21, c, 1)
+    glint(g, r, 0, r * 0.24, hot)
+    g.rotate(Math.PI / 2)
+  }
+  g.restore()
+}
+
+// A bolt is drawn along its local X axis. Both ends stay pinned to the hit points.
+function bolt(g: Brush, d: number, h: number, w: number, phase: number, c: string) {
+  const a = Math.sin(phase) * 0.25 + 0.76,
+    b = Math.cos(phase * 1.9) * 0.34 + 0.9
+  g.beginPath()
+  g.moveTo(0, 0)
+  g.lineTo(0.24 * d, h * a)
+  g.lineTo(0.21 * d, -h * 0.32)
+  g.lineTo(0.57 * d, -h * b)
+  g.lineTo(0.5 * d, h * 0.67)
+  g.lineTo(0.8 * d, -h * 0.35)
+  g.lineTo(d, 0)
+  g.strokeStyle = c
+  g.lineWidth = w
+  g.stroke()
+}
+
+function link(
+  g: Brush,
+  d: number,
+  t: number,
+  phase: number,
+  order: number,
+  advanced: boolean,
+  reduced: boolean,
+) {
+  const h = Math.min(d * 0.13, 9) * (order % 2 ? -1 : 1),
+    c = advanced ? lilac : gold
+  // The hit is instant. Only the highlight travels between the links.
+  const wave = reduced ? 0 : Math.max(0, 1 - Math.abs(t * 8 - (order % 7) - 1) * 0.75)
+  bolt(g, d, h, 9, phase, advanced ? '#943bff45' : '#ff9a152f')
+  if (advanced) bolt(g, d, -h, 1.6, phase + 1, gold)
+  bolt(g, d, h, 3.7 + wave * 2, phase, advanced ? violet : amber)
+  bolt(g, d, h, 1.65 + wave, phase, hot)
+  g.translate(d, 0)
+  g.rotate(-0.35)
+  if (advanced) {
+    g.save()
+    g.scale(0.9 + wave * 0.36, 0.9 + wave * 0.36)
+    fill(g, 'M-15 0Q-11 -12 0 -4Q11 -12 15 0Q11 12 0 4Q-11 12 -15 0Z', c)
+    fill(g, 'M-11 0Q-9 -5 -4 0Q-9 5 -11 0ZM11 0Q9 -5 4 0Q9 5 11 0Z', ink)
+    g.restore()
+  } else {
+    seal(g, 16 + wave * 6, t * 2, c)
+  }
+  glint(g, 0, 0, 6 + wave * 5, hot)
+  if (!reduced) sparks(g, 6, 37, t, c)
+}
+
+function laser(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: boolean) {
+  const web = v.volt === 'web',
+    triple = v.volt === 'trident',
+    c = web ? lilac : gold
+  const w = (web ? 1.65 : triple ? 2 : 2.6) * (1 - t * 0.7)
+  g.save()
+  g.scale(d, w)
+  fill(g, 'M0 0L.26 -3.6L1 0L.26 3.6Z', web ? '#9957ff55' : '#ffaf2144')
+  fill(g, 'M0 0L.22 -1.35L1 -.6V.6L.22 1.35Z', web ? violet : amber)
+  fill(g, 'M0 0L.21 -.64L1 -.23V.23L.21 .64Z', hot)
+  g.restore()
+  if (!reduced && !web) bolt(g, d, 4, 1, phase, gold)
+  if (d > 44) {
+    // Split rays carry one floating arrowhead per target, keeping the caster clear.
+    g.save()
+    g.translate(Math.min(d * 0.34, 21) + t * 8, 0)
+    if (web) {
+      fill(g, 'M-9 0L1 -5L9 0L1 5Z', lilac)
+      fill(g, 'M-4 0L1 -2L6 0L1 2Z', ink)
+    } else {
+      fill(g, 'M-6 -7L9 0L-6 7L-1 0Z', gold)
+      fill(g, 'M-6 -7L9 0L-1 0Z', hot)
+      if (!triple) {
+        g.scale(0.37, 1)
+        seal(g, 12, 0, gold)
+      }
+    }
+    g.restore()
+  }
+  if (web && !v.pulse) seal(g, 21 + t * 6, t * 2, lilac)
+  g.translate(d, 0)
+  g.rotate(0.34)
+  glint(g, 0, 0, (web ? 10 : 16) * (1 - t * 0.62), c)
+  glint(g, 0, 0, 8 * (1 - t * 0.6), hot)
+  if (!reduced) sparks(g, web ? 6 : 9, 39, Math.sqrt(t), c)
+}
+
+function cannon(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: boolean) {
+  const dark = v.volt === 'erase',
+    c = dark ? lilac : gold
+  const w = v.r * (1 - t * 0.78)
+  g.save()
+  g.scale(d, w)
+  fill(g, 'M0 0L.1 -1L.94 -.76L1 0L.94 .76L.1 1Z', dark ? '#a557ff44' : '#ffae2036')
+  fill(g, 'M0 0L.14 -.67L.9 -.4L1 0L.9 .4L.14 .67Z', dark ? violet : amber)
+  fill(g, 'M0 0L.17 -.39L.91 -.21L1 0L.91 .21L.17 .39Z', hot)
+  if (dark) fill(g, 'M0 0L.18 -.23L1 0L.18 .23Z', ink)
+  g.restore()
+  for (const side of [-1, 1]) {
+    if (!reduced) bolt(g, d, side * w, 1.25, phase, side < 0 ? c : gold)
+    g.save()
+    g.translate(0, side * w * 0.68)
+    fill(g, 'M18 0L62 -1L222 0L68 1Z', c)
+    g.restore()
+  }
+  for (const x of dark ? [26, 48, 86 + d * t * 0.5] : [25, 44 + d * t * 0.63]) {
+    g.save()
+    g.translate(x, 0)
+    g.scale(0.39, 1)
+    seal(g, (x === 26 ? 1.6 : 1) * w + 7, phase * 0.2, c)
+    g.restore()
+  }
+  g.translate(d, 0)
+  fill(g, 'M-28 -8L0 0L-28 8L-17 0Z', c)
+  glint(g, 0, 0, w * 0.8, hot)
+}
+// The upper seal sits over the victim, independent of caster position.
+function thunder(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: boolean) {
+  const judgment = v.volt === 'judgment',
+    c = judgment ? lilac : gold
+  g.save()
+  g.translate(d, 0)
+  g.rotate(-Math.PI / 2)
+  const sign = (v.pulse ?? 0) % 2 ? 1 : -1
+  if (judgment) {
+    g.translate(0, -100)
+    seal(g, 21 + 4 * t, phase * 0.36, gold)
+    fill(g, 'M-30 0Q0 -29 30 0Q0 29 -30 0Z', lilac)
+    fill(g, 'M-24 0Q0 -22 24 0Q0 22 -24 0Z', ink)
+    glint(g, 0, 0, 12, hot)
+    fill(g, 'M-14 14L0 96L14 14L0 29Z', violet)
+    fill(g, 'M-7 13L0 100L7 13L0 22Z', gold)
+    fill(g, 'M0 6L4 20L0 93L-4 20Z', hot)
+  } else {
+    g.scale(sign, 1)
+    fill(g, 'M2 -146L-23 -77L-4 -83L-17 -45L-5 -49L0 0L6 -62L-2 -58L13 -103L-7 -96Z', amber)
+    fill(g, 'M2 -146L-17 -82L3 -91L-13 -49L1 -55L0 0L5 -60L-7 -55L10 -101L-9 -94Z', hot)
+  }
+  g.restore()
+  if (!reduced && !judgment) {
+    bolt(g, d, sign * 17, 1.5, phase, c)
+    bolt(g, d, -sign * 11, 1, phase + 3, hot)
+  }
+}
+
+export function voltEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
+  const t = Math.max(0, Math.min(1, (now - v.start) / (v.end - v.start)))
+  const order = v.pulse ?? 0
+  const phase = order * 2.4 + (reduced ? 0 : t * 9)
+  g.save()
+  g.translate(v.x, v.y)
+  g.lineJoin = 'bevel'
+  g.globalAlpha *= (reduced ? 0.73 : 1) * Math.min(1, (1 - t) * 1.6)
+  if (v.style === 'burst') {
+    if (!reduced) sparks(g, 8, v.r * 1.35, t, gold)
+  } else if (v.style === 'blast') {
+    const c = v.volt === 'judgment' ? lilac : gold
+    seal(g, v.r * (0.7 + t * 0.3), t * 0.75, c)
+    glint(g, 0, 0, 14 * (1 - t), hot)
+    if (!reduced) sparks(g, 9, v.r, t, c)
+  } else if (v.to) {
+    // Unobstructed single-target rays start at the witch's hand. Piercing
+    // beams stay on the actual collision axis, including at close range.
+    const lifted =
+      v.volt === 'laser' ||
+      v.volt === 'trident' ||
+      v.volt === 'web' ||
+      ((v.volt === 'chain' || v.volt === 'infinite') && v.pulse === 0)
+    const lift = lifted ? 17 : 0
+    g.translate(0, -lift)
+    const dx = v.to.x - v.x,
+      dy = v.to.y - v.y + lift
+    const d = Math.hypot(dx, dy)
+    g.rotate(Math.atan2(dy, dx))
+    switch (v.volt) {
+      case 'pierce':
+      case 'erase':
+        cannon(g, v, d, t, phase, reduced)
+        break
+      case 'chain':
+      case 'infinite':
+        link(g, d, t, phase, order, v.volt === 'infinite', reduced)
+        break
+      case 'bolt':
+      case 'judgment':
+        thunder(g, v, d, t, phase, reduced)
+        break
+      default:
+        laser(g, v, d, t, phase, reduced)
+    }
+  }
+  g.restore()
+}

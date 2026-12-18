@@ -1,5 +1,6 @@
 import { canvasSize, ground } from './ground.ts'
 import { burning, fireEffect, fireShot } from './fire.ts'
+import { voltEffect, paralysis, voltMark } from './volt.ts'
 import { frostCage, iceEffect, iceShard } from './ice.ts'
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
@@ -173,10 +174,12 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       const x = e.x + 8 * (i - (marks.length - 1) / 2),
         y = e.y - (e.k === 8 ? 56 : 32)
       if (k === '0') burning(g, x, y, reduced ? 0 : now * 17 + e.id)
+      else if (k === '2') voltMark(g, x, y)
       else dot({ x, y }, 2.5, colors[+k]!, '#000')
     })
     if (e.flash > now && !reduced) dot(e, 6, '#fff9d3af')
     if (e.freeze > now && e.marks[1]! > now) frostCage(g, e.x, e.y, w)
+    else if (e.freeze > now && e.marks[2]! > now) paralysis(g, e.x, e.y, w, now, reduced)
     else if (e.until > now || e.freeze > now) {
       g.save()
       g.translate(e.x, e.y + w * 0.32)
@@ -328,6 +331,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#75beb617', '#88c8b5aa')
   for (const v of b.visuals) {
     if (v.style === 'number') continue
+    if (v.type === 2 && (v.volt || v.style === 'burst')) {
+      voltEffect(g, v, now, reduced)
+      continue
+    }
     if (v.type === 1) {
       iceEffect(g, v, now, reduced)
       continue
@@ -512,8 +519,9 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     for (const v of b.visuals)
       if (v.text && (v.type === 7 || Math.hypot(v.x - p.x, v.y - p.y) > 16))
         text(
-          v.x,
-          v.y - 15 - (now - v.start) * 48,
+          // Separate successive thunder hits (85 ms apart) from the column and each other.
+          v.x + (v.volt ? (v.x > cam.x + 590 ? -24 : 24) : 0),
+          v.y - 15 - (now - v.start) * (v.volt ? 170 : 48),
           v.text,
           v.type === 7 ? '#ffdc82' : '#fff',
           v.type === 7 ? 14 : 12,

@@ -254,9 +254,22 @@ export const iceForms = [
   'storm',
 ] as const
 export type IceForm = (typeof iceForms)[number]
+export const voltForms = [
+  'laser',
+  'trident',
+  'web',
+  'pierce',
+  'erase',
+  'chain',
+  'infinite',
+  'bolt',
+  'judgment',
+] as const
+export type VoltForm = (typeof voltForms)[number]
 const formIndex = (g: Pick<Gem, 'route' | 'l'>) => (g.route < 0 ? 0 : 1 + 2 * g.route + Number(g.l === 4))
 export const fireForm = (g: Pick<Gem, 'route' | 'l'>) => fireForms[formIndex(g)]!
 export const iceForm = (g: Pick<Gem, 'route' | 'l'>) => iceForms[formIndex(g)]!
+export const voltForm = (g: Pick<Gem, 'route' | 'l'>) => voltForms[formIndex(g)]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null

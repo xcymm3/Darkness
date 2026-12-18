@@ -4,6 +4,7 @@ import {
   familiarCount,
   fireForm,
   iceForm,
+  voltForm,
   crownStacks,
   cfg,
   end,
@@ -15,7 +16,7 @@ import {
   shuffle,
   skill,
 } from './state.ts'
-import type { IceForm, FireForm, Build, Profile, Run, WaveStats } from './state.ts'
+import type { VoltForm, IceForm, FireForm, Build, Profile, Run, WaveStats } from './state.ts'
 import { offer } from './prep.ts'
 
 export type Point = { x: number; y: number }
@@ -68,6 +69,8 @@ export type Mob = Point & {
 }
 type Cast = { slot: number; b: Build; n: number; round: number }
 export type Fx = Point & {
+  volt?: VoltForm
+  pulse?: number
   ice?: IceForm
   form?: FireForm
   theta?: number
@@ -422,7 +425,10 @@ export class Battle {
       r.best = Math.max(n, r.best)
     } else r.boxDamage += n
     if (e.k === 8) r.boss[i]! += n
-    this.fx(e, t, 'number', 0, 0.44, { text: String(Math.max(1, Math.round(n))) })
+    this.fx(e, t, 'number', 0, 0.44, {
+      text: String(Math.max(1, Math.round(n))),
+      ...(t === 2 && c.b.g.route === 3 ? { volt: voltForm(c.b.g) } : {}),
+    })
     if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
       this.second = true
       this.summon = this.time
@@ -523,7 +529,7 @@ export class Battle {
           this.near(e, 110).filter((f) => f !== e),
         )[0]
         if (next) {
-          this.fx(e, t, 'ray', 2, 0.16, { to: at(next) })
+          this.fx(e, t, 'ray', 2, 0.21, { to: at(next), volt: 'chain' })
           this.damage(next, c.n, c)
         }
       }
@@ -630,17 +636,25 @@ export class Battle {
     const p = at(this.player),
       theta = angle(p, target),
       aim = (i: number) => list[i % list.length]!
-    const ray = (a: Point, b: Point, w = 2) =>
-      t === 1
-        ? this.fx(a, t, 'returning', w, 0.22, { to: at(b), ice: iceForm(g) })
-        : this.fx(a, t, t === 5 ? 'thorn' : 'ray', w, 0.18, { to: at(b) })
+    const ray = (a: Point, b: Point, w = 2, pulse = 0) => {
+      if (t === 1) return this.fx(a, t, 'returning', w, 0.22, { to: at(b), ice: iceForm(g) })
+      const duration = r === 3 ? 0.24 : r === 1 && max ? 0.18 : 0.4
+      this.fx(a, t, 'ray', w, duration, { to: at(b), volt: voltForm(g), pulse })
+    }
     const area = (center: Point, radius: number, m = 1) => {
-      this.fx(center, t, 'blast', radius, 0.22, t === 0 ? { form: fireForm(g) } : {})
+      this.fx(
+        center,
+        t,
+        'blast',
+        radius,
+        0.22,
+        t === 0 ? { form: fireForm(g) } : t === 2 ? { volt: voltForm(g) } : {},
+      )
       for (const f of this.near(center, radius)) this.hit(f, c, m)
     }
-    const line = (a: Point, dir: number, len: number, width: number, limit = Infinity, m = 1) => {
+    const line = (a: Point, dir: number, len: number, width: number, limit = Infinity, m = 1, pulse = 0) => {
       const to = offset(a, len, dir)
-      ray(a, to, width)
+      ray(a, to, width, pulse)
       const hits = this.closest(
         a,
         this.targets().filter((f) => swept(f, a, to) <= width + 8),
@@ -722,7 +736,7 @@ export class Battle {
         for (let i = 0; i < (max ? 5 : 1); i++)
           this.later(0.1 * i, () => {
             const e = this.closest(this.player)[0]
-            if (e) line(this.player, angle(this.player, e), 250, 13, Infinity, max ? 0.72 : 1.6)
+            if (e) line(this.player, angle(this.player, e), 250, 13, Infinity, max ? 0.72 : 1.6, i)
           })
       } else if (r === 2) {
         let from = p,
@@ -730,7 +744,7 @@ export class Battle {
         const pool = list.slice()
         while (pool.length && remaining-- > 0) {
           const e = this.closest(from, pool).shift()!
-          ray(from, e)
+          ray(from, e, 2, list.length - pool.length - 1)
           this.hit(e, c)
           if (max && e.hp <= 0) remaining++
           from = e
@@ -743,13 +757,14 @@ export class Battle {
               ? alive.sort((a, b) => b.hp - a.hp)[0]
               : alive[rand(this.run, 'battle', alive.length || 1)]
             if (e) {
-              ray(offset(e, 155, -1.62), e, 5)
+              ray(offset(e, 155, -1.62), e, 5, i)
               area(e, 34)
             }
           })
       } else
         for (let i = 0; i < count; i++) {
-          ray(p, aim(i))
+          // Repeated hits on the same target share one beam.
+          if (i < list.length) ray(p, aim(i), 2, i)
           this.hit(aim(i), c)
         }
     } else if (t === 3) {

@@ -1,12 +1,13 @@
 import { fireIcons } from './fire-icons.ts'
 import { iceIcons } from './ice-icons.ts'
-import { fireForm, fireForms, iceForm, iceForms, type Gem } from './state.ts'
+import { voltIcons } from './volt-icons.ts'
+import { voltForm, voltForms, fireForm, fireForms, iceForm, iceForms, type Gem } from './state.ts'
 
 // These same marks appear on the reels, in the vault and on the combat HUD.
 const glyphs = [
   fireIcons[0]!,
   iceIcons[0],
-  '<path fill="#fff0d3" d="M31 3L56 4L37 25L57 21L9 62L26 35L6 39Z"/><path fill="#548583" d="M27 23L47 9L34 24L37 16Z"/>',
+  voltIcons[0],
   '<path fill="#80b8ae" d="M4 60L13 47Q4 30 24 19L23 27L31 15L43 11L40 19L48 9L57 4L55 29L49 33L55 34Q47 56 18 50L8 62Z"/><path fill="none" stroke="#061516" stroke-width="2.5" d="M13 53L48 16M23 43L21 32M25 40L42 38M35 30L34 24M35 29L45 28"/>',
   '<path d="M4 20H34Q41 20 40 14T30 13L25 11C28 -3 51 2 47 17Q45 26 33 26H11ZM2 30H49Q56 30 54 24L53 20Q65 24 59 32Q57 37 47 37H9ZM11 41H34C53 41 48 66 31 60L24 53Q42 56 37 49Q36 47 31 47H20Z" fill="#72d7da"/>',
   '<path d="M41 4C6 3 -4 49 28 60Q46 65 59 44Q40 52 29 33Q23 17 41 4Z" fill="#c5a4eb"/><path fill="#fff1db" d="M46 11L49 23L60 27L49 30L46 41L43 30L33 27L43 23Z"/>',
@@ -25,6 +26,7 @@ export const symbols =
     [
       ['fire', fireForms, fireIcons],
       ['ice', iceForms, iceIcons],
+      ['volt', voltForms, voltIcons],
     ] as const
   )
     .map(([prefix, forms, icons]) =>
@@ -41,6 +43,7 @@ export function gem(item: number | Gem, cl = 'gem') {
   if (typeof item !== 'number' && item.route >= 0) {
     if (t === 0) key = 'fire-' + fireForm(item)
     if (t === 1) key = 'ice-' + iceForm(item)
+    if (t === 2) key = 'volt-' + voltForm(item)
   }
   return `<svg aria-hidden="true" class="${cl}"><use href="#${key}"/></svg>`
 }

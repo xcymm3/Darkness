@@ -32,7 +32,7 @@ test('九个火系形态都有独立图案，普通四级不进阶，电系图�
     }
   }
   assert.equal(seen.size, 9)
-  assert.equal(gem(make(s, 2, { route: 2 })), gem(2))
+  assert.equal(gem(make(s, 3, { route: 2 })), gem(3))
   const top = { ...make(s, 0, { route: 2 }), l: 4 }
   s.bag[0] = top
   assert.match(new Panel().prep(s), /href="#fire-meteor"/)
