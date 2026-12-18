@@ -1,3 +1,4 @@
+import { telegraph, aura, enemyPose, bolt, enemyEffect, eclipseSky, coronation, finale } from './night.ts'
 import { fill } from './ink.ts'
 import { poisonEffect, vial } from './poison.ts'
 import { windEffect, windShot, windShield } from './wind.ts'
@@ -74,7 +75,7 @@ export function witchFrame(face: number, moving: boolean, distance: number, time
   return { key: facing[face]!, x: (n % 8) * 148, y: Math.floor(n / 8) * 240 }
 }
 
-export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduced = false) {
+export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduced = false, ending = 0) {
   const now = b.time,
     cam = b.cam,
     p = b.player
@@ -149,22 +150,21 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     g.fill()
   }
   function mob(e: Mob) {
-    const bob = reduced || e.warn || e.k === 10 ? 0 : Math.sin(now * 7 + e.id) * 1.6
     const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34][e.k]!
     shadow(e.x, e.y + w * 0.34, w * 0.34)
+    g.save()
+    enemyPose(g, e, p, now, reduced)
     if (e.k === 8) {
       const a = art.boss!,
         half = a.width / 2
-      g.drawImage(a, b.second ? half : 0, 0, half, a.height, e.x - w / 2, e.y - w * 0.53 + bob, w, w)
+      g.drawImage(a, b.second ? half : 0, 0, half, a.height, -w / 2, -w * 0.53, w, w)
     } else {
       const facingRight = e.k === 0
       const turn = [0, 2, 3, 4, 7].includes(e.k) && p.x > e.x !== facingRight
-      g.save()
-      g.translate(e.x, e.y + bob)
       if (turn) g.scale(-1, 1)
       foe(e.k === 10 ? (e.chest === 3 ? 10 : 9) : e.k === 9 ? 8 : e.k, 0, 0, w)
-      g.restore()
     }
+    g.restore()
     if (e.k === 10)
       text(
         e.x,
@@ -232,96 +232,17 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   function warning(e: Mob) {
     const a = e.warn
     if (!a) return
-    const left = (a.end - now) / (a.end - a.start)
-    g.save()
-    g.translate(a.x, a.y)
-    g.rotate(a.theta)
-    g.beginPath()
-    if (a.length || a.kind === '瞄准') {
-      const w = a.length ? (e.k === 8 ? 16 : 12) : 3
-      g.rect(0, -w, a.length || 290, w * 2)
-    } else if (a.kind === '缺月') {
-      g.arc(0, 0, 108, Math.PI / 4, tau - Math.PI / 4)
-      g.arc(0, 0, 30, tau - Math.PI / 4, Math.PI / 4, true)
-      g.closePath()
-    } else g.arc(0, 0, a.kind === '落月' ? 54 : 64, 0, tau)
-    g.fillStyle = 'rgba(222,8,26,' + (0.17 + 0.24 * (1 - left)) + ')'
-    g.fill()
-    g.lineWidth = 3.8
-    g.strokeStyle = '#fff5df'
-    g.stroke()
-    g.lineWidth = 2
-    g.strokeStyle = '#dc0019'
-    g.stroke()
-    if (a.kind === '缺月' || a.length) {
-      for (const x of [43, 53]) {
-        g.beginPath()
-        g.moveTo(x, -6)
-        g.lineTo(x + 6, 0)
-        g.lineTo(x, 6)
-        g.lineWidth = 5
-        g.strokeStyle = '#051215'
-        g.stroke()
-        g.lineWidth = 2.5
-        g.strokeStyle = '#fff4c1'
-        g.stroke()
-      }
-    }
-    g.restore()
     text(
       Math.max(cam.x + 48, Math.min(cam.x + 592, a.x)),
-      Math.max(cam.y + 51, a.y - (a.kind === '缺月' ? 76 : 32)),
-      a.kind + ' ' + (a.end - now).toFixed(1),
+      Math.max(cam.y + 51, a.y - (a.kind === '缺月' ? 76 : e.k === 8 ? 68 : 36)),
+      a.kind + ' ' + Math.max(0, a.end - now).toFixed(1),
       '#fff2ca',
       11,
     )
   }
-  // A sparse engraved range marker. A broken line and a different rune for each element.
-  function sigil(a: Point, r: number, k: number, alpha = 1) {
-    const color = colors[k]!
-    g.save()
-    g.translate(a.x, a.y)
-    g.globalAlpha = alpha
-    dot({ x: 0, y: 0 }, r, color + '14', color + 'cc', 0.85)
-    g.setLineDash([1, 2])
-    dot({ x: 0, y: 0 }, r * 0.93, '', color + '80', 0.7)
-    g.setLineDash([])
-    g.strokeStyle = color
-    g.lineWidth = 1
-    for (let n = 0; n < 8; n++) {
-      g.rotate(tau / 8)
-      g.beginPath()
-      g.moveTo(r - 5, 0)
-      g.lineTo(r + 4, 0)
-      g.moveTo(r, -2.5)
-      g.lineTo(r, 2.5)
-      g.stroke()
-    }
-    if (r > 25) {
-      g.fillStyle = bone
-      for (let j = 0; j < 4; j++) {
-        g.rotate(tau / 4)
-        g.beginPath()
-        g.moveTo(r - 8, 0)
-        g.lineTo(r, -1.65)
-        g.lineTo(r + 8, 0)
-        g.lineTo(r, 1.65)
-        g.fill()
-      }
-      g.strokeStyle = bone
-      g.scale(r / 64, r / 64)
-      const rune = [
-        'M0 18Q-22 14 -12 -6L-8 0Q1 -10 -3 -20Q25 9 0 18Z M0 17L1 2',
-        'M0 -16V16 M-14 -8L14 8 M14 -8L-14 8 M-4 -12L0 -9L4 -12 M-4 12L0 9L4 12 M-12 2L-8 5L-8 10 M12 2L8 5L8 10 M-12 -2L-8 -5L-8 -10 M12 -2L8 -5L8 -10',
-        'M1 -16H11L2 -3H10L-9 17L-4 3H-12Z',
-        'M-12 15L8 -7 M-8 10Q-23 -8 12 -15Q18 11 -8 10Z',
-        'M-17 -5H5C19 -5 12 -21 3 -13 M-15 3H10C22 3 17 -9 13 -8 M-10 10H1C9 10 6 20 -2 16',
-        'M2 -18Q-9 -2 14 9Q-3 24 -14 7Q-24 -10 2 -18Z M7 -13V-2 M2 -8H12',
-        'M-9 -15L9 15M9 -15L-9 15',
-      ][k]
-      if (rune) g.stroke(new Path2D(rune))
-    }
-    g.restore()
+  if (b.boss) {
+    eclipseSky(g, cam, b.second, reduced ? 0 : now)
+    if (!reduced && now < 1.1) coronation(g, b.boss, now / 1.1, false)
   }
   for (const coin of b.coins) {
     if (!b.visible(coin)) continue
@@ -346,7 +267,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.stroke(arrow)
       g.restore()
     }
-  for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#75beb617', '#88c8b5aa')
+  for (const e of b.mobs) if (e.k === 7 || e.k === 8) aura(g, e, now, b.second, reduced)
   if (b.shield > now) windShield(g, p.x, p.y, now, reduced)
   for (const v of b.visuals) {
     if (v.style === 'number') continue
@@ -365,22 +286,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     if (v.type === 3) poisonEffect(g, v, now, reduced)
     else if (v.type === 4) windEffect(g, v, now, reduced)
     else if (v.type === 5) shadowEffect(g, v, now, reduced)
-    else {
-      const t = (now - v.start) / (v.end - v.start)
-      const blast = v.style === 'blast'
-      const r = blast ? v.r * (0.4 + 0.6 * t) : v.r
-      sigil(v, r, v.type, blast ? Math.max(0, 1 - t) : 1)
-      if (!reduced && r > 25)
-        for (let j = 0; j < 6; j++) {
-          const angle = now * 0.48 + (j * tau) / 6
-          const x = v.x + r * 0.72 * Math.cos(angle),
-            y = v.y + r * 0.72 * Math.sin(angle)
-          g.fillStyle = bone
-          g.fillRect(x - 2, y - 0.4, 4, 0.8)
-          g.fillRect(x - 0.4, y - 2.5, 0.8, 5)
-        }
-    }
+    else if (v.type === 6 && v.style !== 'claw') enemyEffect(g, v, now, reduced, art.foes!)
   }
+  // Project the danger zone on the floor. Keep the actors, countdown and hit point above it.
+  for (const e of b.mobs) if (e.warn) telegraph(g, e.warn, e.k === 8, now, reduced)
   for (const e of b.mobs)
     if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) mob(e)
   for (const a of b.shots) {
@@ -393,12 +302,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.rotate(a.theta)
       if (a.t === 1) iceShard(g, reduced)
       else if (a.t === 0) fireShot(g, a.form ?? 'ember', now, reduced)
-      else if (a.t === 6) {
-        if (!reduced) fill(g, 'M-24 0L0 -5V5Z', '#ef142ac9')
-        dot({ x: 0, y: 0 }, 7, '#340411', '#f21423', 1)
-        dot({ x: 0, y: 0 }, 5, '#f21423')
-        dot({ x: 0, y: 0 }, 3.5, bone)
-      }
+      else if (a.t === 6) bolt(g, reduced)
     }
     g.restore()
   }
@@ -421,6 +325,11 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     37,
     60,
   )
+  if (b.win && b.boss) {
+    if (!reduced) finale(g, b.boss, art.boss!, b.second, ending)
+    return
+  }
+  for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced, art.foes!)
   for (const e of b.mobs) warning(e)
   dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
   if (!reduced)

@@ -984,6 +984,30 @@ main.battle::before {
 .slotsHud > div::after {
   right: 0;
 }
+.field.boss-fight .waveTitle {
+  min-width: 32%;
+  border-radius: 2px;
+  border-color: #dab377;
+  background: linear-gradient(90deg, #922531 var(--n), #0c0b12 var(--n));
+  color: #ffedc9;
+  letter-spacing: .06em;
+  font-size: clamp(11px,1.53cqw,26px);
+  padding-inline: .9em;
+  box-shadow: inset 0 0 0 2px #140d12,0 3px 0 #050b0d;
+}
+.field.boss-fight .waveTitle::before,
+.field.boss-fight .waveTitle::after {
+  content: '☽';
+  color: #ffd496;
+  font-size: 1.5em;
+}
+.field.boss-fight .waveTitle::after {
+  transform: translate(48%,-50%) scaleX(-1);
+}
+.field.boss-fight.eclipsed .waveTitle {
+  border-color: #ff4555;
+  background: linear-gradient(90deg, #c51336 var(--n), #280a18 var(--n));
+}
 .field .health,
 .field .waveTitle {
   background: linear-gradient(to right, #940e1b var(--n), #050b0e var(--n));

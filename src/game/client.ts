@@ -1,13 +1,5 @@
-import {
-  arrange,
-  autoFill,
-  benchWith,
-  collect,
-  stageGem,
-  dismantle,
-  moveGem,
-  ready,
-} from './inventory.ts'
+import { SoundBank, type Cue } from './sound.ts'
+import { arrange, autoFill, benchWith, collect, stageGem, dismantle, moveGem, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import { Lesson } from './tutorial.ts'
 import { spotlight } from './guide.ts'
@@ -62,7 +54,8 @@ export class Client extends Panel {
   toastTimer = 0
   lastPrep = 0
   stop = new AbortController()
-  audio?: AudioContext
+  sound = new SoundBank(() => this.options.silent || document.hidden)
+  endingFrame = 0
   dev: Tools | null = null
   testing = false
   safe = false
@@ -94,6 +87,9 @@ export class Client extends Panel {
       Object.assign(this.options, JSON.parse(localStorage.getItem('garden.options') || '{}'))
     } catch {}
     const opts = { signal: this.stop.signal }
+    const unlock = () => this.sound.unlock()
+    for (const kind of ['pointerdown', 'pointerup', 'keydown'])
+      root.addEventListener(kind, unlock, { ...opts, capture: true })
     this.cancelDrag = attachDrag(
       this.app,
       this.stop.signal,
@@ -140,7 +136,12 @@ export class Client extends Panel {
       (e) => {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
         if (b && !b.disabled && !this.busy) {
-          this.chime(580, 0.035)
+          if (
+            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+              b.dataset.do!,
+            )
+          )
+            this.sound.play('tap')
           try {
             this.action(b.dataset.do!)
           } catch (err) {
@@ -198,7 +199,10 @@ export class Client extends Panel {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (document.hidden) this.pause()
+        if (document.hidden) {
+          this.sound.hush()
+          this.pause()
+        }
       },
       opts,
     )
@@ -224,25 +228,11 @@ export class Client extends Panel {
     this.clearGuide?.()
     this.stop.abort()
     this.store?.close()
-    this.audio?.close()
+    this.sound.dispose()
+    cancelAnimationFrame(this.endingFrame)
     clearTimeout(this.timer)
     clearTimeout(this.toastTimer)
     this.root.replaceChildren()
-  }
-  chime(hz: number, d = 0.12) {
-    if (this.options.silent) return
-    try {
-      const ctx = (this.audio ??= new AudioContext())
-      if (ctx.state === 'suspended') void ctx.resume()
-      const wave = ctx.createOscillator(),
-        gain = ctx.createGain()
-      wave.frequency.value = hz
-      gain.gain.value = 0.045
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d)
-      wave.connect(gain).connect(ctx.destination)
-      wave.start()
-      wave.stop(ctx.currentTime + d)
-    } catch {}
   }
   failure(err: unknown, retry: () => void) {
     this.retry = retry
@@ -256,7 +246,7 @@ export class Client extends Panel {
     )
     this.dialog.querySelector('#reason')!.textContent = String(err)
   }
-  async commit(change: (s: Run, p: Profile) => void, after: () => void = () => this.show()) {
+  async commit(change: (s: Run, p: Profile) => void, after: () => void = () => this.show(), cue?: Cue) {
     if (this.busy) return
     const p = structuredClone(this.profile)
     try {
@@ -283,6 +273,7 @@ export class Client extends Panel {
       }
       this.lastPrep = this.run?.phase === 'prep' ? performance.now() : 0
       this.retry = null
+      if (cue) this.sound.play(cue)
       after()
     }
     await write()
@@ -374,13 +365,7 @@ export class Client extends Panel {
           (this.profile.reports
             .map((r, i) =>
               btn(
-                new Date(r.at).toLocaleString() +
-                  '　' +
-                  r.end +
-                  ' · ' +
-                  r.done +
-                  ' 波 · 水晶 +' +
-                  r.reward,
+                new Date(r.at).toLocaleString() + '　' + r.end + ' · ' + r.done + ' 波 · 水晶 +' + r.reward,
                 'report ' + i,
                 'bar',
               ),
@@ -414,6 +399,7 @@ export class Client extends Panel {
     const auto = this.lesson!.auto
     const completed = this.lesson!.step === 'complete'
     clearTimeout(this.timer)
+    this.sound.stopRoll()
     this.spinIndex = this.nudging = -1
     this.world = null
     this.paused = false
@@ -461,6 +447,7 @@ export class Client extends Panel {
           )
         : null
     const previousBoard = lesson.run.board.slice()
+    const placing = lesson.staging
     lesson.act(input)
     this.bench = lesson.bench
     if (step === 'spin' || step === 'nudge') {
@@ -471,7 +458,16 @@ export class Client extends Panel {
     }
     this.show(lesson.run.phase === 'fight' ? 'battle' : lesson.run.phase)
     fly?.()
-    this.chime(step === 'merge' ? 960 : 690, 0.14)
+    const cue: Partial<Record<typeof step, Cue>> = {
+      merge: 'forge',
+      choose: 'boost',
+      buy: 'buy',
+      refresh: 'shop',
+      equip: 'slots',
+      collect: 'bag',
+    }
+    if (placing) this.sound.play('bench')
+    else if (cue[step]) this.sound.play(cue[step])
   }
   resume() {
     this.reset()
@@ -537,15 +533,28 @@ export class Client extends Panel {
   playRoll(animate = true) {
     clearTimeout(this.timer)
     const s = this.run
+    if (animate) this.sound.play(this.nudging >= 0 ? 'nudge' : 'pull')
     if (animate && this.options.speed !== 2) {
       this.spinIndex = 0
       this.show('prep')
-      this.chime(660)
       this.app.querySelectorAll('.strip').forEach((strip, column) => {
+        // Listen to the actual CSS timeline, including the shorter manual pull and fast mode.
+        if (column === 0)
+          strip.addEventListener(
+            'animationstart',
+            (e) => {
+              if ((e as AnimationEvent).animationName === 'windWarp' && strip.isConnected)
+                this.sound.play('spool', this.options.speed ? 1.5 : 1)
+            },
+            { signal: this.stop.signal },
+          )
         strip.addEventListener(
           'animationend',
           (e) => {
-            if ((e as AnimationEvent).animationName === 'brake') this.chime(300 + column * 80, 0.07)
+            if ((e as AnimationEvent).animationName === 'brake' && strip.isConnected) {
+              this.sound.play((['stop1', 'stop2', 'stop3'] as const)[column]!)
+              if (column === 2) this.sound.stopRoll()
+            }
           },
           { signal: this.stop.signal },
         )
@@ -556,12 +565,13 @@ export class Client extends Panel {
       )
       return
     }
+    this.sound.stopRoll()
     this.nudging = -1
     this.spinIndex = -1
 
     this.pulled = false
     this.show('prep', this.options.speed !== 2)
-    if (s.fresh.length) this.chime(1047, 0.35)
+    if (s.rounds.at(-1)?.lines.length || s.fresh.length) this.sound.play('win')
   }
   release() {
     this.keys.clear()
@@ -614,12 +624,14 @@ export class Client extends Panel {
   }
   mountBattle() {
     const b = (this.world = this.lesson?.battle() ?? new Battle(this.run))
+    b.cues = new Set()
+    if (b.boss) this.sound.play('boss')
     this.debt = 0
     this.last = 0
     this.paused = false
     this.inputs = []
     this.times = []
-    this.app.innerHTML = `<section class="field" id="world">
+    this.app.innerHTML = `<section class="field${b.boss ? ' boss-fight' : ''}" id="world">
    <canvas id="stage"></canvas>
    <div class="health"></div><div class="waveTitle"></div><div class="timer"></div>
    <div class="slotsHud ${this.options.hand ? 'west' : ''}">${b.builds.map((o) => '<div data-id="' + (o?.g.id ?? 0) + '">' + (o ? gem(o.g) : '—') + '<b></b></div>').join('')}</div>
@@ -678,10 +690,13 @@ export class Client extends Panel {
     set(
       'waveTitle',
       b.boss
-        ? '月蚀庭主　' + Math.ceil((b.boss.hp / b.boss.max) * 100) + '%'
+        ? (b.second ? '月蚀庭主 · 蚀　' : '月蚀庭主 · 望　') +
+            Math.ceil((b.boss.hp / b.boss.max) * 100) +
+            '%'
         : '第 ' + b.wave + ' / 10 波　✦ ' + b.run.gold + (b.run.carry ? ' ×2·' + b.run.carry : ''),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
+    if (b.boss) this.app.querySelector('.field')!.classList.toggle('eclipsed', b.second)
     if (this.lesson) {
       const label = '第 ' + b.wave + ' / 3 关 · '
       set(
@@ -700,8 +715,7 @@ export class Client extends Panel {
           ? '红色是攻击预警，移出范围即可躲避'
           : '靠近发光的金币拾取 · 练习中最低 1 生命'
       }
-    } else
-      set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
+    } else set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
     this.app
       .querySelectorAll('.slotsHud b')
       .forEach((el, i) => (el.textContent = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''))
@@ -731,20 +745,50 @@ export class Client extends Panel {
       dy = this.pointer?.dy ?? down('s', 'arrowdown') - down('w', 'arrowup')
     if (this.lesson && !b.tick && Math.hypot(dx, dy) < 0.1) return
     this.debt += dt * 0.06 * this.speedFactor
-    const prev = b.hp,
-      old = b.report.kills,
-      stage = b.second
     for (let n = 0; this.debt >= 1 && n < 5 * this.speedFactor + 1 && !b.over; n++) {
       if (this.testing) this.inputs.push([b.tick, dx, dy])
       b.advance(dx, dy, this.safe && !this.lesson)
       this.debt--
     }
-    if (b.second !== stage) this.chime(196, 0.55)
-    else if (prev > b.hp) this.chime(110)
-    else if (b.report.kills > old) this.chime(780, 0.08)
+    if (b.cues) {
+      for (const cue of b.cues) this.sound.play(cue)
+      b.cues.clear()
+    }
+    if (b.over) this.sound.play(!b.win ? 'loss' : b.boss ? 'shatter' : 'clear')
     paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
     this.renderHUD()
-    if (this.lesson && b.over) {
+    if (!b.over) return
+    this.paused = true
+    if (this.lesson) return this.finishScene(b)
+    // Commit the result before playing the final shatter so a closed tab cannot lose the victory.
+    void this.commit(
+      (_, p) => b.finish(p),
+      () => this.finishScene(b),
+    )
+  }
+  finishScene(b: Battle) {
+    if (!b.win || !b.boss || this.options.speed === 2 || document.hidden) {
+      if (b.win && b.boss) this.sound.play('victory')
+      this.exitBattle(b)
+      return
+    }
+    const start = performance.now()
+    const animate = (now: number) => {
+      if (this.world !== b || !this.canvas || this.stop.signal.aborted) return
+      const t = Math.max(0, (now - start) / (this.options.speed ? 475 : 950))
+      if (t < 1) {
+        paint(this.canvas.getContext('2d')!, b, this.art, false, t)
+        this.endingFrame = requestAnimationFrame(animate)
+      } else {
+        this.endingFrame = 0
+        this.sound.play('victory')
+        this.exitBattle(b)
+      }
+    }
+    this.endingFrame = requestAnimationFrame(animate)
+  }
+  exitBattle(b: Battle) {
+    if (this.lesson) {
       this.lesson.finishDrill(b)
       this.world = null
       this.release()
@@ -758,17 +802,9 @@ export class Client extends Panel {
       } else this.show(this.lesson.run.phase)
       return
     }
-    if (b.over) {
-      this.paused = true
-      void this.commit(
-        (_, p) => b.finish(p),
-        () => {
-          this.world = null
-          if (this.run) this.resume()
-          else this.endUI()
-        },
-      )
-    }
+    this.world = null
+    if (this.run) this.resume()
+    else this.endUI()
   }
   tidy() {
     const s = this.run
@@ -780,9 +816,11 @@ export class Client extends Panel {
   }
   putOnBench(id: number, index: number) {
     this.bench = benchWith(this.run, this.bench, index, id)
+    this.sound.play('bench')
     this.show('prep')
   }
   flashFull(zone: Place) {
+    this.sound.play('full')
     const still = this.options.speed === 2 || matchMedia('(prefers-reduced-motion: reduce)').matches
     for (const el of this.app.querySelectorAll<HTMLElement>(`.socket[data-zone="${zone}"]`)) {
       const red = { borderColor: '#ff3843', boxShadow: 'inset 0 0 1em #ed102578,0 0 .42em #f11' }
@@ -805,13 +843,14 @@ export class Client extends Panel {
       return
     }
     try {
-      if (zone === 'trash') return void this.commit((r) => dismantle(r, id))
+      if (zone === 'trash') return void this.commit((r) => dismantle(r, id), undefined, 'trash')
       if (zone === 'bench') return this.putOnBench(id, index)
       const unstage = () => {
         if (fromBench) this.bench[this.bench.indexOf(id)] = 0
+        if (fromBench || this.run[zone][index]?.id === id) this.sound.play(zone)
         this.show('prep')
       }
-      if (this.run[zone][index]?.id === id) return unstage()
+      if (this.run[zone][index]?.id === id) return fromBench ? unstage() : undefined
       void this.commit((r) => moveGem(r, id, zone, index), unstage)
     } catch (e) {
       this.toast((e as Error).message)
@@ -822,7 +861,7 @@ export class Client extends Panel {
       void toggleFullscreen().catch(() => this.toast('浏览器未允许全屏，已保留横屏布局'))
       return
     }
-    if (this.busy) return
+    if (this.busy || this.endingFrame) return
     if (this.lesson) return this.lessonAction(input)
     const [cmd = '', arg = ''] = input.split(' '),
       i = Number(arg),
@@ -882,6 +921,11 @@ export class Client extends Panel {
         return this.settings()
       case 'sound':
         this.options.silent = !this.options.silent
+        if (this.options.silent) this.sound.hush()
+        else {
+          this.sound.unlock()
+          this.sound.play('bag')
+        }
         this.savePrefs()
         return this.settings()
       case 'history':
@@ -956,7 +1000,7 @@ export class Client extends Panel {
         if (!this.profile.tutorialSeen && !this.testing) return this.beginLesson()
         return resume()
       case 'choose':
-        return void this.commit((r) => choose(r, arg), resume)
+        return void this.commit((r) => choose(r, arg), resume, 'boost')
       case 'income': {
         const w = s.waves.at(-1)!
         return this.box(
@@ -984,7 +1028,7 @@ export class Client extends Panel {
         this.bench = stageGem(s, this.bench, i)
         this.show('prep')
         fly()
-        this.chime(860)
+        this.sound.play('bench')
         return
       }
       case 'collect': {
@@ -996,16 +1040,20 @@ export class Client extends Panel {
           () => {
             this.show('prep')
             fly()
-            this.chime(980, 0.13)
+            this.sound.play('bag')
           },
         )
       }
       case 'deploy':
-        return void this.commit((r) => {
-          const g = r.bag.find(Boolean)
-          check(g && !r.slots.some(Boolean))
-          moveGem(r, g.id, 'slots', 0)
-        })
+        return void this.commit(
+          (r) => {
+            const g = r.bag.find(Boolean)
+            check(g && !r.slots.some(Boolean))
+            moveGem(r, g.id, 'slots', 0)
+          },
+          undefined,
+          'slots',
+        )
       case 'party':
       case 'prep':
         this.locking = false
@@ -1021,24 +1069,31 @@ export class Client extends Panel {
       case 'gem': {
         const dest = s.slots.some((g) => g?.id === i) ? 'bag' : 'slots'
         if (!this.locking && !s[dest].includes(null)) return this.flashFull(dest)
-        return void this.commit((r) => {
-          const g = find(r, i)
-          check(g)
-          if (this.locking && this.page === 'prep') {
-            check(g.lock || ![this.bench[0], this.bench[2]].includes(i), '请先撤下副材')
-            g.lock = !g.lock
-            return
-          }
-          moveGem(r, i, dest, r[dest].indexOf(null))
-        })
+        return void this.commit(
+          (r) => {
+            const g = find(r, i)
+            check(g)
+            if (this.locking && this.page === 'prep') {
+              check(g.lock || ![this.bench[0], this.bench[2]].includes(i), '请先撤下副材')
+              g.lock = !g.lock
+              return
+            }
+            moveGem(r, i, dest, r[dest].indexOf(null))
+          },
+          undefined,
+          this.locking ? 'tap' : dest,
+        )
       }
       case 'sort':
         return void this.commit((r) => arrange(r, arg === 'type' ? 'type' : 'quality'))
       case 'unset':
+        this.sound.play('tap')
         this.bench[i] = 0
         return this.show('prep')
       case 'fill':
+        const previous = this.bench
         this.bench = autoFill(s, this.bench)
+        if (previous.some((id, j) => id !== this.bench[j])) this.sound.play('bench')
         if (!ready(s, this.bench)) this.toast('安全材料不足，可手动放入其他同级材料')
         return this.show()
       case 'merge': {
@@ -1051,7 +1106,7 @@ export class Client extends Panel {
           },
           () => {
             this.reset()
-            this.chime(900, 0.3)
+            this.sound.play('forge')
             const g = find(this.run, product)!
             if (g.l < 4 && !this.run.tray.includes(g)) this.bench[1] = product
             this.show('prep')
@@ -1065,9 +1120,9 @@ export class Client extends Panel {
           if (r.stock[i]) r.locks[i] = !r.locks[i]
         })
       case 'refresh':
-        return void this.commit((r) => refill(r))
+        return void this.commit((r) => refill(r), undefined, 'shop')
       case 'buy':
-        return void this.commit((r) => buy(r, i))
+        return void this.commit((r) => buy(r, i), undefined, 'buy')
       case 'sell': {
         const o = s.owned[i]!
         return this.box(
@@ -1076,7 +1131,7 @@ export class Client extends Panel {
         )
       }
       case 'sold':
-        return void this.commit((r) => sell(r, i))
+        return void this.commit((r) => sell(r, i), undefined, 'sell')
       default:
         this.dev?.menu(this, input)
     }

@@ -25,6 +25,17 @@ import {
 import type { VoltForm, IceForm, FireForm, Build, Profile, Run, WaveStats } from './state.ts'
 import { offer } from './prep.ts'
 
+export const threats = {
+  mushroom: 72,
+  moon: 62,
+  pad: 8,
+  inner: 22,
+  outer: 116,
+  arc: Math.PI / 4,
+  bolt: 13,
+  charge: 20,
+  bossCharge: 24,
+}
 export type Point = { x: number; y: number }
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
@@ -51,7 +62,7 @@ function swept(p: Point, a: Point, b: Point) {
     t = clamp(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1)
   return Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t)
 }
-type Warning = Point & { end: number; start: number; theta: number; kind: string; length: number }
+export type Warning = Point & { end: number; start: number; theta: number; kind: string; length: number }
 export type Mob = Point & {
   id: number
   k: number
@@ -128,6 +139,8 @@ export class Battle {
     strike: number
   })[] = []
   visuals: Fx[] = []
+  // The live client drains these after its fixed steps. Simulations need no audio context.
+  cues?: Set<import('./sound.ts').Cue>
   shots: Missile[] = []
   schedule: { time: number; k: number; phase: number; expires: number }[] = []
   events: { time: number; fn: () => void }[] = []
@@ -341,6 +354,7 @@ export class Battle {
   warn(e: Mob, kind: string, delay: number, length = 0, theta = angle(e, this.player)) {
     const p = ['落月', '缺月'].includes(kind) ? this.player : e
     if (kind === '缺月') theta = angle(p, { x: 640, y: 344 })
+    if (e.k === 8 || this.visible(e)) this.cues?.add('warn')
     e.warn = { ...at(p), kind, start: this.time, end: this.time + delay, length, theta }
   }
   enemy(e: Mob) {
@@ -360,7 +374,7 @@ export class Battle {
       Object.assign(e, offset(e, len, a.theta))
       bound(e)
       a.remaining -= len
-      if (!a.struck && swept(p, from, e) <= (k === 8 ? 24 : 20)) {
+      if (!a.struck && swept(p, from, e) <= (k === 8 ? threats.bossCharge : threats.charge)) {
         a.struck = true
         this.hurtBy(15, k === 8 ? '月蚀庭主 · 穿庭' : '棘角兽')
       }
@@ -379,8 +393,11 @@ export class Battle {
       if (w.end > now + 1e-7) return
       e.warn = null
       if (w.length) {
+        this.cues?.add('lunge')
         e.dash = { theta: w.theta, remaining: w.length, returning: w.kind === '穿庭·返', struck: false }
       } else if (k === 4) {
+        this.cues?.add('bow')
+        this.fx(w, 6, 'loose', 20, 0.22, { theta: w.theta })
         this.shots.push({
           ...at(w),
           theta: w.theta,
@@ -394,24 +411,36 @@ export class Battle {
         })
         e.ready = now + 4
       } else if (k === 5) {
-        if (d <= 72) this.hurtBy(20, '烬灯菇')
-        this.fx(e, 6, 'blast', 64)
+        if (d <= threats.mushroom) this.hurtBy(20, '烬灯菇')
+        this.cues?.add('quake')
+        this.cues?.add('kill')
+        this.fx(e, 6, 'bloom', threats.mushroom, 0.38)
+        this.fx(e, 6, 'death', 34, 0.32, { pulse: k, theta: e.id })
         e.hp = 0
       } else {
         const radius = dist(p, w)
         const delta = Math.acos(clamp(Math.cos(angle(w, p) - w.theta), -1, 1))
-        const edge = Math.PI / 4 - delta
+        const edge = threats.arc - delta
         const inSector =
           edge <= 0
-            ? radius >= 22 && radius <= 116
-            : radius >= 22 &&
-              radius <= 116 &&
+            ? radius >= threats.inner && radius <= threats.outer
+            : radius >= threats.inner &&
+              radius <= threats.outer &&
               Math.hypot(
                 radius * Math.sin(edge),
-                radius * Math.cos(edge) - clamp(radius * Math.cos(edge), 30, 108),
-              ) <= 8
-        if (w.kind === '落月' ? radius <= 62 : inSector) this.hurtBy(25, '月蚀庭主 · ' + w.kind)
-        if (w.kind === '落月') this.fx(w, 6, 'blast', 54)
+                radius * Math.cos(edge) -
+                  clamp(radius * Math.cos(edge), threats.inner + threats.pad, threats.outer - threats.pad),
+              ) <= threats.pad
+        if (w.kind === '落月' ? radius <= threats.moon : inSector) this.hurtBy(25, '月蚀庭主 · ' + w.kind)
+        this.cues?.add('quake')
+        this.fx(
+          w,
+          6,
+          w.kind === '落月' ? 'moon' : 'crescent',
+          w.kind === '落月' ? threats.moon : threats.outer,
+          0.46,
+          { theta: w.theta },
+        )
         e.ready = now + 2.5
       }
       return
@@ -448,6 +477,7 @@ export class Battle {
       r = this.report,
       i = c.slot
     e.hp -= n
+    this.cues?.add('hit')
     e.flash = this.time + 0.065
     if (e.k !== 10) {
       r.damage[i]! += n
@@ -463,9 +493,14 @@ export class Battle {
       this.second = true
       this.summon = this.time
       this.dashNext = true
-      this.fx(e, 6, 'blast', 70)
+      this.cues?.add('eclipse')
+      this.fx(e, 6, 'eclipse', 100, 0.78)
     }
     if (e.hp > 0) return
+    if (e.k !== 8) {
+      this.cues?.add(e.k === 10 ? 'chest' : 'kill')
+      this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, 0.32, { pulse: e.k, theta: e.id })
+    }
     this.fx(e, t, 'burst', 19, 0.28)
     if (e.k === 10) {
       r.boxes++
@@ -657,7 +692,7 @@ export class Battle {
         this.fx(a, 4, 'block', 16, 0.2, { wind: 'aegis', theta: a.theta })
         return false
       }
-      if (swept(this.player, p, a) <= 13) {
+      if (swept(this.player, p, a) <= threats.bolt) {
         this.hurtBy(10, '灯弓偶')
         return false
       }
@@ -1027,6 +1062,9 @@ export class Battle {
       this.guard = this.time + 0.4
     }
     if (contact + special > 0 && !safe) {
+      this.cues?.add('harm')
+      if (contact && touching && this.contact % 18 === 6)
+        this.fx(p, 6, 'claw', 22, 0.17, { theta: angle(touching, p), pulse: touching.k })
       this.hp -= contact + special
       if (this.practice) this.hp = Math.max(1, this.hp)
       this.hurt = this.time + 0.13
@@ -1059,6 +1097,7 @@ export class Battle {
     })
     const gained = this.income() - before
     if (gained > 0) {
+      this.cues?.add('coin')
       const stacks = crownStacks(s)
       s.gold += gained
       this.fx(this.player, 7, 'number', 0, 0.55, { text: '+' + gained + '金' })
