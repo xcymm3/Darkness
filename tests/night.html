@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><base href="/" /><title>月影庭园 · 敌袭演出校样</title>
+  <style>
+    * {
+      margin: 0;
+    }
+    body {
+      background: #0d1318;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+  </style>
+  <canvas width="1080" height="672"></canvas>
+  <script type="module">
+    import { Battle } from '/src/game/battle.ts'
+    import { paint, artNames } from '/src/game/paint.ts'
+    import { start, make } from '/src/game/state.ts'
+    const out = document.querySelector('canvas').getContext('2d')
+    const art = Object.fromEntries(
+      artNames.map((key) => {
+        const img = new Image()
+        img.src = '/moon/' + key + '.webp'
+        return [key, img]
+      }),
+    )
+    window.addEventListener('load', () => {
+      const query = new URLSearchParams(location.search)
+      const first = Number(query.get('frame') ?? 11)
+      const sheet = query.has('sheet')
+      if (sheet) {
+        out.canvas.width = 1080 * 3
+        out.canvas.height = 672 * 5
+      }
+      for (let frame = 0; frame < (sheet ? 15 : 1); frame++) {
+        out.setTransform(1, 0, 0, 1, 1080 * (frame % 3), 672 * Math.floor(frame / 3))
+        const tick = (first + frame) * 4
+        const cell = document.createElement('canvas')
+        cell.width = 1280
+        cell.height = 688
+        for (let i = 0; i < 4; i++) {
+          const s = start(77)
+          s.slots[0] = make(s, 0, { route: -1 })
+          s.done = i >= 2 ? 9 : 6
+          const b = new Battle(s)
+          b.schedule = []
+          b.cool[0] = 100
+          const kill = (e, f = 1) =>
+            b.damage(e, e.max * f, { slot: 0, b: b.builds[0], round: 1, n: e.max * f })
+          const spawn = (k, x, y) => {
+            const e = b.spawn(k, { x, y })
+            e.ready = 100
+            return e
+          }
+          const lord = b.boss
+          if (lord) {
+            lord.x = 805
+            lord.y = 326
+            lord.ready = 100
+          }
+          if (i === 2) {
+            b.tick = 120
+            b.time = 2
+          }
+          if (i === 0) {
+            b.warn(spawn(3, 496, 324), '冲锋', 0.9, 200)
+            b.warn(spawn(4, 749, 412), '瞄准', 0.8)
+            spawn(7, 798, 329)
+          } else if (i === 1) {
+            b.warn(spawn(5, 586, 360), '自爆', 1.1)
+            for (const [n, k] of [0, 2, 1, 6].entries()) {
+              const e = spawn(k, 776 - n * 17, 265 + n * 49)
+              b.later(0.55 + n * 0.45, () => kill(e))
+            }
+          } else if (i === 2) {
+            kill(lord, 0.52)
+            b.summon = Infinity
+            b.warn(lord, '缺月', 1.4)
+          } else {
+            b.warn(lord, '穿庭', 1, 240)
+            b.later(1.94, () => kill(lord))
+          }
+          for (let n = 0; n < tick && !b.over; n++) b.advance(0, 0, true)
+          paint(cell.getContext('2d'), b, art, false, b.win ? Math.min(1, (tick - b.tick) / 57) : 0)
+          const x = 10 + (i % 2) * 534,
+            y = 8 + Math.floor(i / 2) * 332
+          out.fillStyle = '#19252b'
+          out.fillRect(x, y, 526, 324)
+          out.drawImage(cell, 134, 57, 1012, 574, x + 1, y + 26, 524, 297)
+          out.fillStyle = '#e95650'
+          out.font = 'bold 16px Georgia'
+          out.fillText(['I', 'II', 'III', 'IV'][i], x + 13, y + 19)
+          out.font = 'bold 16px "Microsoft YaHei"'
+          out.fillStyle = '#ffedcd'
+          out.fillText(
+            [
+              '棘角兽 · 冲锋   /   瞄准',
+              '烬灯菇 · 自爆   /   消散',
+              '月蚀庭主 · 半血转化   /   缺月',
+              '月蚀庭主 · 穿庭   /   击破',
+            ][i],
+            x + 48,
+            y + 19,
+          )
+        }
+      }
+    })
+  </script>
+</html>
