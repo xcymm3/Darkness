@@ -2,6 +2,7 @@ import {
   build,
   has,
   familiarCount,
+  fireForm,
   crownStacks,
   cfg,
   end,
@@ -13,7 +14,7 @@ import {
   shuffle,
   skill,
 } from './state.ts'
-import type { Build, Profile, Run, WaveStats } from './state.ts'
+import type { FireForm, Build, Profile, Run, WaveStats } from './state.ts'
 import { offer } from './prep.ts'
 
 export type Point = { x: number; y: number }
@@ -65,7 +66,9 @@ export type Mob = Point & {
   flash: number
 }
 type Cast = { slot: number; b: Build; n: number; round: number }
-type Fx = Point & {
+export type Fx = Point & {
+  form?: FireForm
+  theta?: number
   type: number
   style: string
   r: number
@@ -75,6 +78,7 @@ type Fx = Point & {
   text?: string
 }
 type Missile = Point & {
+  form?: FireForm
   target: Mob | null
   speed: number
   theta: number
@@ -529,7 +533,8 @@ export class Battle {
     this.damage(e, c.n * scale * (crit ? c.b.mult : 1), c)
   }
   blast(p: Point, c: Cast, r: number, m: number) {
-    this.fx(p, c.b.g.t, 'blast', r)
+    const echo = c.b.g.t === 0 && fireForm(c.b.g) === 'chain'
+    this.fx(p, c.b.g.t, echo ? 'echo' : 'blast', r, echo ? 0.36 : 0.22)
     for (const e of this.near(p, r)) this.damage(e, c.n * m, c)
   }
   pool(p: Point, c: Cast, r: number, n: number) {
@@ -547,10 +552,11 @@ export class Battle {
           this.hit(e, c)
       })
   }
-  shoot(p: Point, e: Mob, type: number, apply: (e: Mob) => void) {
+  shoot(p: Point, e: Mob, type: number, apply: (e: Mob) => void, form?: FireForm) {
     // Wind alone steers after launch. A straight projectile may hit an intervening enemy.
     this.shots.push({
       ...at(p),
+      ...(form ? { form } : {}),
       t: type,
       speed: type === 4 ? 580 : 320,
       theta: angle(p, e),
@@ -623,7 +629,7 @@ export class Battle {
     const ray = (a: Point, b: Point, w = 2) =>
       this.fx(a, t, t === 5 ? 'thorn' : 'ray', w, 0.18, { to: at(b) })
     const area = (center: Point, radius: number, m = 1) => {
-      this.fx(center, t, 'blast', radius)
+      this.fx(center, t, 'blast', radius, 0.22, t === 0 ? { form: fireForm(g) } : {})
       for (const f of this.near(center, radius)) this.hit(f, c, m)
     }
     const line = (a: Point, dir: number, len: number, width: number, limit = Infinity, m = 1) => {
@@ -637,6 +643,7 @@ export class Battle {
       return hits
     }
     if (t === 0) {
+      const form = fireForm(g)
       if (r === 2) {
         const center = at(
           list
@@ -644,30 +651,50 @@ export class Battle {
             .map((e) => ({ e, n: this.near(e, 54).length }))
             .sort((a, b) => b.n - a.n)[0]!.e,
         )
-        this.fx(center, 0, 'zone', 65, 1)
-        for (let i = 0; i < (max ? 9 : 5); i++)
-          this.later(i * 0.12, () => {
-            const point = offset(center, i ? 32 : 0, i * 2.4)
-            ray(offset(point, 72, -1.8), point)
-            area(point, max ? 50 : 38, 0.9)
-            if (max) this.later(0.38, () => area(point, 38, 0.5))
+        this.fx(center, 0, 'zone', 65, max ? 1.4 : 0.74, { form })
+        for (let i = 0; i < (max ? 9 : 5); i++) {
+          const point = offset(center, i ? 32 : 0, i * 2.4)
+          // Lead each scheduled hit visually without delaying its damage or consuming RNG.
+          const impact = this.time + i * 0.12
+          this.fx(point, 0, 'comet', max ? 50 : 38, 0.24, {
+            start: impact - 0.24,
+            end: impact + 0.1,
+            form,
+            theta: 1.98 + 0.09 * Math.sin(i * 5),
           })
+          this.later(i * 0.12, () => {
+            area(point, max ? 50 : 38, 0.9)
+            if (max) {
+              this.fx(point, 0, 'coal', 38, 0.38, { form })
+              this.later(0.38, () => area(point, 38, 0.5))
+            }
+          })
+        }
       } else if (r === 3) {
         for (let i = 0; i < (max ? 10 : 5); i++)
           this.later(0.08 * i, () => {
             const a = theta + (max ? (tau * i) / 10 : 0)
-            for (const d of [-0.48, 0, 0.48]) ray(this.player, offset(this.player, 155, a + d))
+            this.fx(this.player, t, 'jet', 155, max ? 0.26 : 0.12, { form, theta: a })
             for (const e of this.near(this.player, 155))
               if (Math.cos(angle(this.player, e) - a) > 0.83) this.hit(e, c, 0.7)
           })
       } else
         for (let i = 0; i < count; i++)
-          this.shoot(p, aim(i), t, (e) => {
-            if (r !== 1) return this.hit(e, c)
-            const group = this.near(e, 66)
-            area(e, 66, 1.35)
-            if (max) for (const f of group) if (f.hp <= 0) this.blast(f, c, 65, 1)
-          })
+          this.shoot(
+            p,
+            aim(i),
+            t,
+            (e) => {
+              if (r !== 1) {
+                this.fx(e, 0, 'spark', 22, 0.2, { form, theta: angle(p, e) })
+                return this.hit(e, c)
+              }
+              const group = this.near(e, 66)
+              area(e, 66, 1.35)
+              if (max) for (const f of group) if (f.hp <= 0) this.blast(f, c, 65, 1)
+            },
+            form,
+          )
     } else if (t === 1) {
       if (r === 1 || r === 2) {
         const radius = r === 1 ? 96 : 132

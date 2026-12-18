@@ -622,7 +622,7 @@ export class Client extends Panel {
     this.app.innerHTML = `<section class="field" id="world">
    <canvas id="stage"></canvas>
    <div class="health"></div><div class="waveTitle"></div><div class="timer"></div>
-   <div class="slotsHud ${this.options.hand ? 'west' : ''}">${b.builds.map((o) => '<div data-id="' + (o?.g.id ?? 0) + '">' + (o ? gem(o.g.t) : '—') + '<b></b></div>').join('')}</div>
+   <div class="slotsHud ${this.options.hand ? 'west' : ''}">${b.builds.map((o) => '<div data-id="' + (o?.g.id ?? 0) + '">' + (o ? gem(o.g) : '—') + '<b></b></div>').join('')}</div>
    <div id="stick" hidden><i></i></div>${btn('Ⅱ', 'pause', 'pause', false, '暂停')}</section>`
     const field = this.app.querySelector<HTMLElement>('#world')!
     this.canvas = field.querySelector('canvas')!

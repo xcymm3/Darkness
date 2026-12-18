@@ -229,6 +229,21 @@ export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
 export const isGold = (g: Gem) => g.route >= 0
 export const skill = (g: Gem) =>
   !isGold(g) ? types[g.t]! : routes[g.t * 4 + g.route]![g.l === 4 ? 1 : 0]!
+// Base, then one pair per route in catalog order (gold, level four).
+export const fireForms = [
+  'ember',
+  'triple',
+  'salvo',
+  'burst',
+  'chain',
+  'rain',
+  'meteor',
+  'breath',
+  'inferno',
+] as const
+export type FireForm = (typeof fireForms)[number]
+export const fireForm = (g: Pick<Gem, 'route' | 'l'>) =>
+  fireForms[g.route < 0 ? 0 : 1 + 2 * g.route + Number(g.l === 4)]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null

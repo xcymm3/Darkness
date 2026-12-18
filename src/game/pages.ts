@@ -94,7 +94,7 @@ export class Panel {
         .map((g, i) => {
           if (!g) return '<p>空槽 ' + (i + 1) + '</p>'
           const b = build(s, g)
-          return `<div class="between" data-id="${g.id}">${gem(g.t)}<b>${label(g)}</b>基准 ${(b.base * (1 + b.damage)).toFixed(1)} · ${b.interval.toFixed(2)}s · 暴击 ${Math.round(b.crit * 100)}% ${btn('卸下', 'gem ' + g.id)}</div>`
+          return `<div class="between" data-id="${g.id}">${gem(g)}<b>${label(g)}</b>基准 ${(b.base * (1 + b.damage)).toFixed(1)} · ${b.interval.toFixed(2)}s · 暴击 ${Math.round(b.crit * 100)}% ${btn('卸下', 'gem ' + g.id)}</div>`
         })
         .join(
           '',

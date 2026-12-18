@@ -1,4 +1,5 @@
 import { canvasSize, ground } from './ground.ts'
+import { burning, fireEffect, fireShot } from './fire.ts'
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
 export const artNames = [
@@ -63,9 +64,7 @@ function border(g: CanvasRenderingContext2D, x: number, y: number, scale: number
 }
 // Eight columns. The first six rows hold the 48-frame idle, then two rows of walking.
 export function witchFrame(face: number, moving: boolean, distance: number, time: number) {
-  const n = moving
-    ? 48 + (Math.floor((distance * 16) / (137 * 0.64)) % 16)
-    : Math.floor(time / 0.04) % 48
+  const n = moving ? 48 + (Math.floor((distance * 16) / (137 * 0.64)) % 16) : Math.floor(time / 0.04) % 48
   return { key: facing[face]!, x: (n % 8) * 148, y: Math.floor(n / 8) * 240 }
 }
 
@@ -169,9 +168,12 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
         9,
       )
     const marks = Object.keys(e.marks).filter((k) => e.marks[+k]! > now)
-    marks.forEach((k, i) =>
-      dot({ x: e.x + 6 * (i - (marks.length - 1) / 2), y: e.y - 32 }, 2.5, colors[+k]!, '#000'),
-    )
+    marks.forEach((k, i) => {
+      const x = e.x + 8 * (i - (marks.length - 1) / 2),
+        y = e.y - (e.k === 8 ? 56 : 32)
+      if (k === '0') burning(g, x, y, reduced ? 0 : now * 17 + e.id)
+      else dot({ x, y }, 2.5, colors[+k]!, '#000')
+    })
     if (e.flash > now && !reduced) dot(e, 6, '#fff9d3af')
     if (e.until > now || e.freeze > now) {
       g.save()
@@ -324,6 +326,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#75beb617', '#88c8b5aa')
   for (const v of b.visuals) {
     if (v.style === 'number') continue
+    if (v.type === 0) {
+      fireEffect(g, v, now, reduced)
+      continue
+    }
     const color = colors[v.type]!,
       t = (now - v.start) / (v.end - v.start)
     if (v.style === 'burst') {
@@ -391,6 +397,11 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     g.save()
     g.translate(a.x, a.y)
     g.rotate(a.theta)
+    if (a.t === 0) {
+      fireShot(g, a.form ?? 'ember', now, reduced)
+      g.restore()
+      continue
+    }
     if (!reduced) {
       g.fillStyle = color + 'c9'
       g.beginPath()
@@ -424,7 +435,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
               ? 'M9 0Q6 10 -10 0Q6 -10 9 0Z'
               : 'M-14 2Q-8 1 -9 -6L-4 -4Q4 -11 8 -1Q7 9 -6 6L-3 4Z'
         const form = new Path2D(shape)
-        g.fillStyle = a.t === 0 ? '#cc241a' : color
+        g.fillStyle = color
         g.fill(form)
         g.strokeStyle = bone
         g.lineWidth = 1
