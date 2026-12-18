@@ -199,7 +199,7 @@ export function spin(s: Run, fixture?: number[]) {
   resolveSpin(s, -1, fixture)
 }
 export function nudge(s: Run, column: number, top?: number) {
-  check(s.spins > 0 && s.board.length === 9 && [0, 1, 2].includes(column), '请先旋转一次')
+  check(s.spins > 0 && s.board.length === 9 && [0, 1, 2].includes(column), '请先织造一次')
   resolveSpin(s, column, undefined, top)
 }
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {

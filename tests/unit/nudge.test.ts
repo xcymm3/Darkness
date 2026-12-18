@@ -46,7 +46,7 @@ test('三列微调分别只播放一个短转轮，触发横线和当前列竖�
     const panel = new Panel()
     panel.spinIndex = 0
     panel.nudging = col
-    panel.oldColumn = board.filter((_, i) => i % 3 === col)
+    panel.previousBoard = board
     const html = panel.prep(s)
     assert.equal(html.match(/data-do="nudge /g)?.length, 3)
     assert.equal(html.match(/strip shift/g)?.length, 1)

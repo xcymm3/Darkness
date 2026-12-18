@@ -17,6 +17,7 @@ import { price, refreshFee, spinCost, nudgeCost } from './prep.ts'
 import { qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
+import { loomFrame, pullCord, thread } from './loom.ts'
 import { btn, gem } from './icons.ts'
 
 export type Station = {
@@ -25,7 +26,8 @@ export type Station = {
   locking: boolean
   spinIndex: number
   nudging?: number
-  oldColumn?: number[]
+  previousBoard?: number[]
+  pulled?: boolean
   landing: boolean
 }
 const gearCells: Record<string, number> = {
@@ -63,8 +65,8 @@ const refresh =
 const trash =
   '<div data-zone="trash" class="trash-bin" role="img" aria-label="拖入元素，松手立即销毁，无返还"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M6 10H26L24 28Q24 30 22 30H10Q8 30 8 28Z"/><path stroke="#420c15" stroke-width="2" stroke-linecap="round" d="M12 14L13 25M16 14V25M20 14L19 25"/><path class="lid" fill="currentColor" d="M4 9V6H11L12 3H20L21 6H28V9Z"/></svg></div>'
 function openingTip(s: Run, u: Station) {
-  if (u.spinIndex >= 0) return '等待转轮停下'
-  if (!s.total) return '拉动摇杆，首抽必中'
+  if (u.spinIndex >= 0) return '等待织带停下'
+  if (!s.total) return '下拉金环，首抽必中'
   if (s.slots.some(Boolean)) return '准备就绪，点击出发'
   if (s.bag.some(Boolean)) return '点击或拖动元素上阵'
   if (u.bench.some(Boolean)) return '拖至出战位或点格撤下'
@@ -95,13 +97,6 @@ function shelf(s: Run, u: Station) {
  ${btn(refresh + '刷新 ' + coin + cost, 'refresh', 'sky', s.locks.slice(0, 3).every(Boolean) || s.gold < cost)}
  </section>`
 }
-const lamps = (n: number) =>
-  '<div class="lamps">' +
-  seq(n)
-    .map(() => '<i></i>')
-    .join('') +
-  '</div>'
-const marquee = '<div class="marquee" aria-hidden="true"></div>'
 export function boostProgress(s: Run) {
   return (
     [
@@ -113,7 +108,9 @@ export function boostProgress(s: Run) {
       .join(' · ') || '强化记录 · ' + s.cards.length + '/5'
   )
 }
-export const ROLL_MS = 2850
+export const ROLL_MS = 3420
+export const PULL_MS = 460
+const idleBoard = [0, 2, 3, 1, 0, 1, 3, 1, 2]
 export function unclaimed(s: Run, u: Station) {
   return s.tray.filter((g) => !u.bench.includes(g.id) && (u.spinIndex < 0 || !s.fresh.includes(g.id)))
 }
@@ -140,33 +137,37 @@ function prizes(s: Run, u: Station) {
 function machine(s: Run, u: Station) {
   const busy = u.spinIndex >= 0,
     r = busy ? s.rounds[u.spinIndex] : s.rounds.at(-1)
-  const board = r?.board ?? (s.board.length ? s.board : [0, 2, 3, 1, 0, 1, 3, 1, 2])
+  const board = r?.board ?? (s.board.length ? s.board : idleBoard)
+  const previous = u.previousBoard?.length ? u.previousBoard : idleBoard
   const hit = r?.lines ?? [],
     fee = spinCost(s),
     shiftCost = nudgeCost(s)
   const nudging = busy && (u.nudging ?? -1) >= 0
   const tip = busy
-    ? '转轮旋转中…'
+    ? nudging
+      ? '微调织带…'
+      : '织造中…'
     : s.note || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
-  return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="幸运老虎机">
- <div class="cabinet">
- ${marquee}
- <div class="casing">
- ${lamps(11)}
- <div class="reel-area">${lamps(8)}
+  return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="命运织机">
+ <div class="cabinet"><div class="casing">
+ <div class="loom ${u.pulled ? 'pulled' : ''} ${u.landing ? 'landing' : ''}">${loomFrame}
  <div class="window">
  ${seq(3)
    .map((column) => {
      const turns = 8 + column * 3
-     // A six-symbol loop feeds the brake strip. The last three symbols are the settled column.
-     const cycle = seq(6).map((n) => (n + column * 2 + s.total) % elements.length)
+     // Scroll down from the previous board to the first three cells.
      const settled = seq(3).map((row) => board[row * 3 + column]!)
+     const old = seq(3).map((row) => previous[row * 3 + column]!)
      const shift = nudging && column === u.nudging
      const symbols = shift
-       ? [settled[0]!, ...(u.oldColumn ?? settled)]
+       ? [settled[0]!, ...old]
        : busy && !nudging
-         ? [...cycle, ...cycle, ...settled]
+         ? [
+             ...settled,
+             ...seq(2 * turns).map((n) => (n + column * 2 + s.total) % elements.length),
+             ...old,
+           ]
          : settled
      return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${symbols.map((t, n) => `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(n * 3 + column)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
    })
@@ -182,17 +183,12 @@ function machine(s: Run, u: Station) {
      ),
    )
    .join('')}
- <svg class="win-lines" viewBox="0 0 300 300" preserveAspectRatio="none">${hit
-   .map((l) => {
-     const a = l[0]!,
-       b = l[2]!
-     return `<line x1="${50 + 100 * (a % 3)}" y1="${50 + 100 * Math.floor(a / 3)}" x2="${50 + 100 * (b % 3)}" y2="${50 + 100 * Math.floor(b / 3)}"/>`
-   })
-   .join('')}</svg>
- </div>${lamps(8)}</div>
- ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, '拉动摇杆，花费' + fee + '金币')}
+ <svg class="win-lines" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${busy ? '' : hit.map((l) => thread(l[0]!, l[2]!, u.landing)).join('')}</svg>
+ </div>
+ ${btn(pullCord, 'pay', 'lever', s.gold < fee || busy, '下拉金环或点按织造，花费' + fee + '金币')}
+ </div>
  ${btn(tip, 'records', 'readout', busy)}
- <div class="spin-buttons">${busy ? (u.lesson ? btn('转动中', 'skip', 'crimson', true) : btn('跳过演出', 'skip', 'crimson')) : btn('旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
+ <div class="spin-buttons">${busy ? (u.lesson ? btn('织造中', 'skip', 'crimson', true) : btn('跳过演出', 'skip', 'crimson')) : btn('织造 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
  </div></div>
  <div class="pity">${
    s.done

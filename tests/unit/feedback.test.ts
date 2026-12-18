@@ -5,6 +5,7 @@ import { start, make, empty, statsFor, gears, seq } from '../../src/game/state.t
 import { validate } from '../../src/game/save.ts'
 import { Panel } from '../../src/game/pages.ts'
 import { facts } from '../../src/game/inspect.ts'
+import { pullDistance, thread } from '../../src/game/loom.ts'
 import { landingSpot } from '../../src/game/station.ts'
 import { canvasSize } from '../../src/game/ground.ts'
 
@@ -25,16 +26,46 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
   )
   assert.equal(columns[1]!.match(/symbol won/g)?.length, 3)
   assert.match(html, /x1="150" y1="50" x2="150" y2="250"/)
+  assert.match(html, /命运织机/)
+  assert.match(html, /loom-ring/)
+  assert.doesNotMatch(html, /class="shuttle"/)
+  panel.landing = true
+  assert.match(panel.prep(s), /class="shuttle"/)
+  panel.landing = false
+  panel.previousBoard = [1, 2, 3, 4, 5, 0, 2, 3, 4]
   panel.spinIndex = 0
   const spinning = panel.prep(s).split('<div class="reel">').slice(1)
   assert.deepEqual(
     spinning.map((col) => Array.from(col.matchAll(/data-type="(\d+)"/g), (m) => Number(m[1])).slice(-3)),
+    [
+      [1, 4, 2],
+      [2, 5, 3],
+      [3, 0, 4],
+    ],
+  )
+  assert.deepEqual(
+    spinning.map((col) =>
+      Array.from(col.matchAll(/data-type="(\d+)"/g), (m) => Number(m[1])).slice(0, 3),
+    ),
     [
       [0, 3, 5],
       [1, 1, 1],
       [2, 4, 0],
     ],
   )
+})
+test('金环行程随织机高度缩放，回拉与超程限制在两端', () => {
+  assert.equal(pullDistance(-15, 320), 0)
+  assert.equal(pullDistance(56, 320), 0.5)
+  assert.equal(pullDistance(56, 160), 1)
+  assert.equal(pullDistance(200, 320), 1)
+  assert.equal(pullDistance(0, 0), 0)
+})
+test('织梭沿中奖线穿行，静态盘面只留红线', () => {
+  assert.ok(thread(2, 6, true).includes('translate(250 50) rotate(135)'))
+  assert.ok(thread(0, 6, true).includes('rotate(90)'))
+  assert.match(thread(3, 5, true), /--across:200px/)
+  assert.doesNotMatch(thread(3, 5, false), /shuttle/)
 })
 test('地面可重叠且与顺序无关，元素和装备都提供悬浮信息', () => {
   const s = start(24)
