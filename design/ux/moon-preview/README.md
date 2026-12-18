@@ -1,5 +1,11 @@
 # 月影庭园 · 极简暗黑风
 
+[毒系九种形态与战斗截图](poison/) · [特效动图](poison/poison.gif)
+
+[风系九种形态与战斗截图](wind/) · [特效动图](wind/wind.gif)
+
+[暗系九种形态与战斗截图](shadow/) · [特效动图](shadow/shadow.gif)
+
 [电系九种形态与战斗截图](volt/) · [特效动图](volt/volt.gif)
 
 [冰系九种形态与战斗截图](ice/) · [特效动图](ice/ice.gif)

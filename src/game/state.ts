@@ -227,8 +227,7 @@ export const has = (s: Run, id: string) => s.cards.includes(id)
 export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
 // 特殊路线随金色品质生成，升到四级时沿用同一条路线的进阶形态。
 export const isGold = (g: Gem) => g.route >= 0
-export const skill = (g: Gem) =>
-  !isGold(g) ? types[g.t]! : routes[g.t * 4 + g.route]![g.l === 4 ? 1 : 0]!
+export const skill = (g: Gem) => (!isGold(g) ? types[g.t]! : routes[g.t * 4 + g.route]![g.l === 4 ? 1 : 0]!)
 // Base, then one pair per route in catalog order (gold, level four).
 export const fireForms = [
   'ember',
@@ -266,10 +265,49 @@ export const voltForms = [
   'judgment',
 ] as const
 export type VoltForm = (typeof voltForms)[number]
+export const poisonForms = [
+  'vial',
+  'brew',
+  'deluge',
+  'acid',
+  'blight',
+  'plague',
+  'pestilence',
+  'venom',
+  'rupture',
+] as const
+export type PoisonForm = (typeof poisonForms)[number]
+export const windForms = [
+  'blade',
+  'flight',
+  'squall',
+  'twister',
+  'hurricane',
+  'barrier',
+  'aegis',
+  'step',
+  'wake',
+] as const
+export type WindForm = (typeof windForms)[number]
+export const shadowForms = [
+  'cat',
+  'clowder',
+  'parade',
+  'wolf',
+  'fenrir',
+  'raven',
+  'flock',
+  'knight',
+  'king',
+] as const
+export type ShadowForm = (typeof shadowForms)[number]
 const formIndex = (g: Pick<Gem, 'route' | 'l'>) => (g.route < 0 ? 0 : 1 + 2 * g.route + Number(g.l === 4))
 export const fireForm = (g: Pick<Gem, 'route' | 'l'>) => fireForms[formIndex(g)]!
 export const iceForm = (g: Pick<Gem, 'route' | 'l'>) => iceForms[formIndex(g)]!
 export const voltForm = (g: Pick<Gem, 'route' | 'l'>) => voltForms[formIndex(g)]!
+export const poisonForm = (g: Pick<Gem, 'route' | 'l'>) => poisonForms[formIndex(g)]!
+export const windForm = (g: Pick<Gem, 'route' | 'l'>) => windForms[formIndex(g)]!
+export const shadowForm = (g: Pick<Gem, 'route' | 'l'>) => shadowForms[formIndex(g)]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null

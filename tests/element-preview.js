@@ -10,8 +10,8 @@ import { collect } from '/src/game/inventory.ts'
 const element = document.body.dataset.element
 const ice = element === 'ice',
   volt = element === 'volt'
-const kind = volt ? 2 : ice ? 1 : 0
-const title = ['火', '冰', '电'][kind]
+const kind = ['fire', 'ice', 'volt', 'poison', 'wind', 'shadow'].indexOf(element)
+const title = '火冰电毒风暗'[kind]
 const params = new URLSearchParams(location.search)
 const root = document.querySelector('#test')
 const art = Object.fromEntries(
@@ -135,12 +135,154 @@ function voltTargets(b, i, enemy) {
     ])
       enemy(x, y, k)
 }
+// Fixed encounters. Warm-ups exercise the actual five-hit detonation, familiars and movement charge.
+const showcase = {
+  poison: {
+    ticks: [14, 18, 34, 34, 86, 25, 26, 44, 26],
+    view: [
+      [391, 1.94, -2],
+      [388, 1.5, 5],
+      [320, 1.24, 7],
+      [396, 1.64, 5],
+      [397, 1.32, 0],
+      [394, 1.56, 3],
+      [394, 1.56, 3],
+      [396, 1.85, 0],
+      [396, 1.55, 0],
+    ],
+  },
+  wind: {
+    ticks: [11, 13, 12, 20, 20, 9, 10, 30, 11],
+    view: [
+      [411, 1.77, 0],
+      [392, 1.49, 1],
+      [320, 1.19, 0],
+      [395, 1.57, 3],
+      [395, 1.55, 3],
+      [320, 1.16, 1],
+      [320, 1.16, 1],
+      [290, 1.48, 0],
+      [320, 1.28, 0],
+    ],
+  },
+  shadow: {
+    ticks: [15, 14, 11, 17, 17, 16, 17, 26, 26],
+    view: [
+      [405, 1.81, 3],
+      [350, 1.48, 3],
+      [320, 1.24, 0],
+      [404, 1.86, 0],
+      [404, 1.69, 3],
+      [395, 1.57, 5],
+      [397, 1.45, 8],
+      [388, 1.66, 0],
+      [388, 1.64, 0],
+    ],
+  },
+}
+function showTrio(b, i, frame) {
+  b.schedule = []
+  b.mobs = []
+  const place = (x, y, k = 2, hp = 2000) => {
+    const m = b.spawn(k, { x: b.player.x + x, y: b.player.y + y })
+    m.wait = 6
+    m.hp = m.max = hp
+  }
+  const run = (n, dx = 0) => {
+    for (let j = 0; j < n; j++) b.advance(dx, 0)
+  }
+  const fan = () => {
+    for (const a of [-0.49, 0.04, 0.49]) place(159 * Math.cos(a), 145 * Math.sin(a))
+  }
+  const circle = (r = 158) => {
+    for (let j = 0; j < 7; j++) {
+      const a = (j * 2 * Math.PI) / 7
+      place(Math.cos(a) * r, Math.sin(a) * r * 0.56, j % 2 ? 2 : 3)
+    }
+  }
+  if (element === 'poison') {
+    if (i === 1) fan()
+    else if (i === 2) circle(144)
+    else if (i === 5 || i === 6) {
+      place(125, 0, 0, 4)
+      for (const y of [-49, 49]) place(156, y, 3)
+      place(181, 0, 2)
+    } else {
+      place(144, -5)
+      if (i === 3 || i === 4 || i === 8) {
+        place(176, 39, 3)
+        place(186, -48, 4)
+      }
+      if (i === 8) run(120)
+    }
+  } else if (element === 'wind') {
+    if (i === 0) place(205, -30)
+    else if (i === 1) fan()
+    else if (i === 2) circle(168)
+    else if (i === 3 || i === 4) {
+      place(158, -6)
+      place(174, 38, 3)
+      place(193, -40, 4)
+    } else if (i <= 6) {
+      place(-91, 34, 4)
+      place(87, -26)
+      place(90, 49, 3)
+      // A bat flies in after the first knockback so the barrier can pulse again.
+      b.later(0.18, () => {
+        place(-125, -42, 1)
+        b.mobs.at(-1).wait = 0
+      })
+      if (i === 6)
+        b.shots.push({
+          x: b.player.x - 166,
+          y: b.player.y - 40,
+          theta: 0,
+          speed: 420,
+          until: 2,
+          t: 6,
+          target: null,
+          apply: () => {},
+        })
+    } else {
+      if (i === 8) run(34, 1)
+      circle(145)
+      place(72, 8)
+    }
+  } else {
+    if (i < 3) {
+      run(23)
+      if (i === 0) place(176, -24)
+      else if (i === 1) fan()
+      else circle()
+    } else {
+      place(141, 0, 2, 4000)
+      if (i === 4) place(174, 36, 3)
+      if (i === 5 || i === 6) {
+        place(173, -24, 3)
+        if (i === 6) {
+          place(189, 61, 3)
+          place(201, -63, 4)
+          place(-116, 102, 1)
+        }
+      }
+      if (i >= 7) place(145, 45, 4)
+    }
+  }
+  if (i !== 2 && !(element === 'wind' && i >= 5)) {
+    place(-213, 48, 3)
+    place(-230, -80, 1)
+    place(286, 130, 4)
+  }
+  run(frame, element === 'wind' && i >= 7 ? 1 : 0)
+}
 window.addEventListener('load', () => {
-  const ticks = volt
-    ? [6, 6, 6, 6, 15, 6, 6, 10, 11]
-    : ice
-      ? [6, 11, 9, 10, 10, 12, 12, 6, 10]
-      : [20, 16, 15, 29, 30, 10, 21, 12, 23]
+  const ticks =
+    showcase[element]?.ticks ??
+    (volt
+      ? [6, 6, 6, 6, 15, 6, 6, 10, 11]
+      : ice
+        ? [6, 11, 9, 10, 10, 12, 12, 6, 10]
+        : [20, 16, 15, 29, 30, 10, 21, 12, 23])
   function spell(s, i) {
     const g = make(s, kind, { route: Math.floor((i - 1) / 2) })
     g.l = i > 0 && i % 2 === 0 ? 4 : 1
@@ -156,6 +298,7 @@ window.addEventListener('load', () => {
   }
   // Set up a fixed encounter. Projectiles, combat events and rendering run on the game clock.
   function encounter(b, i, frame) {
+    if (kind >= 3) return showTrio(b, i, frame)
     targets(b, i)
     for (let j = 0; j < frame; j++) b.advance(0, 0)
   }
@@ -240,7 +383,7 @@ window.addEventListener('load', () => {
     canvas.width = 1280
     canvas.height = 688
     paint(canvas.getContext('2d'), b, art)
-    const [center, zoom, horizon] = framing[kind][i]
+    const [center, zoom, horizon] = (showcase[element]?.view ?? framing[kind])[i]
     canvas.style.width = 640 * zoom + 'px'
     canvas.style.height = 344 * zoom + 'px'
     canvas.style.left = `calc(50% - ${zoom * center}px)`
@@ -269,11 +412,13 @@ window.addEventListener('load', () => {
     s.stock = ['F' + (kind + 1), 'G1', 'T1']
     spin(
       s,
-      volt
-        ? [2, 2, 2, 1, 4, 5, 0, 3, 1]
-        : ice
-          ? [1, 1, 1, 0, 4, 5, 2, 3, 0]
-          : [0, 0, 0, 1, 4, 5, 2, 3, 1],
+      kind >= 3
+        ? [kind, kind, kind, 1, 2, 0, 0, 3, 1]
+        : volt
+          ? [2, 2, 2, 1, 4, 5, 0, 3, 1]
+          : ice
+            ? [1, 1, 1, 0, 4, 5, 2, 3, 0]
+            : [0, 0, 0, 1, 4, 5, 2, 3, 1],
     )
     c.show('prep', true)
     const line = root.querySelector('.win-lines')
