@@ -100,9 +100,6 @@
   .station :is(.product, .gear-cell, .pin, .symbol) {
     touch-action: none;
   }
-  .garden .station .lesson-card button {
-    min-height: var(--tap);
-  }
   .garden .menu button {
     min-height: 40px;
   }

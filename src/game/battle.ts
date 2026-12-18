@@ -99,8 +99,7 @@ export class Battle {
   mobs: Mob[] = []
   duration: number
   coins: (Point & { box: boolean; pulled: boolean })[] = []
-  companions: (Point & { slot: number; kind: number; index: number; side: number; strike: number })[] =
-    []
+  companions: (Point & { slot: number; kind: number; index: number; side: number; strike: number })[] = []
   visuals: Fx[] = []
   shots: Missile[] = []
   schedule: { time: number; k: number; phase: number; expires: number }[] = []
@@ -122,10 +121,13 @@ export class Battle {
   win = false
   travel = 0
   gear: Record<string, number> = {}
-  constructor(run: Run) {
+  private readonly practice: boolean
+  constructor(run: Run, drill?: { seconds: number } | { bossHp: number }) {
+    this.practice = !!drill
     this.run = structuredClone(run)
     this.wave = run.done + 1
-    this.duration = this.wave === 10 ? Infinity : 15 + 5 * this.wave
+    const bossDrill = drill && 'bossHp' in drill
+    this.duration = this.wave === 10 || bossDrill ? Infinity : (drill?.seconds ?? 15 + 5 * this.wave)
     run.slots.forEach((g, slot) => {
       if (g)
         for (let i = 0; i < familiarCount(g); i++)
@@ -157,8 +159,9 @@ export class Battle {
     }
     this.builds = run.slots.map((g) => (g ? build(run, g) : null))
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
-    if (this.wave === 10) {
+    if (this.wave === 10 || bossDrill) {
       this.boss = this.spawn(8, { x: 840, y: 344 })
+      if (bossDrill) this.boss.hp = this.boss.max = drill.bossHp
       this.boss.ready = 2
       return
     }
@@ -447,8 +450,7 @@ export class Battle {
     }
     if ((r.kills + r.children) % 15 === 0 && this.item('G4'))
       this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
-    if (e.k === 6)
-      for (const dx of [-16, 16]) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
+    if (e.k === 6) for (const dx of [-16, 16]) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
     e.spores.forEach((fn) => fn())
   }
   dot(e: Mob, c: Cast, t: number, spread = true) {
@@ -917,6 +919,7 @@ export class Battle {
     }
     if (contact + special > 0 && !safe) {
       this.hp -= contact + special
+      if (this.practice) this.hp = Math.max(1, this.hp)
       this.hurt = this.time + 0.13
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration

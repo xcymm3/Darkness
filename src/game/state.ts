@@ -227,7 +227,6 @@ export const has = (s: Run, id: string) => s.cards.includes(id)
 export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
 // 特殊路线随金色品质生成，升到四级时沿用同一条路线的进阶形态。
 export const isGold = (g: Gem) => g.route >= 0
-export const units = (g: Gem) => (isGold(g) ? 2 : 1)
 export const skill = (g: Gem) =>
   !isGold(g) ? types[g.t]! : routes[g.t * 4 + g.route]![g.l === 4 ? 1 : 0]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')

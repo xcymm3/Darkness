@@ -1,182 +1,278 @@
-import { start, type WaveStats } from './state.ts'
-import { buy, choose, depart, merge, nudge, spin } from './prep.ts'
+import { start, type WaveStats, type Gem } from './state.ts'
+import { buy, choose, beginPrep, depart, merge, nudge, refill, spin } from './prep.ts'
 import { collect, moveGem, stageGem, type Bench } from './inventory.ts'
+import { Battle } from './battle.ts'
 
-export const DRILL_SECONDS = 10
+const path = [
+  'spin',
+  'collect',
+  'inspect',
+  'read',
+  'equip',
+  'go',
+  'move',
+  'choose',
+  'refresh',
+  'buy',
+  'sale',
+  'spin',
+  'collect',
+  'nudge',
+  'collect',
+  'main',
+  'fire',
+  'ice',
+  'merge',
+  'result',
+  'go',
+  'move',
+  'spin',
+  'collect',
+  'equip',
+  'go',
+  'move',
+  'complete',
+] as const
+type Step = (typeof path)[number]
 
-// The fixed seed supplies a gold triple fireball, then a white fireball.
-// No award, receipt, RNG state or battle report leaves this rehearsal.
+// Only the practice run uses these boards and guaranteed affixes.
+const boards = [
+  [0, 0, 0, 0, 1, 0, 2, 3, 4],
+  [2, 1, 4, 1, 3, 1, 0, 0, 0],
+  [2, 2, 2, 0, 3, 1, 5, 1, 4],
+]
+const fire = { kind: 0, q: 0, bind: 0 }
+const ice = { kind: 0, q: 0, bind: 1 }
+const speed = { kind: 1, q: 0, bind: -1 }
+
 export class Lesson {
   run = start(2, 'practice')
   bench: Bench = [0, 0, 0]
-  auto = false
+  auto: boolean
+  private index = 0
   constructor(auto = false) {
     this.auto = auto
-    this.run.gold = 25
   }
-  get step() {
-    const s = this.run
-    if (s.phase === 'fight') return 'move'
-    if (s.phase === 'choose') return 'choose'
-    if (s.done) return s.owned.length ? 'complete' : 'buy'
-    if (!s.spins) return 'spin'
-    if (!s.slots[0]) return s.bag[0] ? 'equip' : 'collect'
-    if (s.slots[0].l === 2) return 'go'
-    if (s.spins === 1) return 'nudge'
-    if (!this.bench[1]) return 'main'
-    return this.bench[0] ? 'merge' : 'material'
+  get step(): Step {
+    return path[this.index]!
   }
-  get target() {
+  get benchIndex() {
+    return this.step === 'main' ? 1 : this.step === 'fire' ? 0 : this.step === 'ice' ? 2 : -1
+  }
+  get staging() {
+    return this.benchIndex >= 0
+  }
+  acceptsDrop(id: number, index: number) {
+    return this.staging && this.benchIndex === index && this.target?.id === id
+  }
+  get target(): Gem | undefined {
     const s = this.run
     switch (this.step) {
       case 'collect':
-      case 'material':
-        return s.tray[0]!.id
-      case 'equip':
-        return s.bag[0]!.id
+        return s.tray[0]
       case 'main':
-        return s.slots[0]!.id
+      case 'result':
+        return s.slots[0]!
+      case 'ice':
+        return s.bag[1]!
+      case 'inspect':
+      case 'read':
+      case 'fire':
+      case 'equip':
+        return s.bag[0]!
       default:
-        return 0
+        return undefined
+    }
+  }
+  get command() {
+    switch (this.step) {
+      case 'spin':
+        return 'pay'
+      case 'collect':
+        return 'collect ' + this.target!.id
+      case 'inspect':
+        return 'inspect ' + this.target!.id
+      case 'read':
+      case 'sale':
+      case 'result':
+        return 'lessonNext'
+      case 'equip':
+        return 'gem ' + this.target!.id
+      case 'nudge':
+        return 'nudge 1'
+      case 'main':
+      case 'fire':
+      case 'ice':
+        return 'stagePrize ' + this.target!.id
+      case 'choose':
+        return 'choose E3'
+      case 'buy':
+        return 'buy 0'
+      case 'complete':
+        return 'lessonDone'
+      case 'move':
+        return ''
+      default:
+        return this.step
     }
   }
   get selector() {
-    switch (this.step) {
-      case 'spin':
-        return '[data-do="pay"]'
-      case 'collect':
-      case 'material':
-        return '[data-prize]'
-      case 'main':
-      case 'equip':
-        return `[data-id="${this.target}"]`
-      case 'nudge':
-        return '[data-do="nudge 1"]'
-      case 'merge':
-        return '[data-do="merge"]'
-      case 'go':
-        return '[data-do="go"]'
-      case 'buy':
-        return '[data-do="buy 0"]'
-      default:
-        return ''
+    if (this.step === 'spin') return '.spin-buttons [data-do="pay"]'
+    if (this.step === 'sale') return '[data-do="sell 0"]'
+    if (this.target && this.step !== 'collect') {
+      const zone = this.step === 'main' || this.step === 'result' ? 'slots' : 'bag'
+      return '[data-zone="' + zone + '"][data-id="' + this.target.id + '"]'
     }
+    return '[data-do="' + this.command + '"]'
   }
   accepts(input: string) {
-    const id = this.target
-    switch (this.step) {
-      case 'spin':
-        return input === 'pay'
-      case 'collect':
-        return input === 'collect ' + id
-      case 'equip':
-        return input === 'gem ' + id || input === 'deploy'
-      case 'nudge':
-        return input === 'nudge 1'
-      case 'main':
-      case 'material':
-        return input === 'stagePrize ' + id || input === 'lessonStage'
-      case 'merge':
-        return input === 'merge'
-      case 'go':
-        return input === 'go'
-      case 'choose':
-        return this.run.options.some((k) => input === 'choose ' + k)
-      case 'buy':
-        return input === 'buy 0'
-      default:
-        return false
-    }
+    return !!input && input === this.command && this.step !== 'complete'
   }
   act(input: string) {
     if (!this.accepts(input)) return false
     const s = this.run
     switch (this.step) {
       case 'spin':
-        spin(s, [0, 0, 0, 0, 1, 0, 2, 3, 4])
+        spin(s, boards[s.done]!)
+        this.reward(
+          s.done === 1 ? -1 : 0,
+          s.done === 0 ? [fire, speed] : s.done === 1 ? [fire] : [{ ...fire, bind: 2 }, speed],
+        )
         break
       case 'collect':
-        collect(s, this.target)
+        collect(s, this.target!.id)
         break
       case 'equip':
-        moveGem(s, this.target, 'slots', 0)
+        moveGem(s, this.target!.id, 'slots', s.slots.indexOf(null))
         break
       case 'nudge':
-        nudge(s, 1)
+        nudge(s, 1, 5)
+        this.reward(-1, [ice])
         break
       case 'main':
-      case 'material':
-        this.bench = stageGem(s, this.bench, this.target)
+      case 'fire':
+      case 'ice':
+        this.bench = stageGem(s, this.bench, this.target!.id)
         break
       case 'merge':
-        merge(s, this.bench[1], [this.bench[0]])
+        merge(s, this.bench[1], [this.bench[0], this.bench[2]])
         this.bench = [0, 0, 0]
         break
       case 'go':
         depart(s)
         break
       case 'choose':
-        choose(s, input.split(' ')[1]!)
-        s.stock = ['G1', 'G2', 'B1']
+        choose(s, 'E3')
+        s.stock = ['F2', 'G2', 'B1']
+        break
+      case 'refresh':
+        refill(s)
+        s.stock = ['G1', 'G3', 'F1']
         break
       case 'buy':
         buy(s, 0)
         break
     }
+    this.index++
     return true
   }
-  finishDrill(report: WaveStats) {
-    if (this.step !== 'move') return
+  private reward(route: number, aff: Gem['aff']) {
+    const g = this.run.tray[0]!
+    g.route = route
+    g.aff = aff.map((a) => ({ ...a }))
+  }
+  battle() {
+    return new Battle(
+      this.run,
+      this.run.done === 2 ? { bossHp: 600 } : { seconds: this.run.done === 0 ? 12 : 16 },
+    )
+  }
+  finishDrill(b: Battle) {
+    if (this.step !== 'move' || !b.over || !b.win || b.wave !== this.run.done + 1) return
     const s = this.run
-    s.waves.push({ ...report, time: DRILL_SECONDS, income: 35 })
-    s.done = 1
-    s.gold = 35
-    s.options = ['W2', 'E2', 'Q2']
-    s.phase = 'choose'
+    const report: WaveStats = { ...b.report, time: b.time, income: b.income(), missed: b.coins.length }
+    s.waves.push(report)
+    s.gold = b.run.gold
+    s.done++
+    this.index++
+    if (s.done === 1) {
+      s.gold += 45
+      s.options = ['E3', 'E2', 'Q2']
+      s.phase = 'choose'
+    } else if (s.done === 2) {
+      s.gold += 10
+      beginPrep(s)
+      s.stock = ['G2', 'B1', 'T1']
+    }
   }
 }
 
-export const instructions = {
-  spin: [
-    '拉动摇杆',
-    '点「旋转」或拉杆。横、竖、斜三连都能赢。',
-    '演练专用 25 金。正式开局 10 金，每轮首抽必中。',
-  ],
-  collect: [
-    '收下金色火球',
-    '点机台下方的金色火球，收入仓库。',
-    '金色自带特殊攻击和两条词条。悬停可看详情。',
-  ],
-  equip: ['让火球出战', '点仓库里的火球，将它放入出战栏。', '最多同时上阵三枚。再点出战元素可卸下。'],
-  nudge: [
-    '让三团火连线',
-    '中排只缺一团火。点中列下方的「微调」，把上面的火移下来。',
-    '只动一列。顶部随机补入，价格与旋转相同。',
-  ],
-  main: [
-    '先放金色主体',
-    '右键点出战栏的金色火球，手机长按。',
-    '先放的进中间。主体决定系别、品质和技能。',
-  ],
-  material: ['一金加一白', '右键点地上的普通火球，手机长按。', '同级凑三份。金色抵两份，只差一个副材。'],
-  merge: [
-    '保留三重火球',
-    '看合成按钮上的结果，再点「合成」。',
-    '副材会消耗。通用和同系词条相加，异系专属消失。',
-  ],
-  go: [
-    '试试新火力',
-    '点右上角「出发」，移动后试战 10 秒。',
-    '升级后仍在原出战位。金色升至四级会自动进阶。',
-  ],
-  buy: [
-    '用金币买装备',
-    '点左侧「磨刀石」，用 25 金币提升全体攻击力。',
-    '靠近拾取怪物和宝箱掉落的金币。旋转、购买和刷新共用金币。',
-  ],
-  complete: [
-    '准备就绪',
-    '正式对局有九波生存战，每波从 20 秒逐步延长到 60 秒。第十波击败庭主即可获胜。',
-    '演练的金币、元素与装备仅供练习。正式对局独立保存。',
-  ],
-} as const
+export function guidance(lesson: Lesson): [string, string] {
+  const s = lesson.run
+  switch (lesson.step) {
+    case 'spin':
+      return [
+        ['第一枚元素', '抽取火系副材', '为首领战补充火力'][s.done]!,
+        [
+          '点「旋转」花 10 金。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
+          '抽价每轮重置。点「旋转」取一枚普通火球。旋转和微调都会让下次价格增加 5 金。',
+          '点「旋转」。本次固定获得金色三重激光。正式对局会随机开奖。',
+        ][s.done]!,
+      ]
+    case 'collect':
+      return [
+        '收下' + ['三重火球', lesson.target!.t === 1 ? '双冰球' : '普通火球', '三重激光'][s.done]!,
+        '点亮起的落地元素收入仓库。' +
+          (s.done === 1
+            ? '正式对局中也可右键或长按落地元素送入工作台。'
+            : '金色元素自带特殊攻击和两条词条。'),
+      ]
+    case 'inspect':
+      return ['查看词条', '鼠标悬停在仓库的火球上，或在手机上按住约半秒，查看它的两条词条。']
+    case 'read':
+      return [
+        '读懂这枚火球',
+        '火系伤害只对火元素生效。「自身」只强化这枚元素，「全体」影响所有出战元素。',
+      ]
+    case 'equip':
+      return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']
+    case 'go':
+      return s.done === 2
+        ? ['迎战月蚀庭主', '点击「挑战首领」。躲开红色预警，击败练习首领。生命最低保留 1 点。']
+        : [
+            '进入第 ' + (s.done + 1) + ' 关',
+            '点「出发」，移动后开始计时。靠近金币自动拾取，练习中生命最低保留 1 点。',
+          ]
+    case 'choose':
+      return [
+        '选择精打细算',
+        '第一关完成，额外获得 45 练习金币。点「确认选择」。前两次微调免费，仍会涨价。',
+      ]
+    case 'refresh':
+      return [
+        '刷新装备商店',
+        '守住第一波后商店开放。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。',
+      ]
+    case 'buy':
+      return ['买下磨刀石', '点击磨刀石，花 25 金获得 20% 攻击力加成。装备自动生效。']
+    case 'sale':
+      return ['出售装备', '正式对局中点已购装备可确认出售，通常返还实付价的 20%。本次保留磨刀石。']
+    case 'nudge':
+      return [
+        '移动中列，凑齐三冰',
+        '点中列「微调」，整列下移一格，顶部补入新符号。这次免费，抽价仍从 15 涨到 20 金。',
+      ]
+    case 'main':
+      return ['放入金色主体', '把出战栏的三重火球拖到工作台中间，或右键送入。主体决定系别、品质和技能。']
+    case 'fire':
+      return ['叠加同系词条', '把普通火球拖到左副材格，或右键送入。两条火系伤害各加 4%，合成后共加 8%。']
+    case 'ice':
+      return ['放入异系材料', '把双冰球拖到右副材格，或右键送入。冰系专属词条会消失，通用词条可以保留。']
+    case 'merge':
+      return ['三枚同级元素合成', '点「合成」。金色和普通都只算一枚。中间的三重火球会升到 2 级。']
+    case 'result':
+      return ['核对合成结果', '火系伤害叠加，自身攻速保留。冰系伤害已丢失。升级后的主体留在原出战位。']
+    default:
+      return ['', '']
+  }
+}

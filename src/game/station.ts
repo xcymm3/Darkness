@@ -14,15 +14,14 @@ import {
 } from './state.ts'
 import type { Gem, Run } from './state.ts'
 import { price, refreshFee, spinCost, nudgeCost } from './prep.ts'
-import { blockedCell, canBreak, qualityOf, ready } from './inventory.ts'
+import { qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
-import { instructions, type Lesson } from './tutorial.ts'
-import { btn, gem, phases } from './icons.ts'
+import type { Lesson } from './tutorial.ts'
+import { btn, gem } from './icons.ts'
 
 export type Station = {
   lesson?: Lesson | null
   bench: Bench
-  breaking: boolean
   locking: boolean
   spinIndex: number
   nudging?: number
@@ -62,7 +61,7 @@ const arrow =
 const refresh =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>'
 const trash =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6H22M9 6V3H15V6M5 6L6 21H18L19 6M10 9V18M14 9V18"/></svg>'
+  '<div data-zone="trash" class="trash-bin" role="img" aria-label="拖入元素，松手立即销毁，无返还"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M6 10H26L24 28Q24 30 22 30H10Q8 30 8 28Z"/><path stroke="#420c15" stroke-width="2" stroke-linecap="round" d="M12 14L13 25M16 14V25M20 14L19 25"/><path class="lid" fill="currentColor" d="M4 9V6H11L12 3H20L21 6H28V9Z"/></svg></div>'
 function openingTip(s: Run, u: Station) {
   if (u.spinIndex >= 0) return '等待转轮停下'
   if (!s.total) return '拉动摇杆，首抽必中'
@@ -193,7 +192,7 @@ function machine(s: Run, u: Station) {
  </div>${lamps(8)}</div>
  ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, '拉动摇杆，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout', busy)}
- <div class="spin-buttons">${busy ? btn('跳过演出', 'skip', 'crimson') : btn('旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
+ <div class="spin-buttons">${busy ? (u.lesson ? btn('转动中', 'skip', 'crimson', true) : btn('跳过演出', 'skip', 'crimson')) : btn('旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
  </div></div>
  <div class="pity">${
    s.done
@@ -218,27 +217,17 @@ function machine(s: Run, u: Station) {
 function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const bench = place === 'bench',
     slot = place === 'slots'
-  const blocked = bench && blockedCell(s, u.bench) === i
-  const desc = bench
-    ? blocked
-      ? '占用'
-      : i === 1
-        ? '主体'
-        : '副材'
-    : (slot ? '出战位' : '仓位') + (i + 1)
+  const desc = bench ? (i === 1 ? '主体' : '副材') : (slot ? '出战位' : '仓位') + (i + 1)
   const name = g ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '') : desc
   const selected = g && !bench ? u.bench.indexOf(g.id) : -1
   const fresh = g && !bench && s.fresh.includes(g.id)
-  const protect = u.breaking && g && !canBreak(s, g)
   const cl = [
     'socket',
-    blocked ? 'blocked' : '',
     g ? 'q' + qualityOf(g) : 'vacant',
     fresh ? 'recent' : '',
     selected >= 0 ? 'selected' : '',
-    protect ? 'protect' : '',
   ].join(' ')
-  return `<button type="button" class="${cl}" ${blocked ? 'disabled' : ''} data-do="${bench ? 'unset ' + i : g ? 'gem ' + g.id : 'blank ' + place + i}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>
+  return `<button type="button" class="${cl}" data-do="${bench ? 'unset ' + i : g ? 'gem ' + g.id : 'blank ' + place + i}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>
  ${g ? icon(g.t) + '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' + (g.lock ? lockMark(true) : '') + (fresh ? '<em>✦</em>' : '') + (selected >= 0 ? '<u>' + (selected + 1) + '</u>' : '') : bench ? desc : slot ? '+' : ''}</button>`
 }
 function vault(s: Run, u: Station) {
@@ -250,11 +239,11 @@ function vault(s: Run, u: Station) {
   return `<section class="vault">
  <div class="pack parchment">
  <div class="trim"><strong>元素仓库</strong><small>${s.bag.filter(Boolean).length}/36</small>
- ${u.breaking ? '<b class="warn">点选即销毁 · 无返还</b>' : `<div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>`}
+ <div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="stations">
- <div class="forgebox parchment"><div class="trim">${icon(11)}工作台 <small>中间为主 · 金抵二</small></div>
+ <div class="forgebox parchment"><div class="trim">${icon(11)}工作台 <small>同级三枚 · 中间为主</small></div>
  <div class="sockets">${u.bench.map((id, i) => tile(s, u, 'bench', i, find(s, id))).join('')}</div>
  <div class="forge-actions">${base && !ok ? btn('填充', 'fill', 'sky') : ''}${btn('合成' + (ok ? '<small> · ' + tip + '</small>' : ''), 'merge', 'sun', !ok)}</div></div>
  <div class="team parchment"><div class="trim">${icon(12)}出战元素</div>
@@ -262,40 +251,16 @@ function vault(s: Run, u: Station) {
  <div class="skill-names">${s.slots.map((g) => '<span>' + (g ? skill(g) : '待上阵') + '</span>').join('')}</div>
  </div></div></section>`
 }
-function lessonCard(lesson: Lesson, busy: boolean) {
-  const step = lesson.step
-  if (step === 'move' || step === 'choose') return ''
-  const [title, action, note] = instructions[step]
-  const index = Object.keys(instructions).indexOf(step) + (lesson.run.done ? 2 : 0)
-  const stage = step === 'main' || step === 'material'
-  const complete = step === 'complete'
-  const foot = complete
-    ? btn(lesson.auto ? '开启正式对局' : '返回主菜单', 'lessonExit', 'crimson')
-    : btn(lesson.auto ? '跳过教学' : '退出演练', 'lessonExit', 'leave-lesson')
-  return `<section class="lesson-card parchment" aria-live="polite">
-   <div class="lesson-head">学徒手记<span>${String(index + 1).padStart(2, '0')} / 12</span></div>
-   <div class="lesson-meter" aria-hidden="true">${seq(12)
-     .map((i) => '<i class="' + (i <= index ? 'lit' : '') + '"></i>')
-     .join('')}</div>
-   <div class="lesson-body">${phases}<h2>${busy ? '等待转轮停下' : title}</h2>
-   <p>${busy ? '三枚相同元素连成一线，就能拿到奖励。' : action}</p>
-   <small>${busy ? '微调和旋转共用抽价。' : note}</small>
-   ${stage && !busy ? btn(step === 'main' ? '放入主体' : '放入副材', 'lessonStage', 'sky') : ''}
-   </div>${foot}</section>`
-}
 export function station(s: Run, u: Station) {
   const guide = u.lesson
-  const shopping = !!guide && s.done > 0
-  const card = guide ? lessonCard(guide, u.spinIndex >= 0) : ''
-
-  return `<div class="station ${u.breaking ? 'breaking' : ''} ${u.spinIndex >= 0 ? 'spinning' : ''}">
+  return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
- <strong>${guide ? '新手演练' : '战备大厅'}</strong><span class="wave-next">${guide ? '练习局' : s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
+ <strong>${guide ? '新手演练' : '战备大厅'}</strong><span class="wave-next">${guide ? '第 ' + (s.done + 1) + ' / 3 关' : s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
  <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
- <button type="button" data-zone="trash" data-do="break" class="${u.breaking ? 'crimson' : 'cut'}" aria-label="拖入销毁，无返还。点击切换连续销毁">${trash}${u.breaking ? '结束销毁' : '销毁'}</button>
- ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.breaking || u.spinIndex >= 0) : btn((s.done === 9 ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.breaking || u.spinIndex >= 0 || !s.slots.some(Boolean))}
+ ${trash}
+ ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((s.done === 9 || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>
- <div class="columns">${guide && !shopping ? card : shelf(s, u)}${shopping ? card : machine(s, u)}${vault(s, u)}</div>
+ <div class="columns">${shelf(s, u)}${machine(s, u)}${vault(s, u)}</div>
  </div>`
 }

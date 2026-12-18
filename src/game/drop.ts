@@ -63,9 +63,12 @@ export function attachDrag(
       drag.ghost.style.left = point.x + 'px'
       drag.ghost.style.top =
         point.y + (drag.ghost.classList.contains('lift') ? (point.y < 66 ? 52 : -28) : 0) + 'px'
-      drag.target?.classList.remove('drop-here')
-      drag.target = under(e)
-      drag.target?.classList.add('drop-here')
+      const hit = under(e)
+      if (drag.target !== hit) {
+        drag.target?.classList.remove('drop-here')
+        drag.target = hit
+        hit?.classList.add('drop-here')
+      }
     },
     opts,
   )

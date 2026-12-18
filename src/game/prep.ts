@@ -1,7 +1,6 @@
 import {
   active,
   isGold,
-  units,
   statsFor,
   boosts,
   find,
@@ -261,39 +260,22 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
     .join(' · ')
 }
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
-  return (
-    !!g &&
-    g.id !== base.id &&
-    find(s, g.id) === g &&
-    g.l === base.l &&
-    g.l < 4 &&
-    !g.lock &&
-    units(g) + units(base) <= 3
-  )
+  return !!g && g.id !== base.id && find(s, g.id) === g && g.l === base.l && g.l < 4 && !g.lock
 }
 export function fill(s: Run, base: Gem, selected: number[]) {
   const ids = [...selected]
-  let need = 3 - units(base) - ids.reduce((total, id) => total + units(find(s, id)!), 0)
   const pool = s.bag
     .filter(
       (g): g is Gem =>
         eligible(s, base, g) && !ids.includes(g.id) && g.aff.every((a) => active(a, base.t)),
     )
     .sort(
-      (a, b) => units(a) - units(b) || Number(b.t === base.t) - Number(a.t === base.t) || a.id - b.id,
+      (a, b) =>
+        Number(isGold(a)) - Number(isGold(b)) ||
+        Number(b.t === base.t) - Number(a.t === base.t) ||
+        a.id - b.id,
     )
-  // 优先保留金色，普通材料不足两份时才用金色补齐。
-  if (need === 2 && pool.filter((g) => !isGold(g)).length < 2) {
-    const gold = pool.find(isGold)
-    if (gold) return [...ids, gold.id]
-  }
-  for (const g of pool) {
-    if (units(g) > need) continue
-    ids.push(g.id)
-    need -= units(g)
-    if (!need) break
-  }
-  return ids
+  return ids.concat(pool.slice(0, Math.max(0, 2 - ids.length)).map((g) => g.id))
 }
 export function canMerge(s: Run, base: Gem, parts: Gem[]) {
   return (
@@ -301,7 +283,7 @@ export function canMerge(s: Run, base: Gem, parts: Gem[]) {
     find(s, base.id) === base &&
     new Set(parts).size === parts.length &&
     parts.every((g) => eligible(s, base, g)) &&
-    units(base) + parts.reduce((n, g) => n + units(g), 0) === 3
+    parts.length === 2
   )
 }
 export function merge(s: Run, id: number, ids: number[]) {
@@ -311,7 +293,7 @@ export function merge(s: Run, id: number, ids: number[]) {
     check(g)
     return g
   })
-  check(base && canMerge(s, base, parts), '同级合成需要三份，金色抵两份，锁定元素只能作主体')
+  check(base && canMerge(s, base, parts), '合成需要三枚同级元素，锁定元素只能作主体')
   const all = [base, ...parts]
   const product: Gem = {
     ...base,
@@ -322,8 +304,7 @@ export function merge(s: Run, id: number, ids: number[]) {
   }
   const target = s.slots.includes(base) ? base : (s.slots.find((g) => g && all.includes(g)) ?? base)
   for (const list of [s.slots, s.bag]) {
-    for (const [i, g] of list.entries())
-      if (g && all.includes(g)) list[i] = g === target ? product : null
+    for (const [i, g] of list.entries()) if (g && all.includes(g)) list[i] = g === target ? product : null
   }
   s.tray = s.tray.filter((g) => !all.includes(g))
   if (target === base && !find(s, product.id)) s.tray.unshift(product)

@@ -57,7 +57,7 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
         ? (on ? '左键卸下' : '左键上阵') + (g.l < 4 ? ' · 右键合成' : '')
         : ''
   const desc = g.route >= 0 ? routes[g.t * 4 + g.route]![g.l === 4 ? 3 : 2] : descriptions[g.t]
-  return `<strong class="q${q}">${icon(g.t)}${label(g)} <span>${rarities[q]}${q && g.l < 4 ? ' · 抵两份' : ''}${g.lock ? ' · 锁' : ''}</span></strong>
+  return `<strong class="q${q}">${icon(g.t)}${label(g)} <span>${rarities[q]}${g.lock ? ' · 锁' : ''}</span></strong>
  <p>${desc}</p><small>基础 · ${stats(g)}</small>
  ${on ? `<p>实战 · ${(b.base * (1 + b.damage)).toFixed(1)} 伤害 / ${b.interval.toFixed(2)}s · 暴击 ${Math.min(100, Math.round(b.crit * 100))}%</p>` : ''}
  <p class="affixes">${terms(g)}</p>${action ? '<small class="mouse-only">' + action + '</small>' : ''}`
@@ -102,6 +102,7 @@ export function attachInspect(
   stage: (id: number) => void,
   stageTouch = () => false,
   cancelDrag: () => void = () => {},
+  guideInspect?: (el: HTMLElement) => boolean,
 ) {
   const tip = document.createElement('aside')
   tip.className = 'inspect'
@@ -126,7 +127,7 @@ export function attachInspect(
     source = null
   }
   function show(el: HTMLElement) {
-    if (!el.isConnected || source === el) return
+    if (!el.isConnected || source === el || guideInspect?.(el)) return
     hide()
     const html = facts(current(), el.dataset)
     if (!html) return

@@ -2,15 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { start, find, make, skill, empty, isGold, seq } from '../../src/game/state.ts'
 import { nudge, spin, spinCost, beginPrep, merge } from '../../src/game/prep.ts'
-import {
-  blockedCell,
-  hasRoom,
-  ready,
-  stageGem,
-  benchWith,
-  autoFill,
-  dismantle,
-} from '../../src/game/inventory.ts'
+import { ready, stageGem, benchWith, autoFill, dismantle } from '../../src/game/inventory.ts'
 import { Panel } from '../../src/game/pages.ts'
 import { validate } from '../../src/game/save.ts'
 import { facts } from '../../src/game/inspect.ts'
@@ -61,7 +53,7 @@ test('三列微调分别只播放一个短转轮，触发横线和当前列竖�
     assert.equal(html.match(/class="symbol /g)?.length, 10)
   }
 })
-test('金色自带两条和特殊攻击，各级金色作主作副都抵两份，产物只继承主位', () => {
+test('金色自带两条和特殊攻击，各级金色作主作副都占一格，产物只继承主位', () => {
   for (const mainGold of [false, true])
     for (const l of [1, 2, 3]) {
       const s = start(202)
@@ -72,38 +64,36 @@ test('金色自带两条和特殊攻击，各级金色作主作副都抵两份�
       assert.equal(skill(main), mainGold ? '火雨' : '火球')
       if (mainGold) assert.match(facts(s, { id: String(main.id) }), /密集区/)
       const one = stageGem(s, [0, 0, 0], main.id)
-      assert.equal(blockedCell(s, one), mainGold ? 2 : -1)
-      if (mainGold) assert.throws(() => benchWith(s, one, 2, side.id))
       const both = stageGem(s, one, side.id)
       assert.deepEqual(both, [side.id, main.id, 0])
-      assert.equal(blockedCell(s, both), 2)
-      assert.ok(ready(s, both))
-      assert.ok(!hasRoom(s, both, extra))
-      assert.throws(() => stageGem(s, both, extra.id))
-      assert.throws(() => benchWith(s, both, 2, extra.id))
-      assert.throws(() => merge(s, main.id, [side.id, extra.id]))
-      const g = find(s, merge(s, main.id, [side.id]))!
+      assert.ok(!ready(s, both))
+      assert.throws(() => merge(s, main.id, [side.id]))
+      const full = stageGem(s, both, extra.id)
+      assert.deepEqual(full, benchWith(s, both, 2, extra.id))
+      assert.ok(ready(s, full))
+      const g = find(s, merge(s, main.id, [side.id, extra.id]))!
       assert.equal(isGold(g), mainGold)
       assert.equal(g.t, 0)
       assert.equal(skill(g), mainGold ? (l === 3 ? '流星火雨' : '火雨') : '火球')
       assert.equal(s.phase, 'prep')
       assert.equal(s.slots[0], g)
-      assert.equal(s.bag[0], extra)
+      assert.equal(s.bag[0], null)
       assert.equal(s.tray.length, 0)
     }
 })
-test('两枚金色不能合成，填充选择一枚普通；地面销毁不返还且保留最后一枚', () => {
+test('两枚金色不能合成，填充优先普通再补金色；地面销毁不返还且保留最后一枚', () => {
   const s = start(81)
   const [a, b, c] = [1, 2, -1].map((route) => make(s, 0, { route }))
   s.bag.splice(0, 3, a!, b!, c!)
   assert.throws(() => merge(s, a!.id, [b!.id]))
-  assert.deepEqual(autoFill(s, [0, a!.id, 0]), [c!.id, a!.id, 0])
-  assert.deepEqual(autoFill(s, [0, c!.id, 0]), [a!.id, c!.id, 0])
+  assert.deepEqual(autoFill(s, [0, a!.id, 0]), [c!.id, a!.id, b!.id])
+  assert.deepEqual(autoFill(s, [0, c!.id, 0]), [a!.id, c!.id, b!.id])
   const panel = new Panel()
   panel.bench = [c!.id, a!.id, 0]
   const html = panel.prep(s)
   assert.match(html, /data-zone="trash"/)
-  assert.match(html, /占用/)
+  assert.doesNotMatch(html, /占用|抵两份|金抵二|data-do="break"/)
+  assert.match(html, /class="lid"/)
   assert.doesNotMatch(html, /分解/)
   s.tray.push(make(s, 3))
   dismantle(s, s.tray[0]!.id)
@@ -122,4 +112,16 @@ test('旧存档的未选进化和传奇词条一次性转换，保留元素编�
   assert.equal(skill(s.bag[0]), '火雨')
   assert.deepEqual(s.bag[0].aff, [{ bind: -2, q: 0, kind: 1 }])
   assert.deepEqual(validate(structuredClone(p)), p)
+})
+
+test('三枚金色可以一同合成，不能重复使用同一枚材料', () => {
+  const s = start(39)
+  const gems = [0, 1, 2].map((route) => make(s, 0, { route }))
+  s.bag.splice(0, 3, ...gems)
+  const [base, a, b] = gems.map((g) => g.id)
+  assert.throws(() => merge(s, base!, [a!, a!]))
+  merge(s, base!, [a!, b!])
+  assert.equal(s.bag[0]?.route, 0)
+  assert.equal(s.bag[0]?.l, 2)
+  assert.equal(s.bag[0]?.aff.length, 6)
 })

@@ -27,7 +27,8 @@ test('四级金色自动沿用主体形态，存档恢复不重抽', () => {
   const s = start(34)
   s.bag[0] = { ...make(s, 2, { route: 3 }), l: 3 }
   s.bag[1] = { ...make(s, 1, { route: -1 }), l: 3 }
-  const id = merge(s, 1, [2])
+  s.bag[2] = { ...make(s, 4, { route: 1 }), l: 3 }
+  const id = merge(s, 1, [2, 3])
   const restored = validate(structuredClone({ ...empty(), active: s })).active!
   assert.equal(find(restored, id)!.route, 3)
   assert.equal(restored.phase, 'prep')

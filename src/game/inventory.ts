@@ -1,33 +1,14 @@
 import { canMerge, check, fill } from './prep.ts'
-import { find, units, isGold } from './state.ts'
+import { find, isGold } from './state.ts'
 import type { Gem, Run } from './state.ts'
 
 export type Place = 'bag' | 'slots' | 'bench'
 export type Bench = [number, number, number]
 export const qualityOf = (g: Gem) => Number(isGold(g))
-export function blockedCell(s: Run, bench: Bench) {
-  const [left, main, right] = bench.map((id) => find(s, id))
-  if (left && isGold(left)) return 2
-  if (right && isGold(right)) return 0
-  if (main && isGold(main)) return right ? 0 : 2
-  return -1
-}
-export function hasRoom(s: Run, bench: Bench, g: Gem) {
-  return (
-    bench.reduce((count, id) => {
-      const item = find(s, id)
-      return count + (item ? units(item) : 0)
-    }, 0) +
-      units(g) <=
-    3
-  )
-}
-
 // The workbench references stable IDs. Items remain in their original cells until fusion commits.
 export function benchWith(s: Run, current: Bench, index: number, id: number): Bench {
   const e = find(s, id)
   check(s.phase === 'prep' && index >= 0 && index < 3 && e && e.l < 4, '满级元素无法合成')
-  check(index !== blockedCell(s, current), '金色已占用此格')
   const next: Bench = [...current]
   const previous = next.indexOf(id)
   if (previous >= 0) next[previous] = next[index]!
@@ -38,11 +19,6 @@ export function benchWith(s: Run, current: Bench, index: number, id: number): Be
     '请使用同等级元素',
   )
   check(!gems[0]?.lock && !gems[2]?.lock, '锁定元素只能作主体')
-  const blocked: number = blockedCell(s, next)
-  check(
-    (blocked < 0 || !next[blocked]) && gems.reduce((sum, g) => sum + (g ? units(g) : 0), 0) <= 3,
-    '金色占两份，请保留主体位',
-  )
   return next
 }
 export function autoFill(s: Run, current: Bench): Bench {
@@ -90,9 +66,8 @@ export function stagePrize(s: Run, current: Bench, id: number): Bench {
 export function stageGem(s: Run, current: Bench, id: number) {
   const g = find(s, id)
   check(g && !current.includes(id))
-  check(hasRoom(s, current, g), '工作台已满')
-  const index = [1, 0, 2].find((i) => !current[i] && i !== blockedCell(s, current))
-  check(index !== undefined)
+  const index = [1, 0, 2].find((i) => !current[i])
+  check(index !== undefined, '工作台已满')
   return benchWith(s, current, index, id)
 }
 export function canBreak(s: Run, e: Gem) {

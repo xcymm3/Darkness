@@ -359,14 +359,6 @@ dialog > .gear-art {
 .team .socket.vacant {
   font-size: 1.5em;
 }
-.breaking .socket:not(.protect, .vacant) {
-  cursor: crosshair;
-}
-.breaking :is(.forgebox, .team, .shelf, .arcade, .protect) {
-  filter: saturate(0.32);
-  opacity: 0.65;
-  pointer-events: none;
-}
 .spinning .recent {
   visibility: hidden;
 }
@@ -465,7 +457,7 @@ dialog > .gear-art {
 .station .gone {
   color: #a99d87;
 }
-.station :is(.order, .cut, .forge-actions .sun) {
+.station :is(.order, .forge-actions .sun) {
   color: #080e10;
   background: #e9ddc7;
   border: 1px solid #f6ecd6;
@@ -538,7 +530,4 @@ dialog > .gear-art {
 }
 .team .skill-names {
   color: var(--paper);
-}
-.breaking .socket:not(.protect, .vacant) {
-  outline: 2px solid #ff5355;
 }

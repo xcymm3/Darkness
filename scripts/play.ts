@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url'
-import { empty, start, units, skill, statsFor } from '../src/game/state.ts'
+import { empty, start, isGold, skill, statsFor } from '../src/game/state.ts'
 import { Battle } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
 import { depart, choose, spin, spinCost, fill, merge, buy, price, equip } from '../src/game/prep.ts'
@@ -62,17 +62,16 @@ export function play(seed: number, log = false) {
     for (let j = 0; j < 24; j++) {
       const all = [...s.slots, ...s.bag]
         .filter((g) => g !== null)
-        .sort((a, b) => units(b) - units(a) || b.l - a.l)
+        .sort((a, b) => Number(isGold(b)) - Number(isGold(a)) || b.l - a.l)
       let combined = false
       for (const base of all) {
         if (base.l === 4) continue
         const chosen = fill(s, base, [])
-        let left =
-          3 - units(base) - s.bag.reduce((n, g) => n + (g && chosen.includes(g.id) ? units(g) : 0), 0)
+        let left = 2 - chosen.length
         for (const g of s.bag) {
-          if (!g || g === base || g.l !== base.l || chosen.includes(g.id) || units(g) > left) continue
+          if (!g || g === base || g.l !== base.l || chosen.includes(g.id) || !left) continue
           chosen.push(g.id)
-          left -= units(g)
+          left--
         }
         if (!left) {
           merge(s, base.id, chosen)

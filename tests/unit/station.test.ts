@@ -127,7 +127,7 @@ test('Workbench rejects protected or incompatible ingredients and supports const
   assert.notEqual(filled[0], filled[2])
   assert.equal(ready(s, [filled[0], filled[1], 0]), false)
 })
-test('Successive single-click dismantling never sells, never deletes a protected or final gem', () => {
+test('Dragging gems to trash never sells, never deletes a protected or final gem', () => {
   const s = fixture(),
     e = s.bag[0]!
   e.lock = true

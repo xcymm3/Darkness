@@ -4,14 +4,13 @@ import {
   benchWith,
   collect,
   stageGem,
-  hasRoom,
-  blockedCell,
   dismantle,
   moveGem,
   ready,
 } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
-import { Lesson, DRILL_SECONDS } from './tutorial.ts'
+import { Lesson } from './tutorial.ts'
+import { spotlight } from './guide.ts'
 import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
@@ -74,6 +73,7 @@ export class Client extends Panel {
   times: number[] = []
   inputs: number[][] = []
   hideTip: () => void
+  clearGuide: (() => void) | undefined
   cancelDrag: () => void
   constructor(root: HTMLElement, art: Atlas) {
     super()
@@ -98,9 +98,8 @@ export class Client extends Panel {
       this.stop.signal,
       () =>
         this.page === 'prep' &&
-        !this.lesson &&
+        (!this.lesson || this.lesson.staging) &&
         !this.busy &&
-        !this.breaking &&
         this.spinIndex < 0 &&
         !this.dialog.open,
       (...args) => this.dropItem(...args),
@@ -110,22 +109,21 @@ export class Client extends Panel {
       this.stop.signal,
       () => (this.page === 'report' ? undefined : this.run),
       (id) => {
-        if (
-          this.busy ||
-          this.page !== 'prep' ||
-          this.dialog.open ||
-          this.breaking ||
-          this.spinIndex >= 0
-        )
-          return
+        if (this.busy || this.page !== 'prep' || this.dialog.open || this.spinIndex >= 0) return
         try {
           this.action('stagePrize ' + id)
         } catch (err) {
           this.toast((err as Error).message)
         }
       },
-      () => this.lesson?.step === 'main',
+      () => !!this.lesson?.staging,
       this.cancelDrag,
+      (el) => {
+        if (!this.lesson) return false
+        if (this.lesson.step === 'inspect' && el.classList.contains('lesson-target'))
+          this.lessonAction('inspect ' + el.dataset.id)
+        return true
+      },
     )
     watchFullscreen(root, this.stop.signal)
     window.addEventListener(
@@ -163,7 +161,6 @@ export class Client extends Panel {
           e.preventDefault()
           if (this.dialog.open) this.action('close')
           else if (this.page === 'battle') this.pause()
-          else if (this.breaking) this.action('break')
           else if (this.page === 'party') this.action('prep')
           else if (this.page === 'report') this.action('back')
           else if (this.page === 'history') this.show('home')
@@ -223,6 +220,7 @@ export class Client extends Panel {
     }
   }
   dispose() {
+    this.clearGuide?.()
     this.stop.abort()
     this.store?.close()
     this.audio?.close()
@@ -332,6 +330,8 @@ export class Client extends Panel {
     )
   }
   show(page = this.page) {
+    this.clearGuide?.()
+    this.clearGuide = undefined
     const old = (document.activeElement as HTMLElement)?.dataset.do
     this.close()
     this.release()
@@ -391,31 +391,14 @@ export class Client extends Panel {
         this.mountBattle()
         break
     }
-    if (this.lesson && page === 'prep') this.markLesson(this.lesson)
+    if (this.lesson && (page === 'prep' || page === 'choose'))
+      this.clearGuide = spotlight(this.app, this.lesson, this.spinIndex >= 0)
     if (this.dev && page === 'home')
       this.app
         .querySelector('.menu')!
         .insertAdjacentHTML('beforeend', btn(this.testing ? '测试面板' : '进入测试局', 'dev', 'span'))
     const ref = old && this.app.querySelector<HTMLElement>('[data-do="' + old + '"]:enabled')
     ;(ref || this.app).focus({ preventScroll: true })
-  }
-  markLesson(lesson: Lesson) {
-    const spinning = this.spinIndex >= 0
-    const target =
-      !spinning && lesson.selector ? this.app.querySelector<HTMLElement>(lesson.selector) : null
-    for (const b of this.app.querySelectorAll<HTMLButtonElement>('button[data-do]')) {
-      const cmd = b.dataset.do!
-      if (cmd === 'lessonExit' || cmd === 'skip' || cmd === 'menu') continue
-      if (!spinning && (b === target || lesson.accepts(cmd))) continue
-      b.disabled = true
-      b.classList.add('lesson-muted')
-    }
-    target?.classList.add('lesson-target')
-    if (!spinning && lesson.step === 'nudge') {
-      const reels = this.app.querySelectorAll('.reel')
-      for (const [i, el] of reels.entries())
-        el.querySelectorAll('.symbol')[i === 1 ? 0 : 1]?.classList.add('lesson-fire')
-    }
   }
   beginLesson(auto = false) {
     this.reset()
@@ -433,40 +416,46 @@ export class Client extends Panel {
     this.reset()
     this.lesson = null
     this.close()
-    if (auto && !this.profile.active) this.start()
-    else if (completed && !this.profile.tutorialSeen)
-      void this.commit(
-        (_, p) => {
-          p.tutorialSeen = true
-        },
-        () => this.show('home'),
-      )
-    else this.show('home')
+    if (!completed) return this.show('home')
+    if (auto && !this.profile.active) return this.start()
+    if (this.profile.tutorialSeen) return this.show('home')
+    void this.commit(
+      (_, p) => {
+        p.tutorialSeen = true
+      },
+      () => this.show('home'),
+    )
   }
   lessonAction(input: string) {
     const lesson = this.lesson!
-    if (input === 'lessonExit') return this.leaveLesson()
-    if (input === 'skip' && this.spinIndex >= 0) return this.playRoll(false)
     if (this.spinIndex >= 0) return
-    if (input === 'pause') return this.pause()
-    if (input === 'menu') return this.menu()
-    if (input === 'continue' || input === 'close') {
-      this.close()
-      this.paused = false
-      this.debt = this.last = 0
-      if (document.hidden) this.pause()
+    if (lesson.step === 'complete') {
+      if (input === 'lessonDone') this.leaveLesson()
       return
     }
+    if (this.dialog.open) {
+      if (input === 'lessonExit') return this.leaveLesson()
+      if (input === 'continue' || input === 'close') {
+        this.close()
+        this.paused = false
+        this.debt = this.last = 0
+        if (document.hidden) this.pause()
+      }
+      return
+    }
+    if (input === 'pause') return this.pause()
+    if (input === 'menu') return this.menu()
     if (!lesson.accepts(input)) return
     const step = lesson.step
-    const fly = lesson.target
-      ? flight(
-          this.app,
-          lesson.target,
-          step === 'collect' ? 'bag' : step === 'equip' ? 'slots' : 'bench',
-          this.options.speed,
-        )
-      : null
+    const fly =
+      lesson.target && (step === 'collect' || step === 'equip' || lesson.staging)
+        ? flight(
+            this.app,
+            lesson.target.id,
+            step === 'collect' ? 'bag' : step === 'equip' ? 'slots' : 'bench',
+            this.options.speed,
+          )
+        : null
     const oldColumn = lesson.run.board.filter((_, i) => i % 3 === 1)
     lesson.act(input)
     this.bench = lesson.bench
@@ -576,7 +565,7 @@ export class Client extends Panel {
   }
   pause() {
     this.release()
-    if (this.page !== 'battle' || this.paused || this.world?.over) return
+    if (this.page !== 'battle' || this.paused || !this.world || this.world.over) return
     this.paused = true
     this.menu()
   }
@@ -585,10 +574,7 @@ export class Client extends Panel {
       return this.box(
         '新手演练',
         '<p>演练仅使用练习资源，不影响正式对局。</p>' +
-          row(
-            btn('继续演练', 'continue', 'gold'),
-            btn(this.lesson.auto ? '跳过教学' : '退出演练', 'lessonExit'),
-          ),
+          row(btn('继续演练', 'continue', 'gold'), btn('返回主菜单，稍后重练', 'lessonExit')),
         true,
       )
     const battle = this.page === 'battle'
@@ -621,7 +607,7 @@ export class Client extends Panel {
     this.dialog.classList.toggle('pause-menu', battle)
   }
   mountBattle() {
-    const b = (this.world = new Battle(this.run))
+    const b = (this.world = this.lesson?.battle() ?? new Battle(this.run))
     this.debt = 0
     this.last = 0
     this.paused = false
@@ -636,8 +622,7 @@ export class Client extends Panel {
     this.canvas = field.querySelector('canvas')!
     const stick = field.querySelector<HTMLElement>('#stick')!
     this.app.onpointerdown = (e) => {
-      if (e.button !== 0 || this.pointer || this.paused || (e.target as Element).closest('button'))
-        return
+      if (e.button !== 0 || this.pointer || this.paused || (e.target as Element).closest('button')) return
       const view = viewport(),
         rect = view.rect(field.getBoundingClientRect()),
         point = view.point(e.clientX, e.clientY),
@@ -671,7 +656,7 @@ export class Client extends Panel {
     if (this.lesson)
       field.insertAdjacentHTML(
         'beforeend',
-        `<div class="drill-note">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 移动 · 自动攻击 · 练习免伤</div>`,
+        `<div class="drill-note waiting ${this.options.hand ? 'east' : 'west'}">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 开始移动 · 自动攻击 · 最低 1 生命</div>`,
       )
     this.renderHUD()
     if (document.hidden) this.pause()
@@ -688,16 +673,27 @@ export class Client extends Panel {
       'waveTitle',
       b.boss
         ? '月蚀庭主　' + Math.ceil((b.boss.hp / b.boss.max) * 100) + '%'
-        : '第 ' +
-            b.wave +
-            ' / 10 波　✦ ' +
-            b.run.gold +
-            (b.run.carry ? ' ×2·' + b.run.carry : ''),
+        : '第 ' + b.wave + ' / 10 波　✦ ' + b.run.gold + (b.run.carry ? ' ×2·' + b.run.carry : ''),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
     if (this.lesson) {
-      set('waveTitle', b.tick ? '演练 · 已击败 ' + b.report.kills + ' 个' : '09 / 12 · 移动开始')
-      set('timer', '剩 ' + Math.max(0, Math.ceil(DRILL_SECONDS - b.time)) + ' 秒')
+      const label = '第 ' + b.wave + ' / 3 关 · '
+      set(
+        'waveTitle',
+        label +
+          (b.boss
+            ? '月蚀庭主 ' + Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
+            : '击败 ' + b.report.kills + ' · 金币 ' + b.run.gold),
+      )
+      set('timer', b.boss ? '击败首领' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
+      const note = this.app.querySelector<HTMLElement>('.drill-note')
+      if (note && b.tick) {
+        note.classList.remove('waiting')
+        note.hidden = b.time > 4
+        note.textContent = b.boss
+          ? '红色是攻击预警，移出范围即可躲避'
+          : '靠近发光的金币拾取 · 练习中最低 1 生命'
+      }
     } else
       set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
     this.app
@@ -734,8 +730,7 @@ export class Client extends Panel {
       stage = b.second
     for (let n = 0; this.debt >= 1 && n < 5 * this.speedFactor + 1 && !b.over; n++) {
       if (this.testing) this.inputs.push([b.tick, dx, dy])
-      b.advance(dx, dy, this.safe || !!this.lesson)
-      if (this.lesson && b.time >= DRILL_SECONDS) break
+      b.advance(dx, dy, this.safe && !this.lesson)
       this.debt--
     }
     if (b.second !== stage) this.chime(196, 0.55)
@@ -743,10 +738,18 @@ export class Client extends Panel {
     else if (b.report.kills > old) this.chime(780, 0.08)
     paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
     this.renderHUD()
-    if (this.lesson && (b.time >= DRILL_SECONDS || b.over)) {
-      this.lesson.finishDrill(b.report)
+    if (this.lesson && b.over) {
+      this.lesson.finishDrill(b)
       this.world = null
-      this.show('choose')
+      this.release()
+      if (this.lesson.step === 'complete') {
+        this.box(
+          '三关演练完成',
+          '<p>已击败练习庭主。正式对局有九波生存战，第十波挑战庭主。练习奖励不会带入正式对局。</p>' +
+            btn(this.lesson.auto ? '开启正式对局' : '返回主菜单', 'lessonDone', 'gold'),
+          true,
+        )
+      } else this.show(this.lesson.run.phase)
       return
     }
     if (b.over) {
@@ -791,20 +794,13 @@ export class Client extends Panel {
     }
   }
   dropItem(id: number, zone: Place | 'trash', index: number, fromBench: boolean) {
+    if (this.lesson) {
+      if (zone === 'bench' && this.lesson.acceptsDrop(id, index)) this.lessonAction(this.lesson.command)
+      return
+    }
     try {
       if (zone === 'trash') return void this.commit((r) => dismantle(r, id))
-      if (zone === 'bench') {
-        const item = find(this.run, id)
-        if (
-          blockedCell(this.run, this.bench) === index ||
-          (item &&
-            !this.bench.includes(id) &&
-            !this.bench[index] &&
-            !hasRoom(this.run, this.bench, item))
-        )
-          return this.flashFull('bench')
-        return this.putOnBench(id, index)
-      }
+      if (zone === 'bench') return this.putOnBench(id, index)
       const unstage = () => {
         if (fromBench) this.bench[this.bench.indexOf(id)] = 0
         this.show('prep')
@@ -826,8 +822,6 @@ export class Client extends Panel {
       i = Number(arg),
       s = this.run
     if (this.spinIndex >= 0 && cmd !== 'skip') return
-    if (this.breaking && !['break', 'gem', 'blank', 'reload', 'retry'].includes(cmd))
-      return this.toast('请先结束销毁')
     const resume = () => this.resume()
     switch (cmd) {
       case 'retry':
@@ -867,7 +861,7 @@ export class Client extends Panel {
           '庭园守则',
           `<p>守住九波，首波 20 秒，之后每波延长 5 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
-    <p>首抽后可微调一列，下移一格，顶部随机补入。默认与旋转同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成用同级三份，金色抵两份。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖到垃圾桶销毁，无返还。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
+    <p>首抽后可微调一列，下移一格，顶部随机补入。默认与旋转同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成需要三枚同级元素，金色和普通各占一格。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖入红色垃圾桶松手即销毁，无返还。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'settings':
@@ -936,6 +930,13 @@ export class Client extends Panel {
           (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
           () => this.endUI(),
         )
+      case 'resetLesson':
+        return void this.commit(
+          (_, p) => {
+            p.tutorialSeen = false
+          },
+          () => this.beginLesson(),
+        )
       case 'lesson':
         return this.beginLesson()
       case 'start':
@@ -943,8 +944,10 @@ export class Client extends Panel {
           return this.beginLesson(true)
         return this.start()
       case 'new':
+        if (!this.profile.tutorialSeen && !this.testing) return this.beginLesson()
         return this.start()
       case 'resume':
+        if (!this.profile.tutorialSeen && !this.testing) return this.beginLesson()
         return resume()
       case 'choose':
         return void this.commit((r) => choose(r, arg), resume)
@@ -969,8 +972,8 @@ export class Client extends Panel {
       case 'stagePrize': {
         const g = find(s, i)
         check(g)
-        if (!hasRoom(s, this.bench, g)) return this.flashFull('bench')
         if (this.bench.includes(i)) return
+        if (!this.bench.includes(0)) return this.flashFull('bench')
         const fly = flight(this.app, i, 'bench', this.options.speed)
         this.bench = stageGem(s, this.bench, i)
         this.show('prep')
@@ -1000,22 +1003,16 @@ export class Client extends Panel {
       case 'party':
       case 'prep':
         this.locking = false
-        this.breaking = false
         return this.show(cmd)
       case 'go':
         return void this.commit(depart, resume)
       case 'blank':
-        if (this.breaking || arg.startsWith('bag')) return
+        if (arg.startsWith('bag')) return
         return this.toast('将仓库元素拖到这里，或点元素选择出战')
-      case 'break':
-        this.locking = false
-        this.breaking = !this.breaking
-        return this.show()
       case 'toggleLock':
         this.locking = !this.locking
         return this.show()
       case 'gem': {
-        if (this.breaking) return void this.commit((r) => dismantle(r, i))
         const dest = s.slots.some((g) => g?.id === i) ? 'bag' : 'slots'
         if (!this.locking && !s[dest].includes(null)) return this.flashFull(dest)
         return void this.commit((r) => {

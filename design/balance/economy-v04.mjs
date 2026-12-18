@@ -3,7 +3,7 @@ import { Worker, isMainThread, workerData, parentPort } from 'node:worker_thread
 import { availableParallelism, tmpdir } from 'node:os'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { start, make, gears, empty, units, GOLD_REWARD_COST } from '../../src/game/state.ts'
+import { start, make, gears, empty, isGold, GOLD_REWARD_COST } from '../../src/game/state.ts'
 import { Battle, dist, MAX_HP } from '../../src/game/battle.ts'
 import {
   spin,
@@ -333,7 +333,7 @@ function spins() {
         }
         actions += s.spins
         total += s.tray.length
-        special += sum(s.tray.map((g) => units(g) - 1))
+        special += s.tray.filter(isGold).length
         gold += budget - s.gold
       }
       const row = { budget, limit, method, cards }
