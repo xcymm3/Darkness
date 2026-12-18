@@ -4,7 +4,7 @@ import type { Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
 import { terms, stats } from './pages.ts'
 import { qualityOf } from './inventory.ts'
-import { refund } from './prep.ts'
+import { refund, price } from './prep.ts'
 
 const descriptions = [
   '直线火球，命中第一个敌人并点燃。',
@@ -12,7 +12,7 @@ const descriptions = [
   '近程瞬发激光，有概率麻痹。',
   '毒瓶出手时预判落点，留下持续伤害毒池。',
   '风刃自动追踪、减速并击退小怪。',
-  '朝正面扇区穿刺，侵蚀使目标易伤。',
+  '召唤黑猫发射暗影弹，侵蚀使目标易伤。',
   '可代替任意元素，三枚万能不能独立中奖。',
   '污染符号，无法中奖。',
   '污染符号，无法中奖。',
@@ -23,7 +23,7 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
   if (id && gears[id]) {
     const item = gears[id]!,
       owned = s?.owned.find((o) => o.id === id)
-    return `<strong>${gearArt(id)}${item.name}</strong><p>${item.desc}</p><small>唯一 · ${owned ? '已装备 · 售出返 ' + refund(owned.paid) + ' 券' : '售价 ' + item.price + ' 券'}</small>`
+    return `<strong>${gearArt(id)}${item.name}</strong><p>${item.desc}</p><small>唯一 · ${owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : '售价 ' + (s ? price(s, id) : item.price) + ' 金'}</small>`
   }
   if (data.type !== undefined) {
     const t = Number(data.type)

@@ -20,37 +20,82 @@ import type { Gem, Run } from './state.ts'
 export function check(ok: unknown, msg = '操作已失效，请重新选择'): asserts ok {
   if (!ok) throw Error(msg)
 }
-export const price = (_: Run, id: string) => gears[id]!.price
-export const refund = (paid: number) => Math.max(1, Math.round(paid * 0.2))
+export const price = (s: Run, id: string) => Math.round(gears[id]!.price * (has(s, 'E4') ? 0.7 : 1))
+export const refund = (paid: number, s?: Run) => Math.round(paid * (s && has(s, 'E4') ? 0.8 : 0.2))
+
+// Refunds can take progress below zero, so buying and selling cannot farm the same gold twice.
+function account(s: Run, amount: number) {
+  const rewards: Gem[] = []
+  if (has(s, 'E5')) {
+    s.netSpent += amount
+    while (s.netSpent >= 150) {
+      s.netSpent -= 150
+      rewards.push(make(s, rand(s, 'prize', elements.length), { route: rand(s, 'prize', 4) }))
+    }
+  }
+  return rewards
+}
+function purchase(s: Run, cost: number) {
+  s.gold -= cost
+  const rewards = account(s, cost)
+  if (rewards.length) {
+    s.tray.unshift(...rewards)
+    s.fresh = rewards.map((g) => g.id)
+    s.note = '黄金法则 · 金色元素 ×' + rewards.length
+  }
+}
 export function sell(s: Run, i: number) {
   const item = s.owned[i]
   check(s.phase === 'prep' && item)
-  s.vouchers += refund(item.paid)
+  const coins = refund(item.paid, s)
+  s.gold += coins
+  account(s, -coins)
   s.owned.splice(i, 1)
 }
-export const spinCost = (s: Run) =>
-  s.freeNext ? 0 : rules.firstCost + rules.costStep * Math.floor(s.spins / (has(s, 'E3') ? 2 : 1))
-export const refreshFee = (s: Run) => 2 + s.refresh
+export const spinCost = (s: Run) => rules.firstCost + rules.costStep * s.spins
+export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < 3 ? 0 : spinCost(s))
+export const refreshFee = (s: Run) => 10 + 5 * s.refresh
+const shelves = [
+  [55, 30, 13, 2],
+  [35, 35, 25, 5],
+  [20, 35, 35, 10],
+  [10, 25, 45, 20],
+  [5, 15, 50, 30],
+]
 export function refill(s: Run, paid = true) {
   check(s.done > 0, '守住第一波后商店开放')
   if (paid) {
-    check(s.phase === 'prep' && !s.locks.every(Boolean) && s.vouchers >= refreshFee(s), '无法刷新')
-    s.vouchers -= refreshFee(s)
+    check(s.phase === 'prep' && !s.locks.every(Boolean) && s.gold >= refreshFee(s), '无法刷新')
+    purchase(s, refreshFee(s))
     s.refresh++
   }
   s.stock = s.stock.map((id, i) => (s.locks[i] ? id : null))
   const pool = Object.keys(gears).filter((id) => !own(s, id) && !s.stock.includes(id))
-  s.stock = s.stock.map((id) => id ?? pool.splice(rand(s, 'shop', pool.length), 1)[0]!)
+  const odds = shelves[Math.floor((s.done - 1) / 2)]!
+  s.stock = s.stock.map((id) => {
+    if (id) return id
+    const weights = odds.map((n, i) => (pool.some((k) => gears[k]!.tier === i) ? n : 0))
+    let roll = rand(
+      s,
+      'shop',
+      weights.reduce((a, b) => a + b, 0),
+    )
+    const tier = weights.findIndex((n) => (roll -= n) < 0)
+    const candidates = pool.filter((k) => gears[k]!.tier === tier)
+    const key = candidates[rand(s, 'shop', candidates.length)]!
+    pool.splice(pool.indexOf(key), 1)
+    return key
+  })
 }
 export function buy(s: Run, i: number) {
   check(s.done > 0, '守住第一波后商店开放')
   const id = s.stock[i]
-  check(s.phase === 'prep' && id && (!gears[id]!.unique || !own(s, id)))
+  check(s.phase === 'prep' && id && !own(s, id))
   const paid = price(s, id)
   check(s.owned.length < 6, '装备栏已满，请先出售一件装备')
-  check(s.vouchers >= paid, '兑换券不足')
+  check(s.gold >= paid, '金币不足')
   s.owned.push({ id, paid, wave: s.done })
-  s.vouchers -= paid
+  purchase(s, paid)
   s.locks[i] = false
   s.stock[i] = null
 }
@@ -76,7 +121,7 @@ export function choose(s: Run, id: string) {
 export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
-  s.spins = s.refresh = 0
+  s.spins = s.refresh = s.nudges = 0
   s.fresh = []
   s.board = []
   s.rounds = []
@@ -153,10 +198,9 @@ export function nudge(s: Run, column: number, top?: number) {
   resolveSpin(s, column, undefined, top)
 }
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
-  const free = s.freeNext,
-    cost = spinCost(s)
+  const cost = column < 0 ? spinCost(s) : nudgeCost(s)
   check(s.phase === 'prep' && s.gold >= cost, '金币不足')
-  s.freeNext = false
+  if (column >= 0) s.nudges++
   const first = s.spins++ === 0
   s.total++
   s.gold -= cost
@@ -175,14 +219,11 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   const win = matches(board).filter((line) => column < 0 || line.some((i) => i % 3 === column))
   const n = win.length
   const factor = has(s, 'W5') ? 2 : 1
-  const coins =
-    (n === 2 ? 3 : 0) + (has(s, 'E2') ? 8 * n : 0) + (!n && has(s, 'E1') ? Math.floor(cost / 2) : 0)
+  const rebate = !n && has(s, 'E1') ? Math.floor(cost / 2) : 0
+  const coins = (n === 2 ? 3 : 0) + rebate
   s.gold += coins
-  s.freeNext = !n && !free && has(s, 'E4')
-  const prize = has(s, 'E5') && ++s.bonusSpins === 10
-  if (prize) s.bonusSpins = 0
-  const awards: Gem[] = []
-  if (prize) awards.push(make(s, rand(s, 'prize', elements.length), { prize: true }))
+  const awards = account(s, cost - rebate)
+  const prize = awards.length
   let broken = 0,
     amount = 0
   for (let copy = 0; copy < factor; copy++) {
@@ -205,7 +246,7 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   s.fresh = awards.map((g) => g.id)
   s.note = [
     n ? n + ' 线' + (factor === 2 ? ' ×2' : '') : '未中奖',
-    prize ? '赠 Lv.3' : '',
+    prize ? '黄金法则 ×' + prize : '',
     broken ? '碎 ' + broken : '',
     s.fresh.length ? '掉落 ' + s.fresh.length : '',
     coins ? '+' + coins + ' 金' : '',

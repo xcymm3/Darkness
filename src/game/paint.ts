@@ -299,7 +299,30 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     }
     g.restore()
   }
-  for (const bag of b.bags) foe(11, bag.x, bag.y, 22)
+  for (const coin of b.coins) {
+    if (!b.visible(coin)) continue
+    const w = 3.4 + Math.sin(now * 5 + coin.x) * 0.6
+    dot(coin, w + 1, '#67390e', '#110c05')
+    dot(coin, w, '#e8aa38', '#fff2a6', 0.9)
+    dot({ x: coin.x - 1, y: coin.y - 1 }, 1.1, '#fffae0')
+  }
+  if (b.fastUntil > now) dot(p, 13, '', '#f8d46b', 1.4)
+  if (b.item('B1'))
+    for (const e of b.mobs) {
+      if (e.k !== 10 || b.visible(e)) continue
+      const x = e.x - cam.x - 320,
+        y = e.y - cam.y - 172,
+        k = Math.min(301 / Math.abs(x), 141 / Math.abs(y))
+      g.save()
+      g.translate(cam.x + 320 + x * k, cam.y + 172 + y * k)
+      g.rotate(Math.atan2(y, x))
+      g.fillStyle = '#ffdd84'
+      g.strokeStyle = '#352005'
+      const arrow = new Path2D('M10 0L-6 7L-2 0L-6 -7Z')
+      g.fill(arrow)
+      g.stroke(arrow)
+      g.restore()
+    }
   for (const e of b.mobs) if (e.k === 7) dot(e, 92, '#75beb617', '#88c8b5aa')
   for (const v of b.visuals) {
     if (v.style === 'number') continue
@@ -413,6 +436,56 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     }
     g.restore()
   }
+  for (const pet of b.companions) {
+    const strike = Math.max(0, (pet.strike - now) / 0.18),
+      beat = Math.sin(now * 10 + pet.index)
+    g.save()
+    g.translate(pet.x, pet.y)
+    g.scale(pet.side, 1)
+    g.fillStyle = '#0008'
+    g.beginPath()
+    g.ellipse(0, 2, 10, 3, 0, 0, tau)
+    g.fill()
+    g.translate(strike * 5, (pet.kind === 2 ? -26 : -9) + beat * (pet.kind === 2 ? 3 : 1))
+    const ink = '#091020',
+      rim = '#c4b2ea'
+    const shape = (path: string, color = ink, edge = rim) => {
+      const mark = new Path2D(path)
+      g.fillStyle = color
+      g.strokeStyle = edge
+      g.lineWidth = 1.15
+      g.lineJoin = 'round'
+      g.fill(mark)
+      g.stroke(mark)
+    }
+    if (pet.kind === 3) {
+      shape('M-12 8L-6 -7H5L10 8L0 6L-4 10Z')
+      shape('M-6 -8L-8 -20L-3 -16L2 -19L8 -16L7 -7L1 -3Z')
+      shape('M-2 -12L7 -14L6 -11L1 -10Z', '#ff3245', '#ff3245')
+      g.rotate(0.6 - strike * 2)
+      shape('M8 5L10 -16L13 -23L16 -16L12 5Z', bone)
+      shape('M5 2L18 4L16 6L5 5Z', '#b8904e')
+    } else if (pet.kind === 2) {
+      shape('M-16 9L-6 -3L4 -8L9 -7L15 -2L8 -2L4 3L-8 7Z')
+      g.save()
+      g.rotate(beat * 0.7)
+      shape('M2 1Q-3 -16 -21 -17L-15 -11L-20 -12L-9 -2Z', '#29223c')
+      g.restore()
+      dot({ x: 6, y: -5 }, 1.6, '#ff3245')
+    } else if (pet.kind === 1) {
+      shape(
+        'M-10 2Q-20 5 -24 -7L-12 -4L1 -7L7 -15L8 -9L14 -13L13 -7L22 -4L16 0L9 1L5 5L9 10L3 10L0 3L-6 3L-10 9L-15 9Z',
+      )
+      shape('M-1 -6L6 -9L9 -2L1 2L4 -3Z', '#685481')
+      dot({ x: 12, y: -5 }, 1.6, '#ff3245')
+    } else {
+      shape('M-5 5Q-15 9 -15 -2Q-14 -8 -11 -5Q-14 0 -9 2Q-8 -6 1 -5L5 7H-7Z')
+      shape('M-5 -3L-6 -13L0 -10L5 -10L11 -14L10 -4Q8 2 1 1Z')
+      for (const x of [0, 7]) dot({ x, y: -5 }, 1.25, '#ff3742')
+      shape('M-4 0L7 1L3 3L-4 2L-10 5Z', '#c90820', '#c90820')
+    }
+    g.restore()
+  }
   const sprite = witchFrame(b.face, b.moving, b.stride, now)
   shadow(p.x, p.y, 13)
   if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
@@ -435,12 +508,12 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
   if (!reduced)
     for (const v of b.visuals)
-      if (v.text && Math.hypot(v.x - p.x, v.y - p.y) > 16)
+      if (v.text && (v.type === 7 || Math.hypot(v.x - p.x, v.y - p.y) > 16))
         text(
           v.x,
           v.y - 15 - (now - v.start) * 48,
           v.text,
-          v.type === 7 ? '#b4e8d6' : '#fff',
+          v.type === 7 ? '#ffdc82' : '#fff',
           v.type === 7 ? 14 : 12,
         )
 }

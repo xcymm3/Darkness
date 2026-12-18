@@ -688,13 +688,18 @@ export class Client extends Panel {
       'waveTitle',
       b.boss
         ? '月蚀庭主　' + Math.ceil((b.boss.hp / b.boss.max) * 100) + '%'
-        : '第 ' + b.wave + ' / 10 波　✦ ' + (b.run.gold + b.income()),
+        : '第 ' +
+            b.wave +
+            ' / 10 波　✦ ' +
+            b.run.gold +
+            (b.run.carry ? ' ×' + (b.item('B6') ? 3 : 2) + '·' + b.run.carry : ''),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
     if (this.lesson) {
       set('waveTitle', b.tick ? '演练 · 已击败 ' + b.report.kills + ' 个' : '09 / 12 · 移动开始')
       set('timer', '剩 ' + Math.max(0, Math.ceil(DRILL_SECONDS - b.time)) + ' 秒')
-    } else set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(60 - b.time) + ' 秒')
+    } else
+      set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
     this.app
       .querySelectorAll('.slotsHud b')
       .forEach((el, i) => (el.textContent = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''))
@@ -860,9 +865,9 @@ export class Client extends Panel {
       case 'help':
         return this.box(
           '庭园守则',
-          `<p>守住九波，每波 60 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
-    <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗刺只攻击面朝方向，移动可以转身。</p><p>击杀、金币袋和打破宝箱带来金币。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费旋转同样推进价格。金钱结转，下一波抽价重置。</p>
-    <p>首抽后可微调一列，下移一格，顶部随机补入。费用及涨价与旋转相同，只结算经过该列的线。</p><p>合成用同级三份，金色抵两份。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖到垃圾桶销毁，无返还。每波过关得3券，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
+          `<p>守住九波，首波 20 秒，之后每波延长 5 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
+    <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
+    <p>首抽后可微调一列，下移一格，顶部随机补入。默认与旋转同价，精打细算每轮免前三次微调费用，只结算经过该列的线。</p><p>合成用同级三份，金色抵两份。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖到垃圾桶销毁，无返还。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'settings':
@@ -904,7 +909,7 @@ export class Client extends Panel {
           this.result.waves
             .map(
               (w) =>
-                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}　券 ${w.vouchers}　抽取 ${w.spins}　合成 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
+                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}　遗落 ${w.missed ?? 0}　抽取 ${w.spins}　合成 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
             )
             .join('') || '尚无波次',
         )
@@ -947,7 +952,7 @@ export class Client extends Panel {
         const w = s.waves.at(-1)!
         return this.box(
           '本波收入',
-          `<p>守住 +20　击杀 +${w.killGold}　金币袋 +${w.bagGold}　宝箱 +${w.boxGold}　装备 +${w.income - 20 - w.killGold - w.bagGold - w.boxGold}</p><b>共计 +${w.income} 金 · +${w.vouchers} 兑换券</b>`,
+          `<p>怪物 +${w.mobGold ?? 0}　宝箱 +${w.boxGold}　遗落奖励 +${w.bonusGold ?? 0}　贪婪之手 +${w.handGold ?? 0}　利息 +${w.interest}</p><b>共计 +${w.income} 金</b>`,
         )
       }
       case 'records':
@@ -1064,7 +1069,7 @@ export class Client extends Panel {
         const o = s.owned[i]!
         return this.box(
           '确认出售 ' + gears[o.id]!.name + '？',
-          btn('出售 · 返还 ' + refund(o.paid) + ' 券', 'sold ' + i, 'danger'),
+          btn('出售 · 返还 ' + refund(o.paid, s) + ' 金', 'sold ' + i, 'danger'),
         )
       }
       case 'sold':

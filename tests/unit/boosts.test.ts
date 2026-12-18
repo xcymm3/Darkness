@@ -6,6 +6,10 @@ import {
   choose,
   spin,
   spinCost,
+  buy,
+  sell,
+  nudge,
+  nudgeCost,
   matches,
   rollBoard,
   reelWeights,
@@ -74,7 +78,7 @@ test('万能可匹配交叉线，纯万能和两种污染均不能获奖，双�
   const s = prep('W2', 'W5', 'E2')
   spin(s, [0, 1, 2, 5, 4, 5, 2, 3, 0])
   assert.equal(s.board[4], WILD)
-  assert.equal(s.gold, 5000 - 10 + 3 * 8)
+  assert.equal(s.gold, 5000 - 10)
   assert.deepEqual(
     s.tray.slice(0, 6).map((g) => g!.t),
     [5, 0, 2, 5, 0, 2],
@@ -106,49 +110,41 @@ test('万能降临按格判定，趋同可覆盖污染，提纯跟随首个出�
   assert.equal(symbols.size, 8)
   assert.ok(symbols.has(7) && symbols.has(8) && !symbols.has(6))
 })
-test('经济叠加，免费抽仍涨价，不能再赠抽或退款，次数跨波累计', () => {
-  const s = prep('E1', 'E2', 'E3', 'E4', 'E5')
+test('免费微调推进抽价，退款按实付计算，微调次数每波重置', () => {
+  const s = prep('E1', 'E3', 'E5')
   spin(s, hit)
-  assert.equal(s.gold, 4998)
-  assert.equal(spinCost(s), 10)
-  spin(s, miss)
-  assert.equal(s.gold, 4993)
-  assert.equal(spinCost(s), 0)
-  assert.match(new Panel().prep(s), /免费旋转/)
-  spin(s, miss)
-  assert.equal(s.gold, 4993)
   assert.equal(spinCost(s), 15)
+  assert.match(new Panel().prep(s), /免费微调/)
+  for (let j = 0; j < 3; j++) {
+    assert.equal(nudgeCost(s), 0)
+    nudge(s, 1, 4)
+  }
+  assert.equal(nudgeCost(s), 30)
+  assert.equal(s.netSpent, 10)
   spin(s, miss)
-  assert.equal(s.gold, 4985)
-  assert.equal(s.spins, 4)
+  assert.equal(s.netSpent, 25)
   s.done = 2
   offer(s)
-  assert.equal(spinCost(s), 0)
-  spin(s, miss)
-  assert.ok(s.fresh.length)
-  assert.equal(s.bonusSpins, 5)
+  assert.equal(nudgeCost(s), 0)
   assert.equal(spinCost(s), 10)
 })
-test('存档恢复只结算一次，十抽独立发一个带九词条的随机进化三级元素', () => {
-  const p = empty(),
-    s = (p.active = prep('E5', 'Q1', 'Q2', 'Q3', 'Q5', 'W5'))
-
-  for (let i = 0; i < 9; i++) spin(s, hit)
-  spin(s, miss)
-  assert.equal(s.phase, 'prep')
-  const next = validate(structuredClone(p)).active!
-
-  assert.equal(next.total, 10)
-  assert.equal(next.bonusSpins, 0)
-  assert.equal(next.fresh.length, 1)
-  const g = next.tray.find((a) => a?.id === next.fresh[0])!
-  assert.equal(g.l, 3)
-  assert.ok(g.route >= 0 && g.route < 4)
-  assert.equal(g.aff.length, 9)
-  assert.ok(g.aff.some((a) => a.q < 2))
-  const clean = prep('E5')
-  for (let i = 0; i < 10; i++) spin(clean, hit)
-  assert.deepEqual({ ...clean.tray.find((a) => a?.l === 3), id: g.id }, g)
+test('黄金法则按实付净消费跨波结算，商人退回实际买价的八成', () => {
+  const s = prep('E4', 'E5')
+  s.stock[0] = 'B7'
+  buy(s, 0)
+  assert.equal(s.owned[0]!.paid, 105)
+  s.stock[0] = 'B3'
+  buy(s, 0)
+  assert.equal(s.netSpent, 18)
+  assert.ok(s.tray[0]!.route >= 0)
+  assert.equal(s.tray[0]!.l, 1)
+  sell(s, 0)
+  const next = validate(structuredClone({ ...empty(), active: s })).active!
+  assert.equal(next.netSpent, -66)
+  assert.equal(next.tray.length, 1)
+  next.stock[0] = 'B7'
+  buy(next, 0)
+  assert.equal(next.tray.length, 1)
 })
 test('金色基础 15%，黄金时代和优胜劣汰加算，天生优越独立追加词条', () => {
   for (const [cards, rate] of [
@@ -202,14 +198,15 @@ test('优胜劣汰仅破碎一半普通元素，双生同路线不递归，命�
   assert.ok(Math.abs((gold - 600) / 2400 - 0.45) < 0.035)
   assert.ok(Math.abs(twins / gold - 0.35) < 0.04)
 })
-test('满仓时十抽赠品与常规奖励一起留在领奖槽', () => {
+test('满仓时黄金法则赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
-  s.bonusSpins = 9
+  s.netSpent = 140
   s.bag = s.bag.map(() => make(s, 1))
   spin(s, hit)
-  assert.equal(s.tray[0]?.l, 3)
+  assert.equal(s.tray[0]?.l, 1)
+  assert.ok(s.tray[0]!.route >= 0)
   assert.equal(s.tray[1]?.l, 1)
-  assert.deepEqual([s.lost, s.bonusSpins, s.total], [0, 0, 1])
+  assert.deepEqual([s.lost, s.netSpent, s.total], [0, 0, 1])
 })
 test('新版存档拒绝混入旧数据', () => {
   assert.throws(() => validate({ ...empty(), version: 1 } as unknown as ReturnType<typeof empty>))

@@ -128,10 +128,9 @@ export class Lesson {
   finishDrill(report: WaveStats) {
     if (this.step !== 'move') return
     const s = this.run
-    s.waves.push({ ...report, time: DRILL_SECONDS, income: 20, vouchers: 3 })
+    s.waves.push({ ...report, time: DRILL_SECONDS, income: 35 })
     s.done = 1
-    s.gold = 20
-    s.vouchers = 3
+    s.gold = 35
     s.options = ['W2', 'E2', 'Q2']
     s.phase = 'choose'
   }
@@ -171,13 +170,13 @@ export const instructions = {
     '升级后仍在原出战位。金色升至四级会自动进阶。',
   ],
   buy: [
-    '用券买装备',
-    '点左侧「磨刀石」，用 2 券提升全体攻击力。',
-    '守住普通波得 3 券。金币用来旋转，兑换券用来买装备和刷新。',
+    '用金币买装备',
+    '点左侧「磨刀石」，用 25 金币提升全体攻击力。',
+    '靠近拾取怪物和宝箱掉落的金币。旋转、购买和刷新共用金币。',
   ],
   complete: [
     '准备就绪',
-    '正式对局有九波生存战，每波 60 秒。第十波击败庭主即可获胜。',
+    '正式对局有九波生存战，每波从 20 秒逐步延长到 60 秒。第十波击败庭主即可获胜。',
     '演练的金币、元素与装备仅供练习。正式对局独立保存。',
   ],
 } as const

@@ -838,17 +838,7 @@
     padding-inline: 0.5em;
   }
 }
-.voucher {
-  display: inline-grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 0.86em;
-  color: #07161b;
-  background: #96dbd8;
-  width: 1.45em;
-  height: 1.25em;
-  clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 50%, 100% 62%, 100% 100%, 0 100%, 0 62%, 12% 50%, 0 38%);
-}
+.station .fee .insignia { color:#ffdb83; width:1.15em; height:1.15em; }
 .balance {
   display: flex;
   align-items: center;

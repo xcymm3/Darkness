@@ -15,19 +15,21 @@ import { Panel } from '../../src/game/pages.ts'
 import { validate } from '../../src/game/save.ts'
 import { facts } from '../../src/game/inspect.ts'
 
-test('微调只推动选中列，旧竖线不重复发奖，免费微调推进价格和十抽', () => {
+test('微调只推动选中列，旧竖线不重复发奖，免费微调推进价格但不计净消费', () => {
   const s = start(4)
   s.gold = 100
-  s.cards = ['E4', 'E5', 'E2']
+  s.cards = ['E3', 'E5', 'E2']
   assert.throws(() => nudge(s, 0))
   spin(s, [0, 1, 2, 0, 3, 4, 0, 4, 5])
-  assert.equal(s.gold, 98)
+  assert.equal(s.gold, 90)
   nudge(s, 1, 5)
   assert.deepEqual(s.board, [0, 5, 2, 0, 1, 4, 0, 3, 5])
   assert.deepEqual(s.rounds[0]!.lines, [])
-  assert.deepEqual([s.gold, s.total, s.bonusSpins, spinCost(s)], [83, 2, 2, 0])
+  assert.deepEqual([s.gold, s.total, s.netSpent, spinCost(s)], [90, 2, 10, 20])
   nudge(s, 1, 2)
-  assert.deepEqual([s.gold, s.total, s.bonusSpins, spinCost(s)], [83, 3, 3, 25])
+  assert.deepEqual([s.gold, s.total, s.netSpent, spinCost(s)], [90, 3, 10, 25])
+  nudge(s,2,4)
+  assert.equal(s.nudges,3)
   s.gold = 24
   const copy = structuredClone(s)
   assert.throws(() => nudge(s, 1))

@@ -79,7 +79,7 @@ export class Panel {
    <p>${boosts[id]!.desc}</p>${btn('确认选择', 'choose ' + id, 'blue')}</article>`,
      )
      .join('')}</div>
-   <small>击杀 ${w.kills}　·　宝箱 ${w.boxes}　·　金币 ${s.gold} · 兑换券 +${w.vouchers}</small></section>`
+   <small>击杀 ${w.kills}　·　宝箱 ${w.boxes}　·　金币 ${s.gold} · 遗落 ${w.missed ?? 0}</small></section>`
     )
   }
   prep(s: Run) {
@@ -96,7 +96,7 @@ export class Panel {
         })
         .join(
           '',
-        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.map(({ id, paid, wave }, i) => `<p data-gear="${id}">${btn(paid ? '出售 ' + refund(paid) + '券' : '移除', 'sell ' + i)} ${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
+        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.map(({ id, paid, wave }, i) => `<p data-gear="${id}">${btn(paid ? '出售 ' + refund(paid, s) + '金' : '移除', 'sell ' + i)} ${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
     )
   }
   results(r: Report) {

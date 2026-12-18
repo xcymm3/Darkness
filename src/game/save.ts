@@ -29,11 +29,23 @@ export function validate(p: Profile) {
       s.owned.length > 6 ||
       s.owned.some((o) => !gears[o.id]) ||
       new Set(s.owned.map((o) => o.id)).size !== s.owned.length ||
-      !Number.isInteger(s.vouchers) ||
-      s.vouchers < 0 ||
+      !Number.isSafeInteger(s.gold) ||
+      s.gold < 0 ||
       (s.phase === 'choose' && s.options.length !== 3)
     )
       throw Error('活动对局无法读取，原数据已保留。')
+    // Convert a voucher save once. Legacy equipment retains its original refund basis in gold.
+    const legacyCurrency = s as Run & { vouchers?: number }
+    if (legacyCurrency.vouchers !== undefined) {
+      if (!Number.isSafeInteger(legacyCurrency.vouchers) || legacyCurrency.vouchers < 0)
+        throw Error('旧存档货币异常')
+      s.gold += legacyCurrency.vouchers * 10
+      for (const item of s.owned) item.paid = Math.min(gears[item.id]!.price, item.paid * 10)
+      delete legacyCurrency.vouchers
+      Reflect.deleteProperty(s, 'bonusSpins')
+      Reflect.deleteProperty(s, 'freeNext')
+      s.carry = s.handCount = s.nudges = s.netSpent = 0
+    }
     if (s.tray === undefined) s.tray = []
     if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
     // Older builds kept mandatory tutorial targets in the real run.
@@ -54,6 +66,7 @@ export function validate(p: Profile) {
       delete legacy.choices
     }
     for (const gem of all) {
+      if (gem?.t === 5 && gem.stats?.[0] === 20) gem.stats = statsFor(5)
       if (gem?.t === 4 && gem.stats?.[0] === 4) gem.stats[0] = statsFor(4)[0]
       for (const a of gem.aff) {
         if (a.q === 4) {
@@ -75,9 +88,10 @@ export function validate(p: Profile) {
     if (
       [...s.options, ...s.cards].some((id) => !boosts[id]) ||
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||
-      !Number.isInteger(s.bonusSpins) ||
-      s.bonusSpins < 0 ||
-      s.bonusSpins > 9
+      !Number.isSafeInteger(s.netSpent) ||
+      s.netSpent >= 150 ||
+      ![s.carry, s.handCount, s.nudges].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      s.handCount >= 5
     )
       throw Error('强化记录异常，原数据已保留。')
   }

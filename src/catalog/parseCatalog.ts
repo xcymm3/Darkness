@@ -102,7 +102,7 @@ export function parseCatalog(input: unknown) {
     'prices',
   ])
   requireValue(Number(prep.goldChance) <= 100, 'preparation.goldChance', '概率不能超过 100')
-  const prices = vector(prep.prices, 'preparation.prices', 3)
+  const prices = vector(prep.prices, 'preparation.prices', 4)
   requireValue(
     prices.every((p, i) => p > (prices[i - 1] ?? 0)),
     'preparation.prices',

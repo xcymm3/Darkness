@@ -1,4 +1,18 @@
-import { build, cfg, end, enemies, gears, own, rand, seq, shuffle, skill } from './state.ts'
+import {
+  build,
+  has,
+  familiarCount,
+  crownStacks,
+  cfg,
+  end,
+  enemies,
+  gears,
+  own,
+  rand,
+  seq,
+  shuffle,
+  skill,
+} from './state.ts'
 import type { Build, Profile, Run, WaveStats } from './state.ts'
 import { offer } from './prep.ts'
 
@@ -83,7 +97,11 @@ export class Battle {
   moving = false
   stride = 0
   mobs: Mob[] = []
-  bags: (Point & { amount: number })[] = []
+  duration: number
+  coins: (Point & { box: boolean; pulled: boolean })[] = []
+  fastUntil = 0
+  companions: (Point & { slot: number; kind: number; index: number; side: number; strike: number })[] =
+    []
   visuals: Fx[] = []
   shots: Missile[] = []
   schedule: { time: number; k: number; phase: number; expires: number }[] = []
@@ -108,6 +126,12 @@ export class Battle {
   constructor(run: Run) {
     this.run = structuredClone(run)
     this.wave = run.done + 1
+    this.duration = this.wave === 10 ? Infinity : 15 + 5 * this.wave
+    run.slots.forEach((g, slot) => {
+      if (g)
+        for (let i = 0; i < familiarCount(g); i++)
+          this.companions.push({ ...this.player, kind: g.route, slot, index: i, side: 1, strike: 0 })
+    })
     this.report = {
       wave: this.wave,
       time: 0,
@@ -118,15 +142,15 @@ export class Battle {
       boxKinds: [0, 0, 0, 0],
       best: 0,
       items: {},
-      bags: 0,
+      bonusGold: 0,
+      handGold: 0,
+      missed: 0,
       income: 0,
       slots: run.slots.map((g) => (g ? skill(g) + ' #' + g.id : '空槽')),
       damage: [0, 0, 0],
       boss: [0, 0, 0],
       cause: '',
-      killGold: 0,
-      vouchers: 0,
-      bagGold: 0,
+      mobGold: 0,
       boxGold: 0,
       interest: 0,
       spins: 0,
@@ -146,16 +170,18 @@ export class Battle {
       'mob',
       cfg.enemies.flatMap((e, k) => Array<number>(table.spawn[String(e.id)]!).fill(k)),
     )
-    const breaks = [0, 14, 26, 42, 56]
+    const breaks = [0, 14, 26, 42, 56].map((t) => (t * this.duration) / 60)
     table.peaks.forEach((n, phase) =>
       seq(n).forEach((i) => {
         const time = breaks[phase]! + (i * (breaks[phase + 1]! - breaks[phase]!)) / n
         this.schedule.push({ time, k: pool.pop()!, phase, expires: time + 2 })
       }),
     )
-    for (const a of this.item('B1') ? [4, 16, 28, 42] : [10, 34]) {
-      const time = a + rand(this.run, 'chest', 6000) / 1000
-      this.schedule.push({ time, k: 10, phase: 0, expires: time + 2 })
+    const spawns = Math.ceil(this.wave / 3) + 2 * this.item('B1')
+    for (let i = 0; i < spawns; i++) {
+      const time = (this.duration * (i + 0.32 + rand(this.run, 'chest') * 0.003)) / spawns
+      for (let j = 0; j < (has(this.run, 'E2') ? 2 : 1); j++)
+        this.schedule.push({ time, k: 10, phase: 0, expires: time + 2 })
     }
     this.schedule.sort((a, b) => a.time - b.time)
     this.populate()
@@ -244,7 +270,7 @@ export class Battle {
     }
     while (this.schedule.length && this.schedule[0]!.time <= this.time) {
       const a = this.schedule.shift()!
-      if (this.time >= 56 || this.time > a.expires) continue
+      if (this.time >= (this.duration * 56) / 60 || this.time > a.expires) continue
       if (!this.place(a.k, a.phase)) {
         a.time += 0.25
         this.schedule.push(a)
@@ -378,8 +404,7 @@ export class Battle {
     const t = c.b.g.t
     const count = Object.values(e.marks).filter((v) => v > this.time).length
     if (count >= 3 && this.item('T3')) this.slow(e, 0.3, 0.4)
-    const amp =
-      1 + (e.marks[5]! > this.time ? (this.item('F6') ? 0.5 : 0.2) : 0) + count * 0.2 * this.item('T3')
+    const amp = 1 + (e.marks[5]! > this.time ? 0.2 : 0) + count * 0.2 * this.item('T3')
     const n = Math.min(e.hp, amount * amp),
       r = this.report,
       i = c.slot
@@ -402,16 +427,22 @@ export class Battle {
     if (e.k === 10) {
       r.boxes++
       r.boxKinds[e.chest]!++
-      const gold = Math.round([4, 7, 12, 0][e.chest]! * (1 + 0.25 * this.item('B1')))
-      r.boxGold += gold
-      this.fx(e, 7, 'number', 0, 0.9, { text: gold ? '金 +' + gold : '券 +2' })
+      const amount = [5, 10, 20, 25 + rand(this.run, 'loot', 16)][e.chest]!
+      for (let i = 0; i < amount; i++) {
+        const coin = offset(e, 5 * Math.sqrt(i), i * 2.4)
+        bound(coin)
+        this.coins.push({ ...coin, box: true, pulled: false })
+      }
       return
     }
     if (e.k === 8) return
-    if (e.drop) {
-      r.kills++
-      if (rand(this.run, 'loot') < 3) this.bags.push({ ...at(e), amount: 2 })
-    } else r.children++
+    if (e.drop) r.kills++
+    else r.children++
+    if (!this.boss) {
+      this.coins.push({ ...at(e), box: false, pulled: false })
+      if (this.item('B5') && rand(this.run, 'loot') < 35)
+        this.coins.push({ ...offset(e, 6, 0), box: false, pulled: false })
+    }
     if ((r.kills + r.children) % 15 === 0 && this.item('G4'))
       this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
     if (e.k === 6)
@@ -720,35 +751,71 @@ export class Battle {
       } else
         for (let i = 0; i < count; i++)
           this.later(i * 0.028, () => this.shoot(p, aim(i), t, (e) => this.hit(e, c)))
-    } else {
-      if (r === 1 || r === 3) {
-        const slash = (radius: number) => {
-          let killed = false
-          for (let i = -3; i <= 3; i++) ray(p, offset(p, radius, theta + i * 0.45), 9)
-          for (const e of this.near(p, radius))
-            if (Math.cos(angle(p, e) - theta) > 0.08) {
-              this.hit(e, c, r === 3 && e.hp <= e.max * 0.35 ? 3 : 1.2)
-              if (e.hp <= 0) killed = true
-            }
-          return killed
-        }
-        const killed = slash(156)
-        if (max && r === 1)
-          this.later(0.17, () => {
-            slash(175)
-            line(p, theta, 330, 28)
-          })
-        if (max && r === 3 && killed) this.later(0.12, () => slash(245))
-      } else if (r === 2)
-        this.later(0.18, () => {
-          const a = target.hp > 0 ? angle(p, target) : theta
-          const hits = line(p, a, 400, 12, Infinity, 2)
-          if (max)
-            for (const e of hits.slice(0, 5))
-              for (const f of this.closest(e).slice(0, 2)) this.shoot(e, f, t, (x) => this.hit(x, c))
-        })
-      else for (let i = 0; i < count; i++) line(p, theta + (i - (count - 1) / 2) * 0.24, 165, 7, 3)
     }
+  }
+  summonAttack(b: Build, slot: number) {
+    const { route, l } = b.g,
+      max = l === 4
+    const pack = this.companions.filter((a) => a.slot === slot)
+    const targets = this.targets()
+    if (route === 3) targets.sort((a, b) => b.hp - a.hp || a.id - b.id)
+    else this.closest(pack[0] ?? this.player, targets)
+    const target = targets[0]
+    for (const pet of pack) {
+      const phase = (tau * this.companions.indexOf(pet)) / this.companions.length
+      const home = offset(this.player, pack.length > 1 ? 52 : 36, phase + this.time * 0.7)
+      const goal =
+        !target || route <= 0 ? home : route === 2 ? offset(target, 36, this.time * 3 + phase) : target
+      if (dist(pet, this.player) > 430) Object.assign(pet, home)
+      const speed = route === 1 ? 420 : route === 3 ? 225 : 290
+      step(pet, goal, Math.min(dist(pet, goal), speed / 60))
+      const dx = (target ?? goal).x - pet.x
+      if (Math.abs(dx) > 1) pet.side = Math.sign(dx)
+    }
+    const lead = pack[0]
+    if (!target || !lead || this.cool[slot]! > this.time) return
+    const range = route === 1 ? 35 : route === 3 ? 56 : route === 2 ? 92 : Infinity
+    if (dist(lead, target) > range) return
+    const round = ++this.rounds[slot]!
+    const c = { b, slot, round, n: b.base * (1 + b.damage) }
+    this.cool[slot] = this.time + b.interval
+    const strike = () => {
+      const victim = target.hp > 0 ? target : this.closest(lead)[0]
+      if (!victim || dist(lead, victim) > range) return
+      for (const pet of pack) pet.strike = this.time + 0.18
+      if (route <= 0) {
+        const list = this.closest(lead)
+        for (const pet of pack) {
+          const t = list[pet.index % list.length] ?? victim
+          this.shoot(pet, t, 5, (e) => this.hit(e, c, route === 0 ? 0.55 : 1))
+        }
+      } else if (route === 1) {
+        this.fx(lead, 5, 'thorn', 6, 0.15, { to: offset(lead, 28, angle(lead, victim)) })
+        this.hit(victim, c, 1.9)
+        if (max) {
+          this.blast(victim, c, 62, 0.8)
+          if (victim.hp <= 0) this.cool[slot] = this.time
+        }
+      } else if (route === 2) {
+        this.fx(lead, 5, 'ray', 3, 0.17, { to: at(victim) })
+        this.fx(victim, 5, 'blast', 48)
+        for (const e of this.near(victim, 48)) this.hit(e, c, 0.95)
+        if (max)
+          for (const e of this.closest(victim).slice(0, 4))
+            this.shoot(victim, e, 5, (a) => this.hit(a, c, 0.7))
+      } else {
+        const dir = angle(lead, victim)
+        for (let i = -2; i <= 2; i++)
+          this.fx(lead, 5, 'thorn', 4, 0.2, { to: offset(lead, 76, dir + i * 0.47) })
+        for (const e of this.near(lead, 76)) {
+          if (e !== victim && Math.cos(angle(lead, e) - dir) < 0.2) continue
+          this.hit(e, c, 1.65)
+          if (max && e.hp > 0) this.damage(e, Math.min(e.max * 0.08, e.k === 8 ? 120 : Infinity), c)
+        }
+      }
+    }
+    strike()
+    if (round % 5 === 0 && this.item('G5')) this.later(0.08, strike)
   }
   shield = 0
   attack() {
@@ -756,6 +823,7 @@ export class Battle {
     this.builds.forEach((b, slot) => {
       if (!b) return
       const { t, route: r, l } = b.g
+      if (t === 5) return this.summonAttack(b, slot)
       const orbit = t === 1 && r <= 0
       const balls = orbit
         ? seq(r === 0 ? (l === 4 ? 12 : 6) : 2).map((i) => {
@@ -770,7 +838,6 @@ export class Battle {
           })
         : []
       if (!orbit && this.cool[slot]! > this.time + 1e-6) return
-      const dir = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][this.face]!
       const list = this.closest(
         p,
         this.targets().filter((e) => {
@@ -783,7 +850,6 @@ export class Battle {
           if (t === 1) return d <= (r === 3 ? 205 : 132)
           if (t === 2) return d <= 155
           if (t === 4 && r === 2) return d <= 115
-          if (t === 5) return d <= (r === 2 ? 360 : 165) && Math.cos(angle(p, e) - dir) >= 0.5 - 1e-8
           return true
         }),
       )
@@ -804,7 +870,10 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed = (137 * (1 + 0.1 * this.item('G2'))) / 60 / Math.max(1, m)
+      const speed =
+        (137 * (1 + 0.1 * this.item('G2') + (this.time < this.fastUntil ? 0.5 : 0))) /
+        60 /
+        Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p)
@@ -836,15 +905,7 @@ export class Battle {
     this.events = this.events.filter((e) => e.time > this.time + 0.000001)
     due.sort((a, b) => a.time - b.time).forEach((e) => e.fn())
     this.mobs = this.mobs.filter((e) => e.hp > 0)
-    this.bags = this.bags.filter((b) => {
-      if (dist(b, p) > 48) return true
-      const n = b.amount
-      this.report.bagGold += n
-      this.report.bags++
-
-      this.fx(b, 7, 'number', 0, 0.8, { text: '+' + n })
-      return false
-    })
+    this.pickup()
     const touching = this.mobs.find(
       (e) => e.k !== 10 && !(e.k === 9 && e.wait > this.time) && dist(e, p) <= (e.k === 8 ? 36 : 19),
     )
@@ -856,24 +917,54 @@ export class Battle {
       this.guard = this.time + 0.4
     }
     if (contact + special > 0 && !safe) {
-      this.hp -= contact + special
+      this.hp -= (contact + special) * (this.item('B5') ? 1.2 : 1)
       this.hurt = this.time + 0.13
     }
-    this.win = this.boss ? this.boss.hp <= 0 : this.tick >= 3600
+    this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration
     this.over = this.win || this.hp <= 0
     if (this.hp <= 0 && !this.win) this.report.cause = special ? this.source : enemies[touching?.k ?? 0]!
     if (this.tick % 60 === 0 && this.hp > 0) this.hp = Math.min(MAX_HP, this.hp + 1)
   }
-  killGold() {
-    const row = cfg.waves[this.wave - 1]
-    if (!row) return 0
-    return Math.floor(
-      ([42, 48, 52, 57, 62, 67, 73, 80, 86][this.wave - 1]! * this.report.kills) /
-        row.peaks.reduce((a, b) => a + b, 0),
-    )
+  pickup() {
+    if (!this.coins.length) return
+    const s = this.run,
+      r = this.report,
+      magnet = 1 + this.item('B4'),
+      before = this.income(),
+      hand = this.item('B2'),
+      extra = 1 + this.item('B6')
+    this.coins = this.coins.filter((coin) => {
+      const d = dist(coin, this.player)
+      if (d > 45 * magnet && !coin.pulled) return true
+      coin.pulled = true
+      if (d > 10 && this.time < this.duration) {
+        step(coin, this.player, Math.min(d, 7 * magnet))
+        return true
+      }
+      if (coin.box) r.boxGold++
+      else r.mobGold++
+      if (s.carry > 0) {
+        s.carry--
+        r.bonusGold += extra
+      }
+      if (hand && ++s.handCount >= 5) {
+        s.handCount = 0
+        r.handGold++
+        this.fastUntil = this.time + 1
+      }
+      return false
+    })
+    const gained = this.income() - before
+    if (gained > 0) {
+      const stacks = crownStacks(s)
+      s.gold += gained
+      this.fx(this.player, 7, 'number', 0, 0.55, { text: '+' + gained + '金' })
+      if (stacks !== crownStacks(s)) this.builds = s.slots.map((g) => (g ? build(s, g) : null))
+    }
   }
   income() {
-    return this.report.boxGold + this.report.bagGold + this.killGold()
+    const r = this.report
+    return r.mobGold + r.boxGold + r.bonusGold + r.handGold
   }
   finish(profile: Profile, abandon = false) {
     const s = this.run,
@@ -888,7 +979,7 @@ export class Battle {
       return
     profile.active = s
     r.time = this.time
-    r.killGold = this.killGold()
+    r.missed = this.coins.length
     r.income = this.income()
     s.waves.push(r)
     if (!this.win) {
@@ -900,11 +991,10 @@ export class Battle {
       end(profile, '胜利', Date.now())
       return
     }
-    r.interest = this.item('B3') ? Math.min(30, Math.floor(s.gold / 10)) : 0
-    r.income += 20 + r.interest
-    s.gold += r.income
-    r.vouchers = 3 + 2 * r.boxKinds[3]! + (r.boxes >= 2 ? this.item('B2') : 0)
-    s.vouchers += r.vouchers
+    r.interest = this.item('B3') ? Math.min(100, Math.floor((s.gold - r.income) / 5)) : 0
+    s.gold += r.interest
+    r.income += r.interest
+    s.carry = s.done < 9 ? r.missed : 0
     offer(s)
   }
 }

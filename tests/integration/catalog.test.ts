@@ -12,7 +12,7 @@ function rows(name: string) {
 }
 
 test("06 九波投放量、生命总和与配置逐行一致", () => {
-  const waves = rows("v02").filter(row => row[1]?.includes("/"));
+  const waves = rows("gold-and-summons").filter(row => row[1]?.includes("/"));
   assert.equal(waves.length, catalog.waves.length);
   catalog.waves.forEach(({ spawn, peaks }, i) => {
     const row = waves[i]!;
@@ -23,9 +23,9 @@ test("06 九波投放量、生命总和与配置逐行一致", () => {
   });
 });
 
-test("兑换券价格档和金币抽价", () => {
+test("装备金币档和金币抽价", () => {
   const p = catalog.preparation;
-  assert.deepEqual(p.prices,[3,6,10]);
+  assert.deepEqual(p.prices,[25,50,90,150]);
   assert.equal(p.capacity, 36);
   assert.equal(p.goldChance, 15);
   assert.deepEqual(Array.from({length: 5}, (_,i) => p.firstCost + i*p.costStep),

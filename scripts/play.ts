@@ -17,7 +17,12 @@ export function play(seed: number, log = false) {
   for (let wave = 1; wave <= 10; wave++) {
     const b = new Battle(p.active)
     while (!b.over && b.tick < 60 * 300) {
-      b.advance(Math.cos(b.tick / 105), Math.sin(b.tick / 105))
+      const closest = b.coins.reduce<(typeof b.coins)[number] | undefined>((best, c) => {
+        const d = (a: typeof c) => Math.hypot(a.x - b.player.x, a.y - b.player.y)
+        return d(c) < (best ? d(best) : 210) ? c : best
+      }, undefined)
+      if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
+      else b.advance(Math.cos(b.tick / 105), Math.sin(b.tick / 105))
     }
     if (!b.over) throw Error('timeout ' + wave)
     b.finish(p)
@@ -83,7 +88,7 @@ export function play(seed: number, log = false) {
         id &&
         s.owned.length < 6 &&
         (!id.startsWith('F') || s.slots.some((g) => g && id === 'F' + (1 + g.t))) &&
-        s.vouchers >= price(s, id)
+        s.gold >= price(s, id)
       )
         buy(s, i)
     }

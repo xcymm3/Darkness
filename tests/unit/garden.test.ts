@@ -71,12 +71,12 @@ test('同系三合一，锁定随产物保留，普通四级不变形', () => {
   assert.equal(s.slots[0]!.l, 4)
   assert.equal(s.slots[0]!.route, -1)
 })
-test('All 18 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
-  assert.equal(Object.keys(gears).length, 18)
+test('All 22 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
+  assert.equal(Object.keys(gears).length, 22)
   for (const id in gears) {
     const s = prep(),
       other = s.stock[2]
-    s.vouchers = 20
+    s.gold = 200
     s.stock[0] = id
     s.locks[2] = true
     buy(s, 0)
@@ -145,7 +145,7 @@ test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grant
   for (let i = 0; i < 6; i++) b.advance(0, 0)
   assert.equal(b.hp, 28)
   b.hp = 2
-  b.tick = 3599
+  b.tick = b.duration*60-1
   b.contact = 5
   b.advance(0, 0)
   assert.ok(b.win && b.over && b.hp <= 0)

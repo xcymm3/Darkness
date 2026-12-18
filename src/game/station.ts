@@ -1,6 +1,6 @@
 import { elements, has, goldRate, reelNames, find, gears, label, rarities, seq, skill } from './state.ts'
 import type { Gem, Run } from './state.ts'
-import { price, refreshFee, spinCost } from './prep.ts'
+import { price, refreshFee, spinCost, nudgeCost } from './prep.ts'
 import { blockedCell, canBreak, qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import { instructions, type Lesson } from './tutorial.ts'
@@ -29,6 +29,10 @@ const gearCells: Record<string, number> = {
   B1: 24,
   B2: 31,
   B3: 16,
+  B4: 4,
+  B5: 13,
+  B6: 26,
+  B7: 35,
   G1: 8,
   G2: 34,
   G3: 25,
@@ -41,7 +45,6 @@ export function gearArt(id: string) {
   return `<i data-gear="${id}" class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
 }
 export const icon = (i: number) => gem(i, 'insignia')
-const ticket = '<i class="voucher">券</i>'
 const coin = icon(9)
 const lockMark = (locked: boolean) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
@@ -76,12 +79,12 @@ function shelf(s: Run, u: Station) {
      const o = gears[id]!,
        fee = price(s, id)
      return `<div class="offer rank${o.tier}" data-gear="${id}">
- ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + ticket + fee + '</span>', 'buy ' + i, 'product' + (s.vouchers < fee ? ' poor' : ''), false, o.name + '，' + fee + '兑换券，点击购买')}
+ ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + coin + fee + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + fee + '金币，点击购买')}
  ${btn(lockMark(s.locks[i]!), 'hold ' + i, 'pin' + (s.locks[i] ? ' held' : ''), false, (s.locks[i] ? '解锁' : '锁定') + o.name)}
  </div>`
    })
    .join('')}</div>
- ${btn(refresh + '刷新 ' + ticket + cost, 'refresh', 'sky', s.locks.slice(0, 3).every(Boolean) || s.vouchers < cost)}
+ ${btn(refresh + '刷新 ' + coin + cost, 'refresh', 'sky', s.locks.slice(0, 3).every(Boolean) || s.gold < cost)}
  </section>`
 }
 const lamps = (n: number) =>
@@ -95,7 +98,7 @@ export function boostProgress(s: Run) {
   return (
     [
       !s.spins ? '首抽必中' : '',
-      has(s, 'E5') ? '三级 ' + s.bonusSpins + '/10' : '',
+      has(s, 'E5') ? '净消费 ' + s.netSpent + '/150' : '',
       !s.spins && has(s, 'Q2') ? '首枚金色' : '金色 ' + goldRate(s) + '%',
     ]
       .filter(Boolean)
@@ -131,7 +134,8 @@ function machine(s: Run, u: Station) {
     r = busy ? s.rounds[u.spinIndex] : s.rounds.at(-1)
   const board = r?.board ?? (s.board.length ? s.board : [0, 2, 3, 1, 0, 1, 3, 1, 2])
   const hit = r?.lines ?? [],
-    fee = spinCost(s)
+    fee = spinCost(s),
+    shiftCost = nudgeCost(s)
   const nudging = busy && (u.nudging ?? -1) >= 0
   const tip = busy
     ? '转轮旋转中…'
@@ -162,11 +166,11 @@ function machine(s: Run, u: Station) {
  ${seq(3)
    .map((col) =>
      btn(
-       '↓ 微调 ' + (fee || '免费'),
+       '↓ 微调 ' + (shiftCost || '免费'),
        'nudge ' + col,
        'nudge',
-       busy || !s.spins || s.gold < fee,
-       '微调第' + (col + 1) + '列，向下移动一格，' + (fee ? fee + ' 金币' : '免费'),
+       busy || !s.spins || s.gold < shiftCost,
+       '微调第' + (col + 1) + '列，向下移动一格，' + (shiftCost ? shiftCost + ' 金币' : '免费'),
      ),
    )
    .join('')}
@@ -178,9 +182,9 @@ function machine(s: Run, u: Station) {
    })
    .join('')}</svg>
  </div>${lamps(8)}</div>
- ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, s.freeNext ? '拉动摇杆，免费旋转' : '拉动摇杆，花费' + fee + '金币')}
+ ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, '拉动摇杆，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout', busy)}
- <div class="spin-buttons">${busy ? btn('跳过演出', 'skip', 'crimson') : btn(s.freeNext ? '免费旋转' : '旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
+ <div class="spin-buttons">${busy ? btn('跳过演出', 'skip', 'crimson') : btn('旋转 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
  </div></div>
  <div class="pity">${
    s.done
@@ -283,7 +287,7 @@ export function station(s: Run, u: Station) {
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
  <strong>${guide ? '新手演练' : '战备大厅'}</strong><span class="wave-next">${guide ? '练习局' : s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
- <span class="balance">${ticket}${s.vouchers}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
+ <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (3 - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  <button type="button" data-zone="trash" data-do="break" class="${u.breaking ? 'crimson' : 'cut'}" aria-label="拖入销毁，无返还。点击切换连续销毁">${trash}${u.breaking ? '结束销毁' : '销毁'}</button>
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.breaking || u.spinIndex >= 0) : btn((s.done === 9 ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.breaking || u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>

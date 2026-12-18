@@ -11,7 +11,7 @@ test('固定路径打满十波，五次强化和含开局的十次战备，首�
   assert.equal(r.waves.length, 10)
   assert.equal(new Set(r.cards).size, 5)
   assert.ok(r.gear.length)
-  assert.ok(r.waves.slice(0, 9).every((w) => w.time === 60))
+  assert.ok(r.waves.slice(0, 9).every((w) => w.time === 15+5*w.wave))
   assert.ok(r.waves[9]!.boss.reduce((a, b) => a + b) > 0)
   assert.equal(r.waves[9]!.income, 0)
 })

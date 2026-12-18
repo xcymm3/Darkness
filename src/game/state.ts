@@ -32,10 +32,10 @@ export const gears = Object.fromEntries(
   ]),
 )
 export const routes = content.routes
-export const types = ['火球', '双冰球', '激光', '毒瓶', '风刃', '暗刺']
+export const types = ['火球', '双冰球', '激光', '毒瓶', '风刃', '黑猫使魔']
 export const statsFor = (t: number): Gem['stats'] => [
-  [10, 10, 14, 5, 3.5, 20][t]!,
-  [0.9, 0.6, 0.9, 1, 0.28, 0.72][t]!,
+  [10, 10, 14, 5, 3.5, 12][t]!,
+  [0.9, 0.6, 0.9, 1, 0.28, 0.7][t]!,
   12,
   170,
 ]
@@ -60,15 +60,15 @@ export type WaveStats = {
   boxKinds: number[]
   best: number
   items: Record<string, number>
-  bags: number
+  bonusGold: number
+  handGold: number
+  missed: number
   income: number
   slots: string[]
   damage: number[]
   boss: number[]
   cause: string
-  vouchers: number
-  killGold: number
-  bagGold: number
+  mobGold: number
   boxGold: number
   interest: number
   spins: number
@@ -131,7 +131,8 @@ export type Run = {
   bag: (Gem | null)[]
   tray: Gem[]
   gold: number
-  vouchers: number
+  carry: number
+  handCount: number
   cards: string[]
   options: string[]
   owned: Item[]
@@ -140,8 +141,8 @@ export type Run = {
   refresh: number
   spins: number
   total: number
-  freeNext: boolean
-  bonusSpins: number
+  nudges: number
+  netSpent: number
   board: number[]
   rounds: Payline[]
   fresh: number[]
@@ -202,7 +203,8 @@ export function start(seed: number, id = String(seed)): Run {
     tray: [],
     bag: Array(rules.capacity).fill(null),
     gold: rules.firstCost,
-    vouchers: 0,
+    carry: 0,
+    handCount: 0,
     cards: [],
     options: [],
     owned: [],
@@ -211,8 +213,8 @@ export function start(seed: number, id = String(seed)): Run {
     refresh: 0,
     spins: 0,
     total: 0,
-    freeNext: false,
-    bonusSpins: 0,
+    nudges: 0,
+    netSpent: 0,
     board: [],
     rounds: [],
     fresh: [],
@@ -296,6 +298,8 @@ export function make(
     aff: seq(count).map(() => trait(s, t, prize ? 'prize' : 'aff')),
   }
 }
+export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (g.l === 4 ? 5 : 3) : 1)
+export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 10)) : 0)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
@@ -315,15 +319,20 @@ export function build(s: Run, g: Gem) {
     0.2 * vacant +
     0.15 * gear('G2') +
     (g.t === 4 ? 0.4 * gear('F5') : 0)
-  const boost =
-    sum(0) + 0.35 * triple + 0.75 * vacant + Math.min(0.45, Math.floor(s.gold / 20) * 0.03) * gear('B3')
+  const boost = sum(0) + 0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.01
   return {
     g,
-    base: atk * [0, 1, 2.15, 3.5, 8][g.l]! * (1 + 0.2 * gear('G1')),
+    base:
+      atk *
+      (g.t === 5 && gear('F6')
+        ? 1 + Math.min(0.8, team.reduce((n, x) => n + familiarCount(x), 0) * 0.08)
+        : 1) *
+      [0, 1, 2.15, 3.5, 8][g.l]! *
+      (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
     interval: gap / (1 + speed),
     crit: chance / 100 + sum(2) + 0.15 * gear('G3'),
-    mult: mult / 100 + sum(3) + 0.3 * gear('G3'),
+    mult: mult / 100 + crownStacks(s) * 0.05 + sum(3) + 0.3 * gear('G3'),
   }
 }
 export type Build = ReturnType<typeof build>
