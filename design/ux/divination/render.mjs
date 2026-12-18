@@ -10,7 +10,7 @@ const W = 640,
   H = 512,
   S = 2,
   fps = 25,
-  frames = 140
+  frames = 165
 const names = ['命运星盘', '魔女塔罗', '炼金坩埚', '魔导书', '命运织机']
 const files = ['astrolabe', 'tarot', 'cauldron', 'grimoire', 'loom']
 const ink = '#071315',
@@ -213,6 +213,7 @@ function sky() {
           [64, 53, 109],
           [98, 43, 41],
         ]) {
+          if (sign < 0 && k !== 3 && x !== 29) continue
           line(x, y, x, y + l, '#907652', 0.9)
           dot(x, y, 2, gold)
           if (x === 64) {
@@ -367,20 +368,21 @@ function cardBack(w, h) {
 }
 function tarot() {
   for (let s of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const r = i / 3,
-        u = sin(t * 3 + i * 0.4) * spin()
-      at(
-        320 + s * (157 + r * 46 + u * 5),
-        y0 + 20 - r * 50,
-        () => cardBack(81, 166),
-        s * (0.21 + r * 0.38 + u * 0.07),
-      )
-    }
-    at(320 + s * 185, 413, () => cardBack(86, 122), s * 1.23)
-    candle(320 + s * 217, 347, 81)
-    candle(320 + s * 239, 382, 59, '#b54443')
-    chain(320 + s * 178, 71, 65, 8)
+    if (s < 0)
+      for (let i = 0; i < 4; i++) {
+        const r = i / 3,
+          u = sin(t * 3 + i * 0.4) * spin()
+        at(
+          320 + s * (157 + r * 46 + u * 5),
+          y0 + 20 - r * 50,
+          () => cardBack(81, 166),
+          s * (0.21 + r * 0.38 + u * 0.07),
+        )
+      }
+    if (s < 0) at(320 + s * 185, 413, () => cardBack(86, 122), s * 1.23)
+    if (s < 0) candle(320 + s * 217, 347, 81)
+    if (s < 0) candle(320 + s * 239, 382, 59, '#b54443')
+    if (s < 0) chain(320 + s * 178, 71, 65, 8)
   }
   at(320, y0, () => {
     box(-156, -188, 312, 376, 16, '#0e101c', brass, 3)
@@ -443,14 +445,15 @@ function cauldron() {
     ticks(158, 120, 0.75 * spin() + (t * PI) / 112)
     polar(6, 148, (-t * PI) / 8.4, () => line(0, 0, 128, 222, '#225551', 1))
     for (const s of [-1, 1]) {
-      at(s * 185, 0, () => {
-        path('M0 -74V74 M-13 -53L0 -74L13 -53 M-13 53L0 74L13 53', null, gold)
-        diamond(0, 0, 19, 33, '#102827')
-        diamond(0, 0, 12, 24, '#21796b', mint)
-        star(0, 0, 15, paper)
-      })
-      candle(s * 231, 201, 51)
-      candle(s * 208, 169, 73, '#d34233')
+      if (s < 0)
+        at(s * 185, 0, () => {
+          path('M0 -74V74 M-13 -53L0 -74L13 -53 M-13 53L0 74L13 53', null, gold)
+          diamond(0, 0, 19, 33, '#102827')
+          diamond(0, 0, 12, 24, '#21796b', mint)
+          star(0, 0, 15, paper)
+        })
+      if (s < 0) candle(s * 231, 201, 51)
+      if (s < 0) candle(s * 208, 169, 73, '#d34233')
     }
   })
   for (let i = 0; i < 10; i++) {
@@ -642,13 +645,8 @@ function book() {
       line((dx * s) / 2, -128, (dx * s) / 2, 116, brass)
       for (let d of [-1, 1]) star(127 * s, -7 + 125 * d, 8, gold)
     }
-    at(0, 151, () => {
-      polar(24, 28, 0, () => dot(0, 0, 4, '#a31023'))
-      dot(0, 0, 27, '#bd1626', '#ec5743', 1.6)
-      ring(0, 0, 22, '#58061b', 2)
-      crescent(0, 0, 15, gold)
-      star(6, -4, 7, paper)
-    })
+    diamond(0, 151, 19, 22, '#5f1414')
+    star(0, 151, 16)
   })
 }
 function loom() {
@@ -658,8 +656,8 @@ function loom() {
         0,
         0,
         () => {
-          chain(214, -154, 109, 13)
-          chain(234, -154, 76, 8)
+          if (s < 0) chain(214, -154, 109, 13)
+          if (s < 0) chain(234, -154, 76, 8)
           box(165, -183, 27, 369, 7, metal(165, 27), gold)
           box(170, -128, 17, 264, 5, '#4f1820', ink, 1.5)
           for (let j = -3; j < 4; j++) {
@@ -681,20 +679,21 @@ function loom() {
               1,
               j,
             )
-          for (let i = 0; i < 3; i++) {
-            const u = sin(4 * t + i) * (0.04 + spin() * 0.15)
-            at(
-              192 + 15 * i,
-              70,
-              () => {
-                line(0, 0, 0, 58 + i * 16, gold)
-                dot(0, 58 + i * 16, 6, red, gold)
-                for (let f = -4; f <= 4; f++) line(0, 66 + i * 16, 2 * f, 96 + i * 16, '#bc1933', 2.7)
-                box(-5, 64 + i * 16, 10, 6, 2, gold)
-              },
-              u,
-            )
-          }
+          if (s < 0)
+            for (let i = 0; i < 3; i++) {
+              const u = sin(4 * t + i) * (0.04 + spin() * 0.15)
+              at(
+                192 + 15 * i,
+                70,
+                () => {
+                  line(0, 0, 0, 58 + i * 16, gold)
+                  dot(0, 58 + i * 16, 6, red, gold)
+                  for (let f = -4; f <= 4; f++) line(0, 66 + i * 16, 2 * f, 96 + i * 16, '#bc1933', 2.7)
+                  box(-5, 64 + i * 16, 10, 6, 2, gold)
+                },
+                u,
+              )
+            }
         },
         0,
         s,
@@ -702,8 +701,8 @@ function loom() {
       )
     for (let i = -30; i <= 30; i++) line(i * 5, -161, i * 5, 162, i % 2 ? '#976244' : '#622023', 1.1)
     for (let s of [-1, 1]) {
-      box(-245, 154 * s - 6, 490, 12, 6, metal(-245, 490), gold)
-      for (let n of [-1, 1]) dot(n * 246, 154 * s, 9, '#642434', gold, 2)
+      box(-245, 154 * s - 6, s > 0 ? 435 : 490, 12, 6, metal(-245, 490), gold)
+      for (let n of [-1, 1]) if (n < 0 || s < 0) dot(n * 246, 154 * s, 9, '#642434', gold, 2)
       box(
         -163,
         154 * s - 17,
@@ -969,8 +968,273 @@ function resolve() {
     star(320 + r * cos(u), y + r * sin(u) - p * p * 43, 5.5 * sin(p * PI), i % 2 ? gold : paper)
   }
 }
+
+// The handle runs on its own clock. Contacts close at 1.00 s, the first
+// reel starts at 1.24 s, then the spring returns independently of the reels.
+const leadIn = 1
+let elapsed
+function travel() {
+  const lift = smooth(0.36, 1, elapsed)
+  const release = range(1.24, 1.68, elapsed)
+  const rebound = range(1.68, 2.04, elapsed)
+  return lift - ease(release) - 0.057 * sin(2 * PI * rebound) * (1 - rebound) ** 2
+}
+function pullCue(x, y, margin, accent) {
+  const u = range(0, 0.75, elapsed)
+  alpha(1 - smooth(0.42, 0.74, elapsed), () => {
+    glow(x, y, 64, accent, 0.24 + 0.28 * sin(PI * u))
+    for (let i = 0; i < 2; i++) {
+      const v = y + margin + 10 + i * 10 + 6 * sin(u * PI)
+      for (const s of [-1, 1]) {
+        line(x + 11 * s, v, x, v + 6, deep, 5)
+        line(x + 11 * s, v, x, v + 6, i ? gold : paper, 2.8)
+      }
+    }
+  })
+  const p = range(1, 1.46, elapsed)
+  if (p > 0 && p < 1)
+    alpha(1 - p, () => {
+      glow(x, y, 79, accent, 0.9)
+      ring(x, y, 22 + p * 42, paper, 1.8)
+      for (let j = 0; j < 12; j++) {
+        const a = (j * PI) / 6,
+          r = 32 + p * (29 + 20 * rnd(j))
+        star(x + r * cos(a), y + r * sin(a), 10 * (1 - p), j % 2 ? paper : accent)
+      }
+    })
+}
+function wheel(x, y, r, a) {
+  at(
+    x,
+    y,
+    () => {
+      dot(0, 0, r, ink, deep, 6)
+      ring(0, 0, r, gold, 2)
+      ring(0, 0, r - 4, brass)
+      polar(8, r - 6, 0, () => line(0, 0, 0, 6, gold, 2))
+      dot(0, 0, r * 0.48, '#471220', gold, 1.5)
+      ruby(0, 0, r * 0.37)
+    },
+    a,
+  )
+}
+// A brass lever travels along a toothed sector on the astrolabe.
+function moonLever(p) {
+  const a = -1.13 + 2.26 * p,
+    x = 507,
+    y = 272,
+    r = 104
+  at(x, y, () => {
+    arc(0, 0, r, -1.13, 1.13, deep, 14)
+    arc(0, 0, r, -1.13, 1.13, brass, 8)
+    arc(0, 0, r, -1.13, 1.13, ink, 5)
+    for (let i = 0; i <= 24; i++)
+      at(
+        0,
+        0,
+        () => line(r - 3, 0, r + (i % 4 === 0 ? 7 : 1), 0, gold, i % 4 === 0 ? 2 : 1),
+        -1.13 + (i * 2.26) / 24,
+      )
+    if (p > 0) arc(0, 0, r, -1.13, a, red, 3.5)
+    at(
+      0,
+      0,
+      () => {
+        path('M0 -10 L84 -5 103 -12 103 12 84 5 0 10 Z', '#651827', deep, 6)
+        path('M0 -10 L84 -5 103 -12 103 12 84 5 0 10 Z', '#651827', gold, 2)
+        line(15, 0, 90, 0, gold, 2)
+        for (let d of [28, 80]) box(d, -10, 6, 20, 2, metal(d, 6), brass)
+      },
+      a,
+    )
+    wheel(0, 0, 20, a)
+    const xx = r * cos(a),
+      yy = r * sin(a)
+    at(xx, yy, () => {
+      dot(0, 0, 23, '#63071c', deep, 7)
+      ring(0, 0, 23, paper, 2)
+      dot(0, 0, 20, '#ac0d23', gold)
+      crescent(0, 0, 15, paper, -0.38)
+      star(7, -5, 8, paper)
+    })
+    pullCue(xx, yy, 25, '#ff4230')
+  })
+}
+// Draw the key card out of a gilt sleeve using its ring.
+function tarotPull(p) {
+  const x = 542,
+    y = 179 + 147 * p
+  at(x, 0, () => {
+    for (let v of [104, 336]) box(-71, v - 5, 47, 10, 3, metal(-71, 47), gold)
+    box(-34, 90, 68, 260, 15, '#170e22', gold, 1.5)
+    box(-28, 95, 56, 248, 12, '#361939', '#83556c')
+    for (let j = 0; j < 8; j++) star(0, 142 + 26 * j, 5, '#926354')
+    for (let s of [-1, 1]) line(s * 17, 128, s * 17, 334, gold)
+    box(-12, 104, 24, y - 95, 2, '#9e182d', brass, 2)
+    for (let j = 0; j < 6; j++) {
+      const v = y - 37 - j * 20
+      if (v > 105) diamond(0, v, 5, 8, '#781023')
+    }
+    at(0, y, () => {
+      box(-38, -55, 76, 110, 6, deep, deep, 6)
+      cardBack(76, 106)
+      dot(0, 0, 20, '#941729', paper, 1.5)
+      path('M-18 0Q0 -19 18 0Q0 19 -18 0', paper)
+      dot(0, 0, 8, ink, gold)
+      diamond(0, 0, 2.8, 7, red, red)
+      star(0, -30, 9)
+      star(0, 30, 9)
+      ring(0, 58, 12, deep, 6)
+      ring(0, 58, 12, gold, 3.6)
+    })
+    box(-41, 89, 82, 25, 5, '#2e1433', gold, 2)
+    for (const d of [-1, 1]) star(d * 25, 101, 6)
+    ruby(0, 102, 17)
+    pullCue(0, y, 70, '#ed80ff')
+  })
+}
+// A glass plunger sends a dose of luminous elixir down the copper pipe.
+function potionPump(p) {
+  const x = 550,
+    y = 155 + 152 * p
+  at(x, 0, () => {
+    const pipe = 'M0 318 V336 Q0 363 -27 363 H-87'
+    path(pipe, null, deep, 17)
+    path(pipe, null, gold, 13)
+    path(pipe, null, '#164f48', 9)
+    path(pipe, null, mint, 3)
+    for (let i = 0; i < 8; i++) {
+      const u = range(0.96 + i * 0.023, 1.28 + i * 0.023, elapsed)
+      if (u > 0 && u < 1) {
+        const px = -max(0, 123 * u - 38),
+          py = min(363, 325 + 123 * u)
+        glow(px, py, 17, mint)
+        dot(px, py, 3.5, paper)
+      }
+    }
+    box(-20, 118, 40, 215, 17, '#0a2429', gold, 2)
+    box(-14, 127, 28, 197, 11, '#071519', brass)
+    box(-12, y, 24, 327 - y, 8, grad(-12, 0, 12, 0, '#0f7268', mint, '#158b70'))
+    for (let i = 0; i < 15; i++) {
+      line(-19, 143 + i * 11, -14 + 4 * (i % 3 === 0), 143 + i * 11, paper)
+    }
+    for (let v of [122, 327]) box(-25, v - 7, 50, 14, 4, metal(-25, 50), gold)
+    at(0, y, () => {
+      dot(0, 0, 29, ink, deep, 6)
+      ring(0, 0, 29, gold, 2)
+      dot(0, 0, 25, '#163c3b', brass, 1.7)
+      path('M-9 -18H9V-13H6V-6Q25 17 0 19Q-25 17 -6 -6V-13H-9Z', ink, paper, 1.6)
+      path('M-8 -1Q0 3 8 -1Q22 17 0 17Q-22 17 -8 -1Z', mint)
+      star(-4, 8, 5, paper)
+      box(-18, -41, 36, 10, 3, metal(-18, 36), gold)
+      for (let d of [-1, 1]) {
+        line(25 * d, 0, 40 * d, 0, gold, 9)
+        ruby(38 * d, 0, 10)
+      }
+    })
+    pullCue(0, y, 32, mint)
+  })
+  const burst = sin(range(1.15, 1.83, elapsed) * PI)
+  if (burst > 0) glow(370, 360, 100, mint, burst * 0.62)
+}
+
+// A weighted bookmark slides down the page and meets the printed sigil.
+function bookmark(p) {
+  const x = 498,
+    y = 150 + 188 * p
+  at(x, 0, () => {
+    box(-17, 95, 36, y - 90, 1, '#44131768')
+    box(-15, 95, 30, y - 91, 1, '#9d1023', brass)
+    for (let s of [-1, 1]) line(11 * s, 105, 11 * s, y, gold, 1)
+    for (let j = 0; j < 9; j++) {
+      let v = y - 41 - j * 22
+      if (v > 108) star(0, v, 5, gold)
+    }
+    box(-22, 88, 44, 16, 4, metal(-22, 44), rust)
+    ruby(0, 96, 11)
+    at(0, y, () => {
+      path('M-14 0L-14 67L0 52L14 67V0Z', '#b11928', gold)
+      dot(2, 4, 32, '#5c251b8a')
+      polar(20, 27, 0, () => dot(0, 0, 5, '#860c17'))
+      dot(0, 0, 28, '#be1327', '#f76249', 1.6)
+      ring(0, 0, 24, '#510716', 2.3)
+      ring(0, 0, 21, gold, 1)
+      crescent(0, 0, 15, paper)
+      star(6, -4, 9, gold)
+    })
+    pullCue(0, y, 65, '#ff4924')
+  })
+}
+// The counterweight rises when the right-hand cord is pulled.
+function loomPull(p) {
+  const x = 559,
+    y = 214 + 157 * p
+  at(x, 0, () => {
+    const w = 329 - 157 * p
+    for (const [d, v] of [
+      [-1, w],
+      [1, y],
+    ]) {
+      line(18 * d, 114, 18 * d, v, deep, 9)
+      line(18 * d, 114, 18 * d, v, '#be162b', 6)
+      for (let i = 0; i < 25; i++) {
+        const r = v - 10 * i
+        if (r > 122) line(d * 18 - 3, r, d * 18 + 3, r - 5, gold, 1.4)
+      }
+    }
+    wheel(0, 114, 22, (p * 157) / 18)
+    diamond(-18, w, 9, 20, brass, paper)
+    star(-18, w, 7, paper)
+    at(18, y, () => {
+      box(-8, -18, 16, 20, 4, metal(-8, 16), gold)
+      ring(0, 16, 23, deep, 12)
+      ring(0, 16, 23, gold, 7)
+      ring(0, 16, 25.5, paper, 1)
+      ruby(0, -6, 14)
+      const sway = sin(17 * elapsed) * sin(range(0.36, 2.1, elapsed) * PI) * 0.18
+      at(
+        0,
+        40,
+        () => {
+          for (let i = -7; i <= 7; i++)
+            line(i, 8, i * 2, 48 - abs(i) * 0.7, i % 3 ? '#d81431' : '#ff5546', 3)
+          box(-11, 2, 22, 10, 3, metal(-11, 22), gold)
+          ruby(0, 14, 8)
+        },
+        sway,
+      )
+    })
+    pullCue(18, y + 16, 73, '#ff3245')
+  })
+}
+function trigger() {
+  const p = travel()
+  ;[moonLever, tarotPull, potionPump, bookmark, loomPull][k](p)
+  // A pulse reaches the reels between contact and spin-up.
+  const u = range(1, 1.24, elapsed)
+  if (u <= 0 || u >= 1) return
+  const [x, y] = [
+    [507, 272],
+    [507, 326],
+    [476, 362],
+    [498, 338],
+    [530, 114],
+  ][k]
+  const tx = 320 + dx,
+    ty = y0
+  const a = x + (tx - x) * u,
+    b = y + (ty - y) * u - 19 * sin(PI * u)
+  const col = k === 2 ? mint : gold
+  alpha(sin(u * PI), () => {
+    line(x, y, a, b, col, 2)
+    glow(a, b, 42, col)
+    star(a, b, 15)
+  })
+}
+
 function scene(bg, frame) {
-  t = frame / fps
+  elapsed = frame / fps
+  t = max(0, elapsed - leadIn)
   c.drawImage(bg, 0, 0, W, H)
   for (let j = 0; j < 19; j++) {
     let x = 20 + 91 * rnd(j + 2)
@@ -982,6 +1246,7 @@ function scene(bg, frame) {
   if (k === 2) pot()
   reels()
   resolve()
+  trigger()
 }
 async function render(i) {
   k = i
@@ -1003,7 +1268,7 @@ async function render(i) {
   const out = fileURLToPath(new URL(files[i] + '.gif', import.meta.url))
   const demo = process.argv[3]
   if (demo) {
-    for (const f of [22, 72, 92, 113]) {
+    for (const f of [0, 17, 25, 37, 98, 138]) {
       scene(bg, f)
       const preview = createCanvas(W, H)
       preview.getContext('2d').drawImage(cv, 0, 0, W, H)
