@@ -100,9 +100,6 @@
   .station :is(.product, .gear-cell, .pin, .symbol) {
     touch-action: none;
   }
-  .garden .menu button {
-    min-height: 40px;
-  }
 }
 @media (max-width: 730px) and (max-height: 730px) {
   .station .columns {
@@ -145,8 +142,5 @@
   }
   .station .casing {
     grid-template-rows: 6% 1fr 12% 21%;
-  }
-  .garden .menu button {
-    min-height: 35px;
   }
 }

@@ -4,7 +4,8 @@
 
 | 画面 | 预览地址后缀 | 观察重点 |
 | --- | --- | --- |
-| [主菜单](home.png) | `#home` | 白发魔女、月相和入口 |
+| [主菜单](home.png) | `#home` | 白发魔女与右侧单列文字菜单 |
+| [横屏主菜单](home-mobile.png) | `#home` | 844 × 390 下的入口和文字间距 |
 | [练习微调](lesson-nudge.png) | `#lesson-nudge` | 中列冰符号下移，补齐中间一排 |
 | [查看词条](lesson-read.png) | `#lesson-read` | 元素旁边显示词条的生效范围 |
 | [合成结果](lesson-result.png) | `#lesson-result` | 同系加算、通用保留、异系专属丢失 |

@@ -164,36 +164,6 @@ dialog .cancel {
   width: 2.8em;
   height: 2.8em;
 }
-main.home::before {
-  filter: none;
-}
-section.home {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  min-height: 100%;
-}
-.menu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.6dvmin 0.65em;
-  text-align: center;
-  width: min(45dvmax, 26em);
-  padding: clamp(12px, 4dvmin, 44px);
-  max-height: 100%;
-  overflow: auto;
-}
-.menu h1 {
-  font-size: clamp(26px, 7.3dvmin, 78px);
-  margin: 0;
-  line-height: 1.16;
-}
-.menu button {
-  padding: 0.75em 0.4em;
-}
-.menu .big {
-  font-size: 1.24em;
-}
 .machine,
 article,
 .album {
@@ -352,13 +322,6 @@ main.battle {
   button {
     padding: 0.25em 0.4em;
   }
-  .menu {
-    gap: 6px;
-    padding: 9px;
-  }
-  .menu button {
-    padding: 0.25em 0.3em;
-  }
   .machine h2 {
     display: none;
   }
@@ -392,10 +355,6 @@ main.battle {
 @media (max-height: 330px), (max-width: 330px) {
   .machine {
     gap: 1px;
-  }
-  .menu .kicker,
-  .menu small {
-    display: none;
   }
 }
 @media (max-height: 530px), (max-width: 530px), (max-width: 760px) and (max-height: 760px) {
@@ -668,31 +627,33 @@ main.home::before {
   background: var(--hero) center/cover no-repeat;
 }
 section.home {
+  display: flex;
+  align-items: safe center;
   justify-content: flex-end;
+  min-height: 100%;
   padding-right: 6dvmax;
 }
 .menu {
-  width: min(39dvmax, 60dvmin, 550px);
-  padding: 1em 0.6em;
-  gap: 1.6dvmin 0.7em;
+  width: 39dvmax;
+  text-align: center;
+  color: var(--paper);
+  text-shadow: 0 2px 6px var(--ink);
 }
-.menu > :is(.kicker, h1, small, .phases, .big, .span),
 .span {
   grid-column: 1/-1;
 }
 .menu .kicker {
-  font:
-    600 clamp(14px, 2.5dvmin, 32px) Georgia,
-    serif;
+  font: 600 clamp(12px, 2.5dvmin, 32px) / 1.3 Georgia, serif;
   letter-spacing: 0.55em;
   padding-left: 0.55em;
-  color: #e03a42;
+  color: #ee3b42;
 }
 .menu h1 {
-  font-size: min(6.6dvmax, 9.7dvmin);
+  margin: 0;
+  font-size: min(6.6dvmax, 10dvmin);
+  line-height: 1.16;
   letter-spacing: 0.12em;
   padding-left: 0.12em;
-  color: var(--paper);
 }
 .phases {
   width: 80%;
@@ -700,46 +661,77 @@ section.home {
   margin: auto;
   color: var(--paper);
 }
-.menu small {
-  margin: 0 0 2dvmin;
-  letter-spacing: 0.08em;
+.menu .phases {
+  display: block;
+  width: min(28dvmax, 42dvmin);
+  margin: 1.1dvmin auto 3.8dvmin;
+}
+.menu nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.home button {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--paper);
+  text-shadow: 0 1px 3px #000, 0 0 6px #020a0b, 0 0 10px #020a0b;
+  transition: color 140ms, text-shadow 140ms, transform 140ms;
 }
 .menu button {
-  font-size: 1.12em;
-  border-radius: 2px;
-  letter-spacing: 0.14em;
+  --tracking: 0.22em;
+  font-size: clamp(16px, calc(3.12dvmin * var(--scale)), 4.4dvmin);
+  letter-spacing: var(--tracking);
+  padding: 0 0 0 var(--tracking);
+  min-height: clamp(40px, 6.9dvmin, 94px);
+  width: min(100%, max(178px, 35dvmin));
+  white-space: nowrap;
 }
-.menu .big {
-  position: relative;
-  font-size: 1.4em;
-  margin-bottom: 1.2dvmin;
+.menu .primary {
+  color: #ff4c50;
+  font-size: clamp(20px, calc(4dvmin * var(--scale)), 5.4dvmin);
+  margin-bottom: 1.3dvmin;
 }
-.menu .big:before,
-.menu .big:after {
-  content: '✦';
-  position: absolute;
-  left: 5%;
-  color: var(--paper);
+.home button:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
 }
-.menu .big:after {
-  left: auto;
-  right: 5%;
+.home button:is(:focus-visible, :active) {
+  color: #ff7367;
+  text-shadow: 0 0 0.6em #f41630aa;
 }
-@media (max-height: 530px), (max-width: 530px) {
-  .menu {
-    padding: 5px;
-    gap: 1.35dvmin 6px;
-    width: 39dvmax;
+@media (hover: hover) {
+  .home button:enabled:hover {
+    filter: none;
+    color: #ff7367;
+    text-shadow: 0 0 0.6em #f41630aa;
+    transform: scale(1.06);
+  }
+}
+.menu small {
+  display: block;
+  margin-top: 4dvmin;
+  color: #99b5b1;
+  font-size: clamp(11px, 1.9dvmin, 20px);
+  letter-spacing: 0.1em;
+}
+@media (max-height: 440px), (max-width: 440px) {
+  .menu .phases {
+    margin: 0.8dvmin auto 2dvmin;
   }
   .menu small {
-    margin: 0;
+    margin-top: 2dvmin;
   }
-  .menu button {
-    font-size: 1em;
-    min-height: 38px;
+  .menu .primary {
+    margin-bottom: 0;
   }
-  .menu .big {
-    font-size: 1.24em;
+  /* Leave room for the sixth action and the progress line on short screens. */
+  .menu nav:has([data-do="resume"]) button {
+    min-height: clamp(32px, (75dvmin - var(--safe-top) - var(--safe-bottom) - 36px) / 6, 40px);
   }
 }
 /* Three upgrade cards */
@@ -1319,5 +1311,4 @@ dialog.pause-menu {
 #lesson-tip[data-side=below]::before {top:-7px;left:calc(var(--arrow-x) - 6px);transform:rotate(135deg)}
 @media (max-height:400px),(max-width:400px){
   #lesson-tip {font-size:12px;line-height:1.38;padding:.55em .75em}
-  .garden .menu button[data-do=resetLesson] {letter-spacing:0;padding:0 .25em}
 }

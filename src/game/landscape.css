@@ -41,44 +41,10 @@ body {
 }
 .garden .expand {
   position: fixed;
-  top: max(12px, var(--safe-top));
-  left: max(14px, var(--safe-left));
+  top: max(8px, var(--safe-top));
+  right: max(12px, var(--safe-right));
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 14px;
-  color: var(--paper);
-  background: #03090ad9;
-  border: 1px solid var(--steel);
-  font-size: 14px;
-}
-.expand::before {
-  content: '';
-  width: 16px;
-  height: 12px;
-  border: 2px solid;
-  clip-path: polygon(
-    0 0,
-    38% 0,
-    38% 36%,
-    62% 36%,
-    62% 0,
-    100% 0,
-    100% 40%,
-    68% 40%,
-    68% 60%,
-    100% 60%,
-    100% 100%,
-    62% 100%,
-    62% 64%,
-    38% 64%,
-    38% 100%,
-    0 100%,
-    0 60%,
-    32% 60%,
-    32% 40%,
-    0 40%
-  );
+  padding: 0 0.5em;
+  letter-spacing: 0.16em;
+  font-size: clamp(14px, 2dvmin, 20px);
 }

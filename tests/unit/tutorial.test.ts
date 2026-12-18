@@ -17,7 +17,10 @@ test('主菜单始终显示包版本和演练入口，已有正式局仍可继�
     const html = panel.home(p)
     assert.ok(html.includes(VERSION))
     assert.match(VERSION, /^v\d+\.\d+\.\d+\+[a-f0-9]{8}$/)
-    assert.match(html, /data-do="resetLesson"/)
+    assert.match(html, /<nav aria-label="主菜单">/)
+    for (const cmd of ['history', 'help', 'settings', 'resetLesson'])
+      assert.ok(html.includes(`data-do="${cmd}"`))
+    assert.equal(html.includes('data-do="replace"'), !!s)
     assert.match(html, s ? /data-do="resume"/ : /data-do="start"/)
   }
 })

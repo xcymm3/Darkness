@@ -54,11 +54,16 @@ export class Panel {
   home(p: Profile) {
     const s = p.active
     return `<section class="home">${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
-  <div class="menu"><div class="kicker">DARKNESS</div>
-  <h1>月影庭园</h1>${phases}<small>✦ 水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
-  ${btn(s ? '继续' + { prep: '战备', choose: '强化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] + '　›' : '进入庭园　›', s ? 'resume' : 'start', 'big gold')}
-  ${s ? btn('放弃并开新局', 'replace', 'span') : ''}
-  ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('重置新手教程', 'resetLesson') + btn('偏好设置', 'settings')}</div></section>`
+  <div class="menu">
+    <div class="kicker">DARKNESS</div>
+    <h1>月影庭园</h1>${phases}
+    <nav aria-label="主菜单">
+      ${btn(s ? '继续' + { prep: '战备', choose: '强化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] : '进入庭园', s ? 'resume' : 'start', 'primary')}
+      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('重置新手教程', 'resetLesson')}
+      ${s ? btn('放弃并开新局', 'replace') : ''}
+    </nav>
+    <small>水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
+  </div></section>`
   }
   choose(s: Run) {
     const w = s.waves.at(-1)!
