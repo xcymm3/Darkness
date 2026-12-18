@@ -53,7 +53,7 @@
   pointer-events: none;
 }
 .gear-art {
-  background-image: url('/moon/gear.webp');
+  background-image: var(--gear);
   background-size: 600% 600%;
   width: 2em;
 }

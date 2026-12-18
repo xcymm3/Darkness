@@ -40,7 +40,7 @@ test('强化和装备逐项对应独立图标，坐标不超出图集', () => {
 
 test('发布图集可解码，格子尺寸与渲染一致，纹理合计不超过 64 MiB', async () => {
   let bytes = 0
-  for (const name of [...artNames, 'gear', 'boosts', 'crest']) {
+  for (const name of artNames) {
     const image = await loadImage('public/moon/' + name + '.webp')
     const size = [image.width, image.height]
     assert.ok(

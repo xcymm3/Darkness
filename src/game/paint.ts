@@ -1,7 +1,20 @@
 import { canvasSize, ground } from './ground.ts'
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
-export const artNames = ['map', 'garden', 'hero', 'down', 'left', 'right', 'up', 'boss', 'foes']
+export const artNames = [
+  'map',
+  'garden',
+  'hero',
+  'down',
+  'left',
+  'right',
+  'up',
+  'boss',
+  'foes',
+  'gear',
+  'boosts',
+  'crest',
+]
 export type Atlas = Record<string, HTMLImageElement>
 export async function loadArt() {
   const art: Atlas = {}

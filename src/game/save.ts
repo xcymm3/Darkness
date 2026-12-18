@@ -14,10 +14,8 @@ export function validate(p: Profile) {
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
   const tutorialSeen = (p as unknown as { tutorialSeen?: unknown }).tutorialSeen
-  if (tutorialSeen === undefined)
-    p.tutorialSeen = !!(p.active || p.reports.length)
-  else if (typeof tutorialSeen !== 'boolean')
-    throw Error('新手引导记录异常，原数据已保留。')
+  if (tutorialSeen === undefined) p.tutorialSeen = !!(p.active || p.reports.length)
+  else if (typeof tutorialSeen !== 'boolean') throw Error('新手引导记录异常，原数据已保留。')
   const s = p.active
   if (s !== null) {
     if (
@@ -38,20 +36,9 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     if (s.tray === undefined) s.tray = []
     if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
-    const tutorial = (s as unknown as { tutorial?: Run['tutorial'] }).tutorial
-    if (tutorial === undefined) s.tutorial = { step: 'done' }
-    else if (
-      !tutorial ||
-      !['pull', 'collect', 'equip', 'wait-fusion', 'fusion', 'done'].includes(tutorial.step) ||
-      ((tutorial.step === 'collect' || tutorial.step === 'equip') &&
-        !Number.isSafeInteger(tutorial.itemId)) ||
-      (tutorial.step === 'fusion' &&
-        (!Array.isArray(tutorial.materials) ||
-          ![2, 3].includes(tutorial.materials.length) ||
-          new Set(tutorial.materials).size !== tutorial.materials.length ||
-          tutorial.materials.some((id) => !Number.isSafeInteger(id))))
-    )
-      throw Error('新手引导进度异常，原数据已保留。')
+    // Older builds kept mandatory tutorial targets in the real run.
+    // The rehearsal is isolated now, so stale references cannot block a save.
+    if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
     const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
     const all = [...s.bag, ...s.slots, ...s.tray].filter((g) => g !== null)
     // 老版本可能存于进化二选一界面。保留原产物，接续当时的首条路线。
@@ -66,13 +53,6 @@ export function validate(p: Profile) {
       delete legacy.product
       delete legacy.choices
     }
-    if (
-      ((s.tutorial.step === 'collect' || s.tutorial.step === 'equip') &&
-        !all.some((g) => g.id === s.tutorial.itemId)) ||
-      (s.tutorial.step === 'fusion' &&
-        s.tutorial.materials!.some((id) => !all.some((g) => g.id === id)))
-    )
-      throw Error('新手引导目标丢失，原数据已保留。')
     for (const gem of all) {
       if (gem?.t === 4 && gem.stats?.[0] === 4) gem.stats[0] = statsFor(4)[0]
       for (const a of gem.aff) {

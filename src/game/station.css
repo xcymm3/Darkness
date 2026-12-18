@@ -500,7 +500,7 @@
 }
 
 .arcade .marquee {
-  background: url('/moon/crest.webp') center/100% 100% no-repeat;
+  background: var(--crest) center/100% 100% no-repeat;
   top: 0;
   height: 20%;
   pointer-events: none;

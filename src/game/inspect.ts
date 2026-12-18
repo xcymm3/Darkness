@@ -144,10 +144,7 @@ export function attachInspect(
       timer = window.setTimeout(() => {
         if (!el.isConnected) return
         suppress = true
-        if (
-          el.dataset.prize ||
-          (stageTouch() && ['bag', 'slots'].includes(el.dataset.zone ?? ''))
-        )
+        if (el.dataset.prize || (stageTouch() && ['bag', 'slots'].includes(el.dataset.zone ?? '')))
           stage(Number(el.dataset.prize ?? el.dataset.id))
         else show(el)
       }, 480)
@@ -183,7 +180,7 @@ export function attachInspect(
 }
 
 // Capture the source before the transaction; start flight only after the destination exists.
-export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag', speed: number) {
+export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag' | 'slots', speed: number) {
   const source = app.querySelector<HTMLElement>(
     `[data-prize="${id}"],[data-zone="bag"][data-id="${id}"],[data-zone="slots"][data-id="${id}"]`,
   )

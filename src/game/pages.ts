@@ -1,3 +1,5 @@
+import { VERSION } from './version.ts'
+import type { Lesson } from './tutorial.ts'
 import type { Bench } from './inventory.ts'
 import { station, gearArt } from './station.ts'
 import { build, elements, gears, boosts, label, traitName, value, seq, crystals } from './state.ts'
@@ -33,6 +35,7 @@ export const cards = (s: Run) =>
     )
     .join('')
 export class Panel {
+  lesson: Lesson | null = null
   page = 'home'
   locking = false
   bench: Bench = [0, 0, 0]
@@ -51,20 +54,22 @@ export class Panel {
   }
   home(p: Profile) {
     const s = p.active
-    return `<section class="home">
+    return `<section class="home"><span class="build-tag">${VERSION}</span>
   <div class="menu"><div class="kicker">DARKNESS</div>
   <h1>月影庭园</h1>${phases}<small>✦ 水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
   ${btn(s ? '继续' + { prep: '战备', choose: '强化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] + '　›' : '进入庭园　›', s ? 'resume' : 'start', 'big gold')}
   ${s ? btn('放弃并开新局', 'replace', 'span') : ''}
-  ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings', 'span')}</div></section>`
+  ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('新手演练', 'lesson') + btn('偏好设置', 'settings')}</div></section>`
   }
   choose(s: Run) {
     const w = s.waves.at(-1)!
     return (
-      title('第 ' + s.done + ' 波守住了', 'menu', btn('收入 +' + w.income, 'income', 'gold')) +
+      (this.lesson
+        ? `<header>${btn(this.lesson.auto ? '跳过教学' : '退出演练', 'lessonExit')}<h2>10 / 12　选择一项强化</h2></header>`
+        : title('第 ' + s.done + ' 波守住了', 'menu', btn('收入 +' + w.income, 'income', 'gold'))) +
       `<section class="blessings">
    <h1>老虎机强化</h1>
-   <p>本局强化 ${s.cards.length + 1} / 5　·　持续至本局结束</p>
+   <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : '本局强化 ' + (s.cards.length + 1) + ' / 5　·　持续至本局结束'}</p>
    <div class="cards">${s.options
      .map(
        (

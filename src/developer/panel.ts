@@ -17,7 +17,6 @@ export const tools: Tools = {
       c.safe = false
       c.forced = undefined
       c.testing = !c.testing
-      c.options.skip = c.testing
       c.lastPrep = 0
       void c.load()
     }

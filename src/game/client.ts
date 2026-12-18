@@ -11,6 +11,7 @@ import {
   ready,
 } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
+import { Lesson, DRILL_SECONDS } from './tutorial.ts'
 import { attachInspect, flight } from './inspect.ts'
 import { attachDrag } from './drop.ts'
 import { boostProgress, ROLL_MS, unclaimed } from './station.ts'
@@ -21,7 +22,6 @@ import { empty, gears, find, label, crystals, end, start } from './state.ts'
 import type { Run, Profile } from './state.ts'
 import { openStore, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
-import { firstFusionRecipe } from './tutorial.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
 import { row, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
@@ -31,8 +31,6 @@ type Options = {
   speed: number
   scale: number
   silent: boolean
-  seen: string[]
-  skip: boolean
 }
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
@@ -40,8 +38,6 @@ export class Client extends Panel {
   root: HTMLElement
   app: HTMLElement
   dialog: HTMLDialogElement
-  coach: HTMLElement
-  coachTarget: HTMLElement | null = null
   notice: HTMLElement
   art: Atlas
   profile = empty()
@@ -53,8 +49,6 @@ export class Client extends Panel {
     speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? 2 : 0,
     scale: 0,
     silent: false,
-    seen: [],
-    skip: false,
   }
   world: Battle | null = null
   paused = false
@@ -84,15 +78,14 @@ export class Client extends Panel {
     super()
     this.root = root
     this.art = art
-    root.style.setProperty('--garden', 'url("' + art.garden!.src + '")')
-    root.style.setProperty('--hero', 'url("' + art.hero!.src + '")')
+    for (const key of ['garden', 'hero', 'gear', 'boosts', 'crest'])
+      root.style.setProperty('--' + key, 'url("' + art[key]!.src + '")')
     root.innerHTML =
       '<div id="symbols" aria-hidden="true">' +
       symbols +
-      '</div><main tabindex="-1"></main><dialog aria-labelledby="caption"></dialog><div role="status" id="notice"></div><div id="tutorial-coach" class="tutorial-coach" role="status" aria-live="polite" aria-atomic="true" hidden><svg aria-hidden="true"><defs><marker id="tutorial-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker></defs><path class="tutorial-line" marker-end="url(#tutorial-arrow)"/></svg><div class="tutorial-copy"></div></div>'
+      '</div><main tabindex="-1"></main><dialog aria-labelledby="caption"></dialog><div role="status" id="notice"></div>'
     this.app = root.querySelector('main')!
     this.dialog = root.querySelector('dialog')!
-    this.coach = root.querySelector('#tutorial-coach')!
     this.notice = root.querySelector('#notice')!
     try {
       Object.assign(this.options, JSON.parse(localStorage.getItem('garden.options') || '{}'))
@@ -103,11 +96,11 @@ export class Client extends Panel {
       this.stop.signal,
       () =>
         this.page === 'prep' &&
+        !this.lesson &&
         !this.busy &&
         !this.breaking &&
         this.spinIndex < 0 &&
-        !this.dialog.open &&
-        !this.tutorialForcesAction(),
+        !this.dialog.open,
       (...args) => this.dropItem(...args),
     )
     this.hideTip = attachInspect(
@@ -129,7 +122,7 @@ export class Client extends Panel {
           this.toast((err as Error).message)
         }
       },
-      () => ['wait-fusion', 'fusion'].includes(this.profile.active?.tutorial.step ?? ''),
+      () => this.lesson?.step === 'main',
     )
     root.addEventListener(
       'click',
@@ -166,18 +159,7 @@ export class Client extends Panel {
           return
         }
         if (this.dialog.open) return
-        const k = e.key.toLowerCase(),
-          el = e.target as HTMLElement
-        if (
-          ['enter', ' '].includes(k) &&
-          this.profile.active?.tutorial.step === 'fusion' &&
-          el instanceof HTMLButtonElement &&
-          Number(el.dataset.id) === this.nextTutorialMaterial()
-        ) {
-          e.preventDefault()
-          this.action('stagePrize ' + el.dataset.id)
-          return
-        }
+        const k = e.key.toLowerCase()
         if (
           this.page === 'battle' &&
           ['w', 'a', 's', 'd', 'arrowleft', 'arrowup', 'arrowright', 'arrowdown'].includes(k)
@@ -185,6 +167,7 @@ export class Client extends Panel {
           e.preventDefault()
           this.keys.add(k)
         }
+        const el = e.target as HTMLElement
         if (el.closest('.pockets') && k.startsWith('arrow')) {
           const buttons = [...this.app.querySelectorAll<HTMLButtonElement>('.pockets button')]
           const delta = (
@@ -200,7 +183,6 @@ export class Client extends Panel {
       },
       opts,
     )
-    window.addEventListener('resize', () => this.renderTutorial(), opts)
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()), opts)
     window.addEventListener('blur', () => this.pause(), opts)
     document.addEventListener(
@@ -212,7 +194,7 @@ export class Client extends Panel {
     )
   }
   get run() {
-    return this.profile.active!
+    return this.lesson?.run ?? this.profile.active!
   }
   get result() {
     return this.profile.reports[this.report]!
@@ -301,7 +283,6 @@ export class Client extends Panel {
   }
   box(caption: string, body: string, force = false) {
     this.hideTip()
-    this.hideTutorial()
     this.dialog.classList.remove('pause-menu')
     this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn('返回', 'close', 'cancel')}`
     this.dialog.dataset.force = force ? '1' : '0'
@@ -313,208 +294,11 @@ export class Client extends Panel {
     this.hideTip()
     this.dialog.close()
     this.dialog.innerHTML = ''
-    this.renderTutorial()
   }
   savePrefs() {
     try {
       localStorage.setItem('garden.options', JSON.stringify(this.options))
     } catch {}
-  }
-  tutorialForcesAction() {
-    const step = this.profile.active?.tutorial.step
-    return (
-      this.page === 'prep' &&
-      ['pull', 'collect', 'equip', 'fusion'].includes(step ?? '')
-    )
-  }
-  tutorialActionAllowed(cmd: string, arg = '') {
-    const s = this.profile.active
-    if (!s || this.page !== 'prep') return true
-    if (s.tutorial.step === 'wait-fusion') return cmd !== 'merge'
-    if (!this.tutorialForcesAction()) return true
-    const safe = [
-      'menu',
-      'close',
-      'pause',
-      'continue',
-      'settings',
-      'hand',
-      'scale',
-      'speed',
-      'sound',
-      'guide',
-      'help',
-      'home',
-      'abandon',
-      'replace',
-      'quit',
-      'retry',
-      'reload',
-      'ok',
-      'noHints',
-    ]
-    if (safe.includes(cmd)) return true
-    if (this.spinIndex >= 0) return cmd === 'skip'
-    const id = Number(arg)
-    switch (s.tutorial.step) {
-      case 'pull':
-        return cmd === 'pay'
-      case 'collect':
-        return cmd === 'collect' && id === s.tutorial.itemId
-      case 'equip':
-        return cmd === 'gem' && id === s.tutorial.itemId
-      case 'fusion':
-        return (
-          (cmd === 'stagePrize' && id === this.nextTutorialMaterial()) ||
-          (cmd === 'merge' && this.tutorialFusionReady(s))
-        )
-      default:
-        return true
-    }
-  }
-  tutorialButtonAllowed(button: HTMLButtonElement) {
-    const s = this.profile.active
-    const [cmd = '', arg = ''] = (button.dataset.do ?? '').split(' ')
-    if (s?.tutorial.step === 'wait-fusion') return cmd !== 'merge'
-    if (!s || !this.tutorialForcesAction()) return true
-    if (['menu', 'close'].includes(cmd)) return true
-    if (this.spinIndex >= 0) return cmd === 'skip'
-    const id = Number(arg)
-    switch (s.tutorial.step) {
-      case 'pull':
-        return cmd === 'pay'
-      case 'collect':
-        return cmd === 'collect' && id === s.tutorial.itemId
-      case 'equip':
-        return cmd === 'gem' && id === s.tutorial.itemId
-      case 'fusion':
-        return (
-          (cmd === 'merge' && this.tutorialFusionReady(s)) ||
-          (Number(button.dataset.id) === this.nextTutorialMaterial() &&
-            (button.dataset.prize !== undefined ||
-              ['bag', 'slots'].includes(button.dataset.zone ?? '')))
-        )
-      default:
-        return true
-    }
-  }
-  nextTutorialMaterial() {
-    const tutorial = this.profile.active?.tutorial
-    return tutorial?.materials?.find((id) => !this.bench.includes(id)) ?? 0
-  }
-  tutorialFusionReady(s: Run) {
-    const materials = s.tutorial.materials ?? []
-    const selected = this.bench.filter(Boolean)
-    return (
-      materials.length > 0 &&
-      selected.length === materials.length &&
-      materials.every((id) => selected.includes(id)) &&
-      ready(s, this.bench)
-    )
-  }
-  beginTutorialFusion(s: Run) {
-    if (s.tutorial.step !== 'wait-fusion') return
-    let materials: number[] | undefined
-    if (ready(s, this.bench)) materials = this.bench.filter(Boolean)
-    else materials = firstFusionRecipe(s, this.bench)
-    if (!materials) return
-    if (this.bench.some((id) => id && !materials!.includes(id))) this.bench = [0, 0, 0]
-    s.tutorial = { step: 'fusion', materials }
-  }
-  tutorialTarget() {
-    const s = this.profile.active
-    if (!s || this.page !== 'prep' || !this.tutorialForcesAction() || this.dialog.open)
-      return undefined
-    const step = s.tutorial.step
-    if (this.spinIndex >= 0) return undefined
-    if (step === 'pull') return this.app.querySelector<HTMLElement>('.lever') ?? undefined
-    if (step === 'collect')
-      return this.app.querySelector<HTMLElement>(`[data-prize="${s.tutorial.itemId}"]`) ?? undefined
-    if (step === 'equip')
-      return this.app.querySelector<HTMLElement>(`[data-zone="bag"][data-id="${s.tutorial.itemId}"]`) ?? undefined
-    if (step === 'fusion') {
-      const next = this.nextTutorialMaterial()
-      if (next) return this.app.querySelector<HTMLElement>(`[data-id="${next}"][data-zone]:not([data-zone="bench"]),[data-prize="${next}"]`) ?? undefined
-      if (this.tutorialFusionReady(s))
-        return this.app.querySelector<HTMLElement>('button[data-do="merge"]') ?? undefined
-    }
-  }
-  tutorialCopy() {
-    const step = this.profile.active?.tutorial.step
-    const touch = matchMedia('(hover: none)').matches
-    if (step === 'pull') return '拉动拉杆'
-    if (step === 'collect') return touch ? '轻触入库' : '左键入库'
-    if (step === 'equip') return touch ? '轻触上阵 · 长按入台' : '左键上阵 · 右键入台'
-    if (step === 'fusion') {
-      return this.nextTutorialMaterial()
-        ? touch
-          ? '长按放入工作台'
-          : '右键放入工作台'
-        : '合成一次'
-    }
-    return ''
-  }
-  hideTutorial() {
-    this.coach.hidden = true
-    this.coachTarget?.classList.remove('tutorial-target')
-    this.coachTarget = null
-  }
-  renderTutorial() {
-    this.hideTutorial()
-    const step = this.profile.active?.tutorial.step
-    if (this.page === 'prep' && step === 'wait-fusion') {
-      this.app.querySelector<HTMLButtonElement>('button[data-do="merge"]')?.setAttribute('disabled', '')
-      this.app.querySelector<HTMLButtonElement>('button[data-do="merge"]')?.classList.add('tutorial-muted')
-      return
-    }
-    if (!this.tutorialForcesAction()) return
-    for (const button of this.app.querySelectorAll<HTMLButtonElement>('button[data-do]')) {
-      if (!this.tutorialButtonAllowed(button)) {
-        button.disabled = true
-        button.classList.add('tutorial-muted')
-      }
-    }
-    const target = this.tutorialTarget()
-    if (!target) return
-    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    this.coachTarget = target
-    target.classList.add('tutorial-target')
-    const width = Math.min(260, innerWidth - 24)
-    const bubble = this.coach.querySelector<HTMLElement>('.tutorial-copy')!
-    bubble.textContent = this.tutorialCopy()
-    bubble.style.width = width + 'px'
-    this.coach.setAttribute(
-      'aria-label',
-      this.profile.active?.tutorial.step === 'fusion' && this.nextTutorialMaterial()
-        ? '右键或长按放入工作台，键盘 Enter 也可'
-        : bubble.textContent ?? '',
-    )
-    this.coach.hidden = false
-    const rect = target.getBoundingClientRect()
-    const left = Math.max(12, Math.min(innerWidth - width - 12, rect.left + rect.width / 2 - width / 2))
-    const below = rect.bottom + 58 < innerHeight - 8
-    const top = below ? rect.bottom + 12 : Math.max(8, rect.top - 54)
-    bubble.style.left = left + 'px'
-    bubble.style.top = top + 'px'
-    const box = bubble.getBoundingClientRect()
-    const tx = rect.left + rect.width / 2
-    const ty = rect.top + rect.height / 2
-    const sx = Math.max(box.left + 14, Math.min(box.right - 14, tx))
-    const sy = below ? box.top : box.bottom
-    const path = this.coach.querySelector<SVGPathElement>('.tutorial-line')!
-    const svg = path.ownerSVGElement!
-    svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`)
-    path.setAttribute('d', `M ${sx} ${sy} Q ${sx} ${(sy + ty) / 2} ${tx} ${ty}`)
-  }
-  hint(id: string, desc: string) {
-    if (this.options.skip || this.options.seen.includes(id) || this.testing) return
-    this.options.seen.push(id)
-    this.savePrefs()
-    this.box(
-      '学徒手记 · ' + id,
-      '<p>' + desc + '</p>' + row(btn('跳过全部', 'noHints'), btn('知道了', 'ok', 'gold')),
-      true,
-    )
   }
   settings() {
     const alt = (key: string, v: number, items: string[]) =>
@@ -528,7 +312,10 @@ export class Client extends Panel {
         alt('speed', opt.speed, ['标准', '快速', '减少动效']) +
         '<h3>菜单文字</h3>' +
         alt('scale', opt.scale, ['100%', '125%', '150%']) +
-        row(btn(opt.silent ? '开启声音' : '静音', 'sound'), btn('重看引导', 'guide')),
+        row(
+          btn(opt.silent ? '开启声音' : '静音', 'sound'),
+          this.page === 'home' ? btn('新手演练', 'lesson') : '',
+        ),
     )
   }
   show(page = this.page) {
@@ -591,13 +378,93 @@ export class Client extends Panel {
         this.mountBattle()
         break
     }
+    if (this.lesson && page === 'prep') this.markLesson(this.lesson)
     if (this.dev && page === 'home')
       this.app
         .querySelector('.menu')!
         .insertAdjacentHTML('beforeend', btn(this.testing ? '测试面板' : '进入测试局', 'dev', 'span'))
-    this.renderTutorial()
     const ref = old && this.app.querySelector<HTMLElement>('[data-do="' + old + '"]:enabled')
     ;(ref || this.app).focus({ preventScroll: true })
+  }
+  markLesson(lesson: Lesson) {
+    const spinning = this.spinIndex >= 0
+    const target =
+      !spinning && lesson.selector ? this.app.querySelector<HTMLElement>(lesson.selector) : null
+    for (const b of this.app.querySelectorAll<HTMLButtonElement>('button[data-do]')) {
+      const cmd = b.dataset.do!
+      if (cmd === 'lessonExit' || cmd === 'skip' || cmd === 'menu') continue
+      if (!spinning && (b === target || lesson.accepts(cmd))) continue
+      b.disabled = true
+      b.classList.add('lesson-muted')
+    }
+    target?.classList.add('lesson-target')
+    if (!spinning && lesson.step === 'nudge') {
+      const reels = this.app.querySelectorAll('.reel')
+      for (const [i, el] of reels.entries())
+        el.querySelectorAll('.symbol')[i === 1 ? 0 : 1]?.classList.add('lesson-fire')
+    }
+  }
+  beginLesson(auto = false) {
+    this.reset()
+    this.lesson = new Lesson(auto)
+    this.lastPrep = 0
+    this.show('prep')
+  }
+  leaveLesson() {
+    const auto = this.lesson!.auto
+    const completed = this.lesson!.step === 'complete'
+    clearTimeout(this.timer)
+    this.spinIndex = this.nudging = -1
+    this.world = null
+    this.paused = false
+    this.reset()
+    this.lesson = null
+    this.close()
+    if (auto && !this.profile.active) this.start()
+    else if (completed && !this.profile.tutorialSeen)
+      void this.commit(
+        (_, p) => {
+          p.tutorialSeen = true
+        },
+        () => this.show('home'),
+      )
+    else this.show('home')
+  }
+  lessonAction(input: string) {
+    const lesson = this.lesson!
+    if (input === 'lessonExit') return this.leaveLesson()
+    if (input === 'skip' && this.spinIndex >= 0) return this.playRoll(false)
+    if (this.spinIndex >= 0) return
+    if (input === 'pause') return this.pause()
+    if (input === 'menu') return this.menu()
+    if (input === 'continue' || input === 'close') {
+      this.close()
+      this.paused = false
+      this.debt = this.last = 0
+      if (document.hidden) this.pause()
+      return
+    }
+    if (!lesson.accepts(input)) return
+    const step = lesson.step
+    const fly = lesson.target
+      ? flight(
+          this.app,
+          lesson.target,
+          step === 'collect' ? 'bag' : step === 'equip' ? 'slots' : 'bench',
+          this.options.speed,
+        )
+      : null
+    const oldColumn = lesson.run.board.filter((_, i) => i % 3 === 1)
+    lesson.act(input)
+    this.bench = lesson.bench
+    if (step === 'spin' || step === 'nudge') {
+      this.nudging = step === 'spin' ? -1 : 1
+      this.oldColumn = oldColumn
+      return this.playRoll()
+    }
+    this.show(lesson.run.phase === 'fight' ? 'battle' : lesson.run.phase)
+    fly?.()
+    this.chime(step === 'merge' ? 960 : 690, 0.14)
   }
   resume() {
     this.reset()
@@ -612,11 +479,6 @@ export class Client extends Panel {
     this.show(s.phase)
     if (s.phase === 'prep') {
       this.lastPrep = performance.now()
-      if (s.done && s.tutorial.step === 'done')
-        this.hint(
-          '炼金阵',
-          '横竖斜三连可中奖。落地元素左键入库、右键入台；仓库元素左键上阵、右键入台。',
-        )
     }
   }
   stopRun(replace = false) {
@@ -633,8 +495,8 @@ export class Client extends Panel {
       (s, p) => {
         if (s) end(p, '放弃', Date.now())
         p.ending = false
+        p.tutorialSeen = true
         p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid())
-        p.active.tutorial = { step: p.tutorialSeen || this.testing ? 'done' : 'pull' }
       },
       () => this.resume(),
     )
@@ -654,10 +516,6 @@ export class Client extends Panel {
         else nudge(s, column)
         const w = s.waves.at(-1)
         if (w) w.spins++
-        if (s.tutorial.step === 'pull') {
-          const first = s.tray[0]
-          if (first) s.tutorial = { step: 'collect', itemId: first.id }
-        } else this.beginTutorialFusion(s)
       },
       () => {
         this.forced = undefined
@@ -710,6 +568,16 @@ export class Client extends Panel {
     this.menu()
   }
   menu() {
+    if (this.lesson)
+      return this.box(
+        '新手演练',
+        '<p>演练仅使用练习资源，不影响正式对局。</p>' +
+          row(
+            btn('继续演练', 'continue', 'gold'),
+            btn(this.lesson.auto ? '跳过教学' : '退出演练', 'lessonExit'),
+          ),
+        true,
+      )
     const battle = this.page === 'battle'
     this.box(
       battle ? '暂停' : '本局菜单',
@@ -784,17 +652,13 @@ export class Client extends Panel {
           if (this.pointer?.id === e.pointerId) this.release()
         }
     paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
+    if (this.lesson)
+      field.insertAdjacentHTML(
+        'beforeend',
+        `<div class="drill-note">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 移动 · 自动攻击 · 练习免伤</div>`,
+      )
     this.renderHUD()
     if (document.hidden) this.pause()
-    else if (!this.testing && !this.options.skip && !this.options.seen.includes('移动')) {
-      this.paused = true
-      this.hint(
-        '移动',
-        '按住' +
-          (this.options.hand ? '右' : '左') +
-          '半屏滑动，或用 WASD、方向键移动。角色自动攻击屏内目标。躲开敌人，靠近金币袋，守住 60 秒。',
-      )
-    }
   }
   renderHUD() {
     const b = this.world!
@@ -811,7 +675,10 @@ export class Client extends Panel {
         : '第 ' + b.wave + ' / 10 波　✦ ' + (b.run.gold + b.income()),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
-    set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(60 - b.time) + ' 秒')
+    if (this.lesson) {
+      set('waveTitle', b.tick ? '演练 · 已击败 ' + b.report.kills + ' 个' : '09 / 12 · 移动开始')
+      set('timer', '剩 ' + Math.max(0, Math.ceil(DRILL_SECONDS - b.time)) + ' 秒')
+    } else set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(60 - b.time) + ' 秒')
     this.app
       .querySelectorAll('.slotsHud b')
       .forEach((el, i) => (el.textContent = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''))
@@ -839,13 +706,15 @@ export class Client extends Panel {
     const down = (a: string, d: string) => Number(this.keys.has(a) || this.keys.has(d))
     const dx = this.pointer?.dx ?? down('d', 'arrowright') - down('a', 'arrowleft'),
       dy = this.pointer?.dy ?? down('s', 'arrowdown') - down('w', 'arrowup')
+    if (this.lesson && !b.tick && Math.hypot(dx, dy) < 0.1) return
     this.debt += dt * 0.06 * this.speedFactor
     const prev = b.hp,
       old = b.report.kills,
       stage = b.second
     for (let n = 0; this.debt >= 1 && n < 5 * this.speedFactor + 1 && !b.over; n++) {
       if (this.testing) this.inputs.push([b.tick, dx, dy])
-      b.advance(dx, dy, this.safe)
+      b.advance(dx, dy, this.safe || !!this.lesson)
+      if (this.lesson && b.time >= DRILL_SECONDS) break
       this.debt--
     }
     if (b.second !== stage) this.chime(196, 0.55)
@@ -853,6 +722,12 @@ export class Client extends Panel {
     else if (b.report.kills > old) this.chime(780, 0.08)
     paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
     this.renderHUD()
+    if (this.lesson && (b.time >= DRILL_SECONDS || b.over)) {
+      this.lesson.finishDrill(b.report)
+      this.world = null
+      this.show('choose')
+      return
+    }
     if (b.over) {
       this.paused = true
       void this.commit(
@@ -921,11 +796,11 @@ export class Client extends Panel {
   }
   action(input: string): void {
     if (this.busy) return
+    if (this.lesson) return this.lessonAction(input)
     const [cmd = '', arg = ''] = input.split(' '),
-      i = Number(arg)
+      i = Number(arg),
+      s = this.run
     if (this.spinIndex >= 0 && cmd !== 'skip') return
-    if (!this.tutorialActionAllowed(cmd, arg)) return
-    const s = this.run
     if (this.breaking && !['break', 'gem', 'blank', 'reload', 'retry'].includes(cmd))
       return this.toast('请先结束销毁')
     const resume = () => this.resume()
@@ -945,9 +820,6 @@ export class Client extends Panel {
         if (this.dialog.dataset.force === '1') return
         if (this.page === 'battle') return this.menu()
         return this.close()
-      case 'noHints':
-        this.options.skip = true
-        this.savePrefs()
       case 'ok':
       case 'continue':
         this.close()
@@ -987,12 +859,6 @@ export class Client extends Panel {
         this.options.silent = !this.options.silent
         this.savePrefs()
         return this.settings()
-      case 'guide':
-        this.options.skip = false
-        this.options.seen = []
-        this.savePrefs()
-        this.box('引导已恢复', '<p>下次进入对应环节时显示。</p>')
-        return
       case 'history':
         return this.show('history')
       case 'report':
@@ -1045,8 +911,13 @@ export class Client extends Panel {
           (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
           () => this.endUI(),
         )
-      case 'new':
+      case 'lesson':
+        return this.beginLesson()
       case 'start':
+        if (!this.profile.tutorialSeen && !this.testing && !this.profile.active)
+          return this.beginLesson(true)
+        return this.start()
+      case 'new':
         return this.start()
       case 'resume':
         return resume()
@@ -1087,11 +958,7 @@ export class Client extends Panel {
         check(!this.bench.includes(i))
         const fly = flight(this.app, i, 'bag', this.options.speed)
         return void this.commit(
-          (r) => {
-            collect(r, i)
-            if (r.tutorial.step === 'collect' && r.tutorial.itemId === i)
-              r.tutorial = { step: 'equip', itemId: i }
-          },
+          (r) => collect(r, i),
           () => {
             this.show('prep')
             fly()
@@ -1135,10 +1002,6 @@ export class Client extends Panel {
             return
           }
           moveGem(r, i, dest, r[dest].indexOf(null))
-          if (r.tutorial.step === 'equip' && r.tutorial.itemId === i && r.slots.some((item) => item?.id === i)) {
-            r.tutorial = { step: 'wait-fusion' }
-            this.beginTutorialFusion(r)
-          }
         })
       }
       case 'sort':
@@ -1154,22 +1017,13 @@ export class Client extends Panel {
         const [a, b, c] = this.bench
         check(ready(s, this.bench))
         let product = 0
-        const tutorialMerge = s.tutorial.step === 'fusion'
         return void this.commit(
-          (r, p) => {
+          (r) => {
             product = merge(r, b, [a, c].filter(Boolean))
-            if (tutorialMerge) {
-              r.tutorial = { step: 'done' }
-              p.tutorialSeen = true
-            }
           },
           () => {
             this.reset()
             this.chime(900, 0.3)
-            if (tutorialMerge && !this.options.seen.includes('炼金阵')) {
-              this.options.seen.push('炼金阵')
-              this.savePrefs()
-            }
             const g = find(this.run, product)!
             if (g.l < 4 && !this.run.tray.includes(g)) this.bench[1] = product
             this.show('prep')

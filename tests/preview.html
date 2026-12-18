@@ -73,8 +73,25 @@
         db.close()
         indexedDB.deleteDatabase(key)
         c.testing = false
-        c.options.skip = true
-        if (['battle', 'boss', 'pause'].includes(page)) {
+        if (page.startsWith('lesson')) {
+          const { Lesson } = await import('/src/game/tutorial.ts')
+          const practice = (c.lesson = new Lesson(true))
+          for (const cmd of [
+            'pay',
+            'collect 1',
+            'gem 1',
+            'nudge 1',
+            'stagePrize 1',
+            'stagePrize 2',
+            'merge',
+            'go',
+          ]) {
+            if (practice.step === page.slice(7)) break
+            practice.act(cmd)
+          }
+          c.bench = practice.bench
+          c.show(practice.step === 'move' ? 'battle' : 'prep')
+        } else if (['battle', 'boss', 'pause'].includes(page)) {
           c.show('battle')
           const tick = Number(new URLSearchParams(location.search).get('tick') || 3396)
           const frames = page === 'boss' ? 622 : Math.min(3599, tick)
