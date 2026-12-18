@@ -299,7 +299,7 @@ export function make(
   }
 }
 export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (g.l === 4 ? 5 : 3) : 1)
-export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 10)) : 0)
+export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(25, Math.floor(s.gold / 10)) : 0)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
@@ -319,7 +319,7 @@ export function build(s: Run, g: Gem) {
     0.2 * vacant +
     0.15 * gear('G2') +
     (g.t === 4 ? 0.4 * gear('F5') : 0)
-  const boost = sum(0) + 0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.01
+  const boost = sum(0) + 0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02
   return {
     g,
     base:
@@ -332,7 +332,7 @@ export function build(s: Run, g: Gem) {
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
     interval: gap / (1 + speed),
     crit: chance / 100 + sum(2) + 0.15 * gear('G3'),
-    mult: mult / 100 + crownStacks(s) * 0.05 + sum(3) + 0.3 * gear('G3'),
+    mult: mult / 100 + crownStacks(s) * 0.1 + sum(3) + 0.3 * gear('G3'),
   }
 }
 export type Build = ReturnType<typeof build>
