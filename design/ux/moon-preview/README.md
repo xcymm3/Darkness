@@ -5,6 +5,8 @@
 | 画面 | 预览地址后缀 | 观察重点 |
 | --- | --- | --- |
 | [主菜单](home.png) | `#home` | 白发魔女、月相和入口 |
+| [练习微调](lesson-nudge.png) | `#lesson-nudge` | 看中列的火如何下移，补齐中间一排 |
+| [手机合成](lesson-merge.png) | `#lesson-merge` | 金色主体加一个副材，合成按钮显示结果 |
 | [初始战备](opening.png) | `#opening` | 10 金币、空出战栏和锁定的商店 |
 | [首抽领奖](rewards.png) | `#rewards` | 双线中奖示例，奖励落地等待收取 |
 | [竖列停转](rolling.png) | `?tick=2220#rolling` | 三列从左向右依次停下 |
