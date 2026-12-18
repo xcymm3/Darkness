@@ -98,7 +98,8 @@ export function validate(p: Profile) {
     }
     for (const gem of all) {
       if (gem?.t === 5 && gem.stats?.[0] === 20) gem.stats = statsFor(5)
-      if (gem?.t === 4 && gem.stats?.[0] === 4) gem.stats[0] = statsFor(4)[0]
+      if (gem?.t === 4 && (gem.stats?.[0] === 4 || gem.stats?.[0] === 3.5))
+        gem.stats[0] = statsFor(4, gem.route, gem.l)[0]
       for (const a of gem.aff) {
         if (a.q === 4) {
           a.bind = a.kind >= 4 ? -2 : -1

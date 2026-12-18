@@ -106,7 +106,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     s.done = 9
     s.phase = 'fight'
     s.slots = [0, 1, 2].map((t) => ({
-      stats: statsFor(t),
+      stats: statsFor(t, t === 0 ? 0 : 1, 3),
       lock: false,
       id: t + 1,
       t,

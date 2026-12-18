@@ -114,3 +114,25 @@ test('高分屏采用物理分辨率，同时限制超宽屏开销', () => {
   assert.deepEqual(canvasSize(1280, 688, 1.5), [1920, 1032])
   assert.deepEqual(canvasSize(3840, 2064, 2), [2560, 1376])
 })
+
+test('风刃仅削弱普通一级伤害，金色和二级仍用原值', () => {
+  assert.deepEqual(statsFor(4), [3, 0.28, 12, 170])
+  assert.equal(statsFor(4, 0)[0], 3.5)
+  assert.equal(statsFor(4, -1, 2)[0], 3.5)
+})
+
+test('重置教程保留正式局，旧存档只调整普通一级风刃', () => {
+  const p = empty(),
+    s = (p.active = start(40))
+  const wind = make(s, 4, { route: -1 })
+  wind.stats[0] = 3.5
+  s.slots[0] = wind
+  s.bag[0] = make(s, 4, { route: 0 })
+  s.tray.push({ ...make(s, 4, { route: -1 }), l: 2, stats: statsFor(4, -1, 2) })
+  p.tutorialSeen = false
+  const saved = validate(structuredClone(p))
+  assert.equal(saved.tutorialSeen, false)
+  wind.stats[0] = 3
+  assert.deepEqual(saved, p)
+  assert.deepEqual(validate(structuredClone(saved)), saved)
+})

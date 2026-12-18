@@ -33,8 +33,8 @@ export const gears = Object.fromEntries(
 )
 export const routes = content.routes
 export const types = ['火球', '双冰球', '激光', '毒瓶', '风刃', '黑猫使魔']
-export const statsFor = (t: number): Gem['stats'] => [
-  [10, 10, 14, 5, 3.5, 12][t]!,
+export const statsFor = (t: number, route = -1, level = 1): Gem['stats'] => [
+  [10, 10, 14, 5, route < 0 && level === 1 ? 3 : 3.5, 12][t]!,
   [0.9, 0.6, 0.9, 1, 0.28, 0.7][t]!,
   12,
   170,
@@ -293,7 +293,7 @@ export function make(
     l: prize ? 3 : 1,
     route,
     lock: false,
-    stats: statsFor(t),
+    stats: statsFor(t, route, prize ? 3 : 1),
     aff: seq(count).map(() => trait(s, t, prize ? 'prize' : 'aff')),
   }
 }

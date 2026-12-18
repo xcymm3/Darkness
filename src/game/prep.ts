@@ -317,7 +317,7 @@ export function merge(s: Run, id: number, ids: number[]) {
     ...base,
     id: ++s.serial,
     l: base.l + 1,
-    stats: statsFor(base.t),
+    stats: statsFor(base.t, base.route, base.l + 1),
     aff: all.flatMap((g) => g.aff).filter((a) => active(a, base.t)),
   }
   const target = s.slots.includes(base) ? base : (s.slots.find((g) => g && all.includes(g)) ?? base)
