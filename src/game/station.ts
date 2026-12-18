@@ -28,7 +28,6 @@ export type Station = {
   nudging?: number
   previousBoard?: number[]
   pulled?: boolean
-  landing: boolean
 }
 const gearCells: Record<string, number> = {
   F1: 0,
@@ -122,19 +121,19 @@ export function landingSpot(id: number) {
     tilt: ((id * 23) % 33) - 16,
   }
 }
-function prizes(s: Run, u: Station) {
+function prizes(s: Run, u: Station, reveal: boolean) {
   const list = unclaimed(s, u)
   const drops = list
     .map((g, i) => {
       const { x, h, tilt } = landingSpot(g.id)
       const q = qualityOf(g)
-      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${label(g)} · ${rarities[q]}，左键入库，右键合成" class="prize q${q} ${u.landing && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g.t)}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
+      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${label(g)} · ${rarities[q]}，左键入库，右键合成" class="prize q${q} ${reveal && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g.t)}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
     })
     .reverse()
     .join('')
   return `<div class="floor" aria-label="掉落元素">${drops}${list.length ? '<small>× ' + list.length + '</small>' : ''}</div>`
 }
-function machine(s: Run, u: Station) {
+function machine(s: Run, u: Station, reveal: boolean) {
   const busy = u.spinIndex >= 0,
     r = busy ? s.rounds[u.spinIndex] : s.rounds.at(-1)
   const board = r?.board ?? (s.board.length ? s.board : idleBoard)
@@ -151,7 +150,7 @@ function machine(s: Run, u: Station) {
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
   return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="命运织机">
  <div class="cabinet"><div class="casing">
- <div class="loom ${u.pulled ? 'pulled' : ''} ${u.landing ? 'landing' : ''}">${loomFrame}
+ <div data-weave="${s.done}:${s.total}:${board.join('')}:${hit.join('-')}" class="loom ${u.pulled ? 'pulled' : ''}">${loomFrame}
  <div class="window">
  ${seq(3)
    .map((column) => {
@@ -183,7 +182,7 @@ function machine(s: Run, u: Station) {
      ),
    )
    .join('')}
- <svg class="win-lines" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${busy ? '' : hit.map((l) => thread(l[0]!, l[2]!, u.landing)).join('')}</svg>
+ <svg class="win-lines${reveal ? ' weaving' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${busy ? '' : hit.map((l) => thread(l[0]!, l[2]!, reveal)).join('')}</svg>
  </div>
  ${btn(pullCord, 'pay', 'lever', s.gold < fee || busy, '下拉金环或点按织造，花费' + fee + '金币')}
  </div>
@@ -206,7 +205,7 @@ function machine(s: Run, u: Station) {
          .join('')
      : btn(progress, 'records', 'counter')
  }</div>
- ${prizes(s, u)}
+ ${prizes(s, u, reveal)}
  </section>`
 }
 
@@ -247,7 +246,7 @@ function vault(s: Run, u: Station) {
  <div class="skill-names">${s.slots.map((g) => '<span>' + (g ? skill(g) : '待上阵') + '</span>').join('')}</div>
  </div></div></section>`
 }
-export function station(s: Run, u: Station) {
+export function station(s: Run, u: Station, reveal = false) {
   const guide = u.lesson
   return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
@@ -257,6 +256,27 @@ export function station(s: Run, u: Station) {
  ${trash}
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((s.done === 9 || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>
- <div class="columns">${shelf(s, u)}${machine(s, u)}${vault(s, u)}</div>
+ <div class="columns">${shelf(s, u)}${machine(s, u, reveal)}${vault(s, u)}</div>
  </div>`
+}
+
+// Keep the actual reels and their SVG mounted while only inventory, gear or funds change.
+// Replacing their ancestor restarts SVG/CSS animations, even for a result already paid out.
+export function renderStation(root: HTMLElement, html: string, keepResult: boolean) {
+  const old = keepResult && root.querySelector<HTMLElement>('.station:not(.spinning) .loom')
+  if (old) {
+    const next = document.createElement('template')
+    next.innerHTML = html
+    const loom = next.content.querySelector<HTMLElement>('.loom')
+    if (loom && loom.dataset.weave === old.dataset.weave) {
+      const parts = '.ribbon,.shelf,.vault,.pity,.floor,.spin-buttons,.readout,.nudge,.lever'
+      const before = root.querySelectorAll(parts)
+      const after = next.content.querySelectorAll(parts)
+      if (before.length === after.length) {
+        before.forEach((node, i) => node.replaceWith(after[i]!))
+        return
+      }
+    }
+  }
+  root.innerHTML = html
 }

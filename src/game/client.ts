@@ -15,7 +15,7 @@ import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
 import { bindCord } from './loom.ts'
-import { boostProgress, ROLL_MS, PULL_MS, unclaimed } from './station.ts'
+import { renderStation, boostProgress, ROLL_MS, PULL_MS, unclaimed } from './station.ts'
 import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
@@ -330,7 +330,7 @@ export class Client extends Panel {
         ),
     )
   }
-  show(page = this.page) {
+  show(page = this.page, reveal = false) {
     this.clearGuide?.()
     this.clearGuide = undefined
     const old = (document.activeElement as HTMLElement)?.dataset.do
@@ -358,12 +358,11 @@ export class Client extends Panel {
         break
       case 'prep':
         this.tidy()
-        this.app.innerHTML = this.prep(s)
+        renderStation(this.app, this.prep(s, reveal), !this.lesson && !reveal && this.spinIndex < 0)
         if (!this.lesson && this.spinIndex < 0)
           bindCord(this.app.querySelector<HTMLButtonElement>('.lever')!, () => {
             if (!this.busy && !this.dialog.open) this.draw(-1, true)
           })
-        this.landing = false
         break
       case 'party':
         this.app.innerHTML = this.party(s)
@@ -561,8 +560,7 @@ export class Client extends Panel {
     this.spinIndex = -1
 
     this.pulled = false
-    this.landing = true
-    this.show('prep')
+    this.show('prep', this.options.speed !== 2)
     if (s.fresh.length) this.chime(1047, 0.35)
   }
   release() {

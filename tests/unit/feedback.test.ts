@@ -29,9 +29,7 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
   assert.match(html, /命运织机/)
   assert.match(html, /loom-ring/)
   assert.doesNotMatch(html, /class="shuttle"/)
-  panel.landing = true
-  assert.match(panel.prep(s), /class="shuttle"/)
-  panel.landing = false
+  assert.match(panel.prep(s, true), /class="shuttle"/)
   panel.previousBoard = [1, 2, 3, 4, 5, 0, 2, 3, 4]
   panel.spinIndex = 0
   const spinning = panel.prep(s).split('<div class="reel">').slice(1)

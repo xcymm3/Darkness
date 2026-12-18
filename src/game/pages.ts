@@ -44,12 +44,10 @@ export class Panel {
   previousBoard: number[] = []
   pulled = false
   spinIndex = -1
-  landing = false
   bossOnly = false
   report = 0
   reset() {
     this.locking = false
-    this.landing = false
     this.bench = [0, 0, 0]
   }
   home(p: Profile) {
@@ -86,8 +84,8 @@ export class Panel {
    <small>击杀 ${w.kills}　·　宝箱 ${w.boxes}　·　金币 ${s.gold} · 遗落 ${w.missed ?? 0}</small></section>`
     )
   }
-  prep(s: Run) {
-    return station(s, this)
+  prep(s: Run, reveal = false) {
+    return station(s, this, reveal)
   }
   party(s: Run) {
     return (

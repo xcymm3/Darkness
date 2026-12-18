@@ -140,12 +140,32 @@ test('演出中隐藏结果，停下显示弹出奖励，空盘不干扰领奖',
   assert.match(html, /跳过演出/)
   assert.deepEqual(html.match(/--turns:\d+/g), ['--turns:8', '--turns:11', '--turns:14'])
   u.spinIndex = -1
-  u.landing = true
-  assert.match(u.prep(s), /prize q\d fall/)
+  assert.match(u.prep(s, true), /prize q\d fall/)
   s.done = 1
   s.gold = 100
   spin(s, [0, 1, 0, 2, 3, 1, 1, 2, 3])
   assert.equal(s.phase, 'prep')
   assert.equal(s.total, 2)
   assert.equal(s.tray.length, 1)
+})
+
+test('只有新开奖穿线，入库、上阵、恢复后保留静态连线', () => {
+  const s = start(731),
+    panel = new Panel()
+  spin(s, hit)
+  const id = s.tray[0]!.id
+  const result = panel.prep(s, true)
+  assert.match(result, /class="win-lines weaving"/)
+  assert.match(result, /class="shuttle"/)
+  const checkLine = () => {
+    const html = panel.prep(s)
+    assert.match(html, /class="win-lines"[^>]+><line /)
+    assert.doesNotMatch(html, /weaving|shuttle|prize q\d fall/)
+  }
+  collect(s, id)
+  checkLine()
+  moveGem(s, id, 'slots', 0)
+  checkLine()
+  panel.reset()
+  checkLine()
 })

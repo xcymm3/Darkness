@@ -118,7 +118,7 @@
   stroke-width: 4;
   stroke-linecap: round;
 }
-.landing .win-lines line {
+.win-lines.weaving line {
   stroke-dasharray: 1;
   animation: traceLine calc(var(--duration) * 0.48) ease-in-out backwards;
 }

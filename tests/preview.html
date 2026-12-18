@@ -99,8 +99,7 @@
         } else {
           if (['opening', 'rewards', 'rolling', 'land'].includes(page)) {
             c.spinIndex = page === 'rolling' ? 0 : -1
-            c.landing = page === 'land'
-            c.show('prep')
+            c.show('prep', page === 'land')
             const moment = new URLSearchParams(location.search).get('tick')
             if (moment && ['rolling', 'land'].includes(page)) {
               for (const a of root.getAnimations({ subtree: true })) {
