@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Darkness · 经济装备与强化对照</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #efeadd;
+      --gold: #ffca76;
+      --mint: #80d8bf;
+      --rule: #373a41;
+      --soft: #bbc0cb;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101217;
+      color: var(--paper);
+      font:
+        15px/1.7 system-ui,
+        'Microsoft YaHei',
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1080px;
+      padding: 4vw 22px;
+      margin: auto;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+      margin: 12px 0;
+    }
+    h2 {
+      font-size: 23px;
+      line-height: 1.5;
+      margin: 6px 0 16px;
+    }
+    strong,
+    small {
+      color: var(--gold);
+    }
+    small {
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+    header {
+      border-top: 3px solid var(--gold);
+      padding: 24px 0;
+    }
+    section,
+    details {
+      padding: 24px 0;
+      border-top: 1px solid var(--rule);
+    }
+    p {
+      margin: 0.6em 0;
+      color: var(--soft);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(242px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+    article {
+      background: #1b1f26;
+      padding: 16px;
+      border-radius: 8px;
+    }
+    article b {
+      font-size: 24px;
+      color: var(--gold);
+    }
+    article p {
+      margin: 3px 0;
+    }
+    label {
+      display: inline-block;
+      margin: 0 18px 14px 0;
+      color: var(--soft);
+    }
+    select {
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #252932;
+      color: var(--paper);
+      border: 1px solid #535966;
+      font-size: 15px;
+    }
+    .wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      text-align: right;
+    }
+    td,
+    th {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+    th {
+      color: var(--soft);
+      font-size: 13px;
+      background: #22262e;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: #191c22;
+    }
+    tbody tr:hover {
+      background: #232932;
+    }
+    .pos {
+      color: var(--mint);
+    }
+    .neg {
+      color: #ff887d;
+    }
+    td i {
+      height: 6px;
+      display: inline-block;
+      background: currentColor;
+      margin-right: 10px;
+      vertical-align: middle;
+      border-radius: 4px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+    footer {
+      color: var(--soft);
+      padding: 12px 0;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <main>
+    <header>
+      <small>DARKNESS　/　v0.4.0+5a57b3f5　/　390d452</small>
+      <h1>每件装备，几波回本？</h1>
+      <p>第一关经济测试 · 平均每 5 秒花 2 秒追金币。切换走位、入手时间或预算，查看同一批种子的结果。</p>
+      <div class="grid">
+        <article>
+          <b>+395 金币</b>
+          <p>贪欲诅咒第 2 波起持有的净收益。致死波次占比从 2.34% 升至 4.43%。</p>
+        </article>
+        <article>
+          <b>4.82 → 8.90 枚</b>
+          <p>精打细算让前三次战备的产量接近翻倍。两次免费微调试算为 7.59 枚。</p>
+        </article>
+        <article>
+          <b>第 9 波后收益为零</b>
+          <p>开箱达人在最终战前仍可入选，但庭主战没有宝箱。建议在末次选项中排除。</p>
+        </article>
+      </div>
+    </header>
+    <details>
+      <summary>查看 7 件装备与 5 项强化的现行规则和建议</summary>
+      <p>
+        <strong>寻宝罗盘 · 50 金币</strong
+        >　每波额外刷新两只宝箱，显示宝箱方向。<br />中等。与开箱达人配合时很强，保留 50 金。
+      </p>
+      <p>
+        <strong>贪婪之手 · 90 金币</strong
+        >　每拾取5枚金币额外获得1金，移速提升50%持续1秒，重复触发刷新时长。<br />较强。收益与移速兼得，保留
+        90 金。
+      </p>
+      <p>
+        <strong>黄金圣杯 · 90 金币</strong
+        >　普通波结束时获得出战金币的20%作为利息，最多100金。<br />依赖留存。先显示下波预计利息，最终战前停止补货。
+      </p>
+      <p>
+        <strong>黄金磁石 · 25 金币</strong
+        >　金币拾取范围和吸附速度提升100%。<br />走位影响很大。对不主动捡钱的人最有帮助，暂不涨价。
+      </p>
+      <p>
+        <strong>贪欲诅咒 · 50 金币</strong
+        >　怪物有35%概率多掉1枚金币，受到伤害提高20%。<br />偏强。建议先试 25% 额外掉落，保留受伤代价。
+      </p>
+      <p>
+        <strong>亡者遗产 · 90 金币</strong>　上波遗落金币提供的双倍收益变为三倍。<br />偏强。建议先试 150
+        金，保留三倍补偿。
+      </p>
+      <p>
+        <strong>黄金王冠 · 150 金币</strong
+        >　每持有10金币，全体伤害+2%，暴击伤害+10%。最多分别提升50%和250%。<br />成型后强。购入后还需 250
+        金才能满额，先保留。
+      </p>
+      <p>
+        <strong>失手返还 · 白色强化</strong>　未中奖时返还实付金币的 50%，向下取整。<br />中等。抽得多，产量涨幅小。若要缩短战备可试每轮最多返还三次。
+      </p>
+      <p>
+        <strong>开箱达人 · 白色强化</strong
+        >　每次刷新宝箱时，出现的宝箱数量翻倍。<br />单独中等。保留翻倍，建议末轮移出候选。
+      </p>
+      <p>
+        <strong>精打细算 · 白色强化</strong
+        >　每轮前3次微调免费，仍推进抽价。<br />前期过强。建议由三次减至两次，保留涨价。
+      </p>
+      <p>
+        <strong>幸运商人 · 白色强化</strong>　装备七折，出售返还实付金币的80%。<br />换装时强。优先观察
+        80% 返售，保留七折。
+      </p>
+      <p>
+        <strong>黄金法则 · 金色强化</strong
+        >　每净消费150金币获得随机金色元素。出售与退款扣回进度。<br />强。若金色泛滥，优先试 200 金门槛。
+      </p>
+    </details>
+    <section>
+      <small>01　/　普通波</small>
+      <h2>扣掉买价后，还能赚多少</h2>
+      <label
+        >走位
+        <select id="style">
+          <option value="0.4">间歇追币</option>
+          <option value="0">绕圈移动</option>
+          <option value="1">持续追币</option>
+        </select></label
+      >
+      <label
+        >开始生效
+        <select id="wave">
+          <option>2</option>
+          <option>4</option>
+          <option>6</option>
+          <option>8</option>
+          <option>9</option>
+        </select>
+        波</label
+      >
+      <div class="wrap" id="items"></div>
+      <p id="base"></p>
+      <p>
+        净增包含下一波补偿，扣除原价，不含卖价。中间 80% 为配对差值的第 10 到 90
+        百分位。回本率是净增非负的比例。致死率按单波计算。装备按指定时点给予，不代表当时一定买得起。未测组合不显示。
+      </p>
+      <p>
+        亡者遗产每消耗 1 次补偿多赚 1
+        金。黄金磁石会减少下一波的补偿次数。二者一起用时，不能直接相加。组合从所选波次同时生效，用于分离收益，未模拟强化的获取限制。
+      </p>
+    </section>
+    <section>
+      <small>02　/　九次战备</small>
+      <h2>同一批收入，五项强化各带来多少元素</h2>
+      <label
+        >拿到强化
+        <select id="after">
+          <option>1</option>
+          <option>5</option>
+          <option>9</option>
+        </select>
+        波后</label
+      >
+      <label
+        >付费选择
+        <select id="strategy">
+          <option value="ledger">按期望中奖线选列或重抽</option>
+          <option value="regular">只做整盘旋转</option>
+        </select></label
+      >
+      <div class="wrap" id="cards"></div>
+      <p>
+        展示九次战备累计产出，不含开局抽。金额为实际退款、额外收入或折扣。免费微调优先使用，每次选期望中奖线最多的列。“末尾微调”先消费到不够再抽才用免费次数。“两次免费”仅为调参试算。末两行是品质流参照。
+      </p>
+      <p id="law"></p>
+      <p>
+        固定购物篮买满六件，无强化花 495 金，幸运商人花 347 金。随后换三件累计净支出分别为 627 和 371
+        金，换六件则为 891 和 418 金。返售按实付计算。
+      </p>
+    </section>
+    <section>
+      <small>03　/　黄金圣杯</small>
+      <h2>有意留钱才有回报</h2>
+      <div id="cup" class="wrap"></div>
+      <p>
+        沿用上方的入手波次与付费策略。买得起时优先买圣杯，尽量保留目标金额，最终战备解除留存。只计算利息减买价，未给占用装备槽及推迟购买的损失折价。最终战无利息，模型跳过这次购买。
+      </p>
+    </section>
+    <section>
+      <small>04　/　黄金王冠</small>
+      <h2>买完之后还剩多少金币</h2>
+      <label
+        >三级金色阵容
+        <select id="team">
+          <option value="direct">火电风 · 直击</option>
+          <option value="zone">火毒冰 · 范围</option>
+        </select></label
+      >
+      <label
+        >猎人之眼
+        <select id="eye">
+          <option value="false">未装备</option>
+          <option value="true">已装备</option>
+        </select></label
+      >
+      <div id="boss" class="wrap"></div>
+      <p>
+        64 个种子，庭主 6,800
+        生命，固定绕圈，免伤，无词条。时间越短越好。余额为购买之后的金额，未模拟把存款改花在其他装备上的收益。
+      </p>
+    </section>
+    <details open>
+      <summary>方法、限制与复现</summary>
+      <p>
+        直接调用本版 Battle、抽奖、微调、商店与结算。普通波按 48 个种子配对，火、电、冰从第 1、2、3
+        波加入，第 4、6、8 波转首条金色路线，等级依固定进度提高。每 0.2 秒更新走位，追最近 300
+        范围内的金币，否则绕圈。不主动追踪罗盘箭头。每波记录首次致死后补满血继续采样，经济收益以完整打满普通波为条件，不能推算真人通关率。
+      </p>
+      <p>
+        战备使用 48 组间歇追币收入，各配 10
+        个随机种子。先抽一次，尽量留够第二抽再买一件可负担的最高价装备，最多六件，其余金币用于抽奖或微调。除指定效果外，购买与合成不反馈到战斗。各项强化分开测试，结果不含抽到它的概率。选列只看当前盘面，枚举六种顶部符号，比较受影响的中奖线期望和重抽期望。
+      </p>
+      <p>
+        在 Darkness 仓库根目录使用 Node 22.18 以上运行
+        <code>node design/balance/economy-v04.mjs</code>，原始数据写到系统临时目录下的
+        darkness-economy-v04。报告展示本次采样快照，所有方案均未改动线上数值。
+      </p>
+    </details>
+    <footer>Darkness　·　第一关经济对照　/　七件装备与五项强化</footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const fmt = (v) => Number(v).toFixed(1)
+    function signed(v, bar = 0) {
+      return (
+        '<span class="' +
+        (v < 0 ? 'neg' : 'pos') +
+        '">' +
+        (bar ? '<i style="width:' + Math.round((85 * Math.abs(v)) / bar) + 'px"></i>' : '') +
+        (v > 0 ? '+' : '') +
+        fmt(v) +
+        '</span>'
+      )
+    }
+    function table(id, cols, rows) {
+      $(id).innerHTML =
+        '<table><thead><tr>' +
+        cols.map((c) => '<th>' + c + '</th>').join('') +
+        '</tr></thead><tbody>' +
+        rows.map((r) => '<tr>' + r.map((v) => '<td>' + v + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table>'
+    }
+    const names = {
+      '-': '未强化',
+      B1: '寻宝罗盘',
+      B2: '贪婪之手',
+      B4: '黄金磁石',
+      B5: '贪欲诅咒',
+      B6: '亡者遗产',
+      B1E2: '罗盘＋开箱达人',
+      B2B4: '贪婪之手＋磁石',
+      B4B5: '磁石＋诅咒',
+      E1: '失手返还',
+      E2: '开箱达人',
+      E3: '精打细算',
+      E3late: '末尾微调',
+      E3x2: '两次免费（试算）',
+      E4: '幸运商人',
+      E5: '黄金法则',
+      Q2: '命运馈赠',
+      Q5: '优胜劣汰',
+      T1: '三相棱镜',
+      G1: '磨刀石',
+      B7: '黄金王冠',
+    }
+    function render() {
+      const a = data.gear.filter((r) => r.st === +$('style').value && r.w === +$('wave').value)
+      const b = a.find((r) => r.id === '-'),
+        scale = Math.max(...a.map((r) => Math.abs(r.net)))
+      $('base').textContent =
+        '该区间空装收入 ' +
+        fmt(b.income) +
+        ' 金。致死波次占比 ' +
+        b.dead +
+        '%。同一走位策略、同一批随机种子。'
+      table(
+        'items',
+        ['装备或组合', '售价', '净增金币', '中间 80%', '回本率', '致死率'],
+        a
+          .filter((r) => r.id !== '-')
+          .sort((a, b) => b.net - a.net)
+          .map((r) => [
+            names[r.id],
+            r.price,
+            signed(r.net, scale),
+            r.p10 - r.price + ' 到 ' + (r.p90 - r.price),
+            fmt(r.positive) + '%',
+            r.dead + '%',
+          ]),
+      )
+      const l = data[$('strategy').value].filter((r) => r.after === +$('after').value)
+      const ref = l.find((r) => r.cards === '-')
+      table(
+        'cards',
+        ['选择', '抽＋微调', '前三轮元素', '总元素', '比基准多', '其中金色', '返还或节省'],
+        l
+          .filter((r) => !r.cards.startsWith('B'))
+          .map((r) => [
+            names[r.cards],
+            r.draws,
+            r.early,
+            r.total,
+            signed(r.total - ref.total),
+            r.special,
+            { E1: r.rebates, E2: { 1: 153.13, 5: 100.52, 9: 0 }[r.after], E4: r.discount }[r.cards] ??
+              '—',
+          ]),
+      )
+      const law = l.find((r) => r.cards === 'E5')
+      $('law').textContent =
+        '黄金法则每 150 金赠送一次，平均赠送 ' +
+        law.prizes +
+        ' 枚金色。以相同消费额改为 200 金或 250 金时，分别赠送 ' +
+        law.bonus200 +
+        ' 和 ' +
+        law.bonus250 +
+        ' 枚。'
+      table(
+        'cup',
+        ['留存目标', '购入率', '利息', '利息净增', '总元素'],
+        l
+          .filter((r) => r.cards.startsWith('B'))
+          .map((r) => [
+            (r.cards.split('-')[1] || '0') + ' 金',
+            r.bought + '%',
+            r.interest,
+            signed(r.interest - 0.9 * r.bought),
+            r.total,
+          ]),
+      )
+      table(
+        'boss',
+        ['装备', '购买后余额', '击杀时间', '用时缩短'],
+        data.boss
+          .filter((r) => r.style === $('team').value && String(r.crit) === $('eye').value)
+          .map((r) => [
+            r.id === '-' ? '基准' : names[r.id],
+            r.id === 'B7' ? r.gold + ' 金' : '—',
+            r.time + ' 秒',
+            signed(r.faster, 60) + '%',
+          ]),
+      )
+    }
+    // prettier-ignore
+    const data={"gear":[{"st":0,"id":"-","w":2,"price":0,"income":477.75,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0,"id":"-","w":4,"price":0,"income":434.63,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0,"id":"-","w":6,"price":0,"income":347.46,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0,"id":"-","w":8,"price":0,"income":200.08,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0,"id":"-","w":9,"price":0,"income":112.79,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0,"id":"B1","w":2,"price":50,"income":565.29,"net":37.54,"positive":68.75,"dead":0,"p10":14,"p90":176},{"st":0,"id":"B1","w":4,"price":50,"income":502.25,"net":17.63,"positive":56.25,"dead":0,"p10":-23,"p90":142},{"st":0,"id":"B1","w":6,"price":50,"income":394.29,"net":-3.17,"positive":50,"dead":0,"p10":-44,"p90":118},{"st":0,"id":"B1","w":8,"price":50,"income":222.29,"net":-27.79,"positive":18.75,"dead":0,"p10":-22,"p90":66},{"st":0,"id":"B1","w":9,"price":50,"income":120.17,"net":-42.62,"positive":4.17,"dead":0,"p10":-20,"p90":32},{"st":0,"id":"B2","w":2,"price":90,"income":1048.56,"net":480.81,"positive":100,"dead":0.26,"p10":446,"p90":692},{"st":0,"id":"B4","w":2,"price":25,"income":1188,"net":685.25,"positive":100,"dead":0,"p10":640,"p90":770},{"st":0,"id":"B4","w":4,"price":25,"income":1108.17,"net":648.54,"positive":100,"dead":0,"p10":604,"p90":731},{"st":0,"id":"B4","w":6,"price":25,"income":894.13,"net":521.67,"positive":100,"dead":0,"p10":498,"p90":600},{"st":0,"id":"B4","w":8,"price":25,"income":533.79,"net":308.71,"positive":100,"dead":0,"p10":292,"p90":370},{"st":0,"id":"B4","w":9,"price":25,"income":279.38,"net":141.58,"positive":100,"dead":0,"p10":140,"p90":202},{"st":0,"id":"B5","w":2,"price":50,"income":617.79,"net":90.04,"positive":100,"dead":0,"p10":118,"p90":168},{"st":0,"id":"B5","w":4,"price":50,"income":563.13,"net":78.5,"positive":100,"dead":0,"p10":108,"p90":156},{"st":0,"id":"B5","w":6,"price":50,"income":451.96,"net":54.5,"positive":100,"dead":0,"p10":86,"p90":124},{"st":0,"id":"B5","w":8,"price":50,"income":261.75,"net":11.67,"positive":89.58,"dead":0,"p10":46,"p90":78},{"st":0,"id":"B5","w":9,"price":50,"income":148.75,"net":-14.04,"positive":10.42,"dead":0,"p10":22,"p90":50},{"st":0,"id":"E2","w":2,"price":0,"income":577.06,"net":99.31,"positive":95.83,"dead":0,"p10":4,"p90":197},{"st":0,"id":"E2","w":4,"price":0,"income":525.88,"net":91.25,"positive":93.75,"dead":0,"p10":6,"p90":176},{"st":0,"id":"E2","w":6,"price":0,"income":413.71,"net":66.25,"positive":85.42,"dead":0,"p10":-8,"p90":136},{"st":0,"id":"E2","w":8,"price":0,"income":241.71,"net":41.63,"positive":87.5,"dead":0,"p10":-8,"p90":106},{"st":0,"id":"E2","w":9,"price":0,"income":129.29,"net":16.5,"positive":72.92,"dead":0,"p10":-26,"p90":68},{"st":0,"id":"B1E2","w":2,"price":50,"income":743.42,"net":215.67,"positive":100,"dead":0,"p10":170,"p90":390},{"st":0,"id":"B1E2","w":4,"price":50,"income":658.67,"net":174.04,"positive":95.83,"dead":0,"p10":154,"p90":348},{"st":0,"id":"B1E2","w":6,"price":50,"income":516,"net":118.54,"positive":95.83,"dead":0,"p10":74,"p90":280},{"st":0,"id":"B1E2","w":8,"price":50,"income":284.38,"net":34.29,"positive":77.08,"dead":0,"p10":16,"p90":182},{"st":0,"id":"B1E2","w":9,"price":50,"income":147.29,"net":-15.5,"positive":22.92,"dead":0,"p10":-6,"p90":90},{"st":0,"id":"B2B4","w":2,"price":115,"income":1388.54,"net":795.79,"positive":100,"dead":0,"p10":833,"p90":984},{"st":0,"id":"B4B5","w":2,"price":75,"income":1554.38,"net":1001.63,"positive":100,"dead":0,"p10":1001,"p90":1131},{"st":0,"id":"B4B5","w":4,"price":75,"income":1447.35,"net":937.73,"positive":100,"dead":0,"p10":941,"p90":1082},{"st":0,"id":"B4B5","w":6,"price":75,"income":1173.98,"net":751.52,"positive":100,"dead":0,"p10":763,"p90":896},{"st":0,"id":"B4B5","w":8,"price":75,"income":701.6,"net":426.52,"positive":100,"dead":0,"p10":444,"p90":564},{"st":0,"id":"B4B5","w":9,"price":75,"income":368.42,"net":180.63,"positive":100,"dead":0,"p10":224,"p90":304},{"st":0,"id":"B6","w":2,"price":90,"income":716.08,"net":148.33,"positive":100,"dead":0,"p10":209,"p90":268},{"st":0,"id":"B6","w":4,"price":90,"income":651.94,"net":127.31,"positive":100,"dead":0,"p10":190,"p90":244},{"st":0,"id":"B6","w":6,"price":90,"income":521.19,"net":83.73,"positive":100,"dead":0,"p10":145,"p90":202},{"st":0,"id":"B6","w":8,"price":90,"income":300.13,"net":10.04,"positive":77.08,"dead":0,"p10":78,"p90":119},{"st":0,"id":"B6","w":9,"price":90,"income":169.19,"net":-33.6,"positive":0,"dead":0,"p10":44,"p90":68},{"st":0.4,"id":"-","w":2,"price":0,"income":1416.52,"net":0,"positive":100,"dead":2.34,"p10":0,"p90":0},{"st":0.4,"id":"-","w":4,"price":0,"income":1308.38,"net":0,"positive":100,"dead":0.69,"p10":0,"p90":0},{"st":0.4,"id":"-","w":6,"price":0,"income":1061.5,"net":0,"positive":100,"dead":0.52,"p10":0,"p90":0},{"st":0.4,"id":"-","w":8,"price":0,"income":639.38,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0.4,"id":"-","w":9,"price":0,"income":345.83,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":0.4,"id":"B1","w":2,"price":50,"income":1550.08,"net":83.56,"positive":89.58,"dead":3.91,"p10":34,"p90":214},{"st":0.4,"id":"B1","w":4,"price":50,"income":1418.94,"net":60.56,"positive":89.58,"dead":0.69,"p10":44,"p90":168},{"st":0.4,"id":"B1","w":6,"price":50,"income":1133.06,"net":21.56,"positive":66.67,"dead":1.04,"p10":14,"p90":133},{"st":0.4,"id":"B1","w":8,"price":50,"income":667.98,"net":-21.4,"positive":27.08,"dead":0,"p10":-23,"p90":85},{"st":0.4,"id":"B1","w":9,"price":50,"income":356.04,"net":-39.79,"positive":16.67,"dead":0,"p10":-28,"p90":61},{"st":0.4,"id":"B2","w":2,"price":90,"income":1624.21,"net":117.69,"positive":100,"dead":0.78,"p10":149,"p90":257},{"st":0.4,"id":"B2","w":4,"price":90,"income":1494.56,"net":96.19,"positive":100,"dead":0.35,"p10":137,"p90":232},{"st":0.4,"id":"B2","w":6,"price":90,"income":1213.6,"net":62.1,"positive":93.75,"dead":0.52,"p10":110,"p90":208},{"st":0.4,"id":"B2","w":8,"price":90,"income":738.73,"net":9.35,"positive":62.5,"dead":0,"p10":60,"p90":138},{"st":0.4,"id":"B2","w":9,"price":90,"income":407.58,"net":-28.25,"positive":16.67,"dead":0,"p10":20,"p90":98},{"st":0.4,"id":"B4","w":2,"price":25,"income":1485.92,"net":44.4,"positive":89.58,"dead":1.04,"p10":22,"p90":105},{"st":0.4,"id":"B4","w":4,"price":25,"income":1378.25,"net":44.88,"positive":95.83,"dead":1.04,"p10":35,"p90":102},{"st":0.4,"id":"B4","w":6,"price":25,"income":1129.27,"net":42.77,"positive":97.92,"dead":1.04,"p10":34,"p90":98},{"st":0.4,"id":"B4","w":8,"price":25,"income":706.81,"net":42.44,"positive":97.92,"dead":0,"p10":47,"p90":96},{"st":0.4,"id":"B4","w":9,"price":25,"income":415.25,"net":44.42,"positive":100,"dead":0,"p10":43,"p90":103},{"st":0.4,"id":"B5","w":2,"price":50,"income":1861.54,"net":395.02,"positive":100,"dead":4.43,"p10":389,"p90":501},{"st":0.4,"id":"B5","w":4,"price":50,"income":1716.17,"net":357.79,"positive":100,"dead":2.08,"p10":348,"p90":461},{"st":0.4,"id":"B5","w":6,"price":50,"income":1382.9,"net":271.4,"positive":100,"dead":0.52,"p10":264,"p90":374},{"st":0.4,"id":"B5","w":8,"price":50,"income":817.9,"net":128.52,"positive":100,"dead":0,"p10":137,"p90":219},{"st":0.4,"id":"B5","w":9,"price":50,"income":426.67,"net":30.83,"positive":83.33,"dead":0,"p10":42,"p90":121},{"st":0.4,"id":"E2","w":2,"price":0,"income":1569.65,"net":153.13,"positive":100,"dead":3.91,"p10":75,"p90":223},{"st":0.4,"id":"E2","w":4,"price":0,"income":1448.69,"net":140.31,"positive":100,"dead":1.39,"p10":60,"p90":217},{"st":0.4,"id":"E2","w":6,"price":0,"income":1162.02,"net":100.52,"positive":97.92,"dead":1.04,"p10":20,"p90":168},{"st":0.4,"id":"E2","w":8,"price":0,"income":688.56,"net":49.19,"positive":91.67,"dead":0,"p10":3,"p90":100},{"st":0.4,"id":"E2","w":9,"price":0,"income":366.81,"net":20.98,"positive":70.83,"dead":0,"p10":-20,"p90":65},{"st":0.4,"id":"B1E2","w":2,"price":50,"income":1830.17,"net":363.65,"positive":100,"dead":2.86,"p10":316,"p90":531},{"st":0.4,"id":"B1E2","w":4,"price":50,"income":1659.67,"net":301.29,"positive":100,"dead":0.69,"p10":261,"p90":429},{"st":0.4,"id":"B1E2","w":6,"price":50,"income":1294.42,"net":182.92,"positive":100,"dead":0,"p10":160,"p90":300},{"st":0.4,"id":"B1E2","w":8,"price":50,"income":748.17,"net":58.79,"positive":95.83,"dead":0,"p10":61,"p90":191},{"st":0.4,"id":"B1E2","w":9,"price":50,"income":391,"net":-4.83,"positive":39.58,"dead":0,"p10":-2,"p90":92},{"st":0.4,"id":"B2B4","w":2,"price":115,"income":1744.13,"net":212.6,"positive":100,"dead":0.52,"p10":276,"p90":383},{"st":0.4,"id":"B4B5","w":2,"price":75,"income":1958.96,"net":467.44,"positive":100,"dead":5.21,"p10":491,"p90":587},{"st":0.4,"id":"B4B5","w":4,"price":75,"income":1812.69,"net":429.31,"positive":100,"dead":1.39,"p10":460,"p90":544},{"st":0.4,"id":"B4B5","w":6,"price":75,"income":1479.6,"net":343.1,"positive":100,"dead":2.08,"p10":366,"p90":448},{"st":0.4,"id":"B4B5","w":8,"price":75,"income":910.75,"net":196.38,"positive":100,"dead":0,"p10":234,"p90":308},{"st":0.4,"id":"B4B5","w":9,"price":75,"income":520,"net":99.17,"positive":100,"dead":0,"p10":137,"p90":214},{"st":0.4,"id":"B6","w":2,"price":90,"income":1780.88,"net":274.35,"positive":100,"dead":2.34,"p10":332,"p90":414},{"st":0.4,"id":"B6","w":4,"price":90,"income":1657.08,"net":258.71,"positive":100,"dead":0.69,"p10":317,"p90":385},{"st":0.4,"id":"B6","w":6,"price":90,"income":1341.15,"net":189.65,"positive":100,"dead":0.52,"p10":249,"p90":320},{"st":0.4,"id":"B6","w":8,"price":90,"income":809.21,"net":79.83,"positive":100,"dead":0,"p10":141,"p90":206},{"st":0.4,"id":"B6","w":9,"price":90,"income":436.71,"net":0.88,"positive":45.83,"dead":0,"p10":73,"p90":116},{"st":1,"id":"-","w":2,"price":0,"income":1492.85,"net":0,"positive":100,"dead":5.99,"p10":0,"p90":0},{"st":1,"id":"-","w":4,"price":0,"income":1364.67,"net":0,"positive":100,"dead":2.43,"p10":0,"p90":0},{"st":1,"id":"-","w":6,"price":0,"income":1101.63,"net":0,"positive":100,"dead":1.56,"p10":0,"p90":0},{"st":1,"id":"-","w":8,"price":0,"income":664.19,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":1,"id":"-","w":9,"price":0,"income":354.94,"net":0,"positive":100,"dead":0,"p10":0,"p90":0},{"st":1,"id":"B1","w":2,"price":50,"income":1628.17,"net":85.31,"positive":95.83,"dead":5.21,"p10":64,"p90":208},{"st":1,"id":"B1","w":4,"price":50,"income":1479.71,"net":65.04,"positive":93.75,"dead":2.43,"p10":51,"p90":183},{"st":1,"id":"B1","w":6,"price":50,"income":1173.33,"net":21.71,"positive":62.5,"dead":2.08,"p10":-1,"p90":137},{"st":1,"id":"B1","w":8,"price":50,"income":695.56,"net":-18.62,"positive":33.33,"dead":0,"p10":-21,"p90":92},{"st":1,"id":"B1","w":9,"price":50,"income":370.92,"net":-34.02,"positive":14.58,"dead":0,"p10":-17,"p90":61},{"st":1,"id":"B2","w":2,"price":90,"income":1791.79,"net":208.94,"positive":100,"dead":5.99,"p10":239,"p90":359},{"st":1,"id":"B4","w":2,"price":25,"income":1534.94,"net":17.08,"positive":66.67,"dead":2.6,"p10":-4,"p90":98},{"st":1,"id":"B4","w":4,"price":25,"income":1411.15,"net":21.48,"positive":75,"dead":1.74,"p10":6,"p90":100},{"st":1,"id":"B4","w":6,"price":25,"income":1146.71,"net":20.08,"positive":77.08,"dead":1.56,"p10":2,"p90":87},{"st":1,"id":"B4","w":8,"price":25,"income":710.63,"net":21.44,"positive":77.08,"dead":0,"p10":7,"p90":87},{"st":1,"id":"B4","w":9,"price":25,"income":404.15,"net":24.21,"positive":87.5,"dead":0,"p10":17,"p90":90},{"st":1,"id":"B5","w":2,"price":50,"income":1965.77,"net":422.92,"positive":100,"dead":7.55,"p10":430,"p90":522},{"st":1,"id":"B5","w":4,"price":50,"income":1797.69,"net":383.02,"positive":100,"dead":2.08,"p10":377,"p90":472},{"st":1,"id":"B5","w":6,"price":50,"income":1450.4,"net":298.77,"positive":100,"dead":1.56,"p10":296,"p90":393},{"st":1,"id":"B5","w":8,"price":50,"income":866.81,"net":152.63,"positive":100,"dead":0,"p10":156,"p90":246},{"st":1,"id":"B5","w":9,"price":50,"income":457.29,"net":52.35,"positive":100,"dead":0,"p10":66,"p90":143},{"st":1,"id":"E2","w":2,"price":0,"income":1642.17,"net":149.31,"positive":100,"dead":5.21,"p10":98,"p90":214},{"st":1,"id":"E2","w":4,"price":0,"income":1504.9,"net":140.23,"positive":97.92,"dead":1.74,"p10":91,"p90":201},{"st":1,"id":"E2","w":6,"price":0,"income":1203.06,"net":101.44,"positive":97.92,"dead":1.04,"p10":52,"p90":159},{"st":1,"id":"E2","w":8,"price":0,"income":721.81,"net":57.63,"positive":97.92,"dead":0,"p10":14,"p90":110},{"st":1,"id":"E2","w":9,"price":0,"income":383.81,"net":28.88,"positive":77.08,"dead":0,"p10":-13,"p90":67},{"st":1,"id":"B1E2","w":2,"price":50,"income":1903.67,"net":360.81,"positive":100,"dead":6.25,"p10":320,"p90":520},{"st":1,"id":"B1E2","w":4,"price":50,"income":1725.77,"net":311.1,"positive":100,"dead":1.74,"p10":274,"p90":460},{"st":1,"id":"B1E2","w":6,"price":50,"income":1341.75,"net":190.13,"positive":100,"dead":1.56,"p10":160,"p90":311},{"st":1,"id":"B1E2","w":8,"price":50,"income":779.79,"net":65.6,"positive":91.67,"dead":0,"p10":54,"p90":174},{"st":1,"id":"B1E2","w":9,"price":50,"income":409.25,"net":4.31,"positive":58.33,"dead":0,"p10":10,"p90":91},{"st":1,"id":"B2B4","w":2,"price":115,"income":1853.4,"net":245.54,"positive":100,"dead":0.78,"p10":310,"p90":416},{"st":1,"id":"B4B5","w":2,"price":75,"income":2021,"net":453.15,"positive":100,"dead":4.95,"p10":482,"p90":577},{"st":1,"id":"B4B5","w":4,"price":75,"income":1856.79,"net":417.13,"positive":100,"dead":3.47,"p10":445,"p90":537},{"st":1,"id":"B4B5","w":6,"price":75,"income":1508.31,"net":331.69,"positive":100,"dead":3.13,"p10":362,"p90":453},{"st":1,"id":"B4B5","w":8,"price":75,"income":924.85,"net":185.67,"positive":100,"dead":1.04,"p10":224,"p90":301},{"st":1,"id":"B4B5","w":9,"price":75,"income":517.35,"net":87.42,"positive":100,"dead":0,"p10":136,"p90":198},{"st":1,"id":"B6","w":2,"price":90,"income":1659.08,"net":76.23,"positive":100,"dead":5.99,"p10":130,"p90":198},{"st":1,"id":"B6","w":4,"price":90,"income":1528.85,"net":74.19,"positive":100,"dead":2.43,"p10":123,"p90":197},{"st":1,"id":"B6","w":6,"price":90,"income":1239.63,"net":48,"positive":100,"dead":1.56,"p10":104,"p90":171},{"st":1,"id":"B6","w":8,"price":90,"income":753.06,"net":-1.12,"positive":50,"dead":0,"p10":65,"p90":119},{"st":1,"id":"B6","w":9,"price":90,"income":402.15,"net":-42.79,"positive":0,"dead":0,"p10":32,"p90":67}],"ledger":[{"cards":"-","after":1,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0},{"cards":"-","after":5,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0},{"cards":"-","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0},{"cards":"E1","after":1,"early":5.1,"draws":46.18,"rebates":289.15,"discount":0,"interest":0,"bought":0,"prizes":0,"total":30.45,"special":4.59,"bonus200":0,"bonus250":0},{"cards":"E1","after":5,"early":4.82,"draws":45.01,"rebates":257.51,"discount":0,"interest":0,"bought":0,"prizes":0,"total":30.22,"special":4.52,"bonus200":0,"bonus250":0},{"cards":"E1","after":9,"early":4.82,"draws":41.55,"rebates":106.89,"discount":0,"interest":0,"bought":0,"prizes":0,"total":28.53,"special":4.29,"bonus200":0,"bonus250":0},{"cards":"E2","after":1,"early":4.89,"draws":43.64,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":29.24,"special":4.42,"bonus200":0,"bonus250":0},{"cards":"E2","after":5,"early":4.82,"draws":42.35,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":29.02,"special":4.37,"bonus200":0,"bonus250":0},{"cards":"E2","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0},{"cards":"E3","after":1,"early":8.9,"draws":57.3,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":36.74,"special":5.52,"bonus200":0,"bonus250":0},{"cards":"E3","after":5,"early":4.82,"draws":47.53,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":31.58,"special":4.77,"bonus200":0,"bonus250":0},{"cards":"E3","after":9,"early":4.82,"draws":40.96,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.95,"special":4.19,"bonus200":0,"bonus250":0},{"cards":"E4","after":1,"early":4.61,"draws":43.68,"rebates":0,"discount":147.7,"interest":0,"bought":0,"prizes":0,"total":29.29,"special":4.36,"bonus200":0,"bonus250":0},{"cards":"E4","after":5,"early":4.82,"draws":43.14,"rebates":0,"discount":123.18,"interest":0,"bought":0,"prizes":0,"total":29.47,"special":4.42,"bonus200":0,"bonus250":0},{"cards":"E4","after":9,"early":4.82,"draws":40.06,"rebates":0,"discount":3.56,"interest":0,"bought":0,"prizes":0,"total":27.78,"special":4.17,"bonus200":0,"bonus250":0},{"cards":"E5","after":1,"early":4.85,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":8.96,"total":36.71,"special":13.13,"bonus200":6.68,"bonus250":5},{"cards":"E5","after":5,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":7.52,"total":35.26,"special":11.68,"bonus200":5.52,"bonus250":4.1},{"cards":"E5","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":1.95,"total":29.7,"special":6.11,"bonus200":1.01,"bonus250":1},{"cards":"E3x2","after":1,"early":7.59,"draws":50.97,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":33.6,"special":5.1,"bonus200":0,"bonus250":0},{"cards":"E3x2","after":5,"early":4.82,"draws":44.57,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":30.01,"special":4.54,"bonus200":0,"bonus250":0},{"cards":"E3x2","after":9,"early":4.82,"draws":40.55,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.86,"special":4.2,"bonus200":0,"bonus250":0},{"cards":"Q2","after":1,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":11.8,"bonus200":0,"bonus250":0},{"cards":"Q2","after":5,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":8.38,"bonus200":0,"bonus250":0},{"cards":"Q2","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":5.01,"bonus200":0,"bonus250":0},{"cards":"Q5","after":1,"early":3.49,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":20.08,"special":12.34,"bonus200":0,"bonus250":0},{"cards":"Q5","after":5,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":21.98,"special":10.31,"bonus200":0,"bonus250":0},{"cards":"Q5","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":26.06,"special":6.04,"bonus200":0,"bonus250":0},{"cards":"B3","after":1,"early":4.63,"draws":38.39,"rebates":0,"discount":0,"interest":12.82,"bought":100,"prizes":0,"total":26.4,"special":3.95,"bonus200":0,"bonus250":0},{"cards":"B3","after":5,"early":4.82,"draws":40.39,"rebates":0,"discount":0,"interest":11.93,"bought":100,"prizes":0,"total":27.89,"special":4.21,"bonus200":0,"bonus250":0},{"cards":"B3","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0},{"cards":"B3-100","after":1,"early":4.63,"draws":39.03,"rebates":0,"discount":0,"interest":94.63,"bought":100,"prizes":0,"total":26.71,"special":4,"bonus200":0,"bonus250":0},{"cards":"B3-100","after":5,"early":4.82,"draws":39.39,"rebates":0,"discount":0,"interest":81.36,"bought":100,"prizes":0,"total":26.93,"special":4.06,"bonus200":0,"bonus250":0},{"cards":"B3-100","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0},{"cards":"B3-250","after":1,"early":4.63,"draws":38.72,"rebates":0,"discount":0,"interest":194.68,"bought":100,"prizes":0,"total":26.34,"special":3.95,"bonus200":0,"bonus250":0},{"cards":"B3-250","after":5,"early":4.82,"draws":38.64,"rebates":0,"discount":0,"interest":167.4,"bought":100,"prizes":0,"total":25.88,"special":3.86,"bonus200":0,"bonus250":0},{"cards":"B3-250","after":9,"early":4.82,"draws":40,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.75,"special":4.16,"bonus200":0,"bonus250":0}],"regular":[{"cards":"-","after":1,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"-","after":5,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"-","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"E1","after":1,"early":4.11,"draws":50.6,"rebates":521.71,"discount":0,"interest":0,"bought":0,"prizes":0,"total":19.23,"special":2.83,"bonus200":0,"bonus250":0},{"cards":"E1","after":5,"early":3.88,"draws":48.82,"rebates":470.01,"discount":0,"interest":0,"bought":0,"prizes":0,"total":18.72,"special":2.75,"bonus200":0,"bonus250":0},{"cards":"E1","after":9,"early":3.88,"draws":42.6,"rebates":195.12,"discount":0,"interest":0,"bought":0,"prizes":0,"total":17.48,"special":2.59,"bonus200":0,"bonus250":0},{"cards":"E2","after":1,"early":3.9,"draws":43.54,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":17.57,"special":2.58,"bonus200":0,"bonus250":0},{"cards":"E2","after":5,"early":3.88,"draws":42.25,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":17.36,"special":2.57,"bonus200":0,"bonus250":0},{"cards":"E2","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"E3","after":1,"early":8.5,"draws":57.28,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":29.91,"special":4.51,"bonus200":0,"bonus250":0},{"cards":"E3","after":5,"early":3.88,"draws":47.47,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":23.82,"special":3.52,"bonus200":0,"bonus250":0},{"cards":"E3","after":9,"early":3.88,"draws":40.85,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":18.15,"special":2.73,"bonus200":0,"bonus250":0},{"cards":"E4","after":1,"early":3.84,"draws":43.55,"rebates":0,"discount":147.6,"interest":0,"bought":0,"prizes":0,"total":17.63,"special":2.59,"bonus200":0,"bonus250":0},{"cards":"E4","after":5,"early":3.88,"draws":42.99,"rebates":0,"discount":123.02,"interest":0,"bought":0,"prizes":0,"total":17.51,"special":2.58,"bonus200":0,"bonus250":0},{"cards":"E4","after":9,"early":3.88,"draws":39.96,"rebates":0,"discount":3.29,"interest":0,"bought":0,"prizes":0,"total":16.87,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"E5","after":1,"early":3.9,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":8.97,"total":25.83,"special":11.46,"bonus200":6.65,"bonus250":5},{"cards":"E5","after":5,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":7.47,"total":24.33,"special":9.96,"bonus200":5.47,"bonus250":4.08},{"cards":"E5","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":1.95,"total":18.82,"special":4.45,"bonus200":1.01,"bonus250":1},{"cards":"E3late","after":1,"early":7.91,"draws":67.02,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":27.61,"special":4.18,"bonus200":0,"bonus250":0},{"cards":"E3late","after":5,"early":3.88,"draws":54.91,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":22.4,"special":3.29,"bonus200":0,"bonus250":0},{"cards":"E3late","after":9,"early":3.88,"draws":42.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":18.04,"special":2.63,"bonus200":0,"bonus250":0},{"cards":"Q2","after":1,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":10.16,"bonus200":0,"bonus250":0},{"cards":"Q2","after":5,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":6.77,"bonus200":0,"bonus250":0},{"cards":"Q2","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":3.33,"bonus200":0,"bonus250":0},{"cards":"Q5","after":1,"early":2.8,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":12.19,"special":7.45,"bonus200":0,"bonus250":0},{"cards":"Q5","after":5,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":13.64,"special":5.95,"bonus200":0,"bonus250":0},{"cards":"Q5","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.04,"special":3.48,"bonus200":0,"bonus250":0},{"cards":"B3","after":1,"early":3.74,"draws":38.31,"rebates":0,"discount":0,"interest":12.45,"bought":100,"prizes":0,"total":16.24,"special":2.4,"bonus200":0,"bonus250":0},{"cards":"B3","after":5,"early":3.88,"draws":40.27,"rebates":0,"discount":0,"interest":11.67,"bought":100,"prizes":0,"total":16.93,"special":2.5,"bonus200":0,"bonus250":0},{"cards":"B3","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"B3-100","after":1,"early":3.74,"draws":38.94,"rebates":0,"discount":0,"interest":94.4,"bought":100,"prizes":0,"total":16.5,"special":2.44,"bonus200":0,"bonus250":0},{"cards":"B3-100","after":5,"early":3.88,"draws":39.28,"rebates":0,"discount":0,"interest":81.03,"bought":100,"prizes":0,"total":16.77,"special":2.48,"bonus200":0,"bonus250":0},{"cards":"B3-100","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0},{"cards":"B3-250","after":1,"early":3.74,"draws":38.62,"rebates":0,"discount":0,"interest":194.57,"bought":100,"prizes":0,"total":16.38,"special":2.41,"bonus200":0,"bonus250":0},{"cards":"B3-250","after":5,"early":3.88,"draws":38.54,"rebates":0,"discount":0,"interest":167.4,"bought":100,"prizes":0,"total":16.64,"special":2.48,"bonus200":0,"bonus250":0},{"cards":"B3-250","after":9,"early":3.88,"draws":39.89,"rebates":0,"discount":0,"interest":0,"bought":0,"prizes":0,"total":16.86,"special":2.49,"bonus200":0,"bonus250":0}],"boss":[{"style":"direct","crit":"false","id":"-","gold":0,"time":25.04,"faster":0},{"style":"direct","crit":"false","id":"T1","gold":0,"time":15.88,"faster":36.58},{"style":"direct","crit":"false","id":"G1","gold":0,"time":21.2,"faster":15.32},{"style":"direct","crit":"false","id":"B7","gold":0,"time":25.04,"faster":0},{"style":"direct","crit":"false","id":"B7","gold":50,"time":21.71,"faster":13.31},{"style":"direct","crit":"false","id":"B7","gold":100,"time":18.44,"faster":26.34},{"style":"direct","crit":"false","id":"B7","gold":150,"time":16.35,"faster":34.69},{"style":"direct","crit":"false","id":"B7","gold":200,"time":15.17,"faster":39.41},{"style":"direct","crit":"false","id":"B7","gold":250,"time":13.46,"faster":46.25},{"style":"direct","crit":"true","id":"-","gold":0,"time":21.62,"faster":0},{"style":"direct","crit":"true","id":"T1","gold":0,"time":13.48,"faster":37.67},{"style":"direct","crit":"true","id":"G1","gold":0,"time":17.32,"faster":19.92},{"style":"direct","crit":"true","id":"B7","gold":0,"time":21.62,"faster":0},{"style":"direct","crit":"true","id":"B7","gold":50,"time":17.15,"faster":20.67},{"style":"direct","crit":"true","id":"B7","gold":100,"time":15.25,"faster":29.48},{"style":"direct","crit":"true","id":"B7","gold":150,"time":12.59,"faster":41.8},{"style":"direct","crit":"true","id":"B7","gold":200,"time":11.49,"faster":46.85},{"style":"direct","crit":"true","id":"B7","gold":250,"time":10.18,"faster":52.92},{"style":"zone","crit":"false","id":"-","gold":0,"time":52.18,"faster":0},{"style":"zone","crit":"false","id":"T1","gold":0,"time":34.31,"faster":34.24},{"style":"zone","crit":"false","id":"G1","gold":0,"time":43.94,"faster":15.79},{"style":"zone","crit":"false","id":"B7","gold":0,"time":52.18,"faster":0},{"style":"zone","crit":"false","id":"B7","gold":50,"time":46.41,"faster":11.06},{"style":"zone","crit":"false","id":"B7","gold":100,"time":41.89,"faster":19.72},{"style":"zone","crit":"false","id":"B7","gold":150,"time":36.85,"faster":29.38},{"style":"zone","crit":"false","id":"B7","gold":200,"time":33.03,"faster":36.71},{"style":"zone","crit":"false","id":"B7","gold":250,"time":28.91,"faster":44.6},{"style":"zone","crit":"true","id":"-","gold":0,"time":46.07,"faster":0},{"style":"zone","crit":"true","id":"T1","gold":0,"time":29.6,"faster":35.74},{"style":"zone","crit":"true","id":"G1","gold":0,"time":39.45,"faster":14.37},{"style":"zone","crit":"true","id":"B7","gold":0,"time":46.07,"faster":0},{"style":"zone","crit":"true","id":"B7","gold":50,"time":39.43,"faster":14.4},{"style":"zone","crit":"true","id":"B7","gold":100,"time":33.94,"faster":26.33},{"style":"zone","crit":"true","id":"B7","gold":150,"time":27.66,"faster":39.95},{"style":"zone","crit":"true","id":"B7","gold":200,"time":23.33,"faster":49.35},{"style":"zone","crit":"true","id":"B7","gold":250,"time":19.65,"faster":57.35}]}
+    for (const id of ['style', 'wave', 'after', 'strategy', 'team', 'eye']) $(id).onchange = render
+    render()
+  </script>
+</html>
