@@ -458,7 +458,7 @@ function archer({ a, f, t, blink, u, actorOnly = false }) {
 }
 
 // Red spots grow into embers as the fuse burns. A normal kill never triggers the blast.
-function ember({ a, t, f, blink, u }) {
+function ember({ a, t, f, blink, u, actorOnly = false }) {
   const move = a === 'move',
     boom = a === 'detonate'
   const fuse = boom ? sat(f / 27.5) : 0,
@@ -546,7 +546,7 @@ function ember({ a, t, f, blink, u }) {
       size * (1 + 0.08 * hop),
     )
   })
-  if (boom) {
+  if (boom && !actorOnly) {
     ring(0, -3, 125, (f % 10) / 10, R)
     starburst(0, -120, (f % 8) / 8, 98, G, 8)
   }
@@ -760,6 +760,11 @@ export function drawAttackBody(ctx, id, frame) {
   c = ctx
   c.save()
   c.lineCap = c.lineJoin = 'round'
+  if (id === 'ember') {
+    ember({ a: 'detonate', f: frame, t: (tau * frame) / 44, blink: 0, u: 0, actorOnly: true })
+    c.restore()
+    return
+  }
   const bow = id === 'archer'
   const t = (tau * frame) / (bow ? 40 : 54)
   const render = bow ? archer : horn

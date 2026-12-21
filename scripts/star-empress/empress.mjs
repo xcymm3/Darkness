@@ -843,14 +843,14 @@ function front(q) {
     star(-32, 288, 42 * pulse(f, 44, 47, 47, 63), 11, b ? R : M)
   }
 }
-export function draw(ctx, row, i) {
+export function draw(ctx, row, i, actorOnly = false) {
   c = ctx
   c.save()
   c.lineCap = 'round'
   c.lineJoin = 'round'
   const q = pose(row, i)
   at(340, 159, 0, () => {
-    rear(q)
+    if (!actorOnly) rear(q)
     fade(q.fade, () => {
       if (q.a === 'death' && q.f > 13) {
         const edge = 342 - 515 * ramp(q.f, 13, 37)
@@ -862,7 +862,7 @@ export function draw(ctx, row, i) {
       }
       at(q.x, q.y, 0, () => body(q))
     })
-    front(q)
+    if (!actorOnly) front(q)
   })
   c.restore()
 }

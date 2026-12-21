@@ -892,7 +892,7 @@ export function drawDashBody(ctx, returning, frame) {
   c.restore()
 }
 
-export function draw(ctx, row, f) {
+export function draw(ctx, row, f, actorOnly = false) {
   c = ctx
   c.save()
   c.lineJoin = 'round'
@@ -903,9 +903,9 @@ export function draw(ctx, row, f) {
     166 + q.y,
     0,
     () => {
-      behind(q)
+      if (!actorOnly) behind(q)
       fade(q.opacity, () => figure(q))
-      front(q)
+      if (!actorOnly) front(q)
     },
     q.scale,
   )
