@@ -1,0 +1,15 @@
+{
+  "name": "月蚀庭主",
+  "status": "concept",
+  "art_source": "host_image",
+  "route": "Codex image_gen",
+  "file": "phases.png",
+  "class": "boss",
+  "finish": "hd",
+  "facing": "front",
+  "references": ["public/moon/boss.webp", "public/moon/foes.webp"],
+  "phases": [
+    { "stage": 1, "position": "left", "description": "枝角含苞，月轮完整，双爪捧月，衣袍收拢。" },
+    { "stage": 2, "position": "right", "description": "月轮分裂，赤色花冠盛开，披风展开露出六只赤眼。" }
+  ]
+}
