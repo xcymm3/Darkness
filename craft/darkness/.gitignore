@@ -1,0 +1,19 @@
+# Local Craft MCP context and per-machine state. Only the portable installer manifest belongs in Git.
+/.*/
+!/.craft/
+/.craft/*
+!/.craft/project-install.json
+/.darkness-sync.json
+/AGENTS.md
+/QWEN.md
+/SPEC/PROGRESS.md
+
+# Pinned upstream template, extracted by scripts/craft-template.mjs.
+/runtime/
+/scripts/
+
+# Copied from the web game. Edit these paths in the repository root.
+/src/catalog/
+/src/game/
+/public/assets/moon/
+/unified_data_control_config.json

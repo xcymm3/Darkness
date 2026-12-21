@@ -1,6 +1,6 @@
 # Darkness · 月影庭园
 
-[在线试玩](https://xcymm3.github.io/Darkness/) · [游戏截图](design/ux/moon-preview/) · [首轮开发计划](production/sprints/garden-01.md) · [测试结果](tests/evidence/garden-01.md) · [游戏设计](design/gdd/game-concept.md)
+[在线试玩](https://xcymm3.github.io/Darkness/) · [Craft 工程与换机恢复](craft/darkness/README.md) · [游戏截图](design/ux/moon-preview/) · [首轮开发计划](production/sprints/garden-01.md) · [测试结果](tests/evidence/garden-01.md) · [游戏设计](design/gdd/game-concept.md)
 
 白发魔女在月下庭园中迎战十波敌人。点击「开始游戏」，首次游玩自动进入序章，之后的新局直接进入正式战役。两者都在第十波挑战两阶段的月蚀庭主，不限时。建议手机横屏，桌面也能玩。
 
@@ -26,6 +26,10 @@
 - Ⅱ 或 Esc 暂停，切到后台也会暂停。关闭后回到同一浏览器的同一网址，战斗从本波开头重来，战备会保留已确认的选择。结算后可回看最近十局。
 
 [0.2 试玩版规则](design/gdd/v02.md) · 首次加载新版会清除 0.1 的本机游戏进度。进度存放在本机 IndexedDB，需允许网站存储。GitHub Pages 和 Craft 各自存档。清除站点数据会丢失进度。水晶已累计，天赋消费和收藏图鉴暂未开放。旧无尽原型保留于 Git 历史。
+
+## Craft 双端同步
+
+[Craft 工程](craft/darkness/)与网页版共用根目录的游戏逻辑、配置和美术。GitHub Actions 会分别构建和比对两端。首次安装、恢复外部 MCP 工作区和日常同步见[换机指南](craft/darkness/README.md)。更新 Craft 云端草稿需在已登录的本机通过 MCP 上传。
 
 ## 开发与验证
 

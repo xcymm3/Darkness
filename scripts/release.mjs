@@ -1,7 +1,17 @@
 // Single-source version for Pages and the Craft Phaser shell.
+import { ensureCraftTools } from './craft-template.mjs'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  copyFileSync,
+  mkdirSync,
+  lstatSync,
+} from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -33,14 +43,79 @@ if (mode === 'stamp') writeFileSync(file, stamp)
 if (!existsSync(file) || bytes(file).toString() !== stamp)
   throw Error('游戏内容有改动，请执行 npm run version:stamp 并提交版本号')
 console.log(version)
-if (mode === 'sync' || mode === 'audit') {
-  if (!dir) throw Error('请指定 Craft 项目目录')
-  const craft = resolve(dir)
+const shell = join(root, 'craft', 'darkness')
+
+// Restore only tracked platform files. Never copy an editor context, local login or build cache.
+function shellFiles() {
+  const paths = execFileSync('git', ['ls-files', '-z', '--', '.'], { cwd: shell, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean)
+  if (!paths.includes('.craft/project-install.json') || !paths.includes('src/scenes/PlayScene.ts'))
+    throw Error('请在完整的 Darkness Git 工作副本中执行恢复')
+  return paths.filter((f) => !['.gitignore', '.gitattributes', 'README.md'].includes(f))
+}
+
+function restoreShell(dest) {
+  if (!dir || basename(dest) !== 'darkness' || existsSync(dest))
+    throw Error('请指定尚不存在的目标目录 <Craft 工作区>/darkness。已有工程请使用 sync:craft')
+  const files = shellFiles()
+  for (const f of files) {
+    if (!resolve(dest, f).startsWith(dest + sep) || !lstatSync(join(shell, f)).isFile())
+      throw Error('无效工程文件 ' + f)
+  }
+  mkdirSync(dirname(dest), { recursive: true })
+  mkdirSync(dest)
+  for (const f of files) {
+    mkdirSync(dirname(join(dest, f)), { recursive: true })
+    copyFileSync(join(shell, f), join(dest, f))
+  }
+  console.log('Restored Craft Phaser project:', dest)
+}
+
+// For external MCP workspaces, fast-forward known copies only. A different local
+// edit must be brought back into Git before another sync can overwrite it.
+function syncExternal(craft) {
+  const record = join(craft, '.darkness-sync.json')
+  const last = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : {}
+  const hashes = {}
+  const updates = []
+  const digest = (file) => createHash('sha256').update(bytes(file)).digest('hex')
+  const projected = [
+    ...shellFiles()
+      .filter((f) => !f.startsWith('.craft/'))
+      .map((f) => [join(shell, f), f]),
+    ...files.map((f) => [join(root, f), f.replace('public/moon/', 'public/assets/moon/')]),
+  ]
+  for (const [src, f] of projected) {
+    const dest = join(craft, f)
+    hashes[f] = digest(src)
+    if (existsSync(dest)) {
+      const current = digest(dest)
+      if (current === hashes[f]) continue
+      if (mode === 'audit' || current !== last[f])
+        throw Error('外部工程文件与 Git 不同，请先核对并合并本地修改：' + dest)
+    } else if (mode === 'audit') throw Error('外部工程缺少 ' + dest)
+    updates.push([src, dest])
+  }
+  if (mode === 'audit') return
+  for (const [src, dest] of updates) {
+    mkdirSync(dirname(dest), { recursive: true })
+    copyFileSync(src, dest)
+  }
+  writeFileSync(record, JSON.stringify(hashes, null, 2) + '\n')
+}
+
+if (['sync', 'restore', 'audit'].includes(mode)) {
+  const craft = dir ? resolve(dir) : shell
+  if (mode === 'restore') restoreShell(craft)
   if (
     !existsSync(join(craft, '.craft/project-install.json')) ||
     !readFileSync(join(craft, 'src/scenes/PlayScene.ts'), 'utf8').includes('darknessSnapshot')
   )
     throw Error('请指定已接入的 Darkness Craft 工程')
+  if (mode !== 'audit') ensureCraftTools(craft)
+  const external = craft !== resolve(shell)
+  if (external) syncExternal(craft)
   const slots = JSON.parse(readFileSync(join(craft, 'configs/assets.json'), 'utf8'))
   const assets = files.filter((f) => f.endsWith('.webp'))
   for (const f of assets) {
@@ -50,7 +125,10 @@ if (mode === 'sync' || mode === 'audit') {
   for (const f of files) {
     const src = join(root, f),
       dest = join(craft, f.replace('public/moon/', 'public/assets/moon/'))
-    if (mode === 'sync') copyFileSync(src, dest)
+    if (!external && mode !== 'audit') {
+      mkdirSync(dirname(dest), { recursive: true })
+      copyFileSync(src, dest)
+    }
     if (!bytes(src).equals(bytes(dest))) throw Error('同步校验失败 ' + f)
   }
   console.log('Craft source parity:', files.length - assets.length, 'files,', assets.length, 'assets')

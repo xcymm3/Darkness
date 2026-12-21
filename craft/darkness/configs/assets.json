@@ -1,0 +1,14 @@
+{
+  "boosts": "assets/moon/boosts.webp",
+  "boss": "assets/moon/boss.webp",
+  "crest": "assets/moon/crest.webp",
+  "down": "assets/moon/down.webp",
+  "foes": "assets/moon/foes.webp",
+  "garden": "assets/moon/garden.webp",
+  "gear": "assets/moon/gear.webp",
+  "hero": "assets/moon/hero.webp",
+  "left": "assets/moon/left.webp",
+  "map": "assets/moon/map.webp",
+  "right": "assets/moon/right.webp",
+  "up": "assets/moon/up.webp"
+}

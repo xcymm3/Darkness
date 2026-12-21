@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Darkness · 月影庭园</title>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="loading">
+    <div class="loading-panel">
+      <div class="loading-label">正在载入月影庭园</div>
+      <div id="loading-percent" class="loading-percent">0%</div>
+      <div class="loading-bar"><div id="loading-bar-fill" class="loading-bar-fill"></div></div>
+    </div>
+  </div>
+  <script>globalThis.__loadState = { state: "loading", progress: 0 };</script>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "lightgame-js-template",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run config:export && npm run typecheck && vite build",
+    "postbuild": "node scripts/write-preview-ready.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "runtime:verify": "node runtime/lightgame/1.1.0/tooling/cli.mjs verify",
+    "runtime:refresh": "node scripts/refresh-runtime.mjs",
+    "config:export": "node scripts/config-export.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3",
+    "vite": "7.3.5"
+  }
+}

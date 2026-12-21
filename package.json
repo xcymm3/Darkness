@@ -9,6 +9,8 @@
     "check:config": "node scripts/checkCatalog.ts",
     "check:release": "node scripts/checkRelease.ts",
     "version:stamp": "node scripts/release.mjs stamp",
+    "restore:craft": "node scripts/release.mjs restore",
+    "build:craft": "npm run sync:craft && npm --prefix craft/darkness run build",
     "sync:craft": "node scripts/release.mjs sync",
     "audit:craft": "node scripts/release.mjs audit",
     "prebuild": "npm run version:stamp",

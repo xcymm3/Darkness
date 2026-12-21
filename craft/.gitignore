@@ -1,0 +1,4 @@
+# An MCP workspace can contain other projects and private local state.
+/*
+!/.gitignore
+!/darkness/

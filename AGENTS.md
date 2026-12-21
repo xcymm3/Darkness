@@ -18,7 +18,9 @@
 ## 试玩版本号与双端核对
 
 - 后续每个试玩版本均保留主菜单左下角的版本号。共用代码、配置或美术变更后运行 `npm run version:stamp`，将 `src/game/version.ts` 与这些改动一起提交，再执行 `npm run verify`。版本后缀取自游戏内容，两个平台可以直接比对。
-- GitHub Pages 自动发布不会同步 Craft。用户要求更新 Craft 时，在恢复原工程后使用 `npm run sync:craft -- <Craft 工程目录>` 同步共享内容，保留 Phaser 与平台适配。双端构建后用 `npm run audit:craft -- <Craft 工程目录>` 核对版本、功能与图集，再核对上传任务和原项目回执。区分游戏版本、私有草稿编号与公开发布状态。
+- GitHub 仓库同时维护 [Craft 工程](craft/darkness/README.md)。共享逻辑、配置和图集只编辑根目录的源文件。平台适配改动保存在 `craft/darkness` 并随相关提交推送。若改动发生在外部 MCP 工程，先核对并合入仓库。不要提交登录状态、工作记录或宿主生成的上下文。
+- 游戏或平台代码变更后，按换机指南运行 `npm run build:craft` 和 `npm run audit:craft`，确保仓库内的 Craft 工程可从当前版本构建。
+- GitHub Pages 自动发布不会同步 Craft 云端。用户要求更新 Craft 时，在恢复原工程后使用 `npm run sync:craft -- <Craft 工程目录>` 同步共享内容，保留 Phaser 与平台适配。双端构建后用 `npm run audit:craft -- <Craft 工程目录>` 核对版本、功能与图集，再核对上传任务和原项目回执。区分游戏版本、私有草稿编号与公开发布状态。
 
 ## 新版首次试玩前的六轮安排
 
