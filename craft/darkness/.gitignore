@@ -9,6 +9,7 @@
 /SPEC/PROGRESS.md
 
 # Pinned upstream template, extracted by scripts/craft-template.mjs.
+/src/skill-modules/platform-services/
 /runtime/
 /scripts/
 

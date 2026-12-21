@@ -17,7 +17,7 @@ npm run audit:craft
 npm --prefix craft/darkness run dev
 ```
 
-`build:craft` 先从根目录复制游戏源码、配置和图集，再构建 Phaser 项目。初次同步会从 npm 下载 `@craft_eco/craft-mcp@0.1.37`，核对 SHA-512 后只解出模板的运行库和构建脚本。它不会安装或启动 MCP 服务。后续可用 `npm run sync:craft` 单独刷新共享文件。编辑仓库内生成的 `src/game`、`src/catalog` 和 `public/assets/moon` 副本会在下次同步时被覆盖。
+`build:craft` 先从根目录复制游戏源码、配置和图集，再构建 Phaser 项目。初次同步会从 npm 下载 `@craft_eco/craft-mcp@0.1.37`，核对 SHA-512 后解出模板的运行库、构建脚本，并用随包的官方安装器安装 leaderboard 及其身份依赖。它不会安装或启动 MCP 服务。后续可用 `npm run sync:craft` 单独刷新共享文件。编辑仓库内生成的 `src/game`、`src/catalog` 和 `public/assets/moon` 副本会在下次同步时被覆盖。
 
 ## 接入本机 Craft MCP
 
@@ -38,6 +38,14 @@ npx -y --registry https://registry.npmjs.org @craft_eco/craft-mcp@0.1.37 project
 ```
 
 返回 `missing_installation` 时，在检查命令末尾加 `--install` 安装并重连。返回 `scope_mismatch` 时核对连接所用的工作区，应是 `darkness` 的父目录。不要覆盖其他项目的连接。登录原 Craft 账号，在 Codex 里要求按工程名 `darkness`、引擎 `js` 恢复现有项目，使用 `craft_game_info` 核对路径，再通过 `craft_game_prepare(mode="resume")` 恢复宿主上下文。
+
+## 累计守住波数
+
+从 v0.12.2 开始，Craft 版使用官方累计榜 `waves_cleared_total`，按平台身份跨局累计，降序、全时段。第一次进入战斗时提交 0，之后每成功保存一场胜利加 1，含序章、正式战役和首领。失败、放弃、续玩、测试局和浏览旧战报不加分。旧版记录不回填。游戏没有查榜、清榜或显示榜单的入口，GitHub Pages 包不接入此服务。
+
+首次平台身份到达前只在当前页面暂存增量。关闭页面、无平台身份或请求失败可能漏计。接口没有提供幂等键，结果不确定时不重复发送。平台负责身份和显示名，客户端不另外存储玩家名单。
+
+**发布前核对可见性。** 当前 SDK 没有为榜单指定仅作者可读的参数。游戏界面隐藏榜单无法保证平台访问权限。请在 Craft 原项目的开发者后台核对该榜、平台显示名、零分记录和累计结果，确认普通玩家无法读取榜单后再公开发布。若不能限制读取，请保持私有草稿。
 
 ## 后续同步与发布
 

@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { getPlatformService } from './skill-modules/platform-services/platform-service.mjs';
+import { LeaderboardManager } from './skill-modules/platform-services/leaderboard.mjs';
+import { createWaveCounter } from './waveCounter';
 import { connectPreview } from './platform';
 import { LoadScene } from './scenes/LoadScene';
 import { PlayScene } from './scenes/PlayScene';
@@ -18,6 +21,10 @@ const perf = (globalThis as typeof globalThis & {
 const container = document.querySelector<HTMLDivElement>('#game')!;
 const initial: LogicalSize = computeLogicalSize(container.clientWidth, container.clientHeight);
 const ui = initUiStage(container);
+
+const platform = getPlatformService({ initTimeoutMs: 20000 });
+void platform.init();
+const waveCounter = createWaveCounter(platform, LeaderboardManager);
 
 const game = new Phaser.Game({
   type: Phaser.CANVAS,
@@ -40,6 +47,11 @@ const game = new Phaser.Game({
   scene: [LoadScene],
   callbacks: {
     preBoot: (game) => {
+      game.registry.set('waveCounter', waveCounter);
+      game.events.once(Phaser.Core.Events.DESTROY, () => {
+        waveCounter.dispose();
+        platform.dispose();
+      });
       game.scene.add('PlayScene', PlayScene, false);
     },
     postBoot: (booted) => {
