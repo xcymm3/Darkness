@@ -1,0 +1,226 @@
+{
+  "art_source": "code",
+  "disclosure": "code-drawn, no image model",
+  "tool": "Agent Sprite Forge / codeart2d",
+  "concept": "../phases.png",
+  "scope": "review only",
+  "width": 680,
+  "height": 540,
+  "fps": 25,
+  "sourceHash": "0b6b57f391e0116ab909d3de68bb993a5d35e5eacb30b37765fd0f4c83bf40c9",
+  "clips": {
+    "1-enter": {
+      "label": "星冕降临",
+      "stage": 1,
+      "frames": 50,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2000,
+      "minPadding": 33,
+      "events": {}
+    },
+    "1-idle": {
+      "label": "待机",
+      "stage": 1,
+      "frames": 80,
+      "loop": true,
+      "mirror": false,
+      "durationMs": 3200,
+      "minPadding": 51,
+      "events": {}
+    },
+    "1-move": {
+      "label": "浮行",
+      "stage": 1,
+      "frames": 48,
+      "loop": true,
+      "mirror": true,
+      "durationMs": 1920,
+      "minPadding": 55,
+      "events": {}
+    },
+    "1-star": {
+      "label": "星裁",
+      "stage": 1,
+      "frames": 59,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2350,
+      "minPadding": 33,
+      "events": {
+        "impact": 34,
+        "hitMs": 1350
+      }
+    },
+    "1-diagonal": {
+      "label": "斜向星裁",
+      "stage": 1,
+      "frames": 59,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2350,
+      "minPadding": 38,
+      "events": {
+        "impact": 34,
+        "hitMs": 1350
+      }
+    },
+    "1-ring": {
+      "label": "空冕",
+      "stage": 1,
+      "frames": 60,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2390,
+      "minPadding": 41,
+      "events": {
+        "impact": 34,
+        "hitMs": 1350
+      }
+    },
+    "1-hurt": {
+      "label": "受击",
+      "stage": 1,
+      "frames": 19,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 760,
+      "minPadding": 50,
+      "events": {}
+    },
+    "1-death": {
+      "label": "陨落",
+      "stage": 1,
+      "frames": 68,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2720,
+      "minPadding": 40,
+      "events": {
+        "crown": 44
+      }
+    },
+    "0-ascend": {
+      "label": "碎冕变身",
+      "stage": 0,
+      "frames": 76,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 3040,
+      "minPadding": 29,
+      "events": {
+        "crown": 21,
+        "fracture": 29,
+        "wings": 31
+      }
+    },
+    "2-enter": {
+      "label": "赤翼现身",
+      "stage": 2,
+      "frames": 50,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2000,
+      "minPadding": 15,
+      "events": {}
+    },
+    "2-idle": {
+      "label": "待机",
+      "stage": 2,
+      "frames": 80,
+      "loop": true,
+      "mirror": false,
+      "durationMs": 3200,
+      "minPadding": 51,
+      "events": {}
+    },
+    "2-move": {
+      "label": "浮行",
+      "stage": 2,
+      "frames": 48,
+      "loop": true,
+      "mirror": true,
+      "durationMs": 1920,
+      "minPadding": 23,
+      "events": {}
+    },
+    "2-star": {
+      "label": "星裁",
+      "stage": 2,
+      "frames": 50,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2000,
+      "minPadding": 17,
+      "events": {
+        "impact": 25,
+        "hitMs": 1000
+      }
+    },
+    "2-diagonal": {
+      "label": "斜向星裁",
+      "stage": 2,
+      "frames": 50,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2000,
+      "minPadding": 13,
+      "events": {
+        "impact": 25,
+        "hitMs": 1000
+      }
+    },
+    "2-ring": {
+      "label": "空冕",
+      "stage": 2,
+      "frames": 51,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2040,
+      "minPadding": 21,
+      "events": {
+        "impact": 25,
+        "hitMs": 1000
+      }
+    },
+    "2-summon": {
+      "label": "群星召唤",
+      "stage": 2,
+      "frames": 76,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 3040,
+      "minPadding": 14,
+      "events": {
+        "bat": 20,
+        "sprouts": [
+          25,
+          29
+        ]
+      }
+    },
+    "2-hurt": {
+      "label": "受击",
+      "stage": 2,
+      "frames": 19,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 760,
+      "minPadding": 50,
+      "events": {}
+    },
+    "2-death": {
+      "label": "星葬",
+      "stage": 2,
+      "frames": 68,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2720,
+      "minPadding": 10,
+      "events": {
+        "crown": 44
+      }
+    }
+  },
+  "galleryFrames": 519
+}
