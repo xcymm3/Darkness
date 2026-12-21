@@ -1,0 +1,15 @@
+{
+  "name": "星葬女皇",
+  "status": "concept",
+  "art_source": "host_image",
+  "route": "Codex image_gen",
+  "file": "phases.png",
+  "class": "boss",
+  "finish": "hd",
+  "facing": "front",
+  "references": ["src/game/night.ts#empress", "design/ux/moon-lord/phases.png"],
+  "phases": [
+    { "stage": 1, "position": "left", "description": "三尖王冠，完整金色星盘，双腕交叠，翼刃收拢，胸口为薄荷青十字星。" },
+    { "stage": 2, "position": "right", "description": "冠冕分成三片悬浮，星盘断裂，双臂张开，赤色翼刃上扬，胸口十字星变红并延长。" }
+  ]
+}
