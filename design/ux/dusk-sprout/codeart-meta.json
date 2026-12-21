@@ -1,0 +1,37 @@
+{
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "sha256": "76a0ef79c978b89e974812a78250c4a90b4e2199a53b882e2dbdec9a192c5656",
+  "direction": [
+    "right",
+    "left"
+  ],
+  "fps": 25,
+  "actions": {
+    "idle": {
+      "frames": 50,
+      "loop": true,
+      "padding": 41,
+      "seam": "periodic",
+      "skullScale": "constant"
+    },
+    "run": {
+      "frames": 14,
+      "loop": true,
+      "padding": 41,
+      "seam": "periodic",
+      "skullScale": "constant"
+    },
+    "bite": {
+      "frames": 37,
+      "loop": false,
+      "padding": 26
+    },
+    "death": {
+      "frames": 38,
+      "loop": false,
+      "padding": 39
+    }
+  }
+}
