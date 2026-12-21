@@ -2,14 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Lesson } from '../../src/game/tutorial.ts'
 import { Battle } from '../../src/game/battle.ts'
-import { spinCost, nudgeCost } from '../../src/game/prep.ts'
+import { choose, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
 import { placeGuide } from '../../src/game/guide.ts'
 import { Panel, terms } from '../../src/game/pages.ts'
 import { empty, skill, start } from '../../src/game/state.ts'
 import { validate } from '../../src/game/save.ts'
+import { play } from '../../scripts/play.ts'
 import { VERSION } from '../../src/game/version.ts'
 
-test('主菜单始终显示包版本和演练入口，已有正式局仍可继续', () => {
+test('主菜单显示版本、序章与正式战役入口，已有对局仍可继续', () => {
   const p = empty(),
     panel = new Panel()
   for (const s of [null, start(37)]) {
@@ -18,10 +19,10 @@ test('主菜单始终显示包版本和演练入口，已有正式局仍可继�
     assert.ok(html.includes(VERSION))
     assert.match(VERSION, /^v\d+\.\d+\.\d+\+[a-f0-9]{8}$/)
     assert.match(html, /<nav aria-label="主菜单">/)
-    for (const cmd of ['history', 'help', 'settings', 'resetLesson'])
+    for (const cmd of ['history', 'help', 'settings', 'prologue', 'campaign'])
       assert.ok(html.includes(`data-do="${cmd}"`))
-    assert.equal(html.includes('data-do="replace"'), !!s)
-    assert.match(html, s ? /data-do="resume"/ : /data-do="start"/)
+    assert.equal(html.includes('data-do="resume"'), !!s)
+    assert.doesNotMatch(html, /重置新手教程|新手演练/)
   }
 })
 test('旧引导中断或曾经选中已消耗的材料，恢复时去掉强制任务并原样保留正式局', () => {
@@ -32,10 +33,15 @@ test('旧引导中断或曾经选中已消耗的材料，恢复时去掉强制�
   assert.deepEqual(validate(p), copy)
 })
 
-test('三关仅接受指定操作，固定抽奖与货架，异系合成后练习资源不流入正式局', () => {
+test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后延续原构筑', () => {
   for (const auto of [false, true]) {
-    const l = new Lesson(auto),
-      s = l.run
+    const p = empty()
+    let s = (p.active = start(auto ? 1729 : 2, 'intro', 'prologue')),
+      l = new Lesson(s)
+    function restore() {
+      s = p.active = validate(structuredClone(p)).active!
+      l = new Lesson(s)
+    }
     const step = (cmd: string, next: Lesson['step']) => {
       const before = structuredClone(s)
       for (const wrong of [
@@ -54,18 +60,20 @@ test('三关仅接受指定操作，固定抽奖与货架，异系合成后练�
       }
       assert.deepEqual(s, before)
       assert.ok(l.act(cmd), cmd)
+      restore()
       assert.equal(l.step, next)
     }
     function battle() {
-      const b = l.battle()
-      l.finishDrill(b)
+      const b = new Battle(s)
+      b.finish(p)
       assert.equal(l.step, 'move')
       assert.equal(l.act('go'), false)
       while (!b.over && b.tick < 6000)
         b.advance(auto ? Math.cos(b.tick / 65) : 0, auto ? Math.sin(b.tick / 65) : 0)
       assert.ok(b.win)
       assert.ok(b.hp >= 1)
-      l.finishDrill(b)
+      b.finish(p)
+      restore()
       return b
     }
     step('pay', 'collect')
@@ -118,19 +126,51 @@ test('三关仅接受指定操作，固定抽奖与货架，异系合成后练�
     step('collect 5', 'equip')
     step('gem 5', 'go')
     step('go', 'move')
-    assert.equal(battle().boss?.max, 600)
-    assert.equal(l.step, 'complete')
+    const beforeBoss = structuredClone(s)
+    const phantom = battle()
+    assert.equal(phantom.boss?.max, 600)
+    assert.equal(s.gold, beforeBoss.gold + phantom.report.income)
+    for (const key of ['id', 'seed', 'slots', 'owned', 'cards', 'bag', 'tray', 'total', 'serial'] as const)
+      assert.deepEqual(s[key], beforeBoss[key], key)
+    assert.equal(s.guide, undefined)
+    assert.equal(p.tutorialSeen, true)
+    assert.equal(s.phase, 'choose')
+    assert.equal(s.options.length, 3)
+    assert.deepEqual(s.cards, ['E3'])
+    assert.equal(s.owned[0]?.id, 'G1')
+    assert.equal(s.waves.length, 3)
+    assert.equal(s.slots[0]?.l, 2)
+    assert.equal(skill(s.slots[1]!), '三重激光')
+    assert.equal(p.reports.length, 0)
     assert.equal(s.done, 3)
-    const real = start(2)
+    choose(s, s.options[0]!)
+    assert.equal(s.cards.length, 2)
+    assert.equal(s.spins, 0)
+    assert.ok(s.stock.every(Boolean))
+    depart(s)
+    const fourth = new Battle(validate(p).active!)
+    assert.equal(fourth.duration, 35)
+    assert.equal(fourth.wave, 4)
+    assert.equal(fourth.boss, null)
+    fourth.hp = 1
+    fourth.contact = 5
+    fourth.cool.fill(999)
+    fourth.spawn(0, fourth.player)
+    fourth.advance(0, 0)
+    assert.ok(fourth.over && !fourth.win)
+    fourth.finish(p)
+    assert.equal(p.reports[0]?.done, 3)
+    assert.equal(p.reports[0]?.end, '阵亡')
+    const real = start(2, 'campaign', 'campaign')
     assert.deepEqual([real.gold, real.waves.length, real.owned.length, real.cards.length], [10, 0, 0, 0])
   }
 })
 
-test('只有练习战斗会在致命接触时保留 1 点生命', () => {
-  const l = new Lesson()
+test('序章教学保留 1 点生命，正式战役第一波即可阵亡', () => {
+  const l = new Lesson(start(2, 'intro', 'prologue'))
   while (l.step !== 'move') assert.ok(l.act(l.command))
   for (const practice of [true, false]) {
-    const b = practice ? l.battle() : new Battle(l.run)
+    const b = new Battle(practice ? l.run : start(2, 'main', 'campaign'))
     b.hp = 1
     b.schedule = []
     b.cool = [999, 999, 999]
@@ -141,6 +181,54 @@ test('只有练习战斗会在致命接触时保留 1 点生命', () => {
     if (practice) assert.equal(b.hp, 1)
   }
 })
+test('同一种子下战役各波敌方生命提高四分之一，宝箱、刷怪节奏和移动速度不变', () => {
+  for (let done = 0; done < 10; done++) {
+    const setup = (mode: 'campaign' | 'classic') => {
+      const s = start(77, 'same', mode)
+      s.done = done
+      return new Battle(s)
+    }
+    const original = setup('classic'),
+      campaign = setup('campaign')
+    assert.equal(campaign.duration, original.duration)
+    assert.deepEqual(campaign.schedule, original.schedule)
+    if (done < 9) assert.equal(campaign.boss, null)
+    else assert.equal(campaign.boss!.max, 8500)
+    for (let k = 0; k <= 10; k++) {
+      const base = original.spawn(k, original.player)
+      const foe = campaign.spawn(k, campaign.player)
+      assert.equal(foe.speed, base.speed)
+      assert.equal(foe.max, base.max * (k === 10 ? 1 : 1.25))
+      assert.equal(foe.hp, foe.max)
+    }
+  }
+})
+test('完整十波流程生成一份战报和五项强化，序章第三波与战役第三波不同', () => {
+  for (const mode of ['prologue', 'campaign'] as const) {
+    const report = play(2, false, mode)
+    assert.equal(report.mode, mode)
+    assert.equal(report.end, '胜利')
+    assert.equal(report.done, 10)
+    assert.equal(report.waves.length, 10)
+    assert.equal(report.cards.length, 5)
+    assert.equal(report.waves[0]!.time, mode === 'prologue' ? 12 : 20)
+    const bossDamage = (wave: number) => report.waves[wave - 1]!.boss.reduce((x, y) => x + y, 0)
+    assert.equal(Math.round(bossDamage(3)), mode === 'prologue' ? 600 : 0)
+    assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 6800 : 8500)
+  }
+})
+test('旧版未完成存档维持原难度，失效的教学进度不能误入普通战斗', () => {
+  const p = empty()
+  p.active = start(87)
+  Reflect.deleteProperty(p.active, 'mode')
+  assert.equal(validate(p).active?.mode, 'classic')
+  p.active = start(87, 'intro', 'prologue')
+  p.active.guide!.cursor = 999
+  assert.throws(() => validate(p), /序章/)
+  delete p.active.guide
+  assert.throws(() => validate(p), /序章/)
+})
+
 test('横屏边角和中间的提示均在安全区内，不遮挡操作目标', () => {
   for (const width of [540, 844, 1280]) {
     const frame = { left: 20, top: 10, width, height: 300 }

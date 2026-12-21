@@ -1,5 +1,6 @@
 import {
   build,
+  CAMPAIGN_HEALTH,
   has,
   familiarCount,
   fireForm,
@@ -23,6 +24,7 @@ import {
   skill,
 } from './state.ts'
 import type { VoltForm, IceForm, FireForm, Build, Profile, Run, WaveStats } from './state.ts'
+import { finishGuidance } from './tutorial.ts'
 import { offer } from './prep.ts'
 
 export const threats = {
@@ -162,12 +164,19 @@ export class Battle {
   travel = 0
   gear: Record<string, number> = {}
   private readonly practice: boolean
-  constructor(run: Run, drill?: { seconds: number } | { bossHp: number }) {
-    this.practice = !!drill
+  constructor(run: Run) {
+    this.practice = !!run.guide
     this.run = structuredClone(run)
     this.wave = run.done + 1
-    const bossDrill = drill && 'bossHp' in drill
-    this.duration = this.wave === 10 || bossDrill ? Infinity : (drill?.seconds ?? 15 + 5 * this.wave)
+    const bossDrill = this.practice && this.wave === 3
+    this.duration =
+      this.wave === 10 || bossDrill
+        ? Infinity
+        : this.practice
+          ? this.wave === 1
+            ? 12
+            : 16
+          : 15 + 5 * this.wave
     run.slots.forEach((g, slot) => {
       if (g)
         for (let i = 0; i < familiarCount(g); i++)
@@ -210,7 +219,7 @@ export class Battle {
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
     if (this.wave === 10 || bossDrill) {
       this.boss = this.spawn(8, { x: 840, y: 344 })
-      if (bossDrill) this.boss.hp = this.boss.max = drill.bossHp
+      if (bossDrill) this.boss.hp = this.boss.max = 600
       this.boss.ready = 2
       return
     }
@@ -253,7 +262,8 @@ export class Battle {
   }
   spawn(k: number, p: Point, drop = k < 8 && this.wave < 10) {
     const def = cfg.enemies[k],
-      hp = def?.hp ?? (k === 8 ? cfg.boss.hp : k === 9 ? 8 : 16 + (this.wave - 1) * 4)
+      baseHp = def?.hp ?? (k === 8 ? cfg.boss.hp : k === 9 ? 8 : 16 + (this.wave - 1) * 4),
+      hp = this.run.mode === 'campaign' && k !== 10 ? baseHp * CAMPAIGN_HEALTH : baseHp
     const roll = k === 10 ? rand(this.run, 'chest') : 0
     const e: Mob = {
       ...at(p),
@@ -1137,6 +1147,11 @@ export class Battle {
     s.gold += r.interest
     r.income += r.interest
     s.carry = s.done < 9 ? r.missed : 0
+    if (s.guide) {
+      finishGuidance(s)
+      if (s.guide) return
+      profile.tutorialSeen = true
+    }
     offer(s)
   }
 }

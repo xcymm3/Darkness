@@ -1,5 +1,6 @@
 import {
   elements,
+  modeName,
   has,
   FREE_NUDGES,
   GOLD_REWARD_COST,
@@ -162,11 +163,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
      const symbols = shift
        ? [settled[0]!, ...old]
        : busy && !nudging
-         ? [
-             ...settled,
-             ...seq(2 * turns).map((n) => (n + column * 2 + s.total) % elements.length),
-             ...old,
-           ]
+         ? [...settled, ...seq(2 * turns).map((n) => (n + column * 2 + s.total) % elements.length), ...old]
          : settled
      return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${symbols.map((t, n) => `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(n * 3 + column)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
    })
@@ -251,7 +248,7 @@ export function station(s: Run, u: Station, reveal = false) {
   return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
- <strong>${guide ? '新手演练' : '战备大厅'}</strong><span class="wave-next">${guide ? '第 ' + (s.done + 1) + ' / 3 关' : s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
+ <strong>${modeName(s.mode)}</strong><span class="wave-next">${s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
  <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  ${trash}
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((s.done === 9 || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}

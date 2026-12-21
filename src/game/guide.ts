@@ -73,9 +73,11 @@ export function spotlight(app: HTMLElement, lesson: Lesson, spinning: boolean) {
     ? btn(lesson.step === 'sale' ? '知道了，保留装备' : '下一步', 'lessonNext', 'gold')
     : ''
   note.innerHTML =
-    '<div class="lesson-halo"></div><aside role="status" id="lesson-tip"><small>✦ 第 ' +
+    '<div class="lesson-halo"></div><aside role="status" id="lesson-tip"><small>✦ 序章 · 第 ' +
     (lesson.run.done + 1) +
-    ' / 3 关</small><strong>' +
+    ' / 10 波</small>' +
+    btn('Ⅱ', 'menu', 'guide-menu', false, '序章菜单') +
+    '<strong>' +
     title +
     '</strong>' +
     (aff ? '<div class="lesson-traits">' + aff + '</div>' : '') +

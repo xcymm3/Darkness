@@ -11,7 +11,7 @@ import { renderStation, boostProgress, ROLL_MS, PULL_MS, unclaimed } from './sta
 import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import { empty, gears, find, label, crystals, end, start } from './state.ts'
+import { empty, gears, find, label, crystals, end, start, modeName } from './state.ts'
 import type { Run, Profile } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
@@ -137,7 +137,7 @@ export class Client extends Panel {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
         if (b && !b.disabled && !this.busy) {
           if (
-            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|prologue|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -314,11 +314,7 @@ export class Client extends Panel {
         alt('speed', opt.speed, ['标准', '快速', '减少动效']) +
         '<h3>菜单文字</h3>' +
         alt('scale', opt.scale, ['100%', '125%', '150%']) +
-        row(
-          fullscreenButton(),
-          btn(opt.silent ? '开启声音' : '静音', 'sound'),
-          this.page === 'home' ? btn('新手演练', 'lesson') : '',
-        ),
+        row(fullscreenButton(), btn(opt.silent ? '开启声音' : '静音', 'sound')),
     )
   }
   show(page = this.page, reveal = false) {
@@ -365,7 +361,15 @@ export class Client extends Panel {
           (this.profile.reports
             .map((r, i) =>
               btn(
-                new Date(r.at).toLocaleString() + '　' + r.end + ' · ' + r.done + ' 波 · 水晶 +' + r.reward,
+                modeName(r.mode) +
+                  ' · ' +
+                  new Date(r.at).toLocaleString() +
+                  '　' +
+                  r.end +
+                  ' · ' +
+                  r.done +
+                  ' 波 · 水晶 +' +
+                  r.reward,
                 'report ' + i,
                 'bar',
               ),
@@ -389,42 +393,19 @@ export class Client extends Panel {
     const ref = old && this.app.querySelector<HTMLElement>('[data-do="' + old + '"]:enabled')
     ;(ref || this.app).focus({ preventScroll: true })
   }
-  beginLesson(auto = false) {
-    this.reset()
-    this.lesson = new Lesson(auto)
-    this.lastPrep = 0
-    this.show('prep')
-  }
-  leaveLesson() {
-    const auto = this.lesson!.auto
-    const completed = this.lesson!.step === 'complete'
-    clearTimeout(this.timer)
-    this.sound.stopRoll()
-    this.spinIndex = this.nudging = -1
-    this.world = null
-    this.paused = false
-    this.reset()
-    this.lesson = null
-    this.close()
-    if (!completed) return this.show('home')
-    if (auto && !this.profile.active) return this.start()
-    if (this.profile.tutorialSeen) return this.show('home')
-    void this.commit(
-      (_, p) => {
-        p.tutorialSeen = true
-      },
-      () => this.show('home'),
-    )
+  restoreGuide() {
+    const s = this.profile.active!
+    this.lesson = s.guide ? new Lesson(s) : null
+    if (this.lesson) this.bench = this.lesson.bench
   }
   lessonAction(input: string) {
     const lesson = this.lesson!
     if (this.spinIndex >= 0) return
-    if (lesson.step === 'complete') {
-      if (input === 'lessonDone') this.leaveLesson()
-      return
-    }
     if (this.dialog.open) {
-      if (input === 'lessonExit') return this.leaveLesson()
+      if (input === 'lessonExit') {
+        this.lesson = null
+        return this.action('home')
+      }
       if (input === 'continue' || input === 'close') {
         this.close()
         this.paused = false
@@ -448,30 +429,37 @@ export class Client extends Panel {
         : null
     const previousBoard = lesson.run.board.slice()
     const placing = lesson.staging
-    lesson.act(input)
-    this.bench = lesson.bench
-    if (step === 'spin' || step === 'nudge') {
-      this.nudging = step === 'spin' ? -1 : 1
-      this.previousBoard = previousBoard
-      this.pulled = false
-      return this.playRoll()
-    }
-    this.show(lesson.run.phase === 'fight' ? 'battle' : lesson.run.phase)
-    fly?.()
-    const cue: Partial<Record<typeof step, Cue>> = {
-      merge: 'forge',
-      choose: 'boost',
-      buy: 'buy',
-      refresh: 'shop',
-      equip: 'slots',
-      collect: 'bag',
-    }
-    if (placing) this.sound.play('bench')
-    else if (cue[step]) this.sound.play(cue[step])
+    void this.commit(
+      (s) => {
+        check(new Lesson(s).act(input))
+      },
+      () => {
+        this.restoreGuide()
+        const phase = this.run.phase
+        if (step === 'spin' || step === 'nudge') {
+          this.nudging = step === 'spin' ? -1 : 1
+          this.previousBoard = previousBoard
+          this.pulled = false
+          return this.playRoll()
+        }
+        this.show(phase === 'fight' ? 'battle' : phase)
+        fly?.()
+        const cue: Partial<Record<typeof step, Cue>> = {
+          merge: 'forge',
+          choose: 'boost',
+          buy: 'buy',
+          refresh: 'shop',
+          equip: 'slots',
+          collect: 'bag',
+        }
+        if (placing) this.sound.play('bench')
+        else if (cue[step]) this.sound.play(cue[step])
+      },
+    )
   }
   resume() {
     this.reset()
-
+    this.restoreGuide()
     this.nudging = -1
     this.spinIndex = -1
     const s = this.run
@@ -484,22 +472,20 @@ export class Client extends Panel {
       this.lastPrep = performance.now()
     }
   }
-  stopRun(replace = false) {
-    const p = this.profile,
-      s = this.run
+  stopRun(next?: 'prologue' | 'campaign') {
+    const s = this.run
     this.box(
-      '放弃当前对局？',
-      `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${replace ? '结算后直接进入新局。' : ''}</p>` +
-        btn('确认放弃' + (replace ? '并开始新局' : ''), replace ? 'new' : 'quit', 'danger'),
+      '放弃' + modeName(s.mode) + '当前进度？',
+      `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '将从第一波重新开始，阵容和金币不会转移。' : ''}</p>` +
+        btn(next ? '放弃并开始' + modeName(next) : '确认放弃', next ? 'new ' + next : 'quit', 'danger'),
     )
   }
-  start() {
+  start(mode: 'prologue' | 'campaign') {
     void this.commit(
       (s, p) => {
         if (s) end(p, '放弃', Date.now())
         p.ending = false
-        p.tutorialSeen = true
-        p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid())
+        p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode)
       },
       () => this.resume(),
     )
@@ -588,9 +574,9 @@ export class Client extends Panel {
   menu() {
     if (this.lesson)
       return this.box(
-        '新手演练',
-        '<p>演练仅使用练习资源，不影响正式对局。</p>' +
-          row(btn('继续演练', 'continue', 'gold'), btn('返回主菜单，稍后重练', 'lessonExit')),
+        '序章 · 第 ' + (this.run.done + 1) + ' / 10 波',
+        '<p>前三波有引导和生命保护。进度自动保存，战斗中离开可从本波起点继续。</p>' +
+          row(btn('继续序章', 'continue', 'gold'), btn('回到庭园', 'lessonExit')),
         true,
       )
     const battle = this.page === 'battle'
@@ -623,7 +609,7 @@ export class Client extends Panel {
     this.dialog.classList.toggle('pause-menu', battle)
   }
   mountBattle() {
-    const b = (this.world = this.lesson?.battle() ?? new Battle(this.run))
+    const b = (this.world = new Battle(this.run))
     b.cues = new Set()
     if (b.boss) this.sound.play('boss')
     this.debt = 0
@@ -698,12 +684,12 @@ export class Client extends Panel {
     )
     if (b.boss) this.app.querySelector('.field')!.classList.toggle('eclipsed', b.second)
     if (this.lesson) {
-      const label = '第 ' + b.wave + ' / 3 关 · '
+      const label = '序章 ' + b.wave + '/10 · '
       set(
         'waveTitle',
         label +
           (b.boss
-            ? '月蚀庭主 ' + Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
+            ? '庭主幻影 ' + Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
             : '击败 ' + b.report.kills + ' · 金币 ' + b.run.gold),
       )
       set('timer', b.boss ? '击败首领' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
@@ -713,7 +699,7 @@ export class Client extends Panel {
         note.hidden = b.time > 4
         note.textContent = b.boss
           ? '红色是攻击预警，移出范围即可躲避'
-          : '靠近发光的金币拾取 · 练习中最低 1 生命'
+          : '靠近发光的金币拾取 · 前三波最低 1 生命'
       }
     } else set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
     this.app
@@ -759,7 +745,6 @@ export class Client extends Panel {
     this.renderHUD()
     if (!b.over) return
     this.paused = true
-    if (this.lesson) return this.finishScene(b)
     // Commit the result before playing the final shatter so a closed tab cannot lose the victory.
     void this.commit(
       (_, p) => b.finish(p),
@@ -769,7 +754,7 @@ export class Client extends Panel {
   finishScene(b: Battle) {
     if (!b.win || !b.boss || this.options.speed === 2 || document.hidden) {
       if (b.win && b.boss) this.sound.play('victory')
-      this.exitBattle(b)
+      this.exitBattle()
       return
     }
     const start = performance.now()
@@ -782,27 +767,14 @@ export class Client extends Panel {
       } else {
         this.endingFrame = 0
         this.sound.play('victory')
-        this.exitBattle(b)
+        this.exitBattle()
       }
     }
     this.endingFrame = requestAnimationFrame(animate)
   }
-  exitBattle(b: Battle) {
-    if (this.lesson) {
-      this.lesson.finishDrill(b)
-      this.world = null
-      this.release()
-      if (this.lesson.step === 'complete') {
-        this.box(
-          '三关演练完成',
-          '<p>已击败练习庭主。正式对局有九波生存战，第十波挑战庭主。练习奖励不会带入正式对局。</p>' +
-            btn(this.lesson.auto ? '开启正式对局' : '返回主菜单', 'lessonDone', 'gold'),
-          true,
-        )
-      } else this.show(this.lesson.run.phase)
-      return
-    }
+  exitBattle() {
     this.world = null
+    this.lesson = null
     if (this.run) this.resume()
     else this.endUI()
   }
@@ -862,7 +834,7 @@ export class Client extends Panel {
       return
     }
     if (this.busy || this.endingFrame) return
-    if (this.lesson) return this.lessonAction(input)
+    if (this.lesson && input !== 'retry' && input !== 'reload') return this.lessonAction(input)
     const [cmd = '', arg = ''] = input.split(' '),
       i = Number(arg),
       s = this.run
@@ -874,6 +846,7 @@ export class Client extends Panel {
         this.retry?.()
         return
       case 'reload':
+        this.lesson = null
         this.world = null
         this.store?.close()
         this.retry = null
@@ -904,7 +877,8 @@ export class Client extends Panel {
       case 'help':
         return this.box(
           '庭园守则',
-          `<p>守住九波，首波 20 秒，之后每波延长 5 秒，最后击败月蚀庭主。第十波不限时。触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
+          `<p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
+    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。首波 20 秒，之后每波延长 5 秒，第十波击败月蚀庭主，不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
     <p>首抽后可微调一列，下移一格，顶部随机补入。默认与织造同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成需要三枚同级元素，金色和普通各占一格。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖入红色垃圾桶松手即销毁，无返还。下拉金环到底松手，或点「织造」开始抽取。商店与织机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
@@ -973,31 +947,19 @@ export class Client extends Panel {
           () => this.show('home'),
         )
       case 'abandon':
-      case 'replace':
-        return this.stopRun(cmd === 'replace')
+        return this.stopRun()
       case 'quit':
         return void this.commit(
           (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
           () => this.endUI(),
         )
-      case 'resetLesson':
-        return void this.commit(
-          (_, p) => {
-            p.tutorialSeen = false
-          },
-          () => this.beginLesson(),
-        )
-      case 'lesson':
-        return this.beginLesson()
-      case 'start':
-        if (!this.profile.tutorialSeen && !this.testing && !this.profile.active)
-          return this.beginLesson(true)
-        return this.start()
+      case 'prologue':
+      case 'campaign':
+        return this.profile.active ? this.stopRun(cmd) : this.start(cmd)
       case 'new':
-        if (!this.profile.tutorialSeen && !this.testing) return this.beginLesson()
-        return this.start()
+        if (arg === 'prologue' || arg === 'campaign') return this.start(arg)
+        return
       case 'resume':
-        if (!this.profile.tutorialSeen && !this.testing) return this.beginLesson()
         return resume()
       case 'choose':
         return void this.commit((r) => choose(r, arg), resume, 'boost')

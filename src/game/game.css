@@ -1323,6 +1323,18 @@ dialog.pause-menu {
   line-height:1.5;
   pointer-events:auto;
 }
+#lesson-tip button.guide-menu {
+  position:absolute;
+  right:4px;
+  top:2px;
+  margin:0;
+  width:34px;
+  padding:0;
+  color:var(--paper);
+  background:none;
+  border:none;
+  box-shadow:none;
+}
 #lesson-tip small { display:block; color:#edbc78;letter-spacing:.1em; font-size:.86em }
 #lesson-tip strong {display:block; font-size:1.18em; margin:.18em 0; color:#ffebbf}
 #lesson-tip p {margin:.3em 0 0; color:#f4eada; font-size:1em}

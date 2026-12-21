@@ -74,7 +74,12 @@ export type WaveStats = {
   fusions: number
   prepMs: number
 }
+export type Mode = 'prologue' | 'campaign' | 'classic'
+export const modeName = (mode?: Mode) =>
+  mode === 'campaign' ? '正式战役' : mode === 'prologue' ? '序章' : '原版庭园'
+export const CAMPAIGN_HEALTH = 1.25
 export type Report = {
+  mode?: Mode
   id: string
   end: '胜利' | '阵亡' | '放弃'
   done: number
@@ -120,6 +125,8 @@ export type Payline = {
   coins: number
 }
 export type Run = {
+  mode: Mode
+  guide?: { cursor: number; bench: [number, number, number] }
   id: string
   seed: number
   rng: Record<string, number>
@@ -190,8 +197,10 @@ export function shuffle<T>(s: Run, key: string, list: T[]) {
   }
   return list
 }
-export function start(seed: number, id = String(seed)): Run {
+export function start(seed: number, id = String(seed), mode: Mode = 'classic'): Run {
   return {
+    mode,
+    ...(mode === 'prologue' ? { guide: { cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
     seed,
     rng: {},
@@ -324,6 +333,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
     {
       id: s.id,
       seed: s.seed,
+      mode: s.mode,
       end: result,
       done: s.done,
       reward,

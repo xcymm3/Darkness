@@ -3,7 +3,18 @@ import { VERSION } from './version.ts'
 import type { Lesson } from './tutorial.ts'
 import type { Bench } from './inventory.ts'
 import { station, gearArt } from './station.ts'
-import { build, elements, gears, boosts, label, traitName, value, seq, crystals } from './state.ts'
+import {
+  build,
+  elements,
+  gears,
+  boosts,
+  label,
+  traitName,
+  value,
+  seq,
+  crystals,
+  modeName,
+} from './state.ts'
 import type { Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt, phases } from './icons.ts'
@@ -52,27 +63,34 @@ export class Panel {
   }
   home(p: Profile) {
     const s = p.active
+    const first = p.tutorialSeen ? 'campaign' : 'prologue'
+    const other = p.tutorialSeen ? 'prologue' : 'campaign'
     return `<section class="home">${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
   <div class="menu">
     <div class="kicker">DARKNESS</div>
     <h1>月影庭园</h1>${phases}
     <nav aria-label="主菜单">
-      ${btn(s ? '继续' + { prep: '战备', choose: '强化', fight: '第 ' + (s.done + 1) + ' 波' }[s.phase] : '进入庭园', s ? 'resume' : 'start', 'primary')}
-      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('重置新手教程', 'resetLesson')}
-      ${s ? btn('放弃并开新局', 'replace') : ''}
+      ${s ? btn('继续' + (s.mode === 'prologue' ? '序章' : s.mode === 'campaign' ? '战役' : '庭园'), 'resume', 'primary') : ''}
+      ${btn(modeName(first), first, s ? '' : 'primary') + btn(modeName(other), other)}
+      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
     </nav>
-    <small>水晶 ${p.crystal}　·　${s ? '已守住 ' + s.done + ' 波' : '第一关　炼金温室'}</small>
+    <small>水晶 ${p.crystal}　·　${s ? modeName(s.mode) + ' · 已守住 ' + s.done + ' / 10 波' : p.tutorialSeen ? '战役 · 敌方生命 +25%' : '序章 · 前三波教学'}</small>
   </div></section>`
   }
   choose(s: Run) {
     const w = s.waves.at(-1)!
+    const transition = s.mode === 'prologue' && s.done === 3
     return (
       (this.lesson
-        ? '<header><h2>第 1 关完成 · 选择强化</h2></header>'
-        : title('第 ' + s.done + ' 波守住了', 'menu', btn('收入 +' + w.income, 'income', 'gold'))) +
+        ? '<header><h2>序章 · 第一波完成</h2></header>'
+        : title(
+            transition ? '序章 · 庭主幻影已击败' : modeName(s.mode) + ' · 第 ' + s.done + ' 波守住了',
+            'menu',
+            btn('收入 +' + w.income, 'income', 'gold'),
+          )) +
       `<section class="blessings">
    <h1>织机强化</h1>
-   <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : '本局强化 ' + (s.cards.length + 1) + ' / 5　·　持续至本局结束'}</p>
+   <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : transition ? '阵容、装备、强化与金币已保留。第 4 波起自由战备，生命不再锁定。' : '本局强化 ' + (s.cards.length + 1) + ' / 5　·　持续至本局结束'}</p>
    <div class="cards">${s.options
      .map(
        (
@@ -102,12 +120,10 @@ export class Panel {
     )
   }
   results(r: Report) {
-    const v = seq(3).map((i) =>
-        r.waves.reduce((n, w) => n + (this.bossOnly ? w.boss : w.damage)[i]!, 0),
-      ),
+    const v = seq(3).map((i) => r.waves.reduce((n, w) => n + (this.bossOnly ? w.boss : w.damage)[i]!, 0)),
       total = v.reduce((a, b) => a + b)
     return (
-      title('对局战报', 'back', btn(this.bossOnly ? '全局伤害' : '首领伤害', 'toggle')) +
+      title(modeName(r.mode) + ' · 战报', 'back', btn(this.bossOnly ? '全局伤害' : '首领伤害', 'toggle')) +
       `<section class="paper scroll"><div class="kicker">✦　月 影 庭 园　✦</div><h1>${r.end}</h1>
     ${r.end === '阵亡' ? '第 ' + (r.done + 1) + ' 波 · ' + r.waves.at(-1)?.cause : ''}
     <h3>守住 ${r.done} / 10 波　水晶 +${crystals(r.done)} ${r.first ? '　首次通关 +50' : ''}</h3>

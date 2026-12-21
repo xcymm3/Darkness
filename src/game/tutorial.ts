@@ -1,7 +1,6 @@
-import { start, type WaveStats, type Gem } from './state.ts'
+import type { Run, Gem } from './state.ts'
 import { buy, choose, beginPrep, depart, merge, nudge, refill, spin } from './prep.ts'
 import { collect, moveGem, stageGem, type Bench } from './inventory.ts'
-import { Battle } from './battle.ts'
 
 const path = [
   'spin',
@@ -31,11 +30,10 @@ const path = [
   'equip',
   'go',
   'move',
-  'complete',
 ] as const
 type Step = (typeof path)[number]
 
-// Only the practice run uses these boards and guaranteed affixes.
+// The guided prologue fixes the first three boards, then continues with the same run and RNG.
 const boards = [
   [0, 0, 0, 0, 1, 0, 2, 3, 4],
   [2, 1, 4, 1, 3, 1, 0, 0, 0],
@@ -46,15 +44,18 @@ const ice = { kind: 0, q: 0, bind: 1 }
 const speed = { kind: 1, q: 0, bind: -1 }
 
 export class Lesson {
-  run = start(2, 'practice')
-  bench: Bench = [0, 0, 0]
-  auto: boolean
-  private index = 0
-  constructor(auto = false) {
-    this.auto = auto
+  readonly run: Run
+  constructor(run: Run) {
+    this.run = run
   }
   get step(): Step {
-    return path[this.index]!
+    return path[this.run.guide!.cursor]!
+  }
+  get bench(): Bench {
+    return this.run.guide!.bench
+  }
+  set bench(value: Bench) {
+    this.run.guide!.bench = value
   }
   get benchIndex() {
     return this.step === 'main' ? 1 : this.step === 'fire' ? 0 : this.step === 'ice' ? 2 : -1
@@ -108,8 +109,6 @@ export class Lesson {
         return 'choose E3'
       case 'buy':
         return 'buy 0'
-      case 'complete':
-        return 'lessonDone'
       case 'move':
         return ''
       default:
@@ -126,7 +125,7 @@ export class Lesson {
     return '[data-do="' + this.command + '"]'
   }
   accepts(input: string) {
-    return !!input && input === this.command && this.step !== 'complete'
+    return !!input && input === this.command
   }
   act(input: string) {
     if (!this.accepts(input)) return false
@@ -173,7 +172,8 @@ export class Lesson {
         buy(s, 0)
         break
     }
-    this.index++
+    if ((this.step === 'spin' || this.step === 'nudge') && s.done) s.waves.at(-1)!.spins++
+    s.guide!.cursor++
     return true
   }
   private reward(route: number, aff: Gem['aff']) {
@@ -181,30 +181,58 @@ export class Lesson {
     g.route = route
     g.aff = aff.map((a) => ({ ...a }))
   }
-  battle() {
-    return new Battle(
-      this.run,
-      this.run.done === 2 ? { bossHp: 600 } : { seconds: this.run.done === 0 ? 12 : 16 },
-    )
+}
+
+// Called after the normal battle settlement has recorded the report, gold and uncollected coins.
+export function finishGuidance(s: Run) {
+  const guide = s.guide!
+  guide.cursor++
+  if (s.done === 3) {
+    delete s.guide
+    return
   }
-  finishDrill(b: Battle) {
-    if (this.step !== 'move' || !b.over || !b.win || b.wave !== this.run.done + 1) return
-    const s = this.run
-    const report: WaveStats = { ...b.report, time: b.time, income: b.income(), missed: b.coins.length }
-    s.waves.push(report)
-    s.gold = b.run.gold
-    s.done++
-    this.index++
-    if (s.done === 1) {
-      s.gold += 45
-      s.options = ['E3', 'E2', 'Q2']
-      s.phase = 'choose'
-    } else if (s.done === 2) {
-      s.gold += 10
-      beginPrep(s)
-      s.stock = ['G2', 'B1', 'T1']
-    }
+  const grant = s.done === 1 ? 45 : 10
+  s.gold += grant
+  s.waves.at(-1)!.income += grant
+  if (s.done === 1) {
+    s.options = ['E3', 'E2', 'Q2']
+    s.phase = 'choose'
+  } else {
+    beginPrep(s)
+    s.stock = ['G2', 'B1', 'T1']
   }
+}
+
+export function validGuide(s: Run) {
+  const g = s.guide
+  if (!g) return s.mode !== 'prologue' || s.done >= 3
+  if (
+    s.mode !== 'prologue' ||
+    !Number.isInteger(g.cursor) ||
+    !path[g.cursor] ||
+    !Array.isArray(g.bench) ||
+    g.bench.length !== 3
+  )
+    return false
+  const l = new Lesson(s)
+  const phase = l.step === 'move' ? 'fight' : l.step === 'choose' ? 'choose' : 'prep'
+  if (
+    s.phase !== phase ||
+    path.slice(0, g.cursor).filter((step) => step === 'move').length !== s.done ||
+    s.waves.length !== s.done
+  )
+    return false
+  if (
+    ['collect', 'inspect', 'read', 'equip', 'main', 'fire', 'ice', 'result'].includes(l.step) &&
+    !l.target
+  )
+    return false
+  const expected = [
+    l.step === 'ice' || l.step === 'merge' ? s.bag[0]?.id : 0,
+    ['fire', 'ice', 'merge'].includes(l.step) ? s.slots[0]?.id : 0,
+    l.step === 'merge' ? s.bag[1]?.id : 0,
+  ]
+  return expected.every((id, i) => id !== undefined && g.bench[i] === id)
 }
 
 export function guidance(lesson: Lesson): [string, string] {
@@ -216,7 +244,7 @@ export function guidance(lesson: Lesson): [string, string] {
         [
           '点「织造」花 10 金。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
           '抽价每轮重置。点「织造」取一枚普通火球。织造和微调都会让下次价格增加 5 金。',
-          '点「织造」。本次固定获得金色三重激光。正式对局会随机开奖。',
+          '点「织造」。本次固定获得金色三重激光。第 4 波起自由织造。',
         ][s.done]!,
       ]
     case 'collect':
@@ -224,30 +252,24 @@ export function guidance(lesson: Lesson): [string, string] {
         '收下' + ['三重火球', lesson.target!.t === 1 ? '双冰球' : '普通火球', '三重激光'][s.done]!,
         '点亮起的落地元素收入仓库。' +
           (s.done === 1
-            ? '正式对局中也可右键或长按落地元素送入工作台。'
+            ? '自由战备时也可右键或长按落地元素送入工作台。'
             : '金色元素自带特殊攻击和两条词条。'),
       ]
     case 'inspect':
       return ['查看词条', '鼠标悬停在仓库的火球上，或在手机上按住约半秒，查看它的两条词条。']
     case 'read':
-      return [
-        '读懂这枚火球',
-        '火系伤害只对火元素生效。「自身」只强化这枚元素，「全体」影响所有出战元素。',
-      ]
+      return ['读懂这枚火球', '火系伤害只对火元素生效。「自身」只强化这枚元素，「全体」影响所有出战元素。']
     case 'equip':
       return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']
     case 'go':
       return s.done === 2
-        ? ['迎战月蚀庭主', '点击「挑战首领」。躲开红色预警，击败练习首领。生命最低保留 1 点。']
+        ? ['迎战庭主幻影', '点击「挑战首领」。躲开红色预警，击败幻影后保留所有收获，进入第 4 波。']
         : [
-            '进入第 ' + (s.done + 1) + ' 关',
-            '点「出发」，移动后开始计时。靠近金币自动拾取，练习中生命最低保留 1 点。',
+            '进入第 ' + (s.done + 1) + ' 波',
+            '点「出发」，移动后开始计时。靠近金币自动拾取，序章前三波最低保留 1 点生命。',
           ]
     case 'choose':
-      return [
-        '选择精打细算',
-        '第一关完成，额外获得 45 练习金币。点「确认选择」。前两次微调免费，仍会涨价。',
-      ]
+      return ['选择精打细算', '第一波完成，额外获得 45 金币。点「确认选择」。前两次微调免费，仍会涨价。']
     case 'refresh':
       return [
         '刷新装备商店',
@@ -256,7 +278,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'buy':
       return ['买下磨刀石', '点击磨刀石，花 25 金获得 20% 攻击力加成。装备自动生效。']
     case 'sale':
-      return ['出售装备', '正式对局中点已购装备可确认出售，通常返还实付价的 20%。本次保留磨刀石。']
+      return ['出售装备', '自由战备时点已购装备可确认出售，通常返还实付价的 20%。本次保留磨刀石。']
     case 'nudge':
       return [
         '移动中列，凑齐三冰',

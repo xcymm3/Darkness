@@ -1,27 +1,39 @@
 import { pathToFileURL } from 'node:url'
-import { empty, start, isGold, skill, statsFor } from '../src/game/state.ts'
+import { Lesson } from '../src/game/tutorial.ts'
+import { validate } from '../src/game/save.ts'
+import { empty, start, isGold, skill, statsFor, type Mode, type Run } from '../src/game/state.ts'
 import { Battle } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
 import { depart, choose, spin, spinCost, fill, merge, buy, price, equip } from '../src/game/prep.ts'
-export function play(seed: number, log = false) {
+function prepareLesson(s: Run) {
+  const l = new Lesson(s)
+  while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
+}
+export function play(seed: number, log = false, mode: Mode = 'classic') {
   const p = empty()
-  const opening = (p.active = start(seed))
-  spin(opening)
-  for (const g of [...opening.tray]) collect(opening, g.id)
-  for (let i = 0; i < 3; i++) {
-    const g = opening.bag.find(Boolean)
-    if (g) equip(opening, g.id, i)
+  const opening = (p.active = start(seed, String(seed), mode))
+  if (opening.guide) prepareLesson(opening)
+  else {
+    spin(opening)
+    for (const g of [...opening.tray]) collect(opening, g.id)
+    for (let i = 0; i < 3; i++) {
+      const g = opening.bag.find(Boolean)
+      if (g) equip(opening, g.id, i)
+    }
+    depart(opening)
   }
-  depart(opening)
   const summary: string[] = []
   for (let wave = 1; wave <= 10; wave++) {
-    const b = new Battle(p.active)
+    const b = new Battle(validate(p).active!)
     while (!b.over && b.tick < 60 * 300) {
       const closest = b.coins.reduce<(typeof b.coins)[number] | undefined>((best, c) => {
         const d = (a: typeof c) => Math.hypot(a.x - b.player.x, a.y - b.player.y)
         return d(c) < (best ? d(best) : 210) ? c : best
       }, undefined)
-      if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
+      // A constant wide circle can keep a short-range build outside the boss indefinitely.
+      if (b.boss && b.time > 30 && Math.hypot(b.player.x - b.boss.x, b.player.y - b.boss.y) > 70)
+        b.advance(b.boss.x - b.player.x, b.boss.y - b.player.y)
+      else if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
       else b.advance(Math.cos(b.tick / 105), Math.sin(b.tick / 105))
     }
     if (!b.over) throw Error('timeout ' + wave)
@@ -38,6 +50,10 @@ export function play(seed: number, log = false) {
       ].join(' '),
     )
     if (!p.active) break
+    if (s.guide) {
+      prepareLesson(s)
+      continue
+    }
     if (s.phase === 'choose')
       choose(
         s,
@@ -97,11 +113,14 @@ export function play(seed: number, log = false) {
   return p.reports[0]!
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  for (let i = 1; i <= 10; i++) play(i, true)
+  const mode = process.argv[2] ?? 'campaign'
+  if (mode !== 'campaign' && mode !== 'classic' && mode !== 'prologue')
+    throw Error('请选择 prologue、campaign 或 classic')
+  for (let i = 1; i <= 10; i++) play(i, true, mode)
 
   // Isolate the final wave from shop luck. Use the starter stat line in all slots.
   for (let seed = 1; seed <= 6; seed++) {
-    const s = start(seed)
+    const s = start(seed, String(seed), mode === 'campaign' ? 'campaign' : 'classic')
     s.done = 9
     s.phase = 'fight'
     s.slots = [0, 1, 2].map((t) => ({
