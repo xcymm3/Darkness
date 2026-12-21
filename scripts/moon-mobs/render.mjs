@@ -1,3 +1,5 @@
+import { Path2D } from '@napi-rs/canvas'
+globalThis.Path2D = Path2D
 // Preview only. Run node scripts/moon-mobs/render.mjs <scratch> [--export].
 // The game never loads these files. Requires @napi-rs/canvas and ffmpeg on PATH.
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
@@ -5,7 +7,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { draw, roster, clips, chargeView } from './poses.mjs'
+import { draw, roster, clips, chargeView } from '../../src/game/moonMobs.js'
 const [tmp, mode] = process.argv.slice(2)
 const exporting = mode === '--export'
 const W = 400,
@@ -20,7 +22,7 @@ const meta = {
   placeholder: false,
   disclosure: 'code-drawn, no image model',
   sha256: createHash('sha256')
-    .update(readFileSync(new URL('./poses.mjs', import.meta.url)))
+    .update(readFileSync(new URL('../../src/game/moonMobs.js', import.meta.url)))
     .digest('hex'),
   fps: rate,
   directions: ['right', 'left'],

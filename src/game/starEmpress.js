@@ -1,6 +1,5 @@
 // Starfall Empress • local origin at the centre of her visor. All shapes and
 // trajectories are authored in local space. The reference plate isn't sampled.
-import { Path2D } from '@napi-rs/canvas'
 const { sin, cos, min, max, abs, PI } = Math,
   tau = 2 * PI,
   sides = [-1, 1]

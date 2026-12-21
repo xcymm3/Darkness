@@ -1,0 +1,324 @@
+import type { Battle, Fx, Mob } from './battle.ts'
+import { threats } from './battle.ts'
+import type { Brush } from './ink.ts'
+import * as sprout from './duskSprout.js'
+import * as mobs from './moonMobs.js'
+import * as lord from './moonLord.js'
+import * as queen from './starEmpress.js'
+import { brace, hornlight, wake, brake } from './charge.js'
+import { ward, spark, arrow } from './wards.js'
+
+const { min, max, floor, cos, PI } = Math
+const sat = (n: number) => min(1, max(0, n))
+const direction = (a: number) => (cos(a) < 0 ? -1 : 1)
+const names = ['sprout', 'bat', 'guard', 'horn', 'archer', 'ember', 'pod', 'bell', '', 'bud']
+const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'snap', 'haste', '', 'pounce']
+const sizes = [0.135, 0.155, 0.17, 0.193, 0.205, 0.19, 0.185, 0.184, 0, 0.137]
+const lengths: Record<string, Record<string, number>> = { sprout: sprout.clips }
+for (const row of mobs.roster) lengths[String(row[0])] = mobs.clips(row)
+type Pose = { name: string; frame: number; flip: number; phase: number }
+function pose(name: string, frame: number, flip: number, phase = 1): Pose {
+  return { name, frame: max(0, floor(frame)), flip, phase }
+}
+function distance(e: Mob, b: Battle) {
+  return Math.hypot(e.x - b.player.x, e.y - b.player.y)
+}
+export function mobPose(e: Mob, b: Battle): Pose {
+  const now = b.time,
+    k = e.k,
+    w = e.warn,
+    dash = e.dash,
+    prev = e.release
+  const facing = e.facing,
+    age = now - e.born
+  if (w) {
+    const t = sat((now - w.start) / (w.end - w.start))
+    return pose(skills[k]!, t * (k === 3 ? 22.5 : k === 4 ? 19 : 27.5), direction(w.theta))
+  }
+  if (dash) return pose('charge', 22.5 + ((dash.length - dash.remaining) * 25) / 320, direction(dash.theta))
+  const since = prev ? now - prev.time : Infinity
+  if (prev && k === 3 && since < 0.6) return pose('charge', 38 + 25 * since, direction(prev.theta))
+  if (prev && k === 4 && since < 0.55) return pose('shoot', 20 + 36 * since, direction(prev.theta))
+  if (k === 9 && e.wait > now) return pose('emerge', age * 26, facing)
+  const counts = lengths[names[k]!]!,
+    attack = skills[k]!
+  const duration = k === 7 ? 1.65 : 0.63
+  if (now - e.attackAt < duration && e.freeze <= now)
+    return pose(attack, ((now - e.attackAt) * counts[attack]!) / duration, facing)
+  const d = distance(e, b)
+  const idle = e.freeze > now || e.wait > now || d < 1 || (k === 4 && d <= 170)
+  const name = idle ? 'idle' : k === 0 ? 'run' : 'move'
+  // Four staggered groups keep a crowd from redrawing every frame of the same loop.
+  const tick = e.freeze > now ? 0 : floor(now * 25) + floor(((e.id % 4) * counts[name]!) / 4)
+  return pose(name, tick % counts[name]!, facing)
+}
+
+// All enemies with the same clip and frame share a small surface, including mirrored actors.
+// Recycle a fixed number of surfaces instead of allocating a bitmap per monster per tick.
+const frames = new Map<string, HTMLCanvasElement>()
+const W = 184,
+  H = 152
+function surface(key: string) {
+  let tile: HTMLCanvasElement
+  if (frames.size >= 144) {
+    const first = frames.keys().next().value!
+    tile = frames.get(first)!
+    frames.delete(first)
+    tile.getContext('2d')!.clearRect(0, 0, W, H)
+  } else {
+    tile = document.createElement('canvas')
+    tile.width = W
+    tile.height = H
+  }
+  frames.set(key, tile)
+  return tile
+}
+function body(g: Brush, k: number, p: Pose) {
+  const id = names[k]!,
+    f = min(p.frame, lengths[id]![p.name]! - 1),
+    scale = sizes[k]!
+  g.save()
+  g.translate(0, k === 9 ? 8 : k === 3 ? 13 : k === 1 ? 16 : 14)
+  g.scale(scale, scale)
+  if (k === 0) {
+    // Pin the bite's feet to the simulation position while keeping the forward snap.
+    g.translate(-(p.name === 'bite' ? 220 + 0.6 * sprout.pose('bite', f).x : 276), -278)
+    sprout.draw(g, p.name, f)
+  } else if (['charge', 'shoot', 'detonate'].includes(p.name)) {
+    mobs.drawAttackBody(g, id, f)
+  } else {
+    g.translate(-202, -235)
+    mobs.draw(g, id, p.name, f, lengths[id]![p.name], true)
+  }
+  g.restore()
+}
+function small(g: Brush, k: number, p: Pose, elite = false) {
+  g.save()
+  g.scale(p.flip, 1)
+  if (typeof document === 'undefined') {
+    body(g, k, p)
+  } else {
+    const key = k + '/' + p.name + '/' + p.frame
+    let tile = frames.get(key)
+    if (tile) {
+      frames.delete(key)
+      frames.set(key, tile)
+    } else {
+      tile = surface(key)
+      const c = tile.getContext('2d')!
+      c.save()
+      c.translate(W / 2, 103)
+      c.scale(2, 2)
+      body(c, k, p)
+      c.restore()
+    }
+    if (elite) {
+      const border = 'gold/' + key
+      let mask = frames.get(border)
+      if (!mask) {
+        mask = surface(border)
+        const c = mask.getContext('2d')!
+        c.save()
+        for (let i = 0; i < 10; i++) c.drawImage(tile, 4 * cos((i * PI) / 5), 4 * Math.sin((i * PI) / 5))
+        c.globalCompositeOperation = 'source-in'
+        c.fillStyle = '#ffcc42'
+        c.fillRect(0, 0, W, H)
+        c.restore()
+      }
+      g.drawImage(mask, -W / 4, -51.5, W / 2, H / 2)
+    }
+    g.drawImage(tile, -W / 4, -51.5, W / 2, H / 2)
+  }
+  g.restore()
+}
+
+const spell = (kind: string, theta: number) =>
+  kind === '星裁'
+    ? theta === 0
+      ? 'star'
+      : 'diagonal'
+    : kind === '空冕'
+      ? 'ring'
+      : kind === '落月'
+        ? 'moon'
+        : 'cut'
+function strike(name: string, phase: number) {
+  return name === 'moon' ? 30 : name === 'cut' ? 35 : phase === 2 ? 25 : 34
+}
+export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
+  const now = b.time,
+    empress = b.wave === 20,
+    stage = b.second ? 2 : 1,
+    rig = empress ? queen : lord
+  const { warn: w, dash, release: last } = e
+  const phaseTime = now - b.transformedAt
+  const clip = (name: string, progress: number, phase = stage, flip = 1) => {
+    const row = rig.actions.find((a) => a[0] === phase && a[1] === name)!
+    return pose(name, min(0.999999, sat(progress)) * Number(row[3]), flip, phase)
+  }
+  if (b.win) return clip('death', ending)
+  // A new cast may begin during the reveal. Keep its ground mark and reserve
+  // at least the final 40% of its windup for the matching attack pose.
+  const reveal = w ? min(0.96, w.start + 0.6 * (w.end - w.start) - b.transformedAt) : 0.96
+  if (phaseTime >= 0 && phaseTime < reveal) return clip(empress ? 'ascend' : 'bloom', phaseTime / reveal, 0)
+  if (w) {
+    const t = sat((now - w.start) / (w.end - w.start))
+    if (w.kind === '折返') return pose('return', 45 + 23 * t, -direction(w.theta), 2)
+    if (w.length)
+      return pose(
+        w.kind === '穿庭' ? 'charge' : 'return',
+        25 * t,
+        direction(w.theta),
+        w.kind === '穿庭' ? 1 : 2,
+      )
+    const name = spell(w.kind, w.theta),
+      phase = w.phase ?? stage
+    return pose(name, strike(name, phase) * t, 1, phase)
+  }
+  if (dash) {
+    const back = dash.kind === '折返',
+      single = dash.kind === '穿庭'
+    return pose(
+      single ? 'charge' : 'return',
+      (back ? 68 : 25) + (dash.length - dash.remaining) / 12,
+      direction(dash.theta) * (back ? -1 : 1),
+      single ? 1 : 2,
+    )
+  }
+  if (phaseTime >= 0.96 && phaseTime < 1.25)
+    return clip('enter', 0.58 + (0.42 * (phaseTime - 0.96)) / 0.29, 2)
+  if (!b.second && now < 1.1) return clip('enter', now / 1.1, 1)
+  if (last && now - last.time < 0.46) {
+    const t = (now - last.time) / 0.46
+    if (last.kind === '穿庭') return pose('charge', 45 + 14 * t, direction(last.theta))
+    if (last.kind === '折返') return pose('return', 88 + 14 * t, -direction(last.theta), 2)
+    const name = spell(last.kind, last.theta)
+    return pose(name, strike(name, last.phase) + t * 24, 1, last.phase)
+  }
+  const summonAt = b.calledAt >= b.transformedAt - 0.1 ? max(b.calledAt, b.transformedAt + 1.25) : b.calledAt
+  if (b.second && now >= summonAt && now - summonAt < 0.85) return clip('summon', (now - summonAt) / 0.85)
+  if (now - e.recoilAt < 0.24) return clip('hurt', (now - e.recoilAt) / 0.24)
+  const move = distance(e, b) > 1 && e.wait <= now
+  const period = move ? (empress ? 1.92 : 1.6) : empress ? 3.2 : 3
+  return clip(move ? 'move' : 'idle', (now % period) / period, stage, move ? e.facing : 1)
+}
+function royal(g: Brush, b: Battle, p: Pose) {
+  const rig = b.wave === 20 ? queen : lord
+  g.save()
+  g.scale(0.222 * p.flip, 0.222)
+  if (p.name === 'charge' || p.name === 'return') lord.drawDashBody(g, p.name === 'return', p.frame)
+  else {
+    const row = rig.actions.find((a) => a[0] === p.phase && a[1] === p.name)!
+    g.translate(-340, -263)
+    rig.draw(
+      g,
+      row,
+      min(p.frame, Number(row[3]) - 1),
+      ['moon', 'cut', 'star', 'ring', 'diagonal', 'summon'].includes(p.name),
+    )
+  }
+  g.restore()
+}
+export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 0) {
+  const boss = e.k === 8,
+    w = e.warn,
+    d = e.dash
+  g.save()
+  g.translate(e.x, e.y)
+  if (d && !reduced) {
+    const speed = boss ? 300 : 320
+    g.save()
+    g.rotate(d.theta)
+    wake(g, (d.length - d.remaining) / speed, d.length / speed, speed, boss)
+    g.restore()
+  }
+  if (boss) royal(g, b, bossPose(e, b, ending))
+  else {
+    const p = mobPose(e, b)
+    if (e.k === 4 && p.name === 'shoot') {
+      // Keep the bow at the muzzle while aiming above and below the player.
+      const angle = w?.theta ?? e.release?.theta ?? 0
+      const draw = sat(min(p.frame / 10, (39 - p.frame) / 12))
+      g.save()
+      g.rotate((angle - (p.flip < 0 ? PI : 0)) * draw)
+      g.translate(-15 * p.flip * draw, 9 * draw)
+      small(g, e.k, p, e.elite)
+      g.restore()
+    } else small(g, e.k, p, e.elite)
+  }
+  if (w) {
+    const t = sat((b.time - w.start) / (w.end - w.start))
+    if (w.length) {
+      if (!boss) {
+        g.save()
+        g.scale(direction(w.theta), 1)
+        hornlight(g, 0, 0, t)
+        g.restore()
+      }
+      g.rotate(w.theta)
+      brace(g, t, boss, w.kind === '折返')
+    } else if (e.k === 4) spark(g, min(0.999, t), false)
+  }
+  g.restore()
+}
+
+function mark(kind: string) {
+  switch (kind) {
+    case '自爆':
+    case 'bloom':
+      return 'mushroom'
+    case '落月':
+    case 'moon':
+      return 'moon'
+    case '缺月':
+    case 'crescent':
+      return 'cut'
+    case '星裁':
+      return 'star'
+    case '空冕':
+      return 'ring'
+  }
+}
+export function danger(g: Brush, e: Mob, now: number) {
+  const w = e.warn
+  if (!w) return
+  const kind = mark(w.kind)
+  if (!kind) return
+  g.save()
+  g.translate(w.x, w.y)
+  if (kind === 'cut' || kind === 'star') g.rotate(w.theta)
+  const delay = w.end - w.start
+  // Freeze can delay detonation beyond its original deadline.
+  ward(g, kind, threats, min(now - w.start, delay - 0.00001), delay, w.phase)
+  g.restore()
+}
+export function impact(g: Brush, v: Fx, now: number, reduced: boolean) {
+  const age = now - v.start,
+    kind = mark(v.style)
+  g.save()
+  g.translate(v.x, v.y)
+  if (kind) {
+    if (kind === 'cut' || kind === 'star') g.rotate(v.theta ?? 0)
+    ward(g, kind, threats, 1 + age, 1, v.pulse)
+    if (kind === 'mushroom' && !reduced) spark(g, age / 0.42, true)
+  } else if (v.style === 'death' && v.pulse !== 10) {
+    if (!reduced || v.pulse === 6) {
+      const k = v.pulse!,
+        name = k === 6 ? 'split' : 'death'
+      const t = sat(age / (v.end - v.start))
+      g.globalAlpha *= min(1, (1 - t) * 4)
+      small(g, k, pose(name, lengths[names[k]!]![name]! * t, v.theta ?? 1))
+    }
+  } else if (v.style === 'brake') {
+    g.rotate(v.theta ?? 0)
+    if (!reduced) brake(g, age / 0.3, v.pulse === 8)
+  } else if (v.style === 'shards') spark(g, age / 0.32, true)
+  else if (v.style === 'loose') spark(g, age / 0.22, true)
+  else {
+    g.restore()
+    return false
+  }
+  g.restore()
+  return true
+}
+export { arrow }

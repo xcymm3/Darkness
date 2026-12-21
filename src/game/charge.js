@@ -1,6 +1,5 @@
 // Character-local warning cues and world-space ammunition. Positive X is the locked
 // attack vector. No prediction of the hero's current location or collider changes.
-import { Path2D } from '@napi-rs/canvas'
 const ivory = '#ffebc7',
   red = '#ff2636',
   wine = '#9c1026',

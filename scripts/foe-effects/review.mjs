@@ -4,10 +4,10 @@ import { createCanvas, GlobalFonts, loadImage, Path2D } from '@napi-rs/canvas'
 import { writeFileSync, openSync, writeSync, closeSync, mkdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { drawAttackBody } from '../moon-mobs/poses.mjs'
-import * as empress from '../star-empress/empress.mjs'
-import * as lord from '../moon-lord/lord.mjs'
-import * as fx from './wards.mjs'
+import { drawAttackBody } from '../../src/game/moonMobs.js'
+import * as empress from '../../src/game/starEmpress.js'
+import * as lord from '../../src/game/moonLord.js'
+import * as fx from '../../src/game/wards.js'
 globalThis.Path2D = Path2D
 const { ground } = await import('../../src/game/ground.ts')
 

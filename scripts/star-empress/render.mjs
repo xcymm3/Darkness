@@ -1,9 +1,11 @@
+import { Path2D } from '@napi-rs/canvas'
+globalThis.Path2D = Path2D
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
 import { mkdirSync, openSync, closeSync, writeSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { draw, actions } from './empress.mjs'
+import { draw, actions } from '../../src/game/starEmpress.js'
 // node scripts/star-empress/render.mjs <scratch-directory> [--export]
 // Only preview GIFs, an index and motion metadata are written to design/ux.
 const [tmp, mode] = process.argv.slice(2),
@@ -37,7 +39,7 @@ const meta = {
   height: H,
   fps: 25,
   sourceHash: createHash('sha256')
-    .update(readFileSync(new URL('./empress.mjs', import.meta.url)))
+    .update(readFileSync(new URL('../../src/game/starEmpress.js', import.meta.url)))
     .digest('hex'),
   clips: {},
 }

@@ -4,12 +4,12 @@ import { createCanvas, GlobalFonts, loadImage, Path2D } from '@napi-rs/canvas'
 import { writeFileSync, openSync, writeSync, closeSync, mkdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { drawAttackBody, draw as mob } from '../moon-mobs/poses.mjs'
-import { drawDashBody } from '../moon-lord/lord.mjs'
-import * as fx from './effects.mjs'
+import { drawAttackBody, draw as mob } from '../../src/game/moonMobs.js'
+import { drawDashBody } from '../../src/game/moonLord.js'
+import * as fx from '../../src/game/charge.js'
 globalThis.Path2D = Path2D
 const { ground } = await import('../../src/game/ground.ts')
-const { telegraph, bolt: oldBolt, enemyPose } = await import('../../src/game/night.ts')
+const { telegraph, bolt: oldBolt, enemyPose } = await import('./legacy.ts')
 const { threats } = await import('../../src/game/battle.ts')
 const [scratch, mode] = process.argv.slice(2)
 const out = 'design/ux/foe-effects',

@@ -71,7 +71,7 @@ function swept(p: Point, a: Point, b: Point) {
     t = clamp(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1)
   return Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t)
 }
-export type Warning = Point & { end: number; start: number; theta: number; kind: string; length: number }
+export type Warning = Point & { phase?: number; end: number; start: number; theta: number; kind: string; length: number }
 // Keep the ninth wave's population budget. Continue the mean HP slope of waves 7–9
 // through nine more timed waves. Both bosses use the preceding timed wave's scale.
 function waveHealth(n: number) {
@@ -104,12 +104,17 @@ export type Mob = Point & {
   marks: Record<number, number>
   counts: Record<string, number>
   warn: Warning | null
-  dash: { theta: number; remaining: number; returning: boolean; struck: boolean } | null
+  dash: { kind: string; length: number; theta: number; remaining: number; returning: boolean; struck: boolean } | null
   venomUntil?: number[]
   spores: (() => void)[]
   chest: number
   expire: number
   flash: number
+  born: number
+  facing: number
+  attackAt: number
+  recoilAt: number
+  release?: { kind: string; time: number; theta: number; phase: number }
 }
 type Cast = { slot: number; b: Build; n: number; round: number }
 type Art = { poison?: PoisonForm; wind?: WindForm; shadow?: ShadowForm }
@@ -176,6 +181,8 @@ export class Battle {
   builds: (Build | null)[]
   boss: Mob | null = null
   second = false
+  transformedAt = -Infinity
+  calledAt = -Infinity
   dashNext = true
   summon = Infinity
   guard = 0
@@ -327,6 +334,10 @@ export class Battle {
       chest: roll < 55 ? 0 : roll < 80 ? 1 : roll < 90 ? 2 : 3,
       expire: k === 10 ? this.time + 15 : Infinity,
       flash: 0,
+      born: this.time,
+      facing: p.x > this.player.x ? -1 : 1,
+      attackAt: -Infinity,
+      recoilAt: -Infinity,
     }
     bound(e)
     this.mobs.push(e)
@@ -366,7 +377,8 @@ export class Battle {
   populate() {
     if (this.second && this.time >= this.summon) {
       const n = this.mobs.filter((e) => (e.k === 0 || e.k === 1) && e.hp > 0).length
-      for (let i = 0; i < Math.min(3, 6 - n); i++) this.place(this.wave === 20 && i === 0 ? 1 : 0)
+      for (let i = 0; i < Math.min(3, 6 - n); i++)
+        if (this.place(this.wave === 20 && i === 0 ? 1 : 0)) this.calledAt = this.time
       this.summon = this.time + cfg.boss.summonSeconds
     }
     while (this.schedule.length && this.schedule[0]!.time <= this.time) {
@@ -406,7 +418,7 @@ export class Battle {
     const p = ['落月', '缺月', '空冕', '星裁'].includes(kind) ? this.player : e
     if (kind === '缺月') theta = angle(p, { x: 640, y: 344 })
     if (e.k === 8 || this.visible(e)) this.cues?.add('warn')
-    e.warn = { ...at(p), kind, start: this.time, end: this.time + delay, length, theta }
+    e.warn = { ...at(p), phase: this.second ? 2 : 1, kind, start: this.time, end: this.time + delay, length, theta }
   }
   enemy(e: Mob) {
     const now = this.time,
@@ -417,6 +429,17 @@ export class Battle {
     if (k === 10) {
       if (now >= e.expire) e.hp = 0
       return
+    }
+    // Visual cues follow the simulation clock and never schedule damage.
+    if (!e.warn && !e.dash) {
+      if (Math.abs(p.x - e.x) > 2 && now - e.attackAt > 0.45) e.facing = p.x > e.x ? 1 : -1
+      if (d <= 35 && now - e.attackAt > 0.74 && (k <= 2 || k === 6 || k === 9))
+        e.attackAt = now
+      if (
+        k === 7 && now - e.attackAt > 2.7 &&
+        this.mobs.some((o) => (o.k < 7 || o.k === 9) && o.hp > 0 && dist(e, o) <= 92)
+      )
+        e.attackAt = now
     }
     if (e.dash) {
       const a = e.dash,
@@ -430,6 +453,8 @@ export class Battle {
         this.hurtBy(15, k === 8 ? '月蚀庭主 · 穿庭' : '棘角兽')
       }
       if (a.remaining < 0.0001 || dist(from, e) < len - 0.001) {
+        e.release = { kind: a.kind, time: now, theta: a.theta, phase: this.second ? 2 : 1 }
+        this.fx(e, 6, 'brake', 0, 0.32, { pulse: k, theta: a.theta })
         e.dash = null
         if (a.returning) this.warn(e, '折返', 0.9, 240 - a.remaining, a.theta + Math.PI)
         else {
@@ -443,9 +468,10 @@ export class Battle {
       const w = e.warn
       if (w.end > now + 1e-7) return
       e.warn = null
+      e.release = { kind: w.kind, time: now, theta: w.theta, phase: w.phase ?? 1 }
       if (w.length) {
         this.cues?.add('lunge')
-        e.dash = { theta: w.theta, remaining: w.length, returning: w.kind === '穿庭·返', struck: false }
+        e.dash = { kind: w.kind, length: w.length, theta: w.theta, remaining: w.length, returning: w.kind === '穿庭·返', struck: false }
       } else if (k === 4) {
         this.cues?.add('bow')
         this.fx(w, 6, 'loose', 20, 0.22, { theta: w.theta })
@@ -465,13 +491,12 @@ export class Battle {
         if (d <= threats.mushroom) this.hurtBy(20, '烬灯菇')
         this.cues?.add('quake')
         this.cues?.add('kill')
-        this.fx(e, 6, 'bloom', threats.mushroom, 0.38)
-        this.fx(e, 6, 'death', 34, 0.32, { pulse: k, theta: e.id })
+        this.fx(e, 6, 'bloom', threats.mushroom, 0.46)
         e.hp = 0
       } else if (w.kind === '空冕' || w.kind === '星裁') {
         if (starHit(w, p)) this.hurtBy(20, this.bossName + ' · ' + w.kind)
         this.cues?.add('quake')
-        this.fx(w, 6, w.kind, threats.starReach, 0.34, { theta: w.theta })
+        this.fx(w, 6, w.kind, threats.starReach, 0.46, { theta: w.theta, pulse: e.release.phase })
         e.ready = now + (this.second ? 1.1 : 1.8)
       } else {
         const radius = dist(p, w)
@@ -541,6 +566,7 @@ export class Battle {
     e.hp -= n
     this.cues?.add('hit')
     e.flash = this.time + 0.065
+    if (e.k === 8 && this.time - e.recoilAt >= 0.85) e.recoilAt = this.time
     if (e.k !== 10) {
       r.damage[i]! += n
       r.best = Math.max(n, r.best)
@@ -556,12 +582,12 @@ export class Battle {
       this.summon = this.time
       this.dashNext = true
       this.cues?.add('eclipse')
-      this.fx(e, 6, 'eclipse', 100, 0.78)
+      this.transformedAt = e.warn || e.dash ? Infinity : this.time
     }
     if (e.hp > 0) return
     if (e.k !== 8) {
       this.cues?.add(e.k === 10 ? 'chest' : 'kill')
-      this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, 0.32, { pulse: e.k, theta: e.id })
+      this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, { pulse: e.k, theta: e.facing })
     }
     this.fx(e, t, 'burst', 19, 0.28)
     if (e.k === 10) {
@@ -755,6 +781,7 @@ export class Battle {
         return false
       }
       if (swept(this.player, p, a) <= threats.bolt) {
+        this.fx(a, 6, 'shards', 0, 0.32)
         this.hurtBy(10, '灯弓偶')
         return false
       }
@@ -1104,6 +1131,8 @@ export class Battle {
     this.incoming = 0
     this.visuals = this.visuals.filter((v) => v.end > this.time)
     for (const e of this.mobs) this.enemy(e)
+    if (this.boss && !this.boss.warn && !this.boss.dash && this.transformedAt === Infinity)
+      this.transformedAt = this.time
     this.attack()
     const shots = this.shots
     this.shots = []

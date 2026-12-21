@@ -1,9 +1,11 @@
+import { Path2D } from '@napi-rs/canvas'
+globalThis.Path2D = Path2D
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
 import { mkdirSync, openSync, closeSync, writeSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { draw, actions } from './lord.mjs'
+import { draw, actions } from '../../src/game/moonLord.js'
 const [tmp, mode] = process.argv.slice(2),
   publish = mode === '--export'
 const out = 'design/ux/moon-lord/animations',
@@ -34,7 +36,7 @@ const meta = {
   height: H,
   fps: 25,
   sourceHash: createHash('sha256')
-    .update(readFileSync(new URL('./lord.mjs', import.meta.url)))
+    .update(readFileSync(new URL('../../src/game/moonLord.js', import.meta.url)))
     .digest('hex'),
   clips: {},
 }

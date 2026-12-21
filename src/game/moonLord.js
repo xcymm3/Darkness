@@ -1,6 +1,5 @@
 // The eclipse lord. Local origin is the single eye. Right-side bones use +x.
 // Ribbons are drawn between moving joints. No pixels from the concept sheet are sampled.
-import { Path2D } from '@napi-rs/canvas'
 const { sin, cos, min, max, abs, PI, pow } = Math,
   tau = 2 * PI,
   sides = [-1, 1]

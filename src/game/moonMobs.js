@@ -1,4 +1,3 @@
-import { Path2D } from '@napi-rs/canvas'
 // Side-view ink creatures. Local origin is between the feet; positive X is forward.
 // Every moving part is drawn at the final pose, without deforming an image.
 let c
@@ -24,7 +23,8 @@ export const roster = [
   ['bell', '铃兰使', '飘行', 'haste', '鸣铃加速', 48, 34, 52],
   ['bud', '小芽', '连跳', 'pounce', '飞扑', 32, 14, 29],
 ]
-export function clips([id, , , skill, , rest, move, cast]) {
+export function clips(row) {
+  const [id, , , skill, , rest, move, cast] = row
   return {
     idle: rest,
     move,
@@ -611,7 +611,7 @@ function bud({ a, t, f, blink, u }) {
   if (a === 'death') starburst(0, -92, (f - 8) / 17, 76, L)
 }
 // Two spirits with opposite cadence, held together by a seed coat.
-function pod({ a, f, t, blink, u }) {
+function pod({ a, t, f, blink, u, actorOnly = false }) {
   const split = a === 'split',
     snap = a === 'snap',
     crawl = a === 'move'
@@ -655,7 +655,7 @@ function pod({ a, f, t, blink, u }) {
         },
         1 - open * 0.82,
       )
-    if (split && f >= 10) {
+    if (split && !actorOnly && f >= 10) {
       const progress = sat((f - 10) / 13),
         rise = ramp(f, 10, 16)
       at(
@@ -785,7 +785,7 @@ export function chargeView(f) {
     shadow: origin + scale * (-24 * band(f, 1, 21, 22.5, 26) + 113 * band(f, 22.5, 38, 39, 53)),
   }
 }
-export function draw(ctx, id, a, f, n) {
+export function draw(ctx, id, a, f, n, actorOnly = false) {
   c = ctx
   c.save()
   c.lineCap = 'round'
@@ -824,7 +824,7 @@ export function draw(ctx, id, a, f, n) {
       c.clip()
     }
     if (dead) c.scale(1 + 0.13 * u, 1 - 0.47 * u)
-    models[id]({ a, t, f, blink, u })
+    models[id]({ a, t, f, blink, u, actorOnly })
     c.restore()
   }
   if (dead) {

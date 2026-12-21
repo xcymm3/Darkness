@@ -1,5 +1,4 @@
 // Local origin is the impact centre. The caller rotates the entire mark to its locked angle.
-import { Path2D } from '@napi-rs/canvas'
 const { sin, cos, PI, max, min } = Math,
   tau = 2 * PI
 const ink = '#100b14',
