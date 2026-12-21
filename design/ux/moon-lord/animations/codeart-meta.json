@@ -1,0 +1,204 @@
+{
+  "art_source": "code",
+  "disclosure": "code-drawn, no image model",
+  "tool": "Agent Sprite Forge / codeart2d",
+  "concept": "../phases.png",
+  "scope": "review only",
+  "width": 680,
+  "height": 540,
+  "fps": 25,
+  "sourceHash": "6e9f5e003c8bed5fcbab5a7b4d8ee98c3e0d89187e4f4a8121abf6689ad5b7a0",
+  "clips": {
+    "1-enter": {
+      "label": "庭主降临",
+      "stage": 1,
+      "frames": 45,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 1800,
+      "minPadding": 35,
+      "events": {}
+    },
+    "1-idle": {
+      "label": "待机",
+      "stage": 1,
+      "frames": 75,
+      "loop": true,
+      "mirror": false,
+      "durationMs": 3000,
+      "minPadding": 56,
+      "events": {}
+    },
+    "1-move": {
+      "label": "浮行",
+      "stage": 1,
+      "frames": 40,
+      "loop": true,
+      "mirror": true,
+      "durationMs": 1600,
+      "minPadding": 50,
+      "events": {}
+    },
+    "1-charge": {
+      "label": "穿庭",
+      "stage": 1,
+      "frames": 59,
+      "loop": false,
+      "mirror": true,
+      "durationMs": 2360,
+      "minPadding": 38,
+      "events": {
+        "dash": 25,
+        "stop": 45
+      }
+    },
+    "1-moon": {
+      "label": "落月",
+      "stage": 1,
+      "frames": 53,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2120,
+      "minPadding": 11,
+      "events": {
+        "impact": 30
+      }
+    },
+    "1-hurt": {
+      "label": "受击",
+      "stage": 1,
+      "frames": 17,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 680,
+      "minPadding": 60,
+      "events": {}
+    },
+    "1-death": {
+      "label": "死亡",
+      "stage": 1,
+      "frames": 64,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2560,
+      "minPadding": 23,
+      "events": {
+        "crown": 43
+      }
+    },
+    "0-bloom": {
+      "label": "月蚀变身",
+      "stage": 0,
+      "frames": 69,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2760,
+      "minPadding": 23,
+      "events": {
+        "split": 20,
+        "unfurl": 24,
+        "eyes": [
+          38,
+          43,
+          48
+        ]
+      }
+    },
+    "2-enter": {
+      "label": "血冠现身",
+      "stage": 2,
+      "frames": 45,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 1800,
+      "minPadding": 35,
+      "events": {}
+    },
+    "2-idle": {
+      "label": "待机",
+      "stage": 2,
+      "frames": 75,
+      "loop": true,
+      "mirror": false,
+      "durationMs": 3000,
+      "minPadding": 52,
+      "events": {}
+    },
+    "2-move": {
+      "label": "浮行",
+      "stage": 2,
+      "frames": 40,
+      "loop": true,
+      "mirror": true,
+      "durationMs": 1600,
+      "minPadding": 44,
+      "events": {}
+    },
+    "2-return": {
+      "label": "穿庭·返",
+      "stage": 2,
+      "frames": 102,
+      "loop": false,
+      "mirror": true,
+      "durationMs": 4060,
+      "minPadding": 26,
+      "events": {
+        "dash": 25,
+        "brake": 45,
+        "reverse": 68,
+        "stop": 88
+      }
+    },
+    "2-cut": {
+      "label": "缺月",
+      "stage": 2,
+      "frames": 59,
+      "loop": false,
+      "mirror": true,
+      "durationMs": 2360,
+      "minPadding": 32,
+      "events": {
+        "impact": 35
+      }
+    },
+    "2-summon": {
+      "label": "召唤暮芽灵",
+      "stage": 2,
+      "frames": 59,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2360,
+      "minPadding": 33,
+      "events": {
+        "appear": [
+          19,
+          22,
+          25
+        ]
+      }
+    },
+    "2-hurt": {
+      "label": "受击",
+      "stage": 2,
+      "frames": 17,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 680,
+      "minPadding": 56,
+      "events": {}
+    },
+    "2-death": {
+      "label": "死亡",
+      "stage": 2,
+      "frames": 64,
+      "loop": false,
+      "mirror": false,
+      "durationMs": 2560,
+      "minPadding": 23,
+      "events": {
+        "crown": 43
+      }
+    }
+  },
+  "galleryFrames": 471
+}
