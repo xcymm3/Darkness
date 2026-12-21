@@ -21,7 +21,7 @@
           page = location.hash.slice(1) || 'home'
         const key = 'darkness.debug.v1.preview.' + crypto.randomUUID()
         const store = await openStore(key)
-        let s = (p.active = start(location.hash === '#choose' ? 20 : 71))
+        let s = (p.active = start(location.hash === '#choose' ? 20 : 71, 'preview', 'campaign'))
         p.rev = 1
         p.receipt = 'r1'
         await store.write(p)
@@ -74,20 +74,20 @@
         indexedDB.deleteDatabase(key)
         c.testing = false
         if (page.startsWith('lesson')) {
-          const { Lesson } = await import('/src/game/tutorial.ts')
-          const practice = (c.lesson = new Lesson(true))
+          c.profile.active = start(71, 'preview', 'prologue')
+          c.restoreGuide()
           const target = page.slice(7)
-          while (practice.step !== target && practice.step !== 'complete') {
-            if(practice.step === 'move') {
-              const b=practice.battle()
-              while(!b.over && b.tick<7200) b.advance(0,0)
-              if(!b.over)throw Error('practice timeout')
-              practice.finishDrill(b)
-            } else if(!practice.act(practice.command)) throw Error(practice.step)
+          while (c.lesson && c.lesson.step !== target) {
+            if (c.lesson.step === 'move') {
+              const b = new Battle(c.run)
+              while (!b.over && b.tick < 7200) b.advance(0, 0)
+              if (!b.over) throw Error('prologue timeout')
+              b.finish(c.profile)
+              c.restoreGuide()
+            } else if (!c.lesson.act(c.lesson.command)) throw Error(c.lesson.step)
           }
-          if(practice.step!==target)throw Error(target)
-          c.bench = practice.bench
-          c.show(practice.step === 'move' ? 'battle' : practice.run.phase)
+          if (!c.lesson && target !== 'complete') throw Error(target)
+          c.resume()
         } else if (['battle', 'boss', 'pause'].includes(page)) {
           c.show('battle')
           const tick = Number(new URLSearchParams(location.search).get('tick') || 3396)
@@ -165,7 +165,7 @@
         }
         if (params.has('metrics')) {
           const bounds = {}
-          for (const selector of ['.garden', 'main', '.menu button', '.nudge', '.pockets .socket', '.sockets .socket', '.prize', '.gear-cell', '.pin', '.order', '.spin-buttons button', '.pause', '#lesson-tip', 'dialog[open]']) {
+          for (const selector of ['.garden', 'main', '.menu button', '.nudge', '.pockets .socket', '.sockets .socket', '.prize', '.gear-cell', '.pin', '.order', '.lever', '.spin-buttons button', '.pause', '#lesson-tip', 'dialog[open]']) {
             const el = document.querySelector(selector)
             if (!el) continue
             bounds[selector] = [el.offsetWidth, el.offsetHeight, el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]

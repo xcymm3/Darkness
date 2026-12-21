@@ -1,4 +1,4 @@
-// 64-unit silhouettes for the loom and the smaller inventory sockets.
+// 64-unit silhouettes for the reels and the smaller inventory sockets.
 const bone = '#fff1cd',
   ink = '#111122',
   acid = '#c9fa59',

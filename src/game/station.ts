@@ -18,7 +18,6 @@ import { price, refreshFee, spinCost, nudgeCost } from './prep.ts'
 import { qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
-import { loomFrame, pullCord, thread } from './loom.ts'
 import { btn, gem } from './icons.ts'
 
 export type Station = {
@@ -28,7 +27,6 @@ export type Station = {
   spinIndex: number
   nudging?: number
   previousBoard?: number[]
-  pulled?: boolean
 }
 const gearCells: Record<string, number> = {
   F1: 0,
@@ -60,13 +58,15 @@ const lockMark = (locked: boolean) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 4 8 8-8 8M13 4l8 8-8 8"/></svg>'
+const downArrow =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>'
 const refresh =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>'
 const trash =
   '<div data-zone="trash" class="trash-bin" role="img" aria-label="拖入元素，松手立即销毁，无返还"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M6 10H26L24 28Q24 30 22 30H10Q8 30 8 28Z"/><path stroke="#420c15" stroke-width="2" stroke-linecap="round" d="M12 14L13 25M16 14V25M20 14L19 25"/><path class="lid" fill="currentColor" d="M4 9V6H11L12 3H20L21 6H28V9Z"/></svg></div>'
 function openingTip(s: Run, u: Station) {
-  if (u.spinIndex >= 0) return '等待织带停下'
-  if (!s.total) return '下拉金环，首抽必中'
+  if (u.spinIndex >= 0) return '等待转轮停下'
+  if (!s.total) return '点击摇杆，首抽必中'
   if (s.slots.some(Boolean)) return '准备就绪，点击出发'
   if (s.bag.some(Boolean)) return '点击或拖动元素上阵'
   if (u.bench.some(Boolean)) return '拖至出战位或点格撤下'
@@ -97,6 +97,13 @@ function shelf(s: Run, u: Station) {
  ${btn(refresh + '刷新 ' + coin + cost, 'refresh', 'sky', s.locks.slice(0, 3).every(Boolean) || s.gold < cost)}
  </section>`
 }
+const lamps = (n: number) =>
+  '<div class="lamps">' +
+  seq(n)
+    .map(() => '<i></i>')
+    .join('') +
+  '</div>'
+const marquee = '<div class="marquee" aria-hidden="true"></div>'
 export function boostProgress(s: Run) {
   return (
     [
@@ -108,8 +115,7 @@ export function boostProgress(s: Run) {
       .join(' · ') || '强化记录 · ' + s.cards.length + '/5'
   )
 }
-export const ROLL_MS = 3420
-export const PULL_MS = 460
+export const ROLL_MS = 3150
 const idleBoard = [0, 2, 3, 1, 0, 1, 3, 1, 2]
 export function unclaimed(s: Run, u: Station) {
   return s.tray.filter((g) => !u.bench.includes(g.id) && (u.spinIndex < 0 || !s.fresh.includes(g.id)))
@@ -145,13 +151,16 @@ function machine(s: Run, u: Station, reveal: boolean) {
   const nudging = busy && (u.nudging ?? -1) >= 0
   const tip = busy
     ? nudging
-      ? '微调织带…'
-      : '织造中…'
+      ? '微调转轮…'
+      : '转轮旋转中…'
     : s.note || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
-  return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="命运织机">
- <div class="cabinet"><div class="casing">
- <div data-weave="${s.done}:${s.total}:${board.join('')}:${hit.join('-')}" class="loom ${u.pulled ? 'pulled' : ''}">${loomFrame}
+  return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="幸运老虎机">
+ <div class="cabinet">
+ ${marquee}
+ <div class="casing">
+ ${lamps(11)}
+ <div class="reel-area" data-result="${s.done}:${s.total}:${board.join(',')}:${hit.join('-')}">${lamps(8)}
  <div class="window">
  ${seq(3)
    .map((column) => {
@@ -171,7 +180,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
  ${seq(3)
    .map((col) =>
      btn(
-       '↓ 微调 ' + (shiftCost || '免费'),
+       downArrow,
        'nudge ' + col,
        'nudge',
        busy || !s.spins || s.gold < shiftCost,
@@ -179,12 +188,19 @@ function machine(s: Run, u: Station, reveal: boolean) {
      ),
    )
    .join('')}
- <svg class="win-lines${reveal ? ' weaving' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${busy ? '' : hit.map((l) => thread(l[0]!, l[2]!, reveal)).join('')}</svg>
- </div>
- ${btn(pullCord, 'pay', 'lever', s.gold < fee || busy, '下拉金环或点按织造，花费' + fee + '金币')}
- </div>
+ <svg class="win-lines${reveal ? ' reveal' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${busy ? '' : hit
+   .map((l) => {
+     const a = l[0]!,
+       b = l[2]!
+     return `<line x1="${50 + 100 * (a % 3)}" y1="${50 + 100 * Math.floor(a / 3)}" x2="${50 + 100 * (b % 3)}" y2="${50 + 100 * Math.floor(b / 3)}"/>`
+   })
+   .join('')}</svg>
+ </div>${lamps(8)}</div>
+ ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, '点击摇杆抽奖，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout', busy)}
- <div class="spin-buttons">${busy ? (u.lesson ? btn('织造中', 'skip', 'crimson', true) : btn('跳过演出', 'skip', 'crimson')) : btn('织造 ' + coin + fee, 'pay', 'crimson', s.gold < fee)}</div>
+ <div class="spin-buttons">${busy
+   ? u.lesson ? '' : btn('跳过演出', 'skip', 'crimson')
+   : '<span class="spin-cost">点击摇杆抽奖 · ' + coin + fee + '</span>'}</div>
  </div></div>
  <div class="pity">${
    s.done
@@ -260,12 +276,12 @@ export function station(s: Run, u: Station, reveal = false) {
 // Keep the actual reels and their SVG mounted while only inventory, gear or funds change.
 // Replacing their ancestor restarts SVG/CSS animations, even for a result already paid out.
 export function renderStation(root: HTMLElement, html: string, keepResult: boolean) {
-  const old = keepResult && root.querySelector<HTMLElement>('.station:not(.spinning) .loom')
+  const old = keepResult && root.querySelector<HTMLElement>('.station:not(.spinning) .reel-area')
   if (old) {
     const next = document.createElement('template')
     next.innerHTML = html
-    const loom = next.content.querySelector<HTMLElement>('.loom')
-    if (loom && loom.dataset.weave === old.dataset.weave) {
+    const reels = next.content.querySelector<HTMLElement>('.reel-area')
+    if (reels && reels.dataset.result === old.dataset.result) {
       const parts = '.ribbon,.shelf,.vault,.pity,.floor,.spin-buttons,.readout,.nudge,.lever'
       const before = root.querySelectorAll(parts)
       const after = next.content.querySelectorAll(parts)

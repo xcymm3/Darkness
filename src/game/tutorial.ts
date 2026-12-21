@@ -116,7 +116,6 @@ export class Lesson {
     }
   }
   get selector() {
-    if (this.step === 'spin') return '.spin-buttons [data-do="pay"]'
     if (this.step === 'sale') return '[data-do="sell 0"]'
     if (this.target && this.step !== 'collect') {
       const zone = this.step === 'main' || this.step === 'result' ? 'slots' : 'bag'
@@ -242,9 +241,9 @@ export function guidance(lesson: Lesson): [string, string] {
       return [
         ['第一枚元素', '抽取火系副材', '为首领战补充火力'][s.done]!,
         [
-          '点「织造」花 10 金。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
-          '抽价每轮重置。点「织造」取一枚普通火球。织造和微调都会让下次价格增加 5 金。',
-          '点「织造」。本次固定获得金色三重激光。第 4 波起自由织造。',
+          '点击右侧摇杆，花 10 金抽奖。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
+          '抽价每轮重置。点击右侧摇杆抽取一枚普通火球。抽奖和微调都会让下次价格增加 5 金。',
+          '点击右侧摇杆抽奖。本次固定获得金色三重激光。第 4 波起自由抽奖。',
         ][s.done]!,
       ]
     case 'collect':
@@ -282,7 +281,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'nudge':
       return [
         '移动中列，凑齐三冰',
-        '点中列「微调」，整列下移一格，顶部补入新符号。这次免费，抽价仍从 15 涨到 20 金。',
+        '点中列下方的向下箭头，整列下移一格，顶部补入新符号。这次免费，抽价仍从 15 涨到 20 金。',
       ]
     case 'main':
       return ['放入金色主体', '把出战栏的三重火球拖到工作台中间，或右键送入。主体决定系别、品质和技能。']

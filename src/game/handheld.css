@@ -56,8 +56,18 @@
     width: min(19cqw, 84cqh, 46px);
     bottom: min(var(--h), 14%);
   }
+  .station .casing {
+    height: 88%;
+    grid-template-rows: 6% 1fr 11% 23%;
+  }
   .station .spin-buttons {
     padding: 1% 6% 1%;
+  }
+  .station .window {
+    grid-template-rows: minmax(0, 1fr) var(--tap);
+  }
+  .station .win-lines {
+    height: calc(94% - var(--tap));
   }
   .station .nudge {
     font-size: clamp(10px, 1.37dvmax, 14px);
@@ -129,5 +139,8 @@
   }
   .station .vault {
     grid-template-rows: 62fr 38fr;
+  }
+  .station .casing {
+    grid-template-rows: 6% 1fr 12% 21%;
   }
 }

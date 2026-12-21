@@ -5,7 +5,7 @@ import { start, make, empty, statsFor, gears, seq } from '../../src/game/state.t
 import { validate } from '../../src/game/save.ts'
 import { Panel } from '../../src/game/pages.ts'
 import { facts } from '../../src/game/inspect.ts'
-import { pullDistance, thread } from '../../src/game/loom.ts'
+import { Lesson } from '../../src/game/tutorial.ts'
 import { landingSpot } from '../../src/game/station.ts'
 import { canvasSize } from '../../src/game/ground.ts'
 
@@ -26,10 +26,8 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
   )
   assert.equal(columns[1]!.match(/symbol won/g)?.length, 3)
   assert.match(html, /x1="150" y1="50" x2="150" y2="250"/)
-  assert.match(html, /命运织机/)
-  assert.match(html, /loom-ring/)
-  assert.doesNotMatch(html, /class="shuttle"/)
-  assert.match(panel.prep(s, true), /class="shuttle"/)
+  assert.match(html, /幸运老虎机/)
+  assert.match(html, /class="grip"/)
   panel.previousBoard = [1, 2, 3, 4, 5, 0, 2, 3, 4]
   panel.spinIndex = 0
   const spinning = panel.prep(s).split('<div class="reel">').slice(1)
@@ -52,18 +50,33 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
     ],
   )
 })
-test('金环行程随织机高度缩放，回拉与超程限制在两端', () => {
-  assert.equal(pullDistance(-15, 320), 0)
-  assert.equal(pullDistance(56, 320), 0.5)
-  assert.equal(pullDistance(56, 160), 1)
-  assert.equal(pullDistance(200, 320), 1)
-  assert.equal(pullDistance(0, 0), 0)
+test('只有摇杆可以抽奖，教程指向同一个入口，余额不足或转动中禁用', () => {
+  const s = start(42),
+    panel = new Panel(),
+    lesson = new Lesson(start(42,'preview','prologue'))
+  const html = panel.prep(s)
+  assert.equal(lesson.selector, '[data-do="pay"]')
+  assert.equal(html.match(/data-do="pay"/g)?.length, 1)
+  assert.match(html, /data-do="pay" class="lever" +aria-label="点击摇杆抽奖，花费10金币"/)
+  assert.doesNotMatch(html, /data-do="skip"/)
+  s.gold = 9
+  assert.match(panel.prep(s), /data-do="pay" class="lever" disabled/)
+  s.gold = 100
+  panel.spinIndex = 0
+  assert.match(panel.prep(s), /data-do="pay" class="lever" disabled/)
 })
-test('织梭沿中奖线穿行，静态盘面只留红线', () => {
-  assert.ok(thread(2, 6, true).includes('translate(250 50) rotate(135)'))
-  assert.ok(thread(0, 6, true).includes('rotate(90)'))
-  assert.match(thread(3, 5, true), /--across:200px/)
-  assert.doesNotMatch(thread(3, 5, false), /shuttle/)
+test('三列微调仅显示箭头图标，保留列号、方向和费用的无障碍说明', () => {
+  const s = start(42),
+    panel = new Panel()
+  const buttons = [...panel.prep(s).matchAll(/data-do="nudge (\d)"([^>]*)>(.*?)<\/button>/g)]
+  assert.equal(buttons.length, 3)
+  buttons.forEach(([, col, attrs, body], i) => {
+    assert.equal(col, String(i))
+    assert.ok(attrs!.includes('微调第' + (i + 1) + '列，向下移动一格，10 金币'))
+    assert.match(attrs!, /disabled/)
+    assert.match(body!, /^<svg .*<\/svg>$/)
+    assert.equal(body!.replace(/<[^>]+>/g, ''), '')
+  })
 })
 test('地面可重叠且与顺序无关，元素和装备都提供悬浮信息', () => {
   const s = start(24)
