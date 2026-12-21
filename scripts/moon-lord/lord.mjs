@@ -881,6 +881,17 @@ function front(q) {
   }
 }
 
+// Render the body without the presentation camera, direction strip or speed lines.
+export function drawDashBody(ctx, returning, frame) {
+  c = ctx
+  c.save()
+  c.lineJoin = c.lineCap = 'round'
+  const pose = act(actions.find((row) => row[1] === (returning ? 'return' : 'charge')), frame)
+  c.translate(0, pose.y - 100)
+  figure(pose)
+  c.restore()
+}
+
 export function draw(ctx, row, f) {
   c = ctx
   c.save()

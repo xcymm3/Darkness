@@ -311,16 +311,16 @@ function guard({ a, f, t, blink, u }) {
 
 // Gallop alternates a gathered and an extended suspension. During charge the
 // crest drops behind the skull and the hind hooves dig into the floor.
-function horn({ a, f, t, blink, u }) {
+function horn({ a, f, t, blink, u, actorOnly = false }) {
   const charge = a === 'charge',
     rush = charge ? band(f, 22.5, 25, 38, 41) : 0
   const load = charge ? band(f, 1, 21, 22.5, 26) : 0
   const brake = charge ? band(f, 38, 42, 43, 53) : 0
   const cycle = charge ? ((f - 22.5) * tau) / 9 : t
   const run = a === 'move' ? 1 : rush
-  const x = -24 * load + (charge ? 113 * band(f, 22.5, 38, 39, 53) : 0)
+  const x = -24 * load + (charge && !actorOnly ? 113 * band(f, 22.5, 38, 39, 53) : 0)
   const y = -81 + load * 17 + brake * 13 + cos(2 * cycle) * run * 9 + 4 * sin(t) + u * 34
-  if (rush > 0.3) streak(x - 72, y, 10, f * 0.18)
+  if (!actorOnly && rush > 0.3) streak(x - 72, y, 10, f * 0.18)
   for (const far of [true, false]) {
     for (const front of [true, false]) {
       const p = cycle + (far ? 0.87 : 0) + (front ? 0 : PI)
@@ -365,10 +365,10 @@ function horn({ a, f, t, blink, u }) {
       oval(54, 24, 3, 6, K)
       path('M27 30Q51 47 65 26Q66 53 33 47L21 36Z', I, K, 2)
       path('M14 31Q27 33 27 12Q40 37 13 43Z', I, K, 2)
-      if (load > 0.5 || rush) flare(31, 3, 7 + 3 * sin(f), I, 0.3)
+      if (!actorOnly && (load > 0.5 || rush)) flare(31, 3, 7 + 3 * sin(f), I, 0.3)
     })
   })
-  if (charge) {
+  if (charge && !actorOnly) {
     if (f > 3 && f < 24) dust(x - 58, ((f + 2) % 8) / 8, 0.7)
     if (rush > 0.2) dust(x - 90, (f % 7) / 7)
     if (brake > 0) dust(x + 12, (f - 38) / 12)
@@ -377,7 +377,7 @@ function horn({ a, f, t, blink, u }) {
   if (a === 'death') dust(18, (f - 10) / 11)
 }
 // Articulated bow arm, draw hand, red bolt and pendulum lantern.
-function archer({ a, f, t, blink, u }) {
+function archer({ a, f, t, blink, u, actorOnly = false }) {
   const shoot = a === 'shoot',
     move = a === 'move',
     dead = a === 'death'
@@ -427,7 +427,7 @@ function archer({ a, f, t, blink, u }) {
     line(`M-91 15L${grip - 28} 29L${grip} 1`, K, 12)
     oval(2, 0, 7, 10, I)
     oval(grip, 0, 7, 7, S, I)
-    if (shotVisible()) {
+    if (shotVisible() && !(actorOnly && f >= 20)) {
       const tip = shoot && f >= 20 ? 18 + 26 * (f - 20) : grip + 100
       at(tip, -3, 0, () => {
         line('M-100 0L-1 0', G, 2)
@@ -755,6 +755,18 @@ function bell({ a, f, t, u, blink }) {
     }
   if (dead) starburst(40, -133, (f - 8) / 17, 84, M)
 }
+// Standalone choreography review. The caller controls travel and projectile position.
+export function drawAttackBody(ctx, id, frame) {
+  c = ctx
+  c.save()
+  c.lineCap = c.lineJoin = 'round'
+  const bow = id === 'archer'
+  const t = (tau * frame) / (bow ? 40 : 54)
+  const render = bow ? archer : horn
+  render({ a: bow ? 'shoot' : 'charge', f: frame, t, blink: 0, u: 0, actorOnly: true })
+  c.restore()
+}
+
 const models = { bat, guard, horn, archer, ember, pod, bell, bud }
 // The frame clock is 25 Hz. Skill gates use the same times as the game.
 // Split and self-detonation have their own endings. Killed mushrooms never explode.
