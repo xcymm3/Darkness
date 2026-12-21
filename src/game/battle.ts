@@ -1,6 +1,9 @@
 import {
   build,
   CAMPAIGN_HEALTH,
+  challenge,
+  isBossWave,
+  waveLimit,
   has,
   familiarCount,
   fireForm,
@@ -37,6 +40,10 @@ export const threats = {
   bolt: 13,
   charge: 20,
   bossCharge: 24,
+  starWidth: 19,
+  starReach: 156,
+  crownInner: 46,
+  crownOuter: 130,
 }
 export type Point = { x: number; y: number }
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -65,7 +72,24 @@ function swept(p: Point, a: Point, b: Point) {
   return Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t)
 }
 export type Warning = Point & { end: number; start: number; theta: number; kind: string; length: number }
+// Keep the ninth wave's population budget. Continue the mean HP slope of waves 7–9
+// through nine more timed waves. Both bosses use the preceding timed wave's scale.
+function waveHealth(n: number) {
+  const table = cfg.waves[n - 1]!
+  return cfg.enemies.reduce((sum, e) => sum + table.spawn[e.id]! * e.hp, 0)
+}
+const lateSlope = (waveHealth(9) - waveHealth(7)) / (2 * waveHealth(9))
+export const lateHealth = (wave: number) => 1 + Math.max(0, Math.min(9, wave - 10)) * lateSlope
+
+export function starHit(w: Warning, p: Point) {
+  const r = dist(w, p)
+  if (w.kind === '空冕') return r >= threats.crownInner && r <= threats.crownOuter
+  const a = angle(w, p) - w.theta
+  const x = Math.abs(r * Math.cos(a)), y = Math.abs(r * Math.sin(a))
+  return Math.min(x, y) <= threats.starWidth && Math.max(x, y) <= threats.starReach
+}
 export type Mob = Point & {
+  elite: boolean
   id: number
   k: number
   hp: number
@@ -164,19 +188,23 @@ export class Battle {
   travel = 0
   gear: Record<string, number> = {}
   private readonly practice: boolean
+  private starTurn = 0
+  get bossName() {
+    return this.wave === 20 ? '星葬女皇' : '月蚀庭主'
+  }
   constructor(run: Run) {
     this.practice = !!run.guide
     this.run = structuredClone(run)
     this.wave = run.done + 1
     const bossDrill = this.practice && this.wave === 3
     this.duration =
-      this.wave === 10 || bossDrill
+      isBossWave(this.wave) || bossDrill
         ? Infinity
         : this.practice
           ? this.wave === 1
             ? 12
             : 16
-          : 15 + 5 * this.wave
+          : Math.min(60, 15 + 5 * this.wave)
     run.slots.forEach((g, slot) => {
       if (g)
         for (let i = 0; i < familiarCount(g); i++)
@@ -217,20 +245,26 @@ export class Battle {
     }
     this.builds = run.slots.map((g) => (g ? build(run, g) : null))
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
-    if (this.wave === 10 || bossDrill) {
+    if (isBossWave(this.wave) || bossDrill) {
       this.boss = this.spawn(8, { x: 840, y: 344 })
       if (bossDrill) this.boss.hp = this.boss.max = 600
       this.boss.ready = 2
       return
     }
-    const table = cfg.waves[this.wave - 1]!
+    const table = cfg.waves[Math.min(this.wave, 9) - 1]!
     const pool = shuffle(
       this.run,
       'mob',
       cfg.enemies.flatMap((e, k) => Array<number>(table.spawn[String(e.id)]!).fill(k)),
     )
     const breaks = [0, 14, 26, 42, 56].map((t) => (t * this.duration) / 60)
-    table.peaks.forEach((n, phase) =>
+    // Vary the two surges without changing the total of 350 for the late garden.
+    const peaks = this.wave <= 9 ? table.peaks : [
+      [82, 116, 52, 100],
+      [58, 95, 62, 135],
+      [52, 124, 45, 129],
+    ][(this.wave - 11) % 3]!
+    peaks.forEach((n, phase) =>
       seq(n).forEach((i) => {
         const time = breaks[phase]! + (i * (breaks[phase + 1]! - breaks[phase]!)) / n
         this.schedule.push({ time, k: pool.pop()!, phase, expires: time + 2 })
@@ -260,14 +294,21 @@ export class Battle {
   closest(p: Point, list = this.targets()) {
     return list.sort((a, b) => dist(p, a) - dist(p, b) || a.id - b.id)
   }
-  spawn(k: number, p: Point, drop = k < 8 && this.wave < 10) {
+  spawn(k: number, p: Point, drop = k < 8 && !isBossWave(this.wave)) {
+    const rule = challenge(this.run.difficulty)
+    const elite = (k < 8 || k === 9) && rule.elitePercent > 0 &&
+      rand(this.run, 'elite', 1000) < rule.elitePercent * 10
     const def = cfg.enemies[k],
       baseHp = def?.hp ?? (k === 8 ? cfg.boss.hp : k === 9 ? 8 : 16 + (this.wave - 1) * 4),
-      hp = this.run.mode === 'campaign' && k !== 10 ? baseHp * CAMPAIGN_HEALTH : baseHp
+      hp = this.run.mode === 'campaign' && k !== 10
+        ? baseHp * CAMPAIGN_HEALTH * rule.healthMultiplier * lateHealth(this.wave) *
+          (k === 8 ? rule.bossMultiplier : elite ? 2 : 1)
+        : baseHp
     const roll = k === 10 ? rand(this.run, 'chest') : 0
     const e: Mob = {
       ...at(p),
       k,
+      elite,
       hp,
       max: hp,
       id: ++this.uid,
@@ -324,8 +365,8 @@ export class Battle {
   }
   populate() {
     if (this.second && this.time >= this.summon) {
-      const n = this.mobs.filter((e) => e.k === 0 && e.hp > 0).length
-      for (let i = 0; i < Math.min(3, 6 - n); i++) this.place(0)
+      const n = this.mobs.filter((e) => (e.k === 0 || e.k === 1) && e.hp > 0).length
+      for (let i = 0; i < Math.min(3, 6 - n); i++) this.place(this.wave === 20 && i === 0 ? 1 : 0)
       this.summon = this.time + cfg.boss.summonSeconds
     }
     while (this.schedule.length && this.schedule[0]!.time <= this.time) {
@@ -362,7 +403,7 @@ export class Battle {
     }
   }
   warn(e: Mob, kind: string, delay: number, length = 0, theta = angle(e, this.player)) {
-    const p = ['落月', '缺月'].includes(kind) ? this.player : e
+    const p = ['落月', '缺月', '空冕', '星裁'].includes(kind) ? this.player : e
     if (kind === '缺月') theta = angle(p, { x: 640, y: 344 })
     if (e.k === 8 || this.visible(e)) this.cues?.add('warn')
     e.warn = { ...at(p), kind, start: this.time, end: this.time + delay, length, theta }
@@ -427,6 +468,11 @@ export class Battle {
         this.fx(e, 6, 'bloom', threats.mushroom, 0.38)
         this.fx(e, 6, 'death', 34, 0.32, { pulse: k, theta: e.id })
         e.hp = 0
+      } else if (w.kind === '空冕' || w.kind === '星裁') {
+        if (starHit(w, p)) this.hurtBy(20, this.bossName + ' · ' + w.kind)
+        this.cues?.add('quake')
+        this.fx(w, 6, w.kind, threats.starReach, 0.34, { theta: w.theta })
+        e.ready = now + (this.second ? 1.1 : 1.8)
       } else {
         const radius = dist(p, w)
         const delta = Math.acos(clamp(Math.cos(angle(w, p) - w.theta), -1, 1))
@@ -460,6 +506,12 @@ export class Battle {
       if (k === 4 && d <= 170) return this.warn(e, '瞄准', 0.8)
       if (k === 5 && d <= 58) return this.warn(e, '自爆', 1.1)
       if (k === 8) {
+        if (this.wave === 20) {
+          const turn = this.starTurn++ % 4
+          this.warn(e, turn % 2 === 0 ? '星裁' : '空冕', this.second ? 1 : 1.35,
+            0, turn === 2 ? Math.PI / 4 : 0)
+          return
+        }
         if (this.dashNext) this.warn(e, this.second ? '穿庭·返' : '穿庭', 1, 240)
         else this.warn(e, this.second ? '缺月' : '落月', this.second ? 1.4 : 1.2)
         this.dashNext = !this.dashNext
@@ -1081,7 +1133,8 @@ export class Battle {
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration
     this.over = this.win || this.hp <= 0
-    if (this.hp <= 0 && !this.win) this.report.cause = special ? this.source : enemies[touching?.k ?? 0]!
+    if (this.hp <= 0 && !this.win)
+      this.report.cause = special ? this.source : touching?.k === 8 ? this.bossName : enemies[touching?.k ?? 0]!
     if (this.tick % 60 === 0 && this.hp > 0) this.hp = Math.min(MAX_HP, this.hp + 1)
   }
   pickup() {
@@ -1139,14 +1192,14 @@ export class Battle {
       return
     }
     s.done++
-    if (s.done === 10) {
+    if (s.done === waveLimit(s)) {
       end(profile, '胜利', Date.now())
       return
     }
     r.interest = this.item('B3') ? Math.min(100, Math.floor((s.gold - r.income) / 5)) : 0
     s.gold += r.interest
     r.income += r.interest
-    s.carry = s.done < 9 ? r.missed : 0
+    s.carry = isBossWave(s.done + 1) ? 0 : r.missed
     if (s.guide) {
       finishGuidance(s)
       if (s.guide) return

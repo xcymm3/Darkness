@@ -10,7 +10,7 @@ import { renderStation, boostProgress, ROLL_MS, unclaimed } from './station.ts'
 import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import { empty, gears, find, label, crystals, end, start, modeName, nextMode } from './state.ts'
+import { empty, gears, find, label, crystals, end, start, modeName, nextMode, stageName, waveLimit, validDifficulty } from './state.ts'
 import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
@@ -34,6 +34,7 @@ export class Client extends Panel {
   notice: HTMLElement
   art: Atlas
   profile = empty()
+  selectedDifficulty = 0
   store!: Store
   busy = false
   retry: (() => void) | null = null
@@ -138,7 +139,7 @@ export class Client extends Panel {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
         if (b && !b.disabled && !this.busy) {
           if (
-            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|developerOptions|setPrologue|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|developerOptions|setPrologue|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -166,7 +167,7 @@ export class Client extends Panel {
           else if (this.page === 'battle') this.pause()
           else if (this.page === 'party') this.action('prep')
           else if (this.page === 'report') this.action('back')
-          else if (this.page === 'history') this.show('home')
+          else if (this.page === 'history' || this.page === 'selection') this.show('home')
           else if (this.page !== 'home') this.action('menu')
           return
         }
@@ -311,8 +312,8 @@ export class Client extends Panel {
       '开发者选项',
       '<h3>序章</h3>' +
         row(option('auto', '自动'), option('on', '开'), option('off', '关')) +
-        '<p>自动模式仅首次游玩进入序章。选择「开」或「关」会一直生效，直到再次修改。</p>' +
-        '<p aria-live="polite">下次开始游戏将进入「' +
+        '<p>自动模式仅首次预选序章。开启时每次预选序章，关闭时只显示战役难度。</p>' +
+        '<p aria-live="polite">下次选关默认选择「' +
         modeName(nextMode(this.profile, selected)) +
         '」。继续游戏不受影响。</p>',
     )
@@ -355,6 +356,9 @@ export class Client extends Panel {
       case 'home':
         this.app.innerHTML = this.home(this.profile)
         break
+      case 'selection':
+        this.app.innerHTML = this.selection(this.selectedDifficulty, nextMode(this.profile, this.options.prologue) === 'prologue')
+        break
       case 'choose':
         this.app.innerHTML = this.choose(s)
         break
@@ -372,7 +376,7 @@ export class Client extends Panel {
           (this.profile.reports
             .map((r, i) =>
               btn(
-                modeName(r.mode) +
+                stageName(r) +
                   ' · ' +
                   new Date(r.at).toLocaleString() +
                   '　' +
@@ -485,18 +489,20 @@ export class Client extends Panel {
   stopRun(next?: 'prologue' | 'campaign') {
     const s = this.run
     this.box(
-      '放弃' + modeName(s.mode) + '当前进度？',
+      '放弃' + stageName(s) + '当前进度？',
       `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '将从第一波重新开始，阵容和金币不会转移。' : ''}</p>` +
-        btn(next ? '放弃并开始' + modeName(next) : '确认放弃', next ? 'new' : 'quit', 'danger'),
+        btn(next ? '放弃并开始' + stageName({ mode: next, difficulty: this.selectedDifficulty }) : '确认放弃', next ? 'new' : 'quit', 'danger'),
     )
   }
   start() {
+    const level = this.selectedDifficulty
+    const mode = level === -1 ? 'prologue' : 'campaign'
+    if (mode === 'prologue' ? nextMode(this.profile, this.options.prologue) !== mode : !validDifficulty(level)) return
     void this.commit(
       (s, p) => {
-        const mode = nextMode(p, this.options.prologue)
         if (s) end(p, '放弃', Date.now())
         p.ending = false
-        p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode)
+        p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode, Math.max(0, level))
       },
       () => this.resume(),
     )
@@ -590,12 +596,12 @@ export class Client extends Panel {
       )
     const battle = this.page === 'battle'
     this.box(
-      battle ? '暂停' : '本局菜单',
+      (battle ? '暂停' : '本局菜单') + ' · ' + stageName(this.run),
       (battle
         ? phases +
           '<p class="pause-info">第 ' +
           (this.run.done + 1) +
-          ' / 10 波　·　已战斗 ' +
+          ' / ' + waveLimit(this.run) + ' 波　·　已战斗 ' +
           Math.floor(this.world!.time) +
           ' 秒</p>'
         : '') +
@@ -685,10 +691,10 @@ export class Client extends Panel {
     set(
       'waveTitle',
       b.boss
-        ? (b.second ? '月蚀庭主 · 蚀　' : '月蚀庭主 · 望　') +
+        ? b.bossName + (b.second ? ' · 蚀　' : ' · 望　') +
             Math.ceil((b.boss.hp / b.boss.max) * 100) +
             '%'
-        : '第 ' + b.wave + ' / 10 波　✦ ' + b.run.gold + (b.run.carry ? ' ×2·' + b.run.carry : ''),
+        : '第 ' + b.wave + ' / ' + waveLimit(b.run) + ' 波　✦ ' + b.run.gold + (b.run.carry ? ' ×2·' + b.run.carry : ''),
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
     if (b.boss) this.app.querySelector('.field')!.classList.toggle('eclipsed', b.second)
@@ -886,9 +892,9 @@ export class Client extends Panel {
       case 'help':
         return this.box(
           '庭园守则',
-          `<p>默认首次开始游戏进入序章，之后进入正式战役。主菜单的「开发者选项」可更改此设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
-    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。首波 20 秒，之后每波延长 5 秒，第十波击败月蚀庭主，不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
-    <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
+          `<p>首次选关默认序章，也可直接选择难度 0～5 进入正式战役。主菜单的「开发者选项」可更改此设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
+    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。难度逐级叠加。首波 20 秒，之后每波延长 5 秒，最长 60 秒。第十波挑战月蚀庭主，难度 5 继续至第二十波击败星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
+    <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
     <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成需要三枚同级元素，金色和普通各占一格。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖入红色垃圾桶松手即销毁，无返还。点击老虎机右侧的摇杆抽奖。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
@@ -970,9 +976,19 @@ export class Client extends Panel {
           () => this.endUI(),
         )
       case 'start':
-        return this.profile.active
-          ? this.stopRun(nextMode(this.profile, this.options.prologue))
-          : this.start()
+        this.selectedDifficulty = nextMode(this.profile, this.options.prologue) === 'prologue'
+          ? -1
+          : s?.difficulty ?? 0
+        return this.show('selection')
+      case 'map':
+        this.app.querySelector<HTMLButtonElement>('.paths [aria-pressed="true"]')?.focus()
+        return
+      case 'difficulty':
+        if (!validDifficulty(i) && !(i === -1 && nextMode(this.profile, this.options.prologue) === 'prologue')) return
+        this.selectedDifficulty = i
+        return this.show('selection')
+      case 'launch':
+        return s ? this.stopRun(this.selectedDifficulty === -1 ? 'prologue' : 'campaign') : this.start()
       case 'new':
         return this.start()
       case 'resume':
@@ -989,7 +1005,7 @@ export class Client extends Panel {
       case 'records':
         return this.box(
           '抽奖记录',
-          `<p>累计抽奖 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/5</h3><p>${boostProgress(s)}</p>${cards(s)}`,
+          `<p>累计抽奖 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/${waveLimit(s) / 2}</h3><p>${boostProgress(s)}</p>${cards(s)}`,
         )
       case 'nudge':
         return this.draw(i)

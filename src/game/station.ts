@@ -1,6 +1,8 @@
 import {
   elements,
   modeName,
+  waveLimit,
+  isBossWave,
   has,
   FREE_NUDGES,
   GOLD_REWARD_COST,
@@ -112,7 +114,7 @@ export function boostProgress(s: Run) {
       !s.spins && has(s, 'Q2') ? '首枚金色' : '金色 ' + goldRate(s) + '%',
     ]
       .filter(Boolean)
-      .join(' · ') || '强化记录 · ' + s.cards.length + '/5'
+      .join(' · ') || '强化记录 · ' + s.cards.length + '/' + waveLimit(s) / 2
   )
 }
 export const ROLL_MS = 3150
@@ -264,10 +266,10 @@ export function station(s: Run, u: Station, reveal = false) {
   return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
- <strong>${modeName(s.mode)}</strong><span class="wave-next">${s.done === 9 ? '最终挑战' : '第 ' + (s.done + 1) + ' / 10 波'}</span>
+ <strong>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)}</strong><span class="wave-next">${s.done + 1 === waveLimit(s) ? '最终挑战' : '第 ' + (s.done + 1) + ' / ' + waveLimit(s) + ' 波'}</span>
  <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  ${trash}
- ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((s.done === 9 || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}
+ ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((isBossWave(s.done + 1) || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>
  <div class="columns">${shelf(s, u)}${machine(s, u, reveal)}${vault(s, u)}</div>
  </div>`

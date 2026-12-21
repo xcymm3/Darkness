@@ -76,7 +76,7 @@ export function refill(s: Run, paid = true) {
 // Save migration replaces only discontinued offers, preserving sold-out slots.
 export function stockOffers(s: Run, replace?: number[]) {
   const pool = Object.keys(gears).filter((id) => !own(s, id) && !s.stock.includes(id))
-  const odds = shelves[Math.floor((s.done - 1) / 2)]!
+  const odds = shelves[Math.min(shelves.length - 1, Math.floor((s.done - 1) / 2))]!
   s.stock = s.stock.map((id, i) => {
     if (id || (replace && !replace.includes(i))) return id
     const weights = odds.map((n, i) => (pool.some((k) => gears[k]!.tier === i) ? n : 0))

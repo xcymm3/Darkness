@@ -1,17 +1,17 @@
 import { pathToFileURL } from 'node:url'
 import { Lesson } from '../src/game/tutorial.ts'
 import { validate } from '../src/game/save.ts'
-import { empty, start, isGold, skill, statsFor, type Mode, type Run } from '../src/game/state.ts'
-import { Battle } from '../src/game/battle.ts'
+import { empty, start, waveLimit, isGold, skill, statsFor, type Mode, type Run } from '../src/game/state.ts'
+import { Battle, starHit } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
 import { depart, choose, spin, spinCost, fill, merge, buy, price, equip } from '../src/game/prep.ts'
 function prepareLesson(s: Run) {
   const l = new Lesson(s)
   while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
 }
-export function play(seed: number, log = false, mode: Mode = 'classic') {
+export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0) {
   const p = empty()
-  const opening = (p.active = start(seed, String(seed), mode))
+  const opening = (p.active = start(seed, String(seed), mode, difficulty))
   if (opening.guide) prepareLesson(opening)
   else {
     spin(opening)
@@ -23,7 +23,7 @@ export function play(seed: number, log = false, mode: Mode = 'classic') {
     depart(opening)
   }
   const summary: string[] = []
-  for (let wave = 1; wave <= 10; wave++) {
+  for (let wave = 1; wave <= waveLimit(opening); wave++) {
     const b = new Battle(validate(p).active!)
     while (!b.over && b.tick < 60 * 300) {
       const closest = b.coins.reduce<(typeof b.coins)[number] | undefined>((best, c) => {
@@ -31,7 +31,26 @@ export function play(seed: number, log = false, mode: Mode = 'classic') {
         return d(c) < (best ? d(best) : 210) ? c : best
       }, undefined)
       // A constant wide circle can keep a short-range build outside the boss indefinitely.
-      if (b.boss && b.time > 30 && Math.hypot(b.player.x - b.boss.x, b.player.y - b.boss.y) > 70)
+      if (b.wave === 20 && b.boss) {
+        // Move toward a safe point in range. Only use threats already visible to the player.
+        const boss = b.boss
+        let best = Infinity, dx = 0, dy = 0
+        const reach = boss.warn ? Math.max(0, (boss.warn.end - b.time) * 130) : 60
+        for (let i = 0; i < 16; i++) {
+          const a = i * Math.PI / 8
+          for (const d of [0, 30, 65, 100, 150, reach]) {
+            if (d > reach) continue
+            const x = d * Math.cos(a), y = d * Math.sin(a)
+            const p = { x: b.player.x + x, y: b.player.y + y }
+            if (p.x < 20 || p.y < 20 || p.x > 1260 || p.y > 668) continue
+            const dist = Math.hypot(p.x - boss.x, p.y - boss.y)
+            const score = (boss.warn && starHit(boss.warn, p) ? 500 : 0) +
+              Math.abs(dist - 106) + 0.06 * d + 0.03 * Math.hypot(p.x - 640, p.y - 344)
+            if (score < best) { best = score; dx = x; dy = y }
+          }
+        }
+        b.advance(dx, dy)
+      } else if (b.boss && b.time > 30 && Math.hypot(b.player.x - b.boss.x, b.player.y - b.boss.y) > 70)
         b.advance(b.boss.x - b.player.x, b.boss.y - b.player.y)
       else if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
       else b.advance(Math.cos(b.tick / 105), Math.sin(b.tick / 105))
@@ -116,12 +135,13 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const mode = process.argv[2] ?? 'campaign'
   if (mode !== 'campaign' && mode !== 'classic' && mode !== 'prologue')
     throw Error('请选择 prologue、campaign 或 classic')
-  for (let i = 1; i <= 10; i++) play(i, true, mode)
+  const difficulty = Number(process.argv[3] ?? 0)
+  for (let i = 1; i <= 10; i++) play(i, true, mode, difficulty)
 
   // Isolate the final wave from shop luck. Use the starter stat line in all slots.
   for (let seed = 1; seed <= 6; seed++) {
-    const s = start(seed, String(seed), mode === 'campaign' ? 'campaign' : 'classic')
-    s.done = 9
+    const s = start(seed, String(seed), mode === 'campaign' ? 'campaign' : 'classic', difficulty)
+    s.done = waveLimit(s) - 1
     s.phase = 'fight'
     s.slots = [0, 1, 2].map((t) => ({
       stats: statsFor(t, t === 0 ? 0 : 1, 3),

@@ -53,13 +53,78 @@ function paintDanger(g: Brush, t: number) {
   g.strokeStyle = bone
   g.stroke()
 }
+// The warning and impact share geometry with starHit in battle.ts.
+function royalSeal(g: Brush, kind: string, t: number, impact: boolean) {
+  const { starWidth: w, starReach: r, crownInner: inner, crownOuter: outer } = threats
+  g.beginPath()
+  if (kind === '空冕') {
+    g.arc(0, 0, outer, 0, tau)
+    g.moveTo(inner, 0)
+    g.arc(0, 0, inner, 0, tau, true)
+  } else {
+    g.moveTo(-w, -r)
+    for (let i = 0; i < 4; i++) {
+      g.lineTo(w, -r)
+      g.lineTo(w, -w)
+      g.lineTo(r, -w)
+      g.rotate(Math.PI / 2)
+    }
+    g.closePath()
+  }
+  if (impact) {
+    g.fillStyle = '#ffe9ac99'
+    g.fill()
+    g.strokeStyle = gold
+    g.lineWidth = 3
+    g.stroke()
+  } else paintDanger(g, t)
+  if (kind === '空冕') {
+    arc(g, outer - 6, -Math.PI / 2, -Math.PI / 2 + tau * t, bone, 2)
+    rosette(g, 75, 16, t * 0.32, impact ? bone : red, 0.8)
+  } else {
+    for (let i = 0; i < 4; i++) {
+      g.rotate(Math.PI / 2)
+      g.fillStyle = bone
+      g.fillRect(-1, -r, 2, r * t)
+      glint(g, 0, -r * (1 - t), 8, gold)
+    }
+  }
+}
+
+// Layered silhouette of the last sovereign. Her mantle opens after the phase change.
+export function empress(g: Brush, second: boolean, clock: number) {
+  const accent = second ? '#ff233f' : '#b6e6dc'
+  const sway = Math.sin(clock * 3)
+  g.save()
+  g.translate(0, -3 + sway * 2)
+  arc(g, 32, 0, tau, gold, 1.5)
+  rosette(g, 34, 8, -clock * 0.35, accent, 0.72)
+  for (const dir of [-1, 1]) {
+    g.save()
+    g.scale(dir, 1)
+    g.rotate((second ? -0.33 : 0.08) + sway * 0.055)
+    outline(g, 'M7 9Q37 8 53 -29Q57 -4 40 7L50 2Q39 23 22 22L30 27L9 23Z', black, accent, 1.4)
+    fill(g, 'M15 14Q41 5 49 -14Q43 5 15 14M19 17L39 9L29 17Z', second ? red : '#428082')
+    g.restore()
+  }
+  outline(g, 'M-9 -20L-21 5L-13 2L-30 43L-9 36L0 51L9 36L30 43L13 2L21 5L9 -20Z', black, bone, 1.6)
+  fill(g, 'M-9 -4L0 5L9 -4L16 33L6 23L0 43L-6 23L-16 33Z', wine)
+  outline(g, 'M-14 -20Q0 -36 14 -20L10 -6L0 3L-10 -6Z', bone, gold)
+  fill(g, 'M-14 -19L0 -14L14 -19L9 -9L0 -6L-9 -9Z', black)
+  outline(g, 'M-11 -22L-18 -41L-6 -31L0 -49L6 -31L18 -41L11 -22L0 -18Z', wine, gold, 1.6)
+  glint(g, 0, -13, 5, red)
+  glint(g, 0, 14, 9 + sway, accent)
+  g.restore()
+}
 export function telegraph(g: Brush, a: Warning, boss: boolean, now: number, reduced: boolean) {
   const t = Math.max(0, Math.min(1, (now - a.start) / (a.end - a.start)))
   const phase = reduced ? 0 : t
   g.save()
   g.translate(a.x, a.y)
   g.rotate(a.theta)
-  if (a.length || a.kind === '瞄准') {
+  if (a.kind === '空冕' || a.kind === '星裁') {
+    royalSeal(g, a.kind, t, false)
+  } else if (a.length || a.kind === '瞄准') {
     const r = a.length ? (boss ? threats.bossCharge : threats.charge) : threats.bolt
     const d = a.length || 375
     g.beginPath()
@@ -240,7 +305,10 @@ export function enemyEffect(g: Brush, v: Fx, now: number, reduced: boolean, foes
   g.save()
   g.translate(v.x, v.y)
   g.globalAlpha *= Math.min(1, (1 - t) * 2)
-  if (v.style === 'death') {
+  if (v.style === '空冕' || v.style === '星裁') {
+    g.rotate(v.theta ?? 0)
+    royalSeal(g, v.style, 1, true)
+  } else if (v.style === 'death') {
     const k = v.pulse!,
       seed = v.theta ?? 0
     if (!reduced) {
@@ -344,11 +412,17 @@ export function coronation(g: Brush, p: Point, t: number, advanced: boolean) {
   rosette(g, 65 + t * 34, 12, t, advanced ? red : gold, 0.98)
   g.restore()
 }
-export function finale(g: Brush, p: Point, art: HTMLImageElement, second: boolean, t: number) {
+export function finale(g: Brush, p: Point, art: HTMLImageElement, second: boolean, t: number, queen = false) {
   g.save()
   g.translate(p.x, p.y)
   const half = art.width / 2
-  if (t < 0.71) {
+  if (queen) {
+    g.save()
+    g.globalAlpha = Math.max(0, 1 - 1.4 * t)
+    g.scale(1 + t, 1 - t)
+    empress(g, second, t * 3)
+    g.restore()
+  } else if (t < 0.71) {
     const q = t / 0.71
     g.save()
     g.globalAlpha = 1 - q * q

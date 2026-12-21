@@ -622,6 +622,104 @@ meter::-webkit-meter-optimum-value {
 .chosen {
   outline: 3px solid var(--paper);
 }
+/* One landscape spread for the map and all campaign tiers. */
+main.selection::before {
+  background: linear-gradient(100deg,#0210117a,#02090df5 75%), var(--garden) center/cover;
+}
+.selection header {
+  width: min(94%, 164dvmin);
+  margin-inline: auto;
+  flex: none;
+  border-bottom: 1px solid #ab997557;
+}
+.selection header button {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.journey {
+  margin: auto;
+  width: min(92%, 154dvmin);
+  display: grid;
+  grid-template-columns: 34fr 66fr;
+  gap: min(4dvmax, 7dvmin);
+  padding-block: 1.6dvmin;
+  font-size: clamp(12px, calc(var(--scale) * 2.75dvmin), 26px);
+}
+.journey button {
+  border-radius: 1px;
+}
+.journey .map-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.3dvmin;
+  border: 1px solid #e9c58a;
+  background: linear-gradient(#04111283,#0313159c 45%,#010709 99%), var(--garden) 15% center/cover;
+  outline: 1px solid #dfb57a73;
+  outline-offset: -1.3dvmin;
+  box-shadow: inset 0 0 6dvmin #000;
+}
+.journey .map-card:focus-visible { outline: 2px dashed var(--paper) }
+.map-card span {
+  position: absolute;
+  top: 3dvmin;
+  left: 3dvmin;
+  color: #f0cc91;
+}
+.map-card svg { height: 30dvmin; color: #fce2b8; }
+.map-card strong {
+  font: 900 5.3dvmin/1.2 var(--display);
+  letter-spacing: .12em;
+}
+.map-card small { color: var(--haze); letter-spacing: .42em; }
+.paths {
+  display: grid;
+  gap: 2dvmin;
+  grid-template-rows: auto auto 1fr auto;
+}
+.path-heading, .edict h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+.path-heading { min-height: 44px; }
+.path-heading strong, .edict h3 { font: 900 4dvmin/1.35 var(--display); }
+.path-heading span, .edict h3 span { font: 600 1rem/1.2 var(--display); color: var(--haze); }
+.tiers { display: grid; grid-template-columns: repeat(6, 1fr); gap: .9dvmin; }
+.tiers button {
+  padding: 1.3dvmin 0;
+  min-width: 0;
+  background: #10282aca;
+  border: 1px solid #577674;
+  color: #bfcebf;
+}
+.tiers b { display: block; font: bold 5.8dvmin/1.1 Georgia,serif; }
+.tiers span { font-size: clamp(11px, 2.55dvmin, 22px); }
+.paths button[aria-pressed="true"] {
+  color: #fff3ce;
+  background: linear-gradient(#65111d,#aa1523);
+  border-color: #ffba72;
+  box-shadow: inset 0 0 0 2px #45060e;
+}
+.edict {
+  min-height: 24dvmin;
+  line-height: 1.5;
+  background: linear-gradient(95deg, #152528c9, transparent);
+  border-left: 2px solid #d4313d;
+  padding: 1.7dvmin 2.5dvmin;
+}
+.edict h3 { color: #f8d5a7; margin-bottom: .7dvmin; }
+.edict p { margin: 0; }
+.paths > .gold { min-height: max(44px, 9dvmin); font-size: 1.2em; letter-spacing: .16em; }
+@media (max-width: 640px) and (orientation: landscape), (max-height: 640px) and (orientation: portrait) {
+  .journey { width: 98%; gap: 2.5dvmin; grid-template-columns: 30fr 70fr; }
+  .paths { gap: 1dvmin; }
+  .map-card svg { height: 24dvmin; }
+  .edict { padding-block: 1dvmin; }
+}
 /* Title art and moon dial */
 main.home::before {
   background: var(--hero) center/cover no-repeat;

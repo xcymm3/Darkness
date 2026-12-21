@@ -1,6 +1,6 @@
 import { validGuide } from './tutorial.ts'
 import { stockOffers } from './prep.ts'
-import { GOLD_REWARD_COST, statsFor, boosts, elements, empty, rules, gears } from './state.ts'
+import { validDifficulty, waveLimit, GOLD_REWARD_COST, statsFor, boosts, elements, empty, rules, gears } from './state.ts'
 import type { Profile, Run } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
@@ -53,7 +53,8 @@ export function validate(p: Profile) {
       !s ||
       s.bag.length !== 36 ||
       s.slots.length !== 3 ||
-      s.done > 9 ||
+      !Number.isInteger(s.done) ||
+      s.done >= waveLimit(s) ||
       s.done < 0 ||
       !s.seed ||
       !['fight', 'choose', 'prep', 'evolve'].includes(s.phase) ||
@@ -67,6 +68,9 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     // Existing runs keep their original balance, including unfinished opening preparations.
     s.mode ??= 'classic'
+    if (s.difficulty === undefined) s.difficulty = 0
+    if (!validDifficulty(s.difficulty) || (s.difficulty !== 0 && s.mode !== 'campaign'))
+      throw Error('难度记录异常，原数据已保留。')
     if (!['classic', 'prologue', 'campaign'].includes(s.mode) || !validGuide(s))
       throw Error('章节或序章进度异常，原数据已保留。')
     // Convert a voucher save once. Legacy equipment retains its original refund basis in gold.

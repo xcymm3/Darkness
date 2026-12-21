@@ -1,4 +1,4 @@
-import { telegraph, aura, enemyPose, bolt, enemyEffect, eclipseSky, coronation, finale } from './night.ts'
+import { empress, telegraph, aura, enemyPose, bolt, enemyEffect, eclipseSky, coronation, finale } from './night.ts'
 import { fill } from './ink.ts'
 import { poisonEffect, vial } from './poison.ts'
 import { windEffect, windShot, windShield } from './wind.ts'
@@ -41,6 +41,28 @@ const colors = ['#ff996f', '#a8e1df', '#f4e9d2', '#72bfa7', '#6ee9e3', '#cc92fe'
 const tau = Math.PI * 2
 const facing = ['down', 'left', 'right', 'up'] as const
 // Window-edge boughs are below all attacks, actors and telegraphs.
+// Cache the dilated alpha mask per sprite so the gold follows the animated silhouette.
+const eliteMasks = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>()
+function eliteMask(img: HTMLImageElement, k: number) {
+  let frames = eliteMasks.get(img)
+  if (!frames) eliteMasks.set(img, (frames = new Map()))
+  const found = frames.get(k)
+  if (found) return found
+  const mask = document.createElement('canvas')
+  mask.width = mask.height = 144
+  const ctx = mask.getContext('2d')!
+  const u = img.width / 4, v = img.height / 3
+  for (let i = 0; i < 12; i++) {
+    const a = tau * i / 12
+    ctx.drawImage(img, (k % 4) * u, Math.floor(k / 4) * v, u, v,
+      8 + Math.cos(a) * 7, 8 + Math.sin(a) * 7, 128, 128)
+  }
+  ctx.globalCompositeOperation = 'source-in'
+  ctx.fillStyle = '#ffcc42'
+  ctx.fillRect(0, 0, 144, 144)
+  frames.set(k, mask)
+  return mask
+}
 let bough: Path2D | undefined
 function border(g: CanvasRenderingContext2D, x: number, y: number, scale: number) {
   bough ??= new Path2D(
@@ -155,7 +177,9 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     shadow(e.x, e.y + w * 0.34, w * 0.34)
     g.save()
     enemyPose(g, e, p, now, reduced)
-    if (e.k === 8) {
+    if (e.k === 8 && b.wave === 20) {
+      empress(g, b.second, reduced ? 0 : now)
+    } else if (e.k === 8) {
       const a = art.boss!,
         half = a.width / 2
       g.drawImage(a, b.second ? half : 0, 0, half, a.height, -w / 2, -w * 0.53, w, w)
@@ -163,6 +187,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       const facingRight = e.k === 0
       const turn = [0, 2, 3, 4, 7].includes(e.k) && p.x > e.x !== facingRight
       if (turn) g.scale(-1, 1)
+      if (e.elite) {
+        const size = (w * 144) / 128
+        g.drawImage(eliteMask(art.foes!, e.k === 9 ? 8 : e.k), -size / 2, -size / 2, size, size)
+      }
       foe(e.k === 10 ? (e.chest === 3 ? 10 : 9) : e.k === 9 ? 8 : e.k, 0, 0, w)
     }
     g.restore()
@@ -226,7 +254,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     if (e.k !== 8 && e.hp < e.max) {
       g.fillStyle = '#1c3031'
       g.fillRect(e.x - 12, e.y - w * 0.44, 24, 3)
-      g.fillStyle = '#e11124'
+      g.fillStyle = e.elite ? '#ffcc42' : '#e11124'
       g.fillRect(e.x - 11, e.y - w * 0.44 + 0.5, (22 * e.hp) / e.max, 2)
     }
   }
@@ -327,7 +355,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     60,
   )
   if (b.win && b.boss) {
-    if (!reduced) finale(g, b.boss, art.boss!, b.second, ending)
+    if (!reduced) finale(g, b.boss, art.boss!, b.second, ending, b.wave === 20)
     return
   }
   for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced, art.foes!)

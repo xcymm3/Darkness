@@ -13,7 +13,10 @@ import {
   value,
   seq,
   crystals,
-  modeName,
+  stageName,
+  waveLimit,
+  difficulties,
+  challenge,
 } from './state.ts'
 import type { Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
@@ -71,8 +74,43 @@ export class Panel {
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
       ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('开发者选项', 'developerOptions')}
     </nav>
-    <small>水晶 ${p.crystal}　·　${s ? modeName(s.mode) + ' · 已守住 ' + s.done + ' / 10 波' : '炼金温室 · 十波生存'}</small>
+    <small>水晶 ${p.crystal}　·　${s ? stageName(s) + ' · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波' : '炼金温室 · 六档难度'}</small>
   </div></section>`
+  }
+  selection(level: number, intro: boolean) {
+    const tutorial = intro && level < 0
+    const rule = challenge(level)
+    const long = level === 5
+    const tiers = difficulties.map((name, n) =>
+      `<button type="button" data-do="difficulty ${n}" aria-pressed="${n === level}" aria-label="难度 ${n} ${name}">
+        <b>${n}</b><span>${name}</span></button>`).join('')
+    return title('选择关卡') +
+      `<section class="journey">
+        <button class="map-card" data-do="map" aria-pressed="true" aria-label="地图 1 炼金温室，已选中">
+          <span>地图 01　✓</span>
+          <svg aria-hidden="true" viewBox="-100 -100 200 200">
+            <circle r="86" fill="none" stroke="currentColor" stroke-dasharray="1 5"/>
+            <circle r="76" fill="none" stroke="currentColor"/>
+            <circle r="60" fill="#b51c2c"/>
+            <path fill="#061012" d="M-44 -41 A60 60 0 1 0 59 11 A55 55 0 0 1 -44 -41Z"/>
+            <path fill="currentColor" d="M0 -52 Q4 -5 31 0Q4 5 0 52Q-4 5 -31 0Q-4 -5 0 -52M-96 0L-82 -5L-70 0L-82 5ZM96 0L82 -5L70 0L82 5Z"/>
+          </svg>
+          <strong>炼金温室</strong><small>月 影 庭 园</small>
+        </button>
+        <div class="paths">
+          <div class="path-heading"><strong>选择难度</strong>${intro ?
+            `<button data-do="difficulty -1" aria-pressed="${tutorial}">新手序章</button>` : '<span>正式战役</span>'}</div>
+          <div role="group" aria-label="正式战役难度" class="tiers">${tiers}</div>
+          <div class="edict" aria-live="polite">
+            <h3>${tutorial ? '序章 · 初入庭园' : '难度 ' + level + ' · ' + difficulties[level]}<span>${long ? 20 : 10} 波</span></h3>
+            ${tutorial ? '<p>前三波跟随指引，生命最低 1 点。击败庭主幻影后保留阵容，继续挑战至第 10 波。</p>' :
+              `<p>${rule.elitePercent ? '金边精英 ' + rule.elitePercent + '% · 双倍生命' : '无精英敌人'}　·　${rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'}</p>
+              <p>第 10 波　月蚀庭主${rule.bossMultiplier > 1 ? ' · 首领生命 ×3' : ''}</p>
+              ${long ? '<p>第 11 波起生命递增，第 20 波迎战星葬女皇</p>' : ''}`}
+          </div>
+          ${btn(tutorial ? '进入序章　›' : '进入战役　›', 'launch', 'gold')}
+        </div>
+      </section>`
   }
   choose(s: Run) {
     const w = s.waves.at(-1)!
@@ -81,13 +119,13 @@ export class Panel {
       (this.lesson
         ? '<header><h2>序章 · 第一波完成</h2></header>'
         : title(
-            transition ? '序章 · 庭主幻影已击败' : modeName(s.mode) + ' · 第 ' + s.done + ' 波守住了',
+            transition ? '序章 · 庭主幻影已击败' : stageName(s) + ' · 第 ' + s.done + ' 波守住了',
             'menu',
             btn('收入 +' + w.income, 'income', 'gold'),
           )) +
       `<section class="blessings">
    <h1>老虎机强化</h1>
-   <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : transition ? '阵容、装备、强化与金币已保留。第 4 波起自由战备，生命不再锁定。' : '本局强化 ' + (s.cards.length + 1) + ' / 5　·　持续至本局结束'}</p>
+   <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : transition ? '阵容、装备、强化与金币已保留。第 4 波起自由战备，生命不再锁定。' : '本局强化 ' + (s.cards.length + 1) + ' / ' + waveLimit(s) / 2 + '　·　持续至本局结束'}</p>
    <div class="cards">${s.options
      .map(
        (
@@ -120,10 +158,10 @@ export class Panel {
     const v = seq(3).map((i) => r.waves.reduce((n, w) => n + (this.bossOnly ? w.boss : w.damage)[i]!, 0)),
       total = v.reduce((a, b) => a + b)
     return (
-      title(modeName(r.mode) + ' · 战报', 'back', btn(this.bossOnly ? '全局伤害' : '首领伤害', 'toggle')) +
+      title(stageName(r) + ' · 战报', 'back', btn(this.bossOnly ? '全局伤害' : '首领伤害', 'toggle')) +
       `<section class="paper scroll"><div class="kicker">✦　月 影 庭 园　✦</div><h1>${r.end}</h1>
     ${r.end === '阵亡' ? '第 ' + (r.done + 1) + ' 波 · ' + r.waves.at(-1)?.cause : ''}
-    <h3>守住 ${r.done} / 10 波　水晶 +${crystals(r.done)} ${r.first ? '　首次通关 +50' : ''}</h3>
+    <h3>守住 ${r.done} / ${waveLimit(r)} 波　水晶 +${crystals(r.done)} ${r.first ? '　首次通关 +50' : ''}</h3>
     <p>${this.bossOnly ? '仅首领本体' : '全局三槽贡献'} · 总计 ${Math.round(total)}</p>
     ${v.map((n, i) => btn('第 ' + (i + 1) + ' 槽 <meter min="0" max="' + (Math.max(...v) || 1) + '" value="' + n + '"></meter> ' + Math.round(n) + ' · ' + Math.round((100 * n) / (total || 1)) + '%', 'slotReport ' + i, 'bar')).join('')}
     ${row(btn('波次明细', 'waves'), btn('最终构筑', 'loadout'), btn('回到庭园', 'back', 'gold'))}</section>`

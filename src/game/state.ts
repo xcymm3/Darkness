@@ -78,7 +78,25 @@ export type Mode = 'prologue' | 'campaign' | 'classic'
 export const modeName = (mode?: Mode) =>
   mode === 'campaign' ? '正式战役' : mode === 'prologue' ? '序章' : '原版庭园'
 export const CAMPAIGN_HEALTH = 1.25
+export const difficulties = ['初月', '金痕', '暴君', '血潮', '金潮', '永夜']
+export const validDifficulty = (n: number) => Number.isInteger(n) && n >= 0 && n <= 5
+type Stage = { mode?: Mode; difficulty?: number }
+export const waveLimit = (s: Stage) => s.mode === 'campaign' && s.difficulty === 5 ? 20 : 10
+export function stageName(s: Stage) {
+  const n = s.difficulty ?? 0
+  if (s.mode !== 'campaign' || !validDifficulty(n)) return modeName(s.mode)
+  return '难度 ' + n + ' · ' + difficulties[n]
+}
+export const isBossWave = (wave: number) => wave === 10 || wave === 20
+export function challenge(difficulty: number) {
+  return {
+    elitePercent: difficulty >= 4 ? 5 : difficulty >= 1 ? 2.5 : 0,
+    bossMultiplier: difficulty >= 2 ? 3 : 1,
+    healthMultiplier: difficulty >= 3 ? 1.3 : 1,
+  }
+}
 export type Report = {
+  difficulty?: number
   mode?: Mode
   id: string
   end: '胜利' | '阵亡' | '放弃'
@@ -137,6 +155,7 @@ export type Payline = {
   coins: number
 }
 export type Run = {
+  difficulty: number
   mode: Mode
   guide?: { cursor: number; bench: [number, number, number] }
   id: string
@@ -189,6 +208,7 @@ export function rand(s: Run, key: string, n = 100) {
             'chest',
             'prize',
             'quality',
+            'elite',
           ].indexOf(key),
       )
   if (!x) x = 12345
@@ -209,9 +229,12 @@ export function shuffle<T>(s: Run, key: string, list: T[]) {
   }
   return list
 }
-export function start(seed: number, id = String(seed), mode: Mode = 'classic'): Run {
+export function start(seed: number, id = String(seed), mode: Mode = 'classic', difficulty = 0): Run {
+  if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0))
+    throw Error('难度无效')
   return {
     mode,
+    difficulty,
     ...(mode === 'prologue' ? { guide: { cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
     seed,
@@ -332,7 +355,8 @@ export const shadowForm = (g: Pick<Gem, 'route' | 'l'>) => shadowForms[formIndex
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null
-export const crystals = (done: number) => [0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 40][done]!
+export const crystals = (done: number) =>
+  done > 10 ? 40 + (done - 10) * 4 : [0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 40][done]!
 export function end(p: Profile, result: Report['end'], at: number) {
   const s = p.active
   if (!s || Object.hasOwn(p.grants, s.id)) return
@@ -346,6 +370,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
       id: s.id,
       seed: s.seed,
       mode: s.mode,
+      difficulty: s.difficulty,
       end: result,
       done: s.done,
       reward,
