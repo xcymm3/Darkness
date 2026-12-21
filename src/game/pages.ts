@@ -62,18 +62,16 @@ export class Panel {
   }
   home(p: Profile) {
     const s = p.active
-    const first = p.tutorialSeen ? 'campaign' : 'prologue'
-    const other = p.tutorialSeen ? 'prologue' : 'campaign'
     return `<section class="home">${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
   <div class="menu">
     <div class="kicker">DARKNESS</div>
     <h1>月影庭园</h1>${phases}
     <nav aria-label="主菜单">
-      ${s ? btn('继续' + (s.mode === 'prologue' ? '序章' : s.mode === 'campaign' ? '战役' : '庭园'), 'resume', 'primary') : ''}
-      ${btn(modeName(first), first, s ? '' : 'primary') + btn(modeName(other), other)}
-      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
+      ${s ? btn('继续游戏', 'resume', 'primary') : ''}
+      ${btn('开始游戏', 'start', s ? '' : 'primary')}
+      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('开发者选项', 'developerOptions')}
     </nav>
-    <small>水晶 ${p.crystal}　·　${s ? modeName(s.mode) + ' · 已守住 ' + s.done + ' / 10 波' : p.tutorialSeen ? '战役 · 敌方生命 +25%' : '序章 · 前三波教学'}</small>
+    <small>水晶 ${p.crystal}　·　${s ? modeName(s.mode) + ' · 已守住 ' + s.done + ' / 10 波' : '炼金温室 · 十波生存'}</small>
   </div></section>`
   }
   choose(s: Run) {

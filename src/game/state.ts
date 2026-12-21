@@ -105,6 +105,18 @@ export type Profile = {
   active: Run | null
   ending: boolean
 }
+export type PrologueSetting = 'auto' | 'on' | 'off'
+
+// Older builds let players start a campaign without completing the tutorial.
+// An unfinished run or a previous settlement also counts as having played.
+export function nextMode(p: Profile, setting: PrologueSetting = 'auto'): 'prologue' | 'campaign' {
+  if (setting === 'on') return 'prologue'
+  if (setting === 'off') return 'campaign'
+  return p.tutorialSeen || p.active || p.reports.length || p.won || Object.keys(p.grants).length
+    ? 'campaign'
+    : 'prologue'
+}
+
 export const empty = (): Profile => ({
   version: 2,
   rev: 0,

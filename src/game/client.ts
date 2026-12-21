@@ -10,8 +10,8 @@ import { renderStation, boostProgress, ROLL_MS, unclaimed } from './station.ts'
 import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import { empty, gears, find, label, crystals, end, start, modeName } from './state.ts'
-import type { Run, Profile } from './state.ts'
+import { empty, gears, find, label, crystals, end, start, modeName, nextMode } from './state.ts'
+import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
@@ -23,6 +23,7 @@ type Options = {
   speed: number
   scale: number
   silent: boolean
+  prologue: PrologueSetting
 }
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
@@ -41,6 +42,7 @@ export class Client extends Panel {
     speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? 2 : 0,
     scale: 0,
     silent: false,
+    prologue: 'auto',
   }
   world: Battle | null = null
   paused = false
@@ -136,7 +138,7 @@ export class Client extends Panel {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
         if (b && !b.disabled && !this.busy) {
           if (
-            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|prologue|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|developerOptions|setPrologue|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -300,6 +302,20 @@ export class Client extends Panel {
     try {
       localStorage.setItem('garden.options', JSON.stringify(this.options))
     } catch {}
+  }
+  developerOptions() {
+    const selected = this.options.prologue
+    const option = (key: PrologueSetting, label: string) =>
+      btn(label, 'setPrologue ' + key, selected === key ? 'gold' : '')
+    this.box(
+      '开发者选项',
+      '<h3>序章</h3>' +
+        row(option('auto', '自动'), option('on', '开'), option('off', '关')) +
+        '<p>自动模式仅首次游玩进入序章。选择「开」或「关」会一直生效，直到再次修改。</p>' +
+        '<p aria-live="polite">下次开始游戏将进入「' +
+        modeName(nextMode(this.profile, selected)) +
+        '」。继续游戏不受影响。</p>',
+    )
   }
   settings() {
     const alt = (key: string, v: number, items: string[]) =>
@@ -471,12 +487,13 @@ export class Client extends Panel {
     this.box(
       '放弃' + modeName(s.mode) + '当前进度？',
       `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '将从第一波重新开始，阵容和金币不会转移。' : ''}</p>` +
-        btn(next ? '放弃并开始' + modeName(next) : '确认放弃', next ? 'new ' + next : 'quit', 'danger'),
+        btn(next ? '放弃并开始' + modeName(next) : '确认放弃', next ? 'new' : 'quit', 'danger'),
     )
   }
-  start(mode: 'prologue' | 'campaign') {
+  start() {
     void this.commit(
       (s, p) => {
+        const mode = nextMode(p, this.options.prologue)
         if (s) end(p, '放弃', Date.now())
         p.ending = false
         p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode)
@@ -869,12 +886,19 @@ export class Client extends Panel {
       case 'help':
         return this.box(
           '庭园守则',
-          `<p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
+          `<p>默认首次开始游戏进入序章，之后进入正式战役。主菜单的「开发者选项」可更改此设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
     <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。首波 20 秒，之后每波延长 5 秒，第十波击败月蚀庭主，不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。第 1、3、5、7、9 波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
     <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成需要三枚同级元素，金色和普通各占一格。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖入红色垃圾桶松手即销毁，无返还。点击老虎机右侧的摇杆抽奖。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
+      case 'developerOptions':
+        return this.developerOptions()
+      case 'setPrologue':
+        if (arg !== 'auto' && arg !== 'on' && arg !== 'off') return
+        this.options.prologue = arg
+        this.savePrefs()
+        return this.developerOptions()
       case 'settings':
         return this.settings()
       case 'hand':
@@ -945,12 +969,12 @@ export class Client extends Panel {
           (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
           () => this.endUI(),
         )
-      case 'prologue':
-      case 'campaign':
-        return this.profile.active ? this.stopRun(cmd) : this.start(cmd)
+      case 'start':
+        return this.profile.active
+          ? this.stopRun(nextMode(this.profile, this.options.prologue))
+          : this.start()
       case 'new':
-        if (arg === 'prologue' || arg === 'campaign') return this.start(arg)
-        return
+        return this.start()
       case 'resume':
         return resume()
       case 'choose':
