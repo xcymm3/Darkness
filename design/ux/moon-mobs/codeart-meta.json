@@ -1,0 +1,211 @@
+{
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "sha256": "a70b340f0a5a16af8adc4e309fcec76319fb91c2b162ff19a48db56e8c2e76c0",
+  "fps": 25,
+  "directions": [
+    "right",
+    "left"
+  ],
+  "clips": {
+    "bat/idle": {
+      "frames": 32,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 48
+    },
+    "bat/move": {
+      "frames": 12,
+      "name": "振翅",
+      "loop": true,
+      "minPadding": 44
+    },
+    "bat/dive": {
+      "frames": 34,
+      "name": "收翼俯冲",
+      "loop": false,
+      "minPadding": 31
+    },
+    "bat/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 37
+    },
+    "guard/idle": {
+      "frames": 46,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 35
+    },
+    "guard/move": {
+      "frames": 30,
+      "name": "重步",
+      "loop": true,
+      "minPadding": 35
+    },
+    "guard/ram": {
+      "frames": 35,
+      "name": "顶甲撞击",
+      "loop": false,
+      "minPadding": 31
+    },
+    "guard/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 25
+    },
+    "horn/idle": {
+      "frames": 44,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 33
+    },
+    "horn/move": {
+      "frames": 14,
+      "name": "疾奔",
+      "loop": true,
+      "minPadding": 33
+    },
+    "horn/charge": {
+      "frames": 54,
+      "name": "蓄力冲锋",
+      "loop": false,
+      "minPadding": 33
+    },
+    "horn/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 31
+    },
+    "archer/idle": {
+      "frames": 48,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 36
+    },
+    "archer/move": {
+      "frames": 28,
+      "name": "滑步",
+      "loop": true,
+      "minPadding": 41
+    },
+    "archer/shoot": {
+      "frames": 40,
+      "name": "拉弓放箭",
+      "loop": false,
+      "minPadding": 31
+    },
+    "archer/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 7
+    },
+    "ember/idle": {
+      "frames": 40,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 33
+    },
+    "ember/move": {
+      "frames": 18,
+      "name": "蹦跳",
+      "loop": true,
+      "minPadding": 18
+    },
+    "ember/detonate": {
+      "frames": 44,
+      "name": "膨胀自爆",
+      "loop": false,
+      "minPadding": 16
+    },
+    "ember/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 25
+    },
+    "pod/idle": {
+      "frames": 42,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 26
+    },
+    "pod/move": {
+      "frames": 26,
+      "name": "蠕行",
+      "loop": true,
+      "minPadding": 26
+    },
+    "pod/snap": {
+      "frames": 33,
+      "name": "双生夹击",
+      "loop": false,
+      "minPadding": 26
+    },
+    "pod/split": {
+      "frames": 39,
+      "name": "裂成两只小芽",
+      "loop": false,
+      "minPadding": 24
+    },
+    "bell/idle": {
+      "frames": 48,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 35
+    },
+    "bell/move": {
+      "frames": 34,
+      "name": "飘行",
+      "loop": true,
+      "minPadding": 36
+    },
+    "bell/haste": {
+      "frames": 52,
+      "name": "鸣铃加速",
+      "loop": false,
+      "minPadding": 27
+    },
+    "bell/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 22
+    },
+    "bud/idle": {
+      "frames": 32,
+      "name": "待机",
+      "loop": true,
+      "minPadding": 35
+    },
+    "bud/move": {
+      "frames": 14,
+      "name": "连跳",
+      "loop": true,
+      "minPadding": 35
+    },
+    "bud/pounce": {
+      "frames": 29,
+      "name": "飞扑",
+      "loop": false,
+      "minPadding": 28
+    },
+    "bud/emerge": {
+      "frames": 13,
+      "name": "破壳",
+      "loop": false,
+      "minPadding": 27
+    },
+    "bud/death": {
+      "frames": 32,
+      "name": "死亡",
+      "loop": false,
+      "minPadding": 33
+    }
+  }
+}
