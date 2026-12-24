@@ -3,10 +3,11 @@ import test from 'node:test'
 import { play } from '../../scripts/play.ts'
 import { Battle, lateHealth, starHit, threats } from '../../src/game/battle.ts'
 import { collect } from '../../src/game/inventory.ts'
+import { Client } from '../../src/game/client.ts'
 import { Panel } from '../../src/game/pages.ts'
 import { depart, equip, spin } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
-import { CAMPAIGN_HEALTH, cfg, crystals, empty, start, waveLimit } from '../../src/game/state.ts'
+import { CAMPAIGN_HEALTH, cfg, crystals, empty, start, waveLimit, canLaunch, unlockedDifficulty, end } from '../../src/game/state.ts'
 
 function battle(level: number, wave = 1) {
   const s = start(18, 'campaign', 'campaign', level)
@@ -14,14 +15,95 @@ function battle(level: number, wave = 1) {
   return new Battle(s)
 }
 
-test('选关展示炼金温室和六档难度，序章可预选，战役后半程明示终局', () => {
-  const ui = new Panel()
-  assert.match(ui.selection(-1, true), /进入序章/)
+test('首次开始直接创建序章，正式局不能从选关或重开绕过锁定', () => {
+  const profile = empty()
+  const client: Client = Object.assign(Object.create(Client.prototype), {
+    profile, page: 'home', spinIndex: -1, options: { prologue: 'auto' },
+    show(page: string) { client.page = page },
+    commit(change: Parameters<Client['commit']>[0]) { change(profile.active!, profile) },
+  })
+  client.action('start')
+  assert.equal(client.page, 'home')
+  assert.equal(profile.active?.mode, 'prologue')
+  assert.equal(profile.active?.guide?.cursor, 0)
+  end(profile, '放弃', 1)
+  client.action('start')
+  assert.equal(client.page, 'selection')
+  assert.equal(client.selectedDifficulty, 0)
+  client.action('difficulty -1')
+  assert.equal(client.selectedDifficulty, 0)
+  client.action('difficulty 1')
+  assert.equal(client.selectedDifficulty, 1)
+  client.action('launch')
+  client.action('new')
+  assert.equal(profile.active, null)
+  client.action('difficulty -1')
+  client.action('launch')
+  assert.equal(client.run.mode, 'campaign')
+  assert.equal(client.run.difficulty, 0)
+  client.options.prologue = 'on'
+  let confirm = false
+  client.stopRun = () => { confirm = true }
+  client.action('start')
+  assert.ok(confirm)
+  assert.equal(client.run.mode, 'campaign')
+  client.action('new')
+  assert.equal(client.run.mode, 'prologue')
+})
+
+test('序章、放弃、阵亡都不解锁，正式胜利逐档开放并永久保存', () => {
+  const p = empty()
+  let id = 0
+  function finish(level: number, result: '胜利' | '阵亡' | '放弃', intro = false) {
+    const s = p.active = start(++id, String(id), intro ? 'prologue' : 'campaign', level)
+    s.done = waveLimit(s) - Number(result !== '胜利')
+    end(p, result, id)
+  }
+  finish(0, '胜利', true)
+  finish(0, '阵亡')
+  finish(0, '放弃')
+  assert.equal(unlockedDifficulty(p), 0)
+  assert.ok(!canLaunch(p, -1))
   for (let i = 0; i <= 5; i++) {
-    const html = ui.selection(i, false)
+    assert.equal(unlockedDifficulty(p), i)
+    assert.ok(canLaunch(p, i))
+    assert.ok(!canLaunch(p, i + 1))
+    finish(i, '胜利')
+    finish(i, '胜利')
+  }
+  for (let i = 0; i < 11; i++) finish(0, '放弃')
+  const restored = validate(structuredClone(p))
+  assert.equal(restored.reports.length, 10)
+  assert.equal(unlockedDifficulty(restored), 5)
+  assert.deepEqual(restored.clearedDifficulties, [0,1,2,3,4,5])
+})
+
+test('旧战报按通关档位补录，跳过的难度仍需补打', () => {
+  const p = empty()
+  for (const level of [0,2]) {
+    p.active = start(23, String(level), 'campaign', level)
+    p.active.done = 10
+    end(p,'胜利',level)
+  }
+  Reflect.deleteProperty(p, 'clearedDifficulties')
+  assert.equal(unlockedDifficulty(validate(p)), 1)
+  p.active = start(24, '1', 'campaign', 1)
+  p.active.done = 10
+  end(p, '胜利', 3)
+  assert.equal(unlockedDifficulty(p), 3)
+})
+
+test('选关仅用左右箭头，显示当前难度和锁定条件', () => {
+  const ui = new Panel()
+  for (let i = 0; i <= 5; i++) {
+    const html = ui.selection(i, empty())
     assert.match(html, /炼金温室/)
-    assert.equal(html.match(/data-do="difficulty /g)?.length, 6)
-    assert.ok(html.includes('data-do="difficulty ' + i + '" aria-pressed="true"'))
+    assert.equal(html.match(/data-do="difficulty /g)?.length, 2)
+    assert.equal(/data-do="difficulty -1"[^>]*disabled/.test(html), i === 0)
+    assert.equal(/data-do="difficulty 1"[^>]*disabled/.test(html), i === 5)
+    assert.equal(/data-do="launch"[^>]*disabled/.test(html), i > 0)
+    if (i) assert.ok(html.includes('通关难度 ' + (i - 1) + ' 后解锁'))
+    assert.ok(html.includes('难度 ' + i + '</strong>'))
     assert.equal(html.includes('星葬女皇'), i === 5)
     assert.equal(html.includes('首领生命 ×3'), i >= 2)
     assert.equal(html.includes('全体生命 +30%'), i >= 3)
@@ -101,6 +183,7 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
   assert.equal(saved.done, 10)
   assert.equal(saved.difficulty, 5)
   assert.equal(p.reports.length, 0)
+  assert.deepEqual(p.clearedDifficulties, [])
   assert.equal(waveLimit(saved), 20)
   assert.match(new Panel().home(p), /10 \/ 20 波/)
   assert.match(new Panel().prep(saved), /11 \/ 20 波/)

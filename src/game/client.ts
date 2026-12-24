@@ -10,7 +10,7 @@ import { renderStation, boostProgress, ROLL_MS, unclaimed } from './station.ts'
 import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import { empty, gears, find, label, crystals, end, start, modeName, nextMode, stageName, waveLimit, validDifficulty } from './state.ts'
+import { empty, gears, find, label, crystals, end, start, modeName, nextMode, stageName, waveLimit, validDifficulty, unlockedDifficulty, canLaunch } from './state.ts'
 import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
@@ -174,6 +174,10 @@ export class Client extends Panel {
         }
         if (this.dialog.open) return
         const k = e.key.toLowerCase()
+        if (this.page === 'selection' && (k === 'arrowleft' || k === 'arrowright')) {
+          e.preventDefault()
+          return this.action(k === 'arrowleft' ? 'difficulty -1' : 'difficulty 1')
+        }
         if (
           this.page === 'battle' &&
           ['w', 'a', 's', 'd', 'arrowleft', 'arrowup', 'arrowright', 'arrowdown'].includes(k)
@@ -313,8 +317,8 @@ export class Client extends Panel {
       '开发者选项',
       '<h3>序章</h3>' +
         row(option('auto', '自动'), option('on', '开'), option('off', '关')) +
-        '<p>自动模式仅首次预选序章。开启时每次预选序章，关闭时只显示战役难度。</p>' +
-        '<p aria-live="polite">下次选关默认选择「' +
+        '<p>自动模式仅首次直接进入序章。开启时每次新局直接进入序章，关闭时进入正式战役选关。</p>' +
+        '<p aria-live="polite">下次开始游戏将进入「' +
         modeName(nextMode(this.profile, selected)) +
         '」。继续游戏不受影响。</p>',
     )
@@ -358,7 +362,7 @@ export class Client extends Panel {
         this.app.innerHTML = this.home(this.profile)
         break
       case 'selection':
-        this.app.innerHTML = this.selection(this.selectedDifficulty, nextMode(this.profile, this.options.prologue) === 'prologue')
+        this.app.innerHTML = this.selection(this.selectedDifficulty, this.profile)
         break
       case 'choose':
         this.app.innerHTML = this.choose(s)
@@ -496,14 +500,14 @@ export class Client extends Panel {
     )
   }
   start() {
-    const level = this.selectedDifficulty
-    const mode = level === -1 ? 'prologue' : 'campaign'
-    if (mode === 'prologue' ? nextMode(this.profile, this.options.prologue) !== mode : !validDifficulty(level)) return
+    const mode = nextMode(this.profile, this.options.prologue)
+    const level = mode === 'prologue' ? 0 : this.selectedDifficulty
+    if (mode === 'campaign' && !canLaunch(this.profile, level)) return
     void this.commit(
       (s, p) => {
         if (s) end(p, '放弃', Date.now())
         p.ending = false
-        p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode, Math.max(0, level))
+        p.active = start(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode, level)
       },
       () => this.resume(),
     )
@@ -893,8 +897,8 @@ export class Client extends Panel {
       case 'help':
         return this.box(
           '庭园守则',
-          `<p>首次选关默认序章，也可直接选择难度 0～5 进入正式战役。主菜单的「开发者选项」可更改此设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
-    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。难度逐级叠加。首波 20 秒，之后每波延长 5 秒，最长 60 秒。第十波挑战月蚀庭主，难度 5 继续至第二十波击败星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
+          `<p>首次开始游戏直接进入序章，此后开始新局可选择正式战役。主菜单的「开发者选项」可更改序章设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
+    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 20 秒，之后每波延长 5 秒，最长 60 秒。第十波挑战月蚀庭主，难度 5 继续至第二十波击败星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
     <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成需要三枚同级元素，金色和普通各占一格。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖入红色垃圾桶松手即销毁，无返还。点击老虎机右侧的摇杆抽奖。商店与老虎机共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
     <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
@@ -976,20 +980,25 @@ export class Client extends Panel {
           (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
           () => this.endUI(),
         )
-      case 'start':
-        this.selectedDifficulty = nextMode(this.profile, this.options.prologue) === 'prologue'
-          ? -1
-          : s?.difficulty ?? 0
+      case 'start': {
+        if (nextMode(this.profile, this.options.prologue) === 'prologue')
+          return s ? this.stopRun('prologue') : this.start()
+        const highest = unlockedDifficulty(this.profile)
+        this.selectedDifficulty = s?.mode === 'campaign' ? Math.min(s.difficulty, highest) : highest
         return this.show('selection')
+      }
       case 'map':
-        this.app.querySelector<HTMLButtonElement>('.paths [aria-pressed="true"]')?.focus()
+        this.app.querySelector<HTMLButtonElement>('.tiers button:enabled')?.focus()
         return
-      case 'difficulty':
-        if (!validDifficulty(i) && !(i === -1 && nextMode(this.profile, this.options.prologue) === 'prologue')) return
-        this.selectedDifficulty = i
+      case 'difficulty': {
+        const level = this.selectedDifficulty + i
+        if (this.page !== 'selection' || Math.abs(i) !== 1 || !validDifficulty(level)) return
+        this.selectedDifficulty = level
         return this.show('selection')
+      }
       case 'launch':
-        return s ? this.stopRun(this.selectedDifficulty === -1 ? 'prologue' : 'campaign') : this.start()
+        if (this.page !== 'selection' || !canLaunch(this.profile, this.selectedDifficulty)) return
+        return s ? this.stopRun('campaign') : this.start()
       case 'new':
         return this.start()
       case 'resume':

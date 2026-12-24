@@ -119,9 +119,26 @@ export type Profile = {
   crystal: number
   grants: Record<string, number>
   won: boolean
+  clearedDifficulties: number[]
   reports: Report[]
   active: Run | null
   ending: boolean
+}
+// Keep wins outside the ten-report history. Old high-level victories only count
+// towards the next tier after any earlier gaps have been cleared.
+export function unlockedDifficulty(p: Profile) {
+  const first = difficulties.findIndex((_, i) => !p.clearedDifficulties.includes(i))
+  return first < 0 ? difficulties.length - 1 : first
+}
+export function canLaunch(p: Profile, level: number) {
+  return validDifficulty(level) && level <= unlockedDifficulty(p)
+}
+export function recordClear(p: Profile, result: Pick<Report, 'mode' | 'difficulty' | 'end' | 'done'>) {
+  const level = result.difficulty ?? 0
+  if (
+    result.mode === 'campaign' && result.end === '胜利' && validDifficulty(level) &&
+    result.done === waveLimit(result) && !p.clearedDifficulties.includes(level)
+  ) p.clearedDifficulties.push(level)
 }
 export type PrologueSetting = 'auto' | 'on' | 'off'
 
@@ -143,6 +160,7 @@ export const empty = (): Profile => ({
   crystal: 0,
   grants: {},
   won: false,
+  clearedDifficulties: [],
   reports: [],
   active: null,
   ending: false,
@@ -384,6 +402,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
     },
     ...p.reports,
   ].slice(0, 10)
+  recordClear(p, p.reports[0]!)
   p.active = null
   p.ending = true
 }

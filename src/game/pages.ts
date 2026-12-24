@@ -16,6 +16,7 @@ import {
   stageName,
   waveLimit,
   difficulties,
+  canLaunch,
   challenge,
 } from './state.ts'
 import type { Gem, Profile, Run, Report } from './state.ts'
@@ -77,13 +78,11 @@ export class Panel {
     <small>水晶 ${p.crystal}　·　${s ? stageName(s) + ' · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波' : '炼金温室 · 六档难度'}</small>
   </div></section>`
   }
-  selection(level: number, intro: boolean) {
-    const tutorial = intro && level < 0
+  selection(level: number, profile: Profile) {
     const rule = challenge(level)
     const long = level === 5
-    const tiers = difficulties.map((name, n) =>
-      `<button type="button" data-do="difficulty ${n}" aria-pressed="${n === level}" aria-label="难度 ${n} ${name}">
-        <b>${n}</b><span>${name}</span></button>`).join('')
+    const locked = !canLaunch(profile, level)
+    const status = locked ? '未解锁' : profile.clearedDifficulties.includes(level) ? '已通关' : '可挑战'
     return title('选择关卡') +
       `<section class="journey">
         <button class="map-card" data-do="map" aria-pressed="true" aria-label="地图 1 炼金温室，已选中">
@@ -98,17 +97,19 @@ export class Panel {
           <strong>炼金温室</strong><small>月 影 庭 园</small>
         </button>
         <div class="paths">
-          <div class="path-heading"><strong>选择难度</strong>${intro ?
-            `<button data-do="difficulty -1" aria-pressed="${tutorial}">新手序章</button>` : '<span>正式战役</span>'}</div>
-          <div role="group" aria-label="正式战役难度" class="tiers">${tiers}</div>
-          <div class="edict" aria-live="polite">
-            <h3>${tutorial ? '序章 · 初入庭园' : '难度 ' + level + ' · ' + difficulties[level]}<span>${long ? 20 : 10} 波</span></h3>
-            ${tutorial ? '<p>前三波跟随指引，生命最低 1 点。击败庭主幻影后保留阵容，继续挑战至第 10 波。</p>' :
-              `<p>${rule.elitePercent ? '金边精英 ' + rule.elitePercent + '% · 双倍生命' : '无精英敌人'}　·　${rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'}</p>
-              <p>第 10 波　月蚀庭主${rule.bossMultiplier > 1 ? ' · 首领生命 ×3' : ''}</p>
-              ${long ? '<p>第 11 波起生命递增，第 20 波迎战星葬女皇</p>' : ''}`}
+          <div class="path-heading"><strong>正式战役</strong><span>${status}</span></div>
+          <div role="group" aria-label="选择难度" class="tiers">
+            ${btn('‹', 'difficulty -1', 'tier-arrow', level === 0, '降低难度')}
+            <strong aria-live="polite">难度 ${level}</strong>
+            ${btn('›', 'difficulty 1', 'tier-arrow', level === difficulties.length - 1, '提高难度')}
           </div>
-          ${btn(tutorial ? '进入序章　›' : '进入战役　›', 'launch', 'gold')}
+          <div class="edict" aria-live="polite">
+            <h3>${difficulties[level]}<span>${long ? 20 : 10} 波</span></h3>
+            <p>${rule.elitePercent ? '金边精英 ' + rule.elitePercent + '% · 双倍生命' : '无精英敌人'}　·　${rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'}</p>
+            <p>第 10 波　月蚀庭主${rule.bossMultiplier > 1 ? ' · 首领生命 ×3' : ''}</p>
+            ${long ? '<p>第 11 波起生命递增，第 20 波迎战星葬女皇</p>' : ''}
+          </div>
+          ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
         </div>
       </section>`
   }

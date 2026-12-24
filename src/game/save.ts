@@ -1,6 +1,6 @@
 import { validGuide } from './tutorial.ts'
 import { stockOffers } from './prep.ts'
-import { validDifficulty, waveLimit, GOLD_REWARD_COST, statsFor, boosts, elements, empty, rules, gears } from './state.ts'
+import { recordClear, validDifficulty, waveLimit, GOLD_REWARD_COST, statsFor, boosts, elements, empty, rules, gears } from './state.ts'
 import type { Profile, Run } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
@@ -44,6 +44,12 @@ export function validate(p: Profile) {
     !Number.isSafeInteger(p.crystal)
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
+  if (p.clearedDifficulties === undefined) {
+    p.clearedDifficulties = []
+    for (const report of p.reports) recordClear(p, report)
+  } else if (!Array.isArray(p.clearedDifficulties) || !p.clearedDifficulties.every(validDifficulty)) {
+    throw Error('战役通关记录异常，原数据已保留。')
+  }
   const tutorialSeen = (p as unknown as { tutorialSeen?: unknown }).tutorialSeen
   if (tutorialSeen === undefined) p.tutorialSeen = !!(p.active || p.reports.length)
   else if (typeof tutorialSeen !== 'boolean') throw Error('新手引导记录异常，原数据已保留。')
