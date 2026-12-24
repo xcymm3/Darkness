@@ -120,8 +120,10 @@ export function attachInspect(
     return el.matches('.gear-cell') ? el.querySelector<HTMLElement>('[data-gear]') : el
   }
   let tracking = -1
+  let pinnedGear = false
   function hide() {
     tracking = -1
+    pinnedGear = false
     window.clearTimeout(timer)
     tip.remove()
     source = null
@@ -140,7 +142,7 @@ export function attachInspect(
   root.addEventListener(
     'pointerover',
     (e) => {
-      if (e.pointerType !== 'mouse' || e.buttons) return
+      if (e.pointerType !== 'mouse' || e.buttons || tracking !== -1 || pinnedGear) return
       const el = target(e)
       if (el) show(el)
     },
@@ -149,6 +151,7 @@ export function attachInspect(
   root.addEventListener(
     'pointerout',
     (e) => {
+      if (e.pointerType !== 'mouse' || pinnedGear) return
       if (source && !(e.relatedTarget instanceof Node && source.contains(e.relatedTarget))) hide()
     },
     opts,
@@ -156,6 +159,7 @@ export function attachInspect(
   root.addEventListener(
     'focusin',
     (e) => {
+      if (tracking !== -1 || pinnedGear) return
       const el = target(e)
       if (el && el.matches(':focus-visible')) show(el)
     },
@@ -164,7 +168,7 @@ export function attachInspect(
   root.addEventListener(
     'focusout',
     () => {
-      if (source) hide()
+      if (source && !pinnedGear) hide()
     },
     opts,
   )
@@ -194,7 +198,12 @@ export function attachInspect(
         cancelDrag()
         if (holdAction(!!el.dataset.prize, stageTouch(), el.dataset.zone) === 'stage')
           stage(Number(el.dataset.prize ?? el.dataset.id))
-        else show(el)
+        else {
+          show(el)
+          // Touch release produces pointerout and often a synthetic click.
+          // Leave the price readable until the next press, even in a rotated webview.
+          pinnedGear = source === el && !!el.dataset.gear
+        }
       }, HOLD_MS)
     },
     opts,
@@ -216,21 +225,29 @@ export function attachInspect(
   root.addEventListener(
     'click',
     (e) => {
-      hide()
-      if (suppress && (e.detail || ('pointerType' in e && e.pointerType))) {
+      if (suppress) {
         suppress = false
         e.preventDefault()
         e.stopPropagation()
+        return
       }
+      hide()
     },
     opts,
   )
-  const end = (e: PointerEvent) => {
+  root.addEventListener('keydown', () => {
+    suppress = false
+    if (pinnedGear) hide()
+  }, opts)
+  window.addEventListener('pointerup', (e) => {
+    if (e.isPrimary && !pinnedGear) hide()
+  }, opts)
+  window.addEventListener('pointercancel', (e) => {
     if (e.isPrimary) hide()
-  }
-  window.addEventListener('pointerup', end, opts)
-  window.addEventListener('pointercancel', end, opts)
-  window.addEventListener('blur', hide, opts)
+  }, opts)
+  // Capturing blur here also catches a previously focused button losing focus
+  // on the first touch, which would clear the newly scheduled hold timer.
+  window.addEventListener('blur', hide, { signal })
   window.addEventListener('resize', hide, opts)
   window.addEventListener('scroll', hide, opts)
   signal.addEventListener('abort', hide)
