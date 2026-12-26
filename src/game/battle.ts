@@ -126,7 +126,7 @@ export type Mob = Point & {
   recoilAt: number
   release?: { kind: string; time: number; theta: number; phase: number }
 }
-type Cast = { slot: number; b: Build; n: number; round: number }
+type Cast = { slot: number; b: Build; n: number; round: number; volley?: boolean }
 type Art = { poison?: PoisonForm; wind?: WindForm; shadow?: ShadowForm }
 export type Fx = Point &
   Art & {
@@ -579,8 +579,17 @@ export class Battle {
       }
     }
     const haste = k !== 7 && k !== 8 && this.mobs.some((o) => o.k === 7 && o.hp > 0 && dist(e, o) <= 92)
-    const speed = (e.speed * (haste ? 1.2 : 1) * (1 - (e.until > now ? e.slow : 0))) / 60
+    const speed = (e.speed * (haste ? 1.2 : 1) * (1 - this.slowAmount(e))) / 60
     step(e, p, Math.min(d, speed))
+  }
+  private slowAmount(e: Mob) {
+    const slow = e.until > this.time ? e.slow : 0
+    if (!this.item('T3') || e.k === 10) return slow
+    // The butterfly depends on live marks, not on how recently damage ticked.
+    let count = 0
+    for (const t in e.marks)
+      if (e.marks[t]! > this.time && ++count === 3) return Math.max(slow, e.k === 8 ? 0.15 : 0.3)
+    return slow
   }
   slow(e: Mob, n: number, duration: number) {
     if (e.k === 10) return
@@ -592,7 +601,6 @@ export class Battle {
     if (e.hp <= 0) return
     const t = c.b.g.t
     const count = Object.values(e.marks).filter((v) => v > this.time).length
-    if (count >= 3 && this.item('T3')) this.slow(e, 0.3, 0.4)
     const amp = 1 + (e.marks[5]! > this.time ? 0.2 : 0) + count * 0.2 * this.item('T3')
     const b = c.b
     const conditional =
@@ -671,9 +679,14 @@ export class Battle {
     e.marks[t] = this.time + duration
     // The small pips show up to five live poison applications, never a lifetime total.
     if (stack) {
-      const active = (e.venomUntil ?? []).filter((end) => end > this.time)
+      // Normal poison refreshes the status but contributes no stack. Expired
+      // stacks cannot prime a later burst, even with Plague Source equipped.
+      const active = (e.venomUntil ?? []).filter((end) => end + 1e-6 >= this.time)
       e.venomUntil = [...active.slice(-4), this.time + duration]
-      if (advanced(g) && version % 5 === 0) this.later(0, () => this.blast(e, c, 65, 2))
+      if (advanced(g) && e.venomUntil.length === 5) {
+        e.venomUntil = []
+        this.later(0, () => this.blast(e, c, 65, 2))
+      }
       // Each venom stack keeps its own caster, round and lifetime.
       for (let i = 1; i <= duration; i++) this.later(i, () => this.damage(e, c.n * 0.5, c))
     } else {
@@ -721,7 +734,7 @@ export class Battle {
     const crit = rand(this.run, 'battle', 10000) < c.b.crit * 10000
     if (t === 0 || t === 3) this.dot(e, c, t)
     if (t === 1) {
-      const shatter = c.b.g.route === 2 && advanced(c.b.g) && e.freeze > now
+      const shatter = c.b.g.route === 2 && advanced(c.b.g) && e.marks[1]! > now
       if (e.marks[1]! > now && this.item('F2')) scale *= 1.5
       e.counts.ice = (e.counts.ice ?? 0) + 1
       if (e.counts.ice % 2 === 0) {
@@ -793,7 +806,7 @@ export class Battle {
     const speed = 440
     const distance = dist(p, e),
       moving = e.freeze <= this.time && !e.warn && e.wait <= this.time
-    const approach = moving ? e.speed * (e.until > this.time ? 1 - e.slow : 1) : 0
+    const approach = moving ? e.speed * (1 - this.slowAmount(e)) : 0
     const point = offset(
       e,
       Math.min(distance, approach * (distance / (speed + approach) + 0.12)),
@@ -977,7 +990,7 @@ export class Battle {
         for (const e of this.near(p, radius)) {
           if (r === 1 && !max && dist(p, e) < 48) continue
           if (max) this.slow(e, 0.45, 1)
-          this.hit(e, c, r === 2 ? (max && e.freeze > this.time ? 4 : 1.65) : 1)
+          this.hit(e, c, r === 2 ? (max && e.marks[1]! > this.time ? 4 : 1.65) : 1)
         }
       } else if (r === 3) {
         line(p, theta, 200, 16)
@@ -1058,13 +1071,10 @@ export class Battle {
         for (const e of this.near(p, 115)) if (e.k !== 8 && e.k !== 10) step(e, p, -22)
         if (max) this.shield = this.time + c.b.interval + 0.03
       } else if (r === 3) {
-        if(c.b.pattern==='trail') blade(0)
+        if (c.b.pattern === 'trail') blade(0)
         this.fx(p, t, 'zone', 55, 1, { wind, theta: theta })
         for (let i = 0; i < 5; i++) this.later(0.2 * i, () => area(p, 55, 0.42))
-        if (max && this.travel >= 75) {
-          this.travel -= 75
-          for (let i = 0; i < 6; i++) blade(i)
-        }
+        if (c.volley) for (let i = 0; i < 6; i++) blade(i)
       } else for (let i = 0; i < count; i++) this.later(i * 0.028, () => blade(i))
     }
   }
@@ -1101,8 +1111,15 @@ export class Battle {
     const c = { b, slot, round, n: b.base * (1 + b.damage) }
     this.cool[slot] = this.time + b.interval
     const strike = () => {
-      const victim = target.hp > 0 ? target : this.closest(lead)[0]
-      if (!victim || dist(lead, victim) > range) return
+      // Repeats must respect the familiar's reach and its targeting rule.
+      let victim: Mob | undefined = target
+      if (target.hp <= 0 || !this.visible(target) || dist(lead, target) > range) {
+        const candidates = this.targets().filter((e) => dist(lead, e) <= range)
+        victim = route === 3
+          ? candidates.sort((a, b) => b.hp - a.hp || a.id - b.id)[0]
+          : this.closest(lead, candidates)[0]
+      }
+      if (!victim) return
       for (const pet of pack) pet.strike = this.time + 0.18
       if (route <= 0) {
         const list = this.closest(lead)
@@ -1157,30 +1174,40 @@ export class Battle {
           })
         : []
       if (!orbit && this.cool[slot]! > this.time + 1e-6) return
-      const list = this.closest(
-        p,
-        this.targets().filter((e) => {
-          const d = dist(p, e)
-          if (orbit)
-            return (
-              (e.counts['orbit' + slot] ?? 0) <= this.time &&
-              balls.some((o) => dist(o, e) <= (e.k === 8 ? 39 : 24))
-            )
-          if (b.pattern === 'snow' || b.pattern === 'hail') return d <= (b.pattern === 'hail' ? 152 : 120)
-          if (t === 1) return r === 1 ? d <= 96 && (advanced(b.g) || d >= 48) : d <= (r === 3 ? 205 : 132)
-          if (t === 2) return r === 3 || d <= (r === 1 ? 250 : 155)
-          if (t === 4 && r === 2) return d <= 115
-          return true
-        }),
-      )
+      const targets = () =>
+        this.closest(
+          p,
+          this.targets().filter((e) => {
+            const d = dist(p, e)
+            if (orbit)
+              return (
+                (e.counts['orbit' + slot] ?? 0) <= this.time &&
+                balls.some((o) => dist(o, e) <= (e.k === 8 ? 39 : 24))
+              )
+            if (b.pattern === 'snow' || b.pattern === 'hail') return d <= (b.pattern === 'hail' ? 152 : 120)
+            if (t === 1) return r === 1 ? d <= 96 && (advanced(b.g) || d >= 48) : d <= (r === 3 ? 205 : 132)
+            if (t === 2) return r === 3 || d <= (r === 1 ? 250 : 155)
+            if (t === 4 && r === 2) return d <= 115
+            return true
+          }),
+        )
+      const list = targets()
       if (!list.length) return
       if (orbit) for (const e of list) e.counts['orbit' + slot] = this.time + b.interval
       this.cool[slot] = this.time + b.interval
       const round = ++this.rounds[slot]!
-      const c = { b, slot, n: b.base * (1 + b.damage), round }
+      // A repeated cast inherits the original volley, without paying travel twice.
+      const volley = t === 4 && r === 3 && advanced(b.g) && this.travel >= 75
+      if (volley) this.travel -= 75
+      const c = { b, slot, n: b.base * (1 + b.damage), round, volley }
       this.cast(c, list[0]!, list)
       const extra = Number(round % 5 === 0 && this.item('G5')) + Number(b.mode === 'echo')
-      for (let i = 0; i < extra; i++) this.later(0.08 * (i + 1), () => this.cast(c, list[0]!, list))
+      for (let i = 0; i < extra; i++)
+        this.later(0.08 * (i + 1), () => {
+          // Orbit repeats the contact that just triggered it, not a new collision.
+          const live = orbit ? list.filter((e) => e.hp > 0 && this.visible(e)) : targets()
+          if (live.length) this.cast(c, live[0]!, live)
+        })
     })
   }
   advance(dx: number, dy: number, safe = false) {

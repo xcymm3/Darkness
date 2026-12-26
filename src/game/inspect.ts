@@ -1,6 +1,6 @@
 import { progress, yieldXP, qualityRates, schools } from './growth.ts'
 import { moved, holdAction, HOLD_MS, viewport } from './viewport.ts'
-import { build, crownStacks, find, gears, label, rarities, reelNames } from './state.ts'
+import { build, crownStacks, familiarBonus, find, gears, label, rarities, reelNames } from './state.ts'
 import type { Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
 import { description, terms, stats } from './pages.ts'
@@ -25,8 +25,12 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
     const item = gears[id]!,
       owned = s?.owned.find((o) => o.id === id)
     const stacks = s && owned && id === 'B7' ? crownStacks(s) : undefined
-    const effect =
+    let effect =
       stacks === undefined ? '' : '<p>当前伤害 +' + stacks * 2 + '%　暴伤 +' + stacks * 10 + '%</p>'
+    if (s && id === 'F6') {
+      const { count, percent } = familiarBonus(s)
+      effect = `<p>上阵召唤物 ${count} 只 · ${owned ? '当前' : '购入后'}伤害 +${percent}%</p>`
+    }
     const cost = s ? price(s, id) : item.price
     const rebate = s && !owned ? cashback(s, cost) : 0
     const offer = rebate

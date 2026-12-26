@@ -461,6 +461,10 @@ export function make(s: Run, t: number, options: { route?: number; quality?: num
   return g
 }
 export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (advanced(g) ? 5 : 3) : 1)
+export function familiarBonus(s: Run) {
+  const count = s.slots.reduce((n, g) => n + (g ? familiarCount(g) : 0), 0)
+  return { count, percent: Math.min(80, count * 8) }
+}
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
@@ -502,9 +506,7 @@ export function build(s: Run, g: Gem) {
       (1 + stacks(g) * 0.05) *
       (mode === 'heavy' ? 1.75 : mode === 'hunt' ? 1.65 : 1) *
       (count(10) ? 2.8 : 1) *
-      (g.t === 5 && gear('F6')
-        ? 1 + Math.min(0.8, team.reduce((n, x) => n + familiarCount(x), 0) * 0.08)
-        : 1) *
+      (g.t === 5 && gear('F6') ? 1 + familiarBonus(s).percent / 100 : 1) *
       [0, 1, 2.15, 3.5, 8][g.l]! *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,

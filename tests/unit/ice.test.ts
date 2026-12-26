@@ -77,7 +77,7 @@ test('冰环保留内圈空隙，永冻领域覆盖中心，新星半径正确�
         ring = enemy(75),
         far = enemy(114),
         outside = enemy(133)
-      far.freeze = 1
+      far.freeze = far.marks[1] = 1
       b.advance(0, 0)
       assert.equal(inner.hp < inner.max, route === 2 || l === 4)
       assert.ok(ring.hp < ring.max)
