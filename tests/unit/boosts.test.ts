@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { start, empty, end, make, boosts, WILD, seq } from '../../src/game/state.ts'
+import { start, empty, make, boosts, WILD, seq } from '../../src/game/state.ts'
 import {
   offer,
   choose,
@@ -30,11 +30,11 @@ function prep(...ids: string[]) {
   s.gold = 5000
   return s
 }
-test('15 项强化独立抽品质，候选与已选均不重复，允许同流派和三金', () => {
+test('20 项强化独立抽品质，候选与已选均不重复，允许同流派和三金', () => {
   const pool = Object.entries(boosts)
-  assert.equal(pool.length, 15)
+  assert.equal(pool.length, 20)
   const gold = pool.filter(([, b]) => b.gold).map(([id]) => id)
-  assert.deepEqual(gold, ['W5', 'E5', 'Q5'])
+  assert.deepEqual(gold, ['W5', 'E5', 'W10', 'E10'])
   const s = prep()
   let same = false,
     allGold = false,
@@ -136,78 +136,46 @@ test('黄金法则按实付净消费跨波结算，商人退回实际买价的�
   assert.equal(s.owned[0]!.paid, 105)
   s.stock[0] = 'B3'
   buy(s, 0)
-  assert.equal(s.netSpent, 168)
-  assert.equal(s.tray.length, 0)
-  assert.match(boostProgress(s), /168\/200/)
-  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 168)
+  assert.equal(s.netSpent, 18)
+  assert.equal(s.tray.length, 1)
+  assert.match(boostProgress(s), /18\/150/)
+  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 18)
   s.stock[0] = 'G3'
   buy(s, 0)
-  assert.equal(s.netSpent, 3)
+  assert.equal(s.netSpent, 53)
   assert.ok(s.tray[0]!.route >= 0)
   assert.equal(s.tray[0]!.l, 1)
   sell(s, 0)
   const next = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.equal(next.netSpent, -81)
+  assert.equal(next.netSpent, -31)
   assert.equal(next.tray.length, 1)
   next.stock[0] = 'B7'
   buy(next, 0)
   assert.equal(next.tray.length, 1)
 })
-test('金色基础 15%，黄金时代和优胜劣汰加算，天生优越独立追加词条', () => {
-  for (const [cards, rate] of [
-    [[], 0.15],
-    [['Q1'], 0.25],
-    [['Q5'], 0.45],
-    [['Q1', 'Q5'], 0.55],
-  ] as const) {
-    const s = prep(...cards, 'Q3')
-    let gold = 0,
-      extra = 0
-    for (let i = 0; i < 10000; i++) {
-      const g = make(s, 1)
-      const shiny = Number(g.route >= 0)
-      gold += shiny
-      extra += g.aff.length - 1 - shiny
-      assert.ok(g.aff.every((a) => a.q === 0))
-    }
-    assert.ok(Math.abs(gold / 10000 - rate) < 0.015)
-    assert.ok(Math.abs(extra / 10000 - 0.25) < 0.02)
-  }
-})
-test('优胜劣汰仅破碎一半普通元素，双生同路线不递归，命运馈赠每轮生效', () => {
-  const s = prep('Q5', 'Q4', 'Q2')
-  let normal = 0,
-    gold = 0,
-    twins = 0
-  for (let i = 0; i < 3000; i++) {
-    s.gold = 1e7
-    s.tray = []
-    if (i % 5 === 0) s.spins = 0
-    spin(s, hit)
-    const [a, b] = s.tray
-    if (i % 5 === 0) assert.ok(a && a.route >= 0)
-    if (!a) continue
-    if (a.route < 0) {
-      normal++
-      assert.ok(!b)
-      continue
-    }
-    gold++
-    if (b) {
-      twins++
-      assert.equal(s.tray.length, 2)
-      assert.deepEqual([a.t, a.route], [b.t, b.route])
-      assert.notEqual(a.id, b.id)
-      assert.notEqual(a.aff, b.aff)
-    }
-  }
-  assert.ok(Math.abs(normal / 2400 - 0.275) < 0.035)
-  assert.ok(Math.abs((gold - 600) / 2400 - 0.45) < 0.035)
-  assert.ok(Math.abs(twins / gold - 0.35) < 0.04)
+test('强化池只保留两流派，独立奖励与商店费用按每轮重置', () => {
+  assert.deepEqual([...new Set(Object.values(boosts).map((b) => b.family))], ['中奖流', '经济流'])
+  const s = prep('E6', 'E7', 'E8', 'E9', 'E10', 'W9', 'W10')
+  s.done = 2
+  offer(s)
+  assert.equal(s.gold, 5012)
+  s.stock[0] = 'G1'
+  buy(s, 0)
+  assert.equal(s.owned[0]!.paid, 20)
+  sell(s, 0)
+  s.stock[0] = 'G1'
+  buy(s, 0)
+  assert.equal(s.owned[0]!.paid, 25)
+  const gold = s.gold
+  spin(s, Array(9).fill(1))
+  assert.equal(s.tray.length, 18)
+  assert.equal(s.gold, gold - 10 + 32)
+  s.spins = 3
+  assert.equal(spinCost(s), 20)
 })
 test('满仓时黄金法则赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
-  s.netSpent = 190
+  s.netSpent = 140
   s.bag = s.bag.map(() => make(s, 1))
   spin(s, hit)
   assert.equal(s.tray[0]?.l, 1)

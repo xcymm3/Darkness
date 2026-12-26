@@ -1,38 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { make, build, empty, start, statsFor, find } from '../../src/game/state.ts'
-import { merge } from '../../src/game/prep.ts'
+import { make, build, empty, start } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
-import { validate } from '../../src/game/save.ts'
 
-test('主体决定类型，消除异系词条，兼容词条叠加', () => {
-  const s = start(240)
-  for (const [i, t] of [0, 0, 1].entries()) {
-    const g = make(s, t, { route: -1 })
-    g.aff = [
-      { bind: t, q: 0, kind: 0 },
-      { bind: -1, q: 0, kind: 1 },
-    ]
-    s.bag[i] = g
-  }
-  const copy = structuredClone(s)
-  const fire = find(s, merge(s, 1, [2, 3]))!,
-    ice = find(copy, merge(copy, 3, [1, 2]))!
-  assert.deepEqual([fire.t, fire.aff.length, ice.t, ice.aff.length], [0, 5, 1, 4])
-  assert.deepEqual(ice.stats, statsFor(1))
-  assert.equal(fire.l, 2)
-  assert.ok(fire.aff.every((a) => a.bind === -1 || a.bind === 0))
-})
-test('四级金色自动沿用主体形态，存档恢复不重抽', () => {
-  const s = start(34)
-  s.bag[0] = { ...make(s, 2, { route: 3 }), l: 3 }
-  s.bag[1] = { ...make(s, 1, { route: -1 }), l: 3 }
-  s.bag[2] = { ...make(s, 4, { route: 1 }), l: 3 }
-  const id = merge(s, 1, [2, 3])
-  const restored = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.equal(find(restored, id)!.route, 3)
-  assert.equal(restored.phase, 'prep')
-})
 test('同系、双系主副、三系阵容按上阵元素重新计算', () => {
   const s = start(21)
   const [a, b, c] = [0, 1, 2].map((t) => ({ ...make(s, t), aff: [] }))

@@ -1,5 +1,6 @@
+import { syncForm } from './growth.ts'
 import type { Run, Gem } from './state.ts'
-import { buy, choose, beginPrep, depart, merge, nudge, refill, spin } from './prep.ts'
+import { buy, choose, beginPrep, depart, evolve, merge, nudge, refill, spin } from './prep.ts'
 import { collect, moveGem, stageGem, type Bench } from './inventory.ts'
 
 const path = [
@@ -22,6 +23,7 @@ const path = [
   'fire',
   'ice',
   'merge',
+  'evolve',
   'result',
   'go',
   'move',
@@ -39,8 +41,8 @@ const boards = [
   [2, 1, 4, 1, 3, 1, 0, 0, 0],
   [2, 2, 2, 0, 3, 1, 5, 1, 4],
 ]
-const fire = { kind: 0, q: 0, bind: 0 }
-const ice = { kind: 0, q: 0, bind: 1 }
+const fire = { kind: 0, q: 0, bind: -1 }
+const ice = { kind: 2, q: 0, bind: -1 }
 const speed = { kind: 1, q: 0, bind: -1 }
 
 export class Lesson {
@@ -105,6 +107,8 @@ export class Lesson {
       case 'fire':
       case 'ice':
         return 'stagePrize ' + this.target!.id
+      case 'evolve':
+        return 'evolve 0'
       case 'choose':
         return 'choose E3'
       case 'buy':
@@ -132,10 +136,7 @@ export class Lesson {
     switch (this.step) {
       case 'spin':
         spin(s, boards[s.done]!)
-        this.reward(
-          s.done === 1 ? -1 : 0,
-          s.done === 0 ? [fire, speed] : s.done === 1 ? [fire] : [{ ...fire, bind: 2 }, speed],
-        )
+        this.reward(s.done === 2 ? 1 : 0, [s.done === 1 ? speed : fire])
         break
       case 'collect':
         collect(s, this.target!.id)
@@ -145,7 +146,7 @@ export class Lesson {
         break
       case 'nudge':
         nudge(s, 1, 5)
-        this.reward(-1, [ice])
+        this.reward(0, [ice])
         break
       case 'main':
       case 'fire':
@@ -155,6 +156,9 @@ export class Lesson {
       case 'merge':
         merge(s, this.bench[1], [this.bench[0], this.bench[2]])
         this.bench = [0, 0, 0]
+        break
+      case 'evolve':
+        evolve(s, 0)
         break
       case 'go':
         depart(s)
@@ -175,9 +179,10 @@ export class Lesson {
     s.guide!.cursor++
     return true
   }
-  private reward(route: number, aff: Gem['aff']) {
+  private reward(quality: number, aff: Gem['aff']) {
     const g = this.run.tray[0]!
-    g.route = route
+    g.quality = quality
+    syncForm(g)
     g.aff = aff.map((a) => ({ ...a }))
   }
 }
@@ -194,7 +199,7 @@ export function finishGuidance(s: Run) {
   s.gold += grant
   s.waves.at(-1)!.income += grant
   if (s.done === 1) {
-    s.options = ['E3', 'E2', 'Q2']
+    s.options = ['E3', 'E2', 'W2']
     s.phase = 'choose'
   } else {
     beginPrep(s)
@@ -217,14 +222,12 @@ export function validGuide(s: Run) {
   const phase = l.step === 'move' ? 'fight' : l.step === 'choose' ? 'choose' : 'prep'
   if (
     s.phase !== phase ||
+    (l.step === 'evolve') !== !!s.evolution ||
     path.slice(0, g.cursor).filter((step) => step === 'move').length !== s.done ||
     s.waves.length !== s.done
   )
     return false
-  if (
-    ['collect', 'inspect', 'read', 'equip', 'main', 'fire', 'ice', 'result'].includes(l.step) &&
-    !l.target
-  )
+  if (['collect', 'inspect', 'read', 'equip', 'main', 'fire', 'ice', 'result'].includes(l.step) && !l.target)
     return false
   const expected = [
     l.step === 'ice' || l.step === 'merge' ? s.bag[0]?.id : 0,
@@ -242,22 +245,25 @@ export function guidance(lesson: Lesson): [string, string] {
         ['第一枚元素', '抽取火系副材', '为首领战补充火力'][s.done]!,
         [
           '点击右侧铜环，花 10 金抽奖。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
-          '抽价每轮重置。点击右侧铜环抽取一枚普通火球。抽奖和微调都会让下次价格增加 5 金。',
-          '点击右侧铜环抽奖。本次固定获得金色三重激光。第 4 波起自由抽奖。',
+          '抽价每轮重置。点击右侧铜环抽取一枚普通火弹。抽奖和微调都会让下次价格增加 5 金。',
+          '点击右侧铜环抽奖。本次固定获得稀有连锁闪电。第 4 波起自由抽奖。',
         ][s.done]!,
       ]
     case 'collect':
       return [
-        '收下' + ['三重火球', lesson.target!.t === 1 ? '双冰球' : '普通火球', '三重激光'][s.done]!,
+        '收下' + ['火弹', lesson.target!.t === 1 ? '环绕冰球' : '普通火弹', '连锁闪电'][s.done]!,
         '点亮起的落地元素收入仓库。' +
           (s.done === 1
             ? '自由战备时也可右键或长按落地元素送入工作台。'
-            : '金色元素自带特殊攻击和两条词条。'),
+            : '元素品质决定技能，词条品质单独随机。'),
       ]
     case 'inspect':
-      return ['查看词条', '鼠标悬停在仓库的火球上，或在手机上按住约半秒，查看它的两条词条。']
+      return ['查看词条', '鼠标悬停在仓库的火弹上，或在手机上按住约半秒，查看它的初始词条。']
     case 'read':
-      return ['读懂这枚火球', '火系伤害只对火元素生效。「自身」只强化这枚元素，「全体」影响所有出战元素。']
+      return [
+        '读懂这枚火弹',
+        '这枚火弹的词条使它的伤害提高 8%。「自身」只强化这枚元素，「全体」影响所有出战元素。',
+      ]
     case 'equip':
       return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']
     case 'go':
@@ -270,10 +276,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'choose':
       return ['选择精打细算', '第一波完成，额外获得 45 金币。点「确认选择」。前两次微调免费，仍会涨价。']
     case 'refresh':
-      return [
-        '刷新装备商店',
-        '守住第一波后商店开放。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。',
-      ]
+      return ['刷新装备商店', '守住第一波后商店开放。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。']
     case 'buy':
       return ['买下磨刀石', '点击磨刀石，花 25 金获得 20% 攻击力加成。装备自动生效。']
     case 'sale':
@@ -284,15 +287,23 @@ export function guidance(lesson: Lesson): [string, string] {
         '点中列下方的向下箭头，整列下移一格，顶部补入新符号。这次免费，抽价仍从 15 涨到 20 金。',
       ]
     case 'main':
-      return ['放入金色主体', '把出战栏的三重火球拖到工作台中间，或右键送入。主体决定系别、品质和技能。']
+      return ['放入吞噬主体', '把出战栏的火弹拖到工作台中间，或右键送入。主体决定系别、品质和技能。']
     case 'fire':
-      return ['叠加同系词条', '把普通火球拖到左副材格，或右键送入。两条火系伤害各加 4%，合成后共加 8%。']
+      return [
+        '吞噬获得经验',
+        '将另一枚火弹拖到左侧材料格，或右键送入。一级材料提供 1 点经验，材料词条不会转移。',
+      ]
     case 'ice':
-      return ['放入异系材料', '把双冰球拖到右副材格，或右键送入。冰系专属词条会消失，通用词条可以保留。']
+      return ['放入异系材料', '把环绕冰球拖到右侧，或右键送入。任何系别、品质都能提供经验。']
     case 'merge':
-      return ['三枚同级元素合成', '点「合成」。金色和普通都只算一枚。中间的三重火球会升到 2 级。']
+      return ['升至二级', '点击「吞噬」。两枚材料提供 2 点经验，主体将迎来唯一一次进化。']
+    case 'evolve':
+      return ['选择三重火弹', '选择方向会一起获得卡片上的第二条词条。这次选左边的三重火弹。']
     case 'result':
-      return ['核对合成结果', '火系伤害叠加，自身攻速保留。冰系伤害已丢失。升级后的主体留在原出战位。']
+      return [
+        '核对进化结果',
+        '主体留在出战位，保留原词条并新增攻速。三级、四级只提升数值，满级后每 10 点经验再增伤 5%。',
+      ]
     default:
       return ['', '']
   }

@@ -10,15 +10,7 @@ const snow = '#fff5da',
   ink = '#07192c'
 
 // Local artwork points right. The two facets share a thin unlit seam.
-function crystal(
-  g: Brush,
-  x: number,
-  y: number,
-  length: number,
-  width: number,
-  angle: number,
-  pale = false,
-) {
+function crystal(g: Brush, x: number, y: number, length: number, width: number, angle: number, pale = false) {
   g.save()
   g.translate(x, y)
   g.rotate(angle)
@@ -260,6 +252,28 @@ export function iceEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   g.save()
   g.translate(v.x, v.y)
   switch (v.style) {
+    case 'snowfall': {
+      g.globalAlpha = Math.min(0.8, (1 - t) * 2)
+      const halo = v.ice === 'halo'
+      const roll = reduced ? 0 : t
+      g.rotate(roll * 0.8)
+      // The thin broken ring outlines the actual hit area without hiding enemy attacks.
+      for (let i = 0; i < 8; i++) {
+        g.rotate(tau / 8)
+        arc(g, v.r, 0.08, 0.66, i % 2 ? cyan : snow, 1)
+        if (halo) {
+          arc(g, 60, 0.1, 0.72, blue, 1.4)
+          crystal(g, v.r - 26, 0, 21, 9, 0.1, true)
+        }
+        for (let j = 0; j < (reduced ? 1 : 3); j++) {
+          const a = i * 3 + j
+          const fall = (roll * 1.4 + a * 0.618) % 1
+          const x = (0.17 + ((a * 0.39) % 0.71)) * v.r
+          glint(g, x, fall * 40 - 20, 1.5 + 2.2 * Math.sin(fall * Math.PI), j % 2 ? cyan : snow)
+        }
+      }
+      break
+    }
     case 'orb':
       orbit(g, v, now, reduced)
       break

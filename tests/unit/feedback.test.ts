@@ -40,9 +40,7 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
     ],
   )
   assert.deepEqual(
-    spinning.map((col) =>
-      Array.from(col.matchAll(/data-type="(\d+)"/g), (m) => Number(m[1])).slice(0, 3),
-    ),
+    spinning.map((col) => Array.from(col.matchAll(/data-type="(\d+)"/g), (m) => Number(m[1])).slice(0, 3)),
     [
       [0, 3, 5],
       [1, 1, 1],
@@ -53,7 +51,7 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
 test('只有铜环可以抽奖，教程指向同一个入口，余额不足或转动中禁用', () => {
   const s = start(42),
     panel = new Panel(),
-    lesson = new Lesson(start(42,'preview','prologue'))
+    lesson = new Lesson(start(42, 'preview', 'prologue'))
   const html = panel.prep(s)
   assert.equal(lesson.selector, '[data-do="pay"]')
   assert.equal(html.match(/data-do="pay"/g)?.length, 1)
@@ -131,8 +129,7 @@ test('火球只能击中沿途第一只怪，毒瓶的落点在抛出后固定',
 test('30 血上限对回复和装备生效，原有风系存档保留词条和进度', () => {
   const p = empty(),
     s = (p.active = start(67)),
-    g = make(s, 4)
-  g.stats[0] = 4
+    g = make(s, 4, { quality: 0 })
   s.slots[0] = g
   s.owned = [{ id: 'G4', paid: 4, wave: 1 }]
   const data = validate(structuredClone(p)).active!
@@ -163,10 +160,11 @@ test('风刃仅削弱普通一级伤害，金色和二级仍用原值', () => {
   assert.equal(statsFor(4, -1, 2)[0], 3.5)
 })
 
-test('重置教程保留正式局，旧存档只调整普通一级风刃', () => {
+test('重置教程保留正式局，旧存档等待确认前不改变元素', () => {
   const p = empty(),
     s = (p.active = start(40))
   const wind = make(s, 4, { route: -1 })
+  Reflect.deleteProperty(s, 'elementVersion')
   wind.stats[0] = 3.5
   s.slots[0] = wind
   s.bag[0] = make(s, 4, { route: 0 })
@@ -174,7 +172,6 @@ test('重置教程保留正式局，旧存档只调整普通一级风刃', () =>
   p.tutorialSeen = false
   const saved = validate(structuredClone(p))
   assert.equal(saved.tutorialSeen, false)
-  wind.stats[0] = 3
   assert.deepEqual(saved, p)
   assert.deepEqual(validate(structuredClone(saved)), saved)
 })

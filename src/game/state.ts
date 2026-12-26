@@ -1,10 +1,11 @@
+import { aspect, qualityRoll, traitPool, traitRoll, syncForm, stacks } from './growth.ts'
+export { rarities } from './growth.ts'
 import config from '../catalog/garden.json' with { type: 'json' }
 import content from '../catalog/items.json' with { type: 'json' }
 import { parseCatalog } from '../catalog/parseCatalog.ts'
 export const cfg = parseCatalog(config)
 export const { preparation: rules } = cfg
-export const elements = ['火', '冰', '电', '毒', '风', '暗'],
-  rarities = ['普通', '金色']
+export const elements = ['火', '冰', '电', '毒', '风', '暗']
 export const reelNames = [...elements, '万能', '污染·裂痕', '污染·枯骨']
 export const WILD = elements.length
 export const enemies = [...content.enemies, '小芽', '宝箱']
@@ -14,7 +15,7 @@ export const boosts = Object.fromEntries(
     {
       name: name!,
       gold: quality === '金',
-      family: id![0] === 'W' ? '中奖流' : id![0] === 'E' ? '经济流' : '品质流',
+      family: id![0] === 'W' ? '中奖流' : '经济流',
       desc: desc!,
     },
   ]),
@@ -32,7 +33,7 @@ export const gears = Object.fromEntries(
   ]),
 )
 export const routes = content.routes
-export const types = ['火球', '双冰球', '激光', '毒瓶', '风刃', '黑猫使魔']
+export const types = ['火弹', '环绕冰球', '激光', '毒瓶', '风刃', '黑猫使魔']
 export const statsFor = (t: number, route = -1, level = 1): Gem['stats'] => [
   [10, 10, 14, 5, route < 0 && level === 1 ? 3 : 3.5, 12][t]!,
   [0.9, 0.6, 0.9, 1, 0.28, 0.7][t]!,
@@ -41,6 +42,10 @@ export const statsFor = (t: number, route = -1, level = 1): Gem['stats'] => [
 ]
 export type Trait = { bind: number; q: number; kind: number } // -1 自身、-2 全局，其余对应原元素
 export type Gem = {
+  quality: number
+  xp: number
+  evolution: number
+  advanced?: boolean
   id: number
   t: number
   l: number
@@ -81,7 +86,7 @@ export const CAMPAIGN_HEALTH = 1.25
 export const difficulties = ['初月', '金痕', '暴君', '血潮', '金潮', '永夜']
 export const validDifficulty = (n: number) => Number.isInteger(n) && n >= 0 && n <= 5
 type Stage = { mode?: Mode; difficulty?: number }
-export const waveLimit = (s: Stage) => s.mode === 'campaign' && s.difficulty === 5 ? 20 : 10
+export const waveLimit = (s: Stage) => (s.mode === 'campaign' && s.difficulty === 5 ? 20 : 10)
 export function stageName(s: Stage) {
   const n = s.difficulty ?? 0
   if (s.mode !== 'campaign' || !validDifficulty(n)) return modeName(s.mode)
@@ -136,9 +141,13 @@ export function canLaunch(p: Profile, level: number) {
 export function recordClear(p: Profile, result: Pick<Report, 'mode' | 'difficulty' | 'end' | 'done'>) {
   const level = result.difficulty ?? 0
   if (
-    result.mode === 'campaign' && result.end === '胜利' && validDifficulty(level) &&
-    result.done === waveLimit(result) && !p.clearedDifficulties.includes(level)
-  ) p.clearedDifficulties.push(level)
+    result.mode === 'campaign' &&
+    result.end === '胜利' &&
+    validDifficulty(level) &&
+    result.done === waveLimit(result) &&
+    !p.clearedDifficulties.includes(level)
+  )
+    p.clearedDifficulties.push(level)
 }
 export type PrologueSetting = 'auto' | 'on' | 'off'
 
@@ -173,9 +182,11 @@ export type Payline = {
   coins: number
 }
 export type Run = {
+  elementVersion: 2
+  evolution?: { id: number; choices: [Trait, Trait] }
   difficulty: number
   mode: Mode
-  guide?: { cursor: number; bench: [number, number, number] }
+  guide?: { cursor: number; bench: [number, number, number, ...number[]] }
   id: string
   seed: number
   rng: Record<string, number>
@@ -193,6 +204,7 @@ export type Run = {
   owned: Item[]
   stock: (string | null)[]
   locks: boolean[]
+  firstPurchase?: boolean
   refresh: number
   spins: number
   total: number
@@ -248,10 +260,10 @@ export function shuffle<T>(s: Run, key: string, list: T[]) {
   return list
 }
 export function start(seed: number, id = String(seed), mode: Mode = 'classic', difficulty = 0): Run {
-  if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0))
-    throw Error('难度无效')
+  if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0)) throw Error('难度无效')
   return {
     mode,
+    elementVersion: 2,
     difficulty,
     ...(mode === 'prologue' ? { guide: { cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -286,11 +298,14 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
 }
 export const own = (s: Run, id: string) => s.owned.filter((o) => o.id === id).length
 export const has = (s: Run, id: string) => s.cards.includes(id)
-export const active = (a: Trait, t: number) => a.bind < 0 || a.bind === t
-// 特殊路线随金色品质生成，升到四级时沿用同一条路线的进阶形态。
-export const isGold = (g: Gem) => g.route >= 0
-export const skill = (g: Gem) => (!isGold(g) ? types[g.t]! : routes[g.t * 4 + g.route]![g.l === 4 ? 1 : 0]!)
-// Base, then one pair per route in catalog order (gold, level four).
+// Legacy animation fixtures may provide a route without a progression descriptor.
+export const advanced = (g: Pick<Gem, 'advanced' | 'l'>) => g.advanced ?? g.l === 4
+export const skill = (g: Gem) =>
+  g.advanced !== undefined
+    ? aspect(g).name
+    : g.route < 0
+      ? types[g.t]!
+      : routes[g.t * 4 + g.route]![advanced(g) ? 1 : 0]!
 export const fireForms = [
   'ember',
   'triple',
@@ -363,18 +378,26 @@ export const shadowForms = [
   'king',
 ] as const
 export type ShadowForm = (typeof shadowForms)[number]
-const formIndex = (g: Pick<Gem, 'route' | 'l'>) => (g.route < 0 ? 0 : 1 + 2 * g.route + Number(g.l === 4))
-export const fireForm = (g: Pick<Gem, 'route' | 'l'>) => fireForms[formIndex(g)]!
-export const iceForm = (g: Pick<Gem, 'route' | 'l'>) => iceForms[formIndex(g)]!
-export const voltForm = (g: Pick<Gem, 'route' | 'l'>) => voltForms[formIndex(g)]!
-export const poisonForm = (g: Pick<Gem, 'route' | 'l'>) => poisonForms[formIndex(g)]!
-export const windForm = (g: Pick<Gem, 'route' | 'l'>) => windForms[formIndex(g)]!
-export const shadowForm = (g: Pick<Gem, 'route' | 'l'>) => shadowForms[formIndex(g)]!
+const formIndex = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) =>
+  g.route < 0 ? 0 : 1 + 2 * g.route + Number(advanced(g))
+export const fireForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => fireForms[formIndex(g)]!
+export const iceForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => iceForms[formIndex(g)]!
+export const voltForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => voltForms[formIndex(g)]!
+export const poisonForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => poisonForms[formIndex(g)]!
+export const windForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => windForms[formIndex(g)]!
+export const shadowForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => shadowForms[formIndex(g)]!
 export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null
 export const crystals = (done: number) =>
   done > 10 ? 40 + (done - 10) * 4 : [0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 40][done]!
+export const retiredBoosts: Record<string, string> = {
+  Q1: '黄金时代',
+  Q2: '命运馈赠',
+  Q3: '天生优越',
+  Q4: '幸运双生',
+  Q5: '优胜劣汰',
+}
 export function end(p: Profile, result: Report['end'], at: number) {
   const s = p.active
   if (!s || Object.hasOwn(p.grants, s.id)) return
@@ -396,7 +419,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
       at,
       waves: s.waves,
       cards: s.cards,
-      cardNames: s.cards.map((id) => boosts[id]!.name),
+      cardNames: s.cards.map((id) => boosts[id]?.name ?? retiredBoosts[id] ?? '旧版强化'),
       gear: s.owned,
       lost: s.lost,
     },
@@ -406,51 +429,48 @@ export function end(p: Profile, result: Report['end'], at: number) {
   p.active = null
   p.ending = true
 }
-export function value(a: Trait) {
-  return a.bind >= 0 ? 4 : a.bind === -2 ? 1 : a.kind === 3 ? 10 : 2
+export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
+  const q = traitRoll(rand(s, key))
+  const pool = traitPool[q]!.filter((k) => !exclude.includes(k))
+  const kind = pool[rand(s, key, pool.length)]!
+  return { bind: kind === 4 ? -2 : -1, q, kind }
 }
-export function traitName(a: Trait) {
-  return (
-    (a.bind === -2 ? '全体' : a.bind === -1 ? '自身' : elements[a.bind] + '系') +
-    ['伤害', '攻速', '暴击率', '暴击伤害'][a.kind]
-  )
-}
-function trait(s: Run, t: number, key: string): Trait {
-  const scope = rand(s, key)
-  const bind = scope < 55 ? t : scope < 90 ? -1 : -2
-  return { bind, q: 0, kind: bind >= 0 ? 0 : rand(s, key, bind === -2 ? 2 : 4) }
-}
-export const goldRate = (s: Run) => 15 + (has(s, 'Q1') ? 10 : 0) + (has(s, 'Q5') ? 30 : 0)
-export function make(
-  s: Run,
-  t: number,
-  options: { route?: number; guaranteed?: boolean; prize?: boolean } = {},
-): Gem {
-  const { prize, guaranteed } = options
-  const route = prize
-    ? rand(s, 'prize', 4)
-    : (options.route ?? (guaranteed || rand(s, 'quality') < goldRate(s) ? rand(s, 'quality', 4) : -1))
-  const count = prize ? 9 : (route >= 0 ? 2 : 1) + Number(has(s, 'Q3') && rand(s, 'aff') < 25)
-  return {
+export function make(s: Run, t: number, options: { route?: number; quality?: number } = {}): Gem {
+  const quality =
+    options.quality ??
+    (options.route === undefined ? qualityRoll(rand(s, 'quality')) : Number(options.route >= 0))
+  const g: Gem = {
     id: ++s.serial,
     t,
-    l: prize ? 3 : 1,
-    route,
+    l: 1,
+    xp: 0,
+    quality,
+    evolution: -1,
+    route: -1,
     lock: false,
-    stats: statsFor(t, route, prize ? 3 : 1),
-    aff: seq(count).map(() => trait(s, t, prize ? 'prize' : 'aff')),
+    stats: statsFor(t),
+    aff: [trait(s)],
   }
+  if (options.route !== undefined && options.route >= 0) {
+    g.route = options.route
+    g.stats = statsFor(t, g.route)
+  } else syncForm(g)
+  return g
 }
-export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (g.l === 4 ? 5 : 3) : 1)
+export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (advanced(g) ? 5 : 3) : 1)
 export const FREE_NUDGES = 2
-export const GOLD_REWARD_COST = 200
+export const GOLD_REWARD_COST = 150
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 50)) : 0)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
   const all = team.flatMap((x) => x.aff)
   const traits = [...all.filter((a) => a.bind === -2), ...g.aff.filter((a) => a.bind !== -2)]
-  const sum = (k: number) => traits.reduce((n, a) => n + (a.kind === k ? value(a) / 100 : 0), 0)
+  const count = (k: number) => traits.filter((a) => a.kind === k).length
+  const sum = (k: number) => count(k) * [0.08, 0.08, 0.05, 0.25][k]!
+  const form = g.advanced === undefined ? undefined : aspect(g)
+  const mode = form?.mode ?? 'normal'
+  const pattern = form?.pattern ?? 'standard'
   const gear = (id: string) => own(s, id)
   const triple = colors === 3 ? gear('T1') : 0
   const pair = colors === 2 && s.slots[0] ? gear('T2') : 0
@@ -459,24 +479,41 @@ export function build(s: Run, g: Gem) {
   const [atk, gap, chance, mult] = g.stats
   const speed =
     sum(1) +
+    count(9) * colors * 0.12 +
     0.2 * triple +
     0.6 * support +
     0.2 * vacant +
     0.15 * gear('G2') +
     (g.t === 4 ? 0.4 * gear('F5') : 0)
-  const boost = sum(0) + 0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02
+  const boost =
+    sum(0) +
+    count(4) * 0.04 +
+    count(8) * team.filter((x) => x.t === g.t).length * 0.15 +
+    0.35 * triple +
+    0.75 * vacant +
+    crownStacks(s) * 0.02
   return {
     g,
     base:
       atk *
+      (1 + stacks(g) * 0.05) *
+      (mode === 'heavy' ? 1.75 : mode === 'hunt' ? 1.65 : 1) *
+      (count(10) ? 2.8 : 1) *
       (g.t === 5 && gear('F6')
         ? 1 + Math.min(0.8, team.reduce((n, x) => n + familiarCount(x), 0) * 0.08)
         : 1) *
       [0, 1, 2.15, 3.5, 8][g.l]! *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
-    interval: gap / (1 + speed),
-    crit: chance / 100 + sum(2) + 0.15 * gear('G3'),
+    interval:
+      (gap * (mode === 'rapid' ? 0.65 : 1)) / (1 + speed) / (count(10) ? 0.5 : 1) / (count(11) ? 0.75 : 1),
+    pattern,
+    mode,
+    wounded: !!count(5),
+    full: !!count(6),
+    execute: !!count(7),
+    third: !!count(12),
+    crit: count(11) ? 1 : chance / 100 + sum(2) + 0.15 * gear('G3'),
     mult: mult / 100 + crownStacks(s) * 0.1 + sum(3) + 0.3 * gear('G3'),
   }
 }

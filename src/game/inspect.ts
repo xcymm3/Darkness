@@ -1,21 +1,11 @@
+import { progress, yieldXP, qualityRates, schools } from './growth.ts'
 import { moved, holdAction, HOLD_MS, viewport } from './viewport.ts'
-import {
-  build,
-  crownStacks,
-  find,
-  gears,
-  label,
-  rarities,
-  routes,
-  types,
-  reelNames,
-  statsFor,
-} from './state.ts'
+import { build, crownStacks, find, gears, label, rarities, reelNames } from './state.ts'
 import type { Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
-import { terms, stats } from './pages.ts'
+import { description, terms, stats } from './pages.ts'
 import { qualityOf } from './inventory.ts'
-import { refund, price } from './prep.ts'
+import { cashback, refund, price } from './prep.ts'
 
 const descriptions = [
   '直线火球，命中第一个敌人并点燃。',
@@ -37,11 +27,25 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
     const stacks = s && owned && id === 'B7' ? crownStacks(s) : undefined
     const effect =
       stacks === undefined ? '' : '<p>当前伤害 +' + stacks * 2 + '%　暴伤 +' + stacks * 10 + '%</p>'
-    return `<strong>${gearArt(id)}${item.name}</strong><p>${item.desc}</p>${effect}<small>唯一 · ${owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : '售价 ' + (s ? price(s, id) : item.price) + ' 金'}</small>`
+    const cost = s ? price(s, id) : item.price
+    const rebate = s && !owned ? cashback(s, cost) : 0
+    const offer = rebate
+      ? `首购需 ${cost} 金 · 立即返 ${rebate} 金 · 实付 ${cost - rebate} 金`
+      : '售价 ' + cost + ' 金'
+    return `<strong>${gearArt(id)}${item.name}</strong><p>${item.desc}</p>${effect}<small>唯一 · ${owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : offer}</small>`
   }
   if (data.type !== undefined) {
     const t = Number(data.type)
-    return `<strong>${icon(t)}${types[t] ?? reelNames[t]}</strong><p>${descriptions[t]}</p>${t < 6 ? '<small>初始攻击 ' + statsFor(t)[0] + ' · 间隔 ' + statsFor(t)[1] + 's</small>' : ''}`
+    const variants = schools[t]
+    const details = variants
+      ? variants
+          .map(
+            ({ base }, i) =>
+              `<span class="trait q${i}">${rarities[i]} · ${base.name}　${qualityRates[i]}%</span>`,
+          )
+          .join('<br>')
+      : descriptions[t]
+    return `<strong>${icon(t)}${reelNames[t]}${variants ? '系 · 中奖形态' : ''}</strong><p>${details}</p>`
   }
   if (!s) return ''
   const g = find(s, Number(data.prize ?? data.id))
@@ -50,15 +54,15 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
     b = build(s, g),
     on = s.slots.includes(g)
   const action = data.prize
-    ? '左键入库 · 右键合成'
+    ? '左键入库 · 右键吞噬'
     : data.zone === 'bench'
       ? '点击撤回'
       : data.zone
-        ? (on ? '左键卸下' : '左键上阵') + (g.l < 4 ? ' · 右键合成' : '')
+        ? (on ? '左键卸下' : '左键上阵') + ' · 右键吞噬'
         : ''
-  const desc = g.route >= 0 ? routes[g.t * 4 + g.route]![g.l === 4 ? 3 : 2] : descriptions[g.t]
+  const desc = description(g, descriptions[g.t]!)
   return `<strong class="q${q}">${icon(g)}${label(g)} <span>${rarities[q]}${g.lock ? ' · 锁' : ''}</span></strong>
- <p>${desc}</p><small>基础 · ${stats(g)}</small>
+ <p>${desc}</p><small>${progress(g)} · 作材料 +${yieldXP(g)} 经验</small><small>基础 · ${stats(g)}</small>
  ${on ? `<p>实战 · ${(b.base * (1 + b.damage)).toFixed(1)} 伤害 / ${b.interval.toFixed(2)}s · 暴击 ${Math.min(100, Math.round(b.crit * 100))}%</p>` : ''}
  <p class="affixes">${terms(g)}</p>${action ? '<small class="mouse-only">' + action + '</small>' : ''}`
 }
@@ -73,8 +77,7 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
   const right = r.right + 10 + w < innerWidth
   const left = r.left - w - 10 > 0
   tip.style.left =
-    Math.max(6, Math.min(innerWidth - w - 6, right ? r.right + 10 : left ? r.left - w - 10 : r.left)) +
-    'px'
+    Math.max(6, Math.min(innerWidth - w - 6, right ? r.right + 10 : left ? r.left - w - 10 : r.left)) + 'px'
   const y = left || right ? (r.top + r.bottom - h) / 2 : r.top > h + 10 ? r.top - h - 10 : r.bottom + 10
   tip.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px'
   const dialog = el.closest('dialog')
@@ -88,10 +91,7 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
       ) + 'px'
     tip.style.top =
       dialog.scrollTop +
-      Math.max(
-        0,
-        Math.min(dialog.clientHeight - h, parseFloat(tip.style.top) - box.top - dialog.clientTop),
-      ) +
+      Math.max(0, Math.min(dialog.clientHeight - h, parseFloat(tip.style.top) - box.top - dialog.clientTop)) +
       'px'
   }
 }
@@ -235,16 +235,28 @@ export function attachInspect(
     },
     opts,
   )
-  root.addEventListener('keydown', () => {
-    suppress = false
-    if (pinnedGear) hide()
-  }, opts)
-  window.addEventListener('pointerup', (e) => {
-    if (e.isPrimary && !pinnedGear) hide()
-  }, opts)
-  window.addEventListener('pointercancel', (e) => {
-    if (e.isPrimary) hide()
-  }, opts)
+  root.addEventListener(
+    'keydown',
+    () => {
+      suppress = false
+      if (pinnedGear) hide()
+    },
+    opts,
+  )
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.isPrimary && !pinnedGear) hide()
+    },
+    opts,
+  )
+  window.addEventListener(
+    'pointercancel',
+    (e) => {
+      if (e.isPrimary) hide()
+    },
+    opts,
+  )
   // Capturing blur here also catches a previously focused button losing focus
   // on the first touch, which would clear the newly scheduled hold timer.
   window.addEventListener('blur', hide, { signal })

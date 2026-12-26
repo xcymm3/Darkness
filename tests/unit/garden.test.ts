@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { boosts, gears, make, start, seq, find, empty, end, build, skill } from '../../src/game/state.ts'
-import { spin, spinCost, matches, merge, fill, equip, offer, buy, refill } from '../../src/game/prep.ts'
+import { boosts, gears, make, start, seq, empty, end, skill } from '../../src/game/state.ts'
+import { spin, spinCost, matches, evolve, merge, equip, offer, buy, refill } from '../../src/game/prep.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { validate, verifyWrite } from '../../src/game/save.ts'
 const miss = [0, 1, 0, 2, 3, 1, 1, 2, 3]
@@ -9,7 +9,7 @@ function prep() {
   const s = start(73)
   s.done = 1
   s.slots[0] = make(s, 0, { route: -1 })
-  s.slots[0].aff = [{ kind: 0, q: 0, bind: 0 }]
+  s.slots[0].aff = [{ kind: 0, q: 0, bind: -1 }]
   s.gold = 5000
   s.phase = 'prep'
   refill(s, false)
@@ -42,34 +42,35 @@ test('八线双倍、满仓和普通词条', () => {
   assert.equal(new Set(s.tray.map((g) => g.id)).size, 48)
   assert.equal(s.tray[0]!.aff[0]!.q, 0)
   assert.ok(s.bag.every((g) => !g))
-  assert.equal(Object.keys(boosts).length, 15)
+  assert.equal(Object.keys(boosts).length, 20)
 })
-test('同系三合一，锁定随产物保留，普通四级不变形', () => {
-  const p = empty(),
-    s = (p.active = prep())
-  s.slots[0]!.lock = true
-  for (const l of [1, 2, 3]) {
-    const a = s.slots[0]!
-    const m = [0, 1].map((i) => (s.bag[i] = { ...make(s, a.t, { route: -1 }), l }))
-    m[0]!.lock = true
+test('锁定主体吞噬跨系材料，锁定与出战状态随等级保留', () => {
+  const s = prep()
+  const base = s.slots[0]!
+  base.lock = true
+  for (const n of [2, 6, 18]) {
+    const parts = seq(n).map((i) => (s.bag[i] = make(s, i % 6)))
+    parts[0]!.lock = true
     assert.throws(() =>
       merge(
         s,
-        a.id,
-        m.map((x) => x.id),
+        base.id,
+        parts.map((g) => g.id),
       ),
     )
-    m[0]!.lock = false
+    parts[0]!.lock = false
     merge(
       s,
-      a.id,
-      m.map((x) => x.id),
+      base.id,
+      parts.map((g) => g.id),
     )
-    assert.equal(validate(structuredClone(p)).active!.phase, 'prep')
-    assert.ok(s.slots[0]!.lock)
+    if (s.evolution) evolve(s, 0)
+    assert.equal(s.slots[0], base)
+    assert.ok(base.lock)
+    assert.equal(skill(base), '三重火弹')
+    validate({ ...empty(), active: s })
   }
-  assert.equal(s.slots[0]!.l, 4)
-  assert.equal(s.slots[0]!.route, -1)
+  assert.equal(base.l, 4)
 })
 test('All 18 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
   assert.equal(Object.keys(gears).length, 18)
@@ -145,7 +146,7 @@ test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grant
   for (let i = 0; i < 6; i++) b.advance(0, 0)
   assert.equal(b.hp, 28)
   b.hp = 2
-  b.tick = b.duration*60-1
+  b.tick = b.duration * 60 - 1
   b.contact = 5
   b.advance(0, 0)
   assert.ok(b.win && b.over && b.hp <= 0)

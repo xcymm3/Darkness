@@ -1,7 +1,19 @@
+import { aspect, costFor, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
 import { stockOffers } from './prep.ts'
-import { recordClear, validDifficulty, waveLimit, GOLD_REWARD_COST, statsFor, boosts, elements, empty, rules, gears } from './state.ts'
-import type { Profile, Run } from './state.ts'
+import {
+  recordClear,
+  validDifficulty,
+  waveLimit,
+  GOLD_REWARD_COST,
+  boosts,
+  elements,
+  empty,
+  rules,
+  gears,
+  crystals,
+} from './state.ts'
+import type { Gem, Profile, Run, Trait } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
 // Retain display names for old reports without putting retired items back in the shop.
@@ -33,6 +45,68 @@ function migrateEquipment(s: Run) {
   if (replace.length && s.phase === 'prep' && s.done) stockOffers(s, replace)
 }
 
+function storedTrait(a: Trait) {
+  return !!a && Number.isInteger(a.q) && validTrait(a)
+}
+
+function validGrowth(g: Gem, pending: boolean) {
+  const evolved = g.l > 1 && !pending
+  if (
+    !Number.isInteger(g.t) ||
+    !elements[g.t] ||
+    ![1, 2, 3, 4].includes(g.l) ||
+    ![0, 1, 2, 3].includes(g.quality) ||
+    !Number.isSafeInteger(g.xp) ||
+    g.xp < 0 ||
+    (g.l < 4 && g.xp >= costFor(g.l)) ||
+    typeof g.lock !== 'boolean' ||
+    !(evolved ? [0, 1] : [-1]).includes(g.evolution) ||
+    !Array.isArray(g.aff) ||
+    g.aff.length !== 1 + Number(evolved) ||
+    ![...g.aff].every(storedTrait) ||
+    new Set(g.aff.map((a) => a.kind)).size !== g.aff.length ||
+    !Array.isArray(g.stats) ||
+    g.stats.length !== 4 ||
+    !g.stats.every(Number.isFinite) ||
+    !(g.stats[0] > 0 && g.stats[1] > 0 && g.stats[2] >= 0 && g.stats[3] >= 1)
+  )
+    return false
+  // A missing advanced flag would silently switch to the retired Lv.4 rule.
+  const form = aspect(g)
+  return g.route === form.route && g.advanced === form.advanced
+}
+
+function validateElements(s: Run) {
+  const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
+  if (!Number.isSafeInteger(s.serial) || s.serial < 0 || s.serial === Number.MAX_SAFE_INTEGER)
+    throw Error('元素编号异常，原数据已保留。')
+  const seen = new Set<number>()
+  const pending = s.evolution
+  let owner: Gem | undefined
+  for (const g of [...s.slots, ...s.bag, ...s.tray]) {
+    if (g === null) continue
+    if (!g || !Number.isSafeInteger(g.id) || g.id < 1 || g.id > s.serial || seen.has(g.id))
+      throw Error('元素编号异常，原数据已保留。')
+    seen.add(g.id)
+    if (!validGrowth(g, pending?.id === g.id)) throw Error('元素成长记录异常，已保留存档。')
+    if (pending?.id === g.id) owner = g
+  }
+  if ((!seen.size && !opening) || (s.phase === 'fight' && !s.slots.some(Boolean)))
+    throw Error('元素记录异常，原数据已保留。')
+  if (
+    pending !== undefined &&
+    (!pending ||
+      s.phase !== 'prep' ||
+      !owner ||
+      owner.l < 2 ||
+      !Array.isArray(pending.choices) ||
+      pending.choices.length !== 2 ||
+      ![...pending.choices].every(storedTrait) ||
+      new Set([...owner.aff, ...pending.choices].map((a) => a.kind)).size !== 3)
+  )
+    throw Error('进化选项异常，已保留存档。')
+}
+
 export function validate(p: Profile) {
   if (
     !p ||
@@ -57,22 +131,36 @@ export function validate(p: Profile) {
   if (s !== null) {
     if (
       !s ||
-      s.bag.length !== 36 ||
+      typeof s.id !== 'string' ||
+      !s.id ||
+      Object.hasOwn(p.grants, s.id) ||
+      !Array.isArray(s.bag) ||
+      s.bag.length !== rules.capacity ||
+      !Array.isArray(s.slots) ||
       s.slots.length !== 3 ||
+      !Array.isArray(s.cards) ||
+      !Array.isArray(s.owned) ||
+      !Array.isArray(s.waves) ||
       !Number.isInteger(s.done) ||
       s.done >= waveLimit(s) ||
       s.done < 0 ||
       !s.seed ||
-      !['fight', 'choose', 'prep', 'evolve'].includes(s.phase) ||
-      s.owned.length > 6 ||
-      s.owned.some((o) => !gears[o.id] && !retiredGear.has(o.id)) ||
-      new Set(s.owned.map((o) => o.id)).size !== s.owned.length ||
+      !['fight', 'choose', 'prep', 'evolve', 'rescue'].includes(s.phase) ||
       !Number.isSafeInteger(s.gold) ||
       s.gold < 0 ||
-      (s.phase === 'choose' && s.options.length !== 3)
+      (s.phase === 'choose' && (!Array.isArray(s.options) || s.options.length !== 3))
     )
       throw Error('活动对局无法读取，原数据已保留。')
-    // Existing runs keep their original balance, including unfinished opening preparations.
+    // Old active runs are read only. Settlement is an explicit player choice.
+    if (s.elementVersion === undefined) return p
+    if (s.elementVersion !== 2) throw Error('未知元素版本，已保留存档。')
+    if (
+      !['prep', 'fight', 'choose'].includes(s.phase) ||
+      s.owned.length > 6 ||
+      s.owned.some((o) => !gears[o.id] && !retiredGear.has(o.id)) ||
+      new Set(s.owned.map((o) => o.id)).size !== s.owned.length
+    )
+      throw Error('对局状态异常，原数据已保留。')
     s.mode ??= 'classic'
     if (s.difficulty === undefined) s.difficulty = 0
     if (!validDifficulty(s.difficulty) || (s.difficulty !== 0 && s.mode !== 'campaign'))
@@ -97,41 +185,7 @@ export function validate(p: Profile) {
     // Older builds kept mandatory tutorial targets in the real run.
     // The prologue tracks its own cursor and bench separately.
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
-    const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
-    const all = [...s.bag, ...s.slots, ...s.tray].filter((g) => g !== null)
-    // 老版本可能存于进化二选一界面。保留原产物，接续当时的首条路线。
-    if (String(s.phase) === 'evolve') {
-      const legacy = s as Run & { choices?: number[]; product?: number }
-      const product = all.find((g) => g.id === legacy.product)
-      const route = legacy.choices?.[0]
-      if (!product || product.l < 3 || route === undefined || ![0, 1, 2, 3].includes(route))
-        throw Error('旧进化记录异常，原数据已保留。')
-      product.route = route
-      s.phase = 'prep'
-      delete legacy.product
-      delete legacy.choices
-    }
-    for (const gem of all) {
-      if (gem?.t === 5 && gem.stats?.[0] === 20) gem.stats = statsFor(5)
-      if (gem?.t === 4 && (gem.stats?.[0] === 4 || gem.stats?.[0] === 3.5))
-        gem.stats[0] = statsFor(4, gem.route, gem.l)[0]
-      for (const a of gem.aff) {
-        if (a.q === 4) {
-          a.bind = a.kind >= 4 ? -2 : -1
-          a.kind = a.kind === 5 ? 1 : 0
-        }
-        a.q = 0
-      }
-    }
-    if (
-      (!all.length && !opening) ||
-      (s.phase === 'fight' && !s.slots.some(Boolean)) ||
-      new Set(all.map((g) => g.id)).size !== all.length ||
-      all.some(
-        (g) => g.t < 0 || g.t >= elements.length || !g.aff.length || ![-1, 0, 1, 2, 3].includes(g.route),
-      )
-    )
-      throw Error('元素记录异常，原数据已保留。')
+    validateElements(s)
     if (
       [...s.options, ...s.cards].some((id) => !boosts[id]) ||
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||
@@ -149,16 +203,48 @@ export function verifyWrite(current: Profile, next: Profile) {
   validate(next)
   if (next.receipt && next.receipt === current.receipt) return false
   if (current.rev + 1 !== next.rev) throw Error('进度已由另一页面更新，请重新读取。')
+  const old = current.active
+  if (old && next.active?.id === old.id && next.active.serial < old.serial)
+    throw Error('元素编号不能回退，原进度已保留。')
+  if (old && old.elementVersion === undefined) {
+    // Only the confirmed retirement transaction may replace a legacy run.
+    const report = next.reports[0]
+    const award = crystals(old.done)
+    if (
+      next.active ||
+      !next.ending ||
+      report?.id !== old.id ||
+      report.end !== '放弃' ||
+      report.done !== old.done ||
+      report.reward !== award ||
+      next.grants[old.id] !== award ||
+      next.crystal !== current.crystal + award
+    )
+      throw Error('请先确认结算旧版对局，原进度已保留。')
+  }
   return true
 }
+
+function readProfile(data: Profile | undefined) {
+  if (data === undefined) return empty()
+  // Only a genuine original profile gets the envelope upgrade. Keep the run
+  // untouched until confirmation and never write during a read transaction.
+  const version: number = data?.version
+  if (
+    version === 1 &&
+    data.tutorialSeen === undefined &&
+    data.clearedDifficulties === undefined &&
+    data.active?.elementVersion === undefined
+  )
+    return validate({ ...data, version: 2 })
+  return validate(data)
+}
+
 export async function openStore(name = SAVE) {
   const db = await new Promise<IDBDatabase>((ok, fail) => {
     const req = indexedDB.open(name, 2)
-    // Reset only the old game profile during the one-time database upgrade.
     req.onupgradeneeded = () => {
-      if (req.result.objectStoreNames.contains('save'))
-        req.transaction!.objectStore('save').delete('profile')
-      else req.result.createObjectStore('save')
+      if (!req.result.objectStoreNames.contains('save')) req.result.createObjectStore('save')
     }
     req.onerror = () => fail(req.error)
     req.onblocked = () => fail(Error('请关闭其他游戏页面后重试'))
@@ -173,7 +259,7 @@ export async function openStore(name = SAVE) {
       const req = table.get('profile')
       req.onsuccess = () => {
         try {
-          const current = validate(req.result === undefined ? empty() : req.result)
+          const current = readProfile(req.result)
           result = current
           if (next && verifyWrite(current, next)) {
             table.put(next, 'profile')

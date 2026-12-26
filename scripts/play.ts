@@ -1,10 +1,11 @@
 import { pathToFileURL } from 'node:url'
 import { Lesson } from '../src/game/tutorial.ts'
 import { validate } from '../src/game/save.ts'
-import { empty, start, waveLimit, isGold, skill, statsFor, type Mode, type Run } from '../src/game/state.ts'
+import { syncForm } from '../src/game/growth.ts'
+import { empty, start, waveLimit, skill, make, type Mode, type Run } from '../src/game/state.ts'
 import { Battle, starHit } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
-import { depart, choose, spin, spinCost, fill, merge, buy, price, equip } from '../src/game/prep.ts'
+import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip } from '../src/game/prep.ts'
 function prepareLesson(s: Run) {
   const l = new Lesson(s)
   while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
@@ -76,17 +77,20 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
     if (s.phase === 'choose')
       choose(
         s,
-        ['W3', 'W4', 'E5', 'W5', 'Q1', 'E3', 'W1', 'E4', 'Q2'].find((id) => s.options.includes(id)) ??
+        ['W3', 'W4', 'E5', 'W5', 'W8', 'E3', 'W1', 'E4', 'W2'].find((id) => s.options.includes(id)) ??
           s.options[0]!,
       )
-    for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) spin(s)
+    for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) {
+      spin(s)
+      s.waves.at(-1)!.spins++
+    }
     while (s.tray.length && s.bag.includes(null)) collect(s, s.tray[0]!.id)
-    // 先把金色形态放上阵，避免后续被当作普通元素的副材。
-    for (const g of s.bag.filter((g) => g && g.route >= 0)) {
+    // 先把高品质元素放上阵，避免后续被当作普通元素的副材。
+    for (const g of s.bag.filter((g) => g && g.quality > 0)) {
       if (!g) continue
       const slot = s.slots.includes(null)
         ? s.slots.indexOf(null)
-        : s.slots.findIndex((x) => x && x.l <= g.l && x.route < 0)
+        : s.slots.findIndex((x) => x && x.l <= g.l && x.quality < g.quality)
       if (slot >= 0) equip(s, g.id, slot)
     }
     for (let i = 0; i < 3; i++)
@@ -94,27 +98,12 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
         const g = s.bag.find(Boolean)
         if (g) equip(s, g.id, i)
       }
-    for (let j = 0; j < 24; j++) {
-      const all = [...s.slots, ...s.bag]
-        .filter((g) => g !== null)
-        .sort((a, b) => Number(isGold(b)) - Number(isGold(a)) || b.l - a.l)
-      let combined = false
-      for (const base of all) {
-        if (base.l === 4) continue
-        const chosen = fill(s, base, [])
-        let left = 2 - chosen.length
-        for (const g of s.bag) {
-          if (!g || g === base || g.l !== base.l || chosen.includes(g.id) || !left) continue
-          chosen.push(g.id)
-          left--
-        }
-        if (!left) {
-          merge(s, base.id, chosen)
-          combined = true
-          break
-        }
-      }
-      if (!combined) break
+    const targets = s.slots.filter((g) => g !== null).sort((a, b) => b.quality - a.quality || b.l - a.l)
+    for (const g of s.bag) {
+      if (!g || !targets.length) continue
+      const base = targets.find((x) => x.l === 1) ?? targets.find((x) => x.l < 4) ?? targets[0]!
+      merge(s, base.id, [g.id])
+      if (s.evolution) evolve(s, 0)
     }
     for (let i = 0; i < s.stock.length; i++) {
       const id = s.stock[i]
@@ -143,15 +132,14 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const s = start(seed, String(seed), mode === 'campaign' ? 'campaign' : 'classic', difficulty)
     s.done = waveLimit(s) - 1
     s.phase = 'fight'
-    s.slots = [0, 1, 2].map((t) => ({
-      stats: statsFor(t, t === 0 ? 0 : 1, 3),
-      lock: false,
-      id: t + 1,
-      t,
-      l: 3,
-      route: t === 0 ? 0 : 1,
-      aff: [{ kind: 0, q: 0, bind: t }],
-    }))
+    s.slots = [0, 1, 2].map((t) => {
+      const g = make(s, t, { quality: 0 })
+      g.l = 3
+      g.evolution = 0
+      g.aff = [0, 1].map((kind) => ({ kind, q: 0, bind: -1 }))
+      syncForm(g)
+      return g
+    })
     const boss = new Battle(s)
     let second = 0
     while (!boss.over && boss.time < 300) {

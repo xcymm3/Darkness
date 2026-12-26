@@ -36,8 +36,7 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three
   assert.equal(html.match(/data-do="buy /g)?.length, 3)
   assert.equal(html.match(/class="symbol /g)?.length, 9)
   assert.equal(html.match(/data-zone="bag"/g)?.length, 36)
-  for (const zone of ['slots', 'bench'])
-    assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
+  for (const zone of ['slots', 'bench']) assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
   assert.ok(!html.includes('data-do="work"') && !html.includes('data-do="shop"'))
   assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 18)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
@@ -117,15 +116,15 @@ test('Workbench rejects protected or incompatible ingredients and supports const
   e.lock = true
   s.bag[1]!.l = 2
   const base = benchWith(s, [0, 0, 0], 1, e.id)
-  assert.equal(benchWith(s, base, 0, s.slots[0]!.id)[0], s.slots[0]!.id)
+  assert.throws(() => benchWith(s, base, 0, s.slots[0]!.id))
   s.slots[0]!.lock = true
   assert.throws(() => benchWith(s, base, 0, s.slots[0]!.id))
-  assert.throws(() => benchWith(s, base, 2, s.bag[1]!.id))
+  assert.equal(benchWith(s, base, 2, s.bag[1]!.id)[2], s.bag[1]!.id)
   assert.throws(() => benchWith(s, base, 0, e.id))
   const filled = autoFill(s, base)
   assert.ok(ready(s, filled))
   assert.notEqual(filled[0], filled[2])
-  assert.equal(ready(s, [filled[0], filled[1], 0]), false)
+  assert.equal(ready(s, [filled[0], filled[1], 0]), true)
 })
 test('Dragging gems to trash never sells, never deletes a protected or final gem', () => {
   const s = fixture(),

@@ -1,3 +1,4 @@
+import { evolve } from '../../src/game/prep.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { start, empty, make, seq, find } from '../../src/game/state.ts'
@@ -56,7 +57,7 @@ test('连续开局可抽到六系，首抽不中时后台重抽只扣一次', ()
   }
   assert.equal(seen.size, 6)
 })
-test('爆奖叠放，满仓不丢，直接送到中左右三格，不能重领、覆盖或跨级', () => {
+test('爆奖叠放，满仓不丢，直接送到中左右三格，可以继续放入和跨级吞噬', () => {
   const s = start(57)
   s.done = 2
   s.gold = 90
@@ -65,7 +66,6 @@ test('爆奖叠放，满仓不丢，直接送到中左右三格，不能重领�
   spin(s, Array(9).fill(5))
   const u = new Panel()
   const [a, b, c, d] = s.tray
-  for (const g of s.tray) g.route = -1
   assert.equal(s.tray.length, 16)
   assert.doesNotMatch(u.prep(s), /data-do="prizes /)
   assert.equal(u.prep(s).match(/data-prize=/g)?.length, 16)
@@ -75,7 +75,7 @@ test('爆奖叠放，满仓不丢，直接送到中左右三格，不能重领�
   u.bench = stagePrize(s, u.bench, b!.id)
   u.bench = stagePrize(s, u.bench, c!.id)
   assert.deepEqual(u.bench, [b!.id, a!.id, c!.id])
-  assert.throws(() => stagePrize(s, u.bench, d!.id), /已满/)
+  assert.equal(stagePrize(s, u.bench, d!.id)[3], d!.id)
   assert.equal(unclaimed(s, u).length, 13)
   assert.ok(ready(s, u.bench))
   const id = merge(s, a!.id, [b!.id, c!.id])
@@ -83,7 +83,8 @@ test('爆奖叠放，满仓不丢，直接送到中左右三格，不能重领�
   assert.equal(s.tray.length, 14)
   assert.equal(find(s, id)?.l, 2)
   assert.equal(find(s, b!.id), null)
-  assert.throws(() => stagePrize(s, [0, id, 0], d!.id), /同等级/)
+  evolve(s, 0)
+  assert.equal(stagePrize(s, [0, id, 0], d!.id)[0], d!.id)
   assert.throws(() => moveGem(s, id, 'bag', 0))
   moveGem(s, id, 'slots', 0)
   assert.equal(s.slots[0]?.id, id)
@@ -115,12 +116,14 @@ test('跨波保留未领取奖励，撤下返回原处，出战主体可消耗�
 })
 test('落地主体直升三级可恢复，旧存档补空槽，跨容器重复编号拒绝写入', () => {
   const s = start(222)
-  s.tray = seq(3).map((i) => ({ ...make(s, i, { route: -1 }), l: 2 }))
+  s.tray = seq(9).map((i) => make(s, i % 6, { quality: 0 }))
   const id = merge(
     s,
-    s.tray[2]!.id,
-    s.tray.slice(0, 2).map((g) => g.id),
+    s.tray[0]!.id,
+    s.tray.slice(1).map((g) => g.id),
   )
+  evolve(s, 1)
+  assert.equal(s.tray[0]?.l, 3)
   const restored = validate({ ...empty(), active: structuredClone(s) }).active!
   assert.equal(restored.phase, 'prep')
   collect(restored, id)

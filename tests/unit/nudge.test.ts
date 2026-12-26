@@ -1,11 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { start, find, make, skill, empty, isGold, seq } from '../../src/game/state.ts'
+import { start, end, crystals, make, empty, seq } from '../../src/game/state.ts'
 import { nudge, spin, spinCost, beginPrep, merge } from '../../src/game/prep.ts'
-import { ready, stageGem, benchWith, autoFill, dismantle } from '../../src/game/inventory.ts'
+import { autoFill, dismantle } from '../../src/game/inventory.ts'
 import { Panel } from '../../src/game/pages.ts'
 import { validate } from '../../src/game/save.ts'
-import { facts } from '../../src/game/inspect.ts'
 
 test('微调只推动选中列，旧竖线不重复发奖，免费微调推进价格但不计净消费', () => {
   const s = start(4)
@@ -53,41 +52,13 @@ test('三列微调分别只播放一个短转轮，触发横线和当前列竖�
     assert.equal(html.match(/class="symbol /g)?.length, 10)
   }
 })
-test('金色自带两条和特殊攻击，各级金色作主作副都占一格，产物只继承主位', () => {
-  for (const mainGold of [false, true])
-    for (const l of [1, 2, 3]) {
-      const s = start(202)
-      const main = (s.slots[0] = { ...make(s, 0, { route: mainGold ? 2 : -1 }), l })
-      const side = (s.tray[0] = { ...make(s, 1, { route: mainGold ? -1 : 2 }), l })
-      const extra = (s.bag[0] = { ...make(s, 0, { route: -1 }), l })
-      assert.equal(main.aff.length + side.aff.length, 3)
-      assert.equal(skill(main), mainGold ? '火雨' : '火球')
-      if (mainGold) assert.match(facts(s, { id: String(main.id) }), /密集区/)
-      const one = stageGem(s, [0, 0, 0], main.id)
-      const both = stageGem(s, one, side.id)
-      assert.deepEqual(both, [side.id, main.id, 0])
-      assert.ok(!ready(s, both))
-      assert.throws(() => merge(s, main.id, [side.id]))
-      const full = stageGem(s, both, extra.id)
-      assert.deepEqual(full, benchWith(s, both, 2, extra.id))
-      assert.ok(ready(s, full))
-      const g = find(s, merge(s, main.id, [side.id, extra.id]))!
-      assert.equal(isGold(g), mainGold)
-      assert.equal(g.t, 0)
-      assert.equal(skill(g), mainGold ? (l === 3 ? '流星火雨' : '火雨') : '火球')
-      assert.equal(s.phase, 'prep')
-      assert.equal(s.slots[0], g)
-      assert.equal(s.bag[0], null)
-      assert.equal(s.tray.length, 0)
-    }
-})
-test('两枚金色不能合成，填充优先普通再补金色；地面销毁不返还且保留最后一枚', () => {
-  const s = start(81)
-  const [a, b, c] = [1, 2, -1].map((route) => make(s, 0, { route }))
+test('吞噬自动填充只选一级双普通，主动销毁无返还并保留最后一枚', () => {
+  const s = start(41)
+  const [a, b, c] = [1, 2, 0].map((quality) => make(s, 0, { quality }))
+  c!.aff = [{ kind: 0, bind: -1, q: 0 }]
   s.bag.splice(0, 3, a!, b!, c!)
-  assert.throws(() => merge(s, a!.id, [b!.id]))
-  assert.deepEqual(autoFill(s, [0, a!.id, 0]), [c!.id, a!.id, b!.id])
-  assert.deepEqual(autoFill(s, [0, c!.id, 0]), [a!.id, c!.id, b!.id])
+  assert.deepEqual(autoFill(s, [0, a!.id, 0]), [c!.id, a!.id, 0])
+  assert.deepEqual(autoFill(s, [0, c!.id, 0]), [0, c!.id, 0])
   const panel = new Panel()
   panel.bench = [c!.id, a!.id, 0]
   const html = panel.prep(s)
@@ -103,18 +74,21 @@ test('两枚金色不能合成，填充优先普通再补金色；地面销毁�
   assert.throws(() => dismantle(s, c!.id))
   assert.equal(s.gold, 10)
 })
-test('旧存档的未选进化和传奇词条一次性转换，保留元素编号和进度', () => {
+test('等待确认期间旧进化记录原样保留，确认结算只发放一次', () => {
   const s = start(17)
-  s.bag[0] = { ...make(s, 0), l: 3, route: -1, aff: [{ bind: -1, q: 4, kind: 5 }] }
-  Object.assign(s, { phase: 'evolve', product: s.bag[0].id, choices: [2, 0] })
-  const p = validate({ ...empty(), active: s })
-  assert.equal(s.phase, 'prep')
-  assert.equal(skill(s.bag[0]), '火雨')
-  assert.deepEqual(s.bag[0].aff, [{ bind: -2, q: 0, kind: 1 }])
+  Reflect.deleteProperty(s, 'elementVersion')
+  s.done = 4
+  s.cards = ['Q2']
+  Object.assign(s, { phase: 'evolve', product: 5, choices: [2, 0] })
+  const p = { ...empty(), active: s }
   assert.deepEqual(validate(structuredClone(p)), p)
+  end(p, '放弃', 123)
+  end(p, '放弃', 124)
+  assert.equal(p.crystal, crystals(4))
+  assert.equal(p.reports.length, 1)
+  assert.equal(p.reports[0]?.cardNames?.[0], '命运馈赠')
 })
-
-test('三枚金色可以一同合成，不能重复使用同一枚材料', () => {
+test('可以吞噬不同品质，不能重复使用同一枚材料', () => {
   const s = start(39)
   const gems = [0, 1, 2].map((route) => make(s, 0, { route }))
   s.bag.splice(0, 3, ...gems)
@@ -123,5 +97,5 @@ test('三枚金色可以一同合成，不能重复使用同一枚材料', () =>
   merge(s, base!, [a!, b!])
   assert.equal(s.bag[0]?.route, 0)
   assert.equal(s.bag[0]?.l, 2)
-  assert.equal(s.bag[0]?.aff.length, 6)
+  assert.equal(s.bag[0]?.aff.length, 1)
 })

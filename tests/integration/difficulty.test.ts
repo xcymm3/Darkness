@@ -193,7 +193,8 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
 })
 
 test('难度 5 从初始抽奖连续打完二十波，双首领、十次强化与水晶正确结算', () => {
-  const r = play(18, false, 'campaign', 5)
+  // Reproducible winning build under the independent element and trait rolls.
+  const r = play(8, false, 'campaign', 5)
   assert.equal(r.end, '胜利')
   assert.equal(r.difficulty, 5)
   assert.equal(r.done, 20)

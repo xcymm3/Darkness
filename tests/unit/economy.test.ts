@@ -13,6 +13,85 @@ function setup(ids: string[], seed = 11) {
   return s
 }
 
+test('黄金圣杯只为普通波计息，难度 5 的第十波首领不会发利息', () => {
+  for (const [wave, expected] of [
+    [9, 80],
+    [10, 0],
+    [11, 80],
+  ] as const) {
+    const s = start(137, 'interest-' + wave, 'campaign', 5)
+    s.phase = 'fight'
+    s.done = wave - 1
+    s.gold = 400
+    s.slots[0] = make(s, 0)
+    s.owned = [{ id: 'B3', paid: 90, wave: 1 }]
+    const p = { ...empty(), active: s }
+    const b = new Battle(s)
+    assert.equal(!!b.boss, wave === 10)
+    b.win = b.over = true
+    b.finish(p)
+    assert.equal(b.report.interest, expected)
+    assert.equal(p.active.gold, 400 + expected)
+    assert.equal(p.active.done, wave)
+  }
+})
+
+function dotFixture(t: number, routes: number[]) {
+  const s = start(401)
+  for (const [slot, route] of routes.entries()) {
+    const g = make(s, t, { route })
+    g.aff = [{ kind: 12, q: 2, bind: -1 }]
+    s.slots[slot] = g
+  }
+  const b = new Battle(s)
+  b.mobs = []
+  b.schedule = []
+  b.cool.fill(Infinity)
+  const target = b.spawn(0, { x: 740, y: 344 })
+  target.speed = 0
+  target.hp = target.max = 1000
+  return {
+    damage: b.report.damage,
+    apply: (slot: number, round: number, n: number) =>
+      b.dot(target, { slot, round, n, b: b.builds[slot]! }, t),
+    advance(frames: number) {
+      for (let i = 0; i < frames; i++) b.advance(0, 0)
+    },
+  }
+}
+
+test('燃烧和普通中毒刷新沿用原计时，按最新槽位、攻击力和第三轮词条结算', () => {
+  for (const t of [0, 3]) {
+    const { damage, apply, advance } = dotFixture(t, [-1, -1])
+    const tick = t === 0 ? 5 : 10
+    apply(0, 3, 40)
+    advance(55)
+    apply(1, 2, 20)
+    advance(5)
+    assert.deepEqual(damage, [0, tick, 0])
+    apply(1, 3, 20)
+    advance(60)
+    assert.deepEqual(damage, [0, 4 * tick, 0])
+    apply(0, 4, 40)
+    advance(60)
+    assert.deepEqual(damage, [2 * tick, 4 * tick, 0])
+  }
+})
+
+test('叠层毒逐层保留来源和轮次，不能延长同一目标的普通中毒', () => {
+  const { damage, apply, advance } = dotFixture(3, [-1, 3, 3])
+  apply(0, 1, 10)
+  advance(60)
+  apply(1, 3, 20)
+  apply(2, 4, 40)
+  advance(60)
+  assert.deepEqual(damage, [10, 30, 20])
+  advance(60)
+  assert.deepEqual(damage, [10, 60, 40])
+  advance(60)
+  assert.deepEqual(damage, [10, 60, 40])
+})
+
 test('罗盘不改变刷新，四类宝箱加成只在掉落时计算，小数跨波保留', () => {
   const normal = new Battle(setup([]))
   const s = setup(['B1'])

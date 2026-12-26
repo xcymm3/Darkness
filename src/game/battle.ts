@@ -1,4 +1,5 @@
 import {
+  advanced,
   build,
   CAMPAIGN_HEALTH,
   challenge,
@@ -106,6 +107,7 @@ export type Mob = Point & {
   warn: Warning | null
   dash: { kind: string; length: number; theta: number; remaining: number; returning: boolean; struck: boolean } | null
   venomUntil?: number[]
+  dotSources?: Record<number, { cast: Cast; until: number }>
   spores: (() => void)[]
   chest: number
   expire: number
@@ -561,7 +563,13 @@ export class Battle {
     const count = Object.values(e.marks).filter((v) => v > this.time).length
     if (count >= 3 && this.item('T3')) this.slow(e, 0.3, 0.4)
     const amp = 1 + (e.marks[5]! > this.time ? 0.2 : 0) + count * 0.2 * this.item('T3')
-    const n = Math.min(e.hp, amount * amp),
+    const b = c.b
+    const conditional =
+      (b.wounded ? 2 - this.hp / MAX_HP : 1) *
+      (b.full && this.hp === MAX_HP ? 1.4 : 1) *
+      (b.execute && e.hp < e.max * 0.3 ? 1.8 : 1) *
+      (b.third && c.round % 3 === 0 ? 3 : 1)
+    const n = Math.min(e.hp, amount * amp * conditional),
       r = this.report,
       i = c.slot
     e.hp -= n
@@ -624,8 +632,6 @@ export class Battle {
       g = c.b.g,
       stack = !fire && g.route === 3
     const duration = !fire && this.item('F4') ? 4 : 2
-    const timer = 'active' + t
-    const fresh = !e.counts[timer]
     const key = 'dot' + t,
       version = (e.counts[key] = (e.counts[key] ?? 0) + 1)
     e.marks[t] = this.time + duration
@@ -633,22 +639,32 @@ export class Battle {
     if (stack) {
       const active = (e.venomUntil ?? []).filter((end) => end > this.time)
       e.venomUntil = [...active.slice(-4), this.time + duration]
-    }
-    if (stack && g.l === 4 && version % 5 === 0) this.later(0, () => this.blast(e, c, 65, 2))
-    // Refreshing a status extends it without postponing the next damage tick.
-    const tick = () => {
-      if (e.hp <= 0 || e.marks[t]! + 1e-6 < this.time) {
-        if (!stack) e.counts[timer] = 0
-        return
+      if (advanced(g) && version % 5 === 0) this.later(0, () => this.blast(e, c, 65, 2))
+      // Each venom stack keeps its own caster, round and lifetime.
+      for (let i = 1; i <= duration; i++) this.later(i, () => this.damage(e, c.n * 0.5, c))
+    } else {
+      // Transfer attribution on refresh without delaying the next tick. Stacked
+      // venom shares the status mark, but cannot prolong a separate poison.
+      e.dotSources ??= {}
+      const sources = e.dotSources
+      const active = sources[t]
+      if (active && active.until + 1e-6 >= this.time) {
+        active.cast = c
+        active.until = this.time + duration
+      } else {
+        const source = (sources[t] = { cast: c, until: this.time + duration })
+        const tick = () => {
+          if (sources[t] !== source) return
+          if (e.hp <= 0 || source.until + 1e-6 < this.time) {
+            delete sources[t]
+            return
+          }
+          const cast = source.cast
+          this.damage(e, cast.n * (fire ? 0.25 * (1 + this.item('F1')) : 0.5), cast)
+          this.later(1, tick)
+        }
+        this.later(1, tick)
       }
-      this.damage(e, c.n * (fire ? 0.25 * (1 + this.item('F1')) : 0.5), c)
-      if (!stack) this.later(1, tick)
-    }
-    if (stack) {
-      for (let i = 1; i <= duration; i++) this.later(i, tick)
-    } else if (fresh) {
-      e.counts[timer] = 1
-      this.later(1, tick)
     }
     if (!spread && !this.item('F4')) return
     if (fire ? this.item('F1') : this.item('F4') || g.route === 2)
@@ -660,7 +676,7 @@ export class Battle {
             this.fx(e, 3, 'infect', 0, 0.36, { poison: poisonForm(g), to: at(f) })
             this.dot(f, c, t, false)
           }
-          if (g.route === 2 && g.l === 4) this.pool(e, c, 32, 3)
+          if (g.route === 2 && advanced(g)) this.pool(e, c, 32, 3)
         }
       }
   }
@@ -671,7 +687,7 @@ export class Battle {
     const crit = rand(this.run, 'battle', 10000) < c.b.crit * 10000
     if (t === 0 || t === 3) this.dot(e, c, t)
     if (t === 1) {
-      const shatter = c.b.g.route === 2 && c.b.g.l === 4 && e.freeze > now
+      const shatter = c.b.g.route === 2 && advanced(c.b.g) && e.freeze > now
       if (e.marks[1]! > now && this.item('F2')) scale *= 1.5
       e.counts.ice = (e.counts.ice ?? 0) + 1
       if (e.counts.ice % 2 === 0) {
@@ -717,7 +733,7 @@ export class Battle {
     const zone = this.fx(center, 3, 'zone', r, 0.3 * n, { poison: poisonForm(c.b.g) })
     for (let i = 0; i < n; i++)
       this.later(0.04 + i * 0.26, () => {
-        const radius = r + (wide && c.b.g.l === 4 ? i * 7 : 0)
+        const radius = r + (wide && advanced(c.b.g) ? i * 7 : 0)
         if (zone) zone.r = radius
         for (const e of this.closest(center, this.near(center, radius)).slice(
           0,
@@ -726,8 +742,7 @@ export class Battle {
           this.hit(e, c)
       })
   }
-  shoot(p: Point, e: Mob, type: number, apply: (e: Mob) => void, art: Art & { form?: FireForm } = {}) {
-    // Wind alone steers after launch. A straight projectile may hit an intervening enemy.
+  shoot(p: Point, e: Mob, type: number, apply: (e: Mob) => void, art: Art & { form?: FireForm } = {}, tracking = false) {
     this.shots.push({
       ...at(p),
       ...art,
@@ -735,7 +750,7 @@ export class Battle {
       speed: type === 4 ? 580 : 320,
       theta: angle(p, e),
       until: type === 4 ? Infinity : this.time + 3,
-      target: type === 4 ? e : null,
+      target: type === 4 || tracking ? e : null,
       apply,
     })
   }
@@ -801,7 +816,7 @@ export class Battle {
     const g = c.b.g,
       t = g.t,
       r = g.route,
-      max = r >= 0 && g.l === 4,
+      max = r >= 0 && advanced(g),
       count = r === 0 ? (max ? 7 : 3) : 1
     const p = at(this.player),
       theta = angle(p, target),
@@ -849,6 +864,22 @@ export class Battle {
             .map((e) => ({ e, n: this.near(e, 54).length }))
             .sort((a, b) => b.n - a.n)[0]!.e,
         )
+        if (c.b.pattern === 'sun' || c.b.pattern === 'corona') {
+          // A single delayed impact, followed by three ticks at the marked position.
+          const corona = c.b.pattern === 'corona'
+          this.fx(center, 0, 'zone', 82, 1.05, { form })
+          this.fx(center, 0, 'comet', 82, 0.34, { form, theta: 1.78 })
+          this.later(0.24, () => {
+            area(center, 82, 3.6)
+            this.fx(center, 0, 'coal', 62, 0.76, { form })
+          })
+          for (let i = 1; i <= 3; i++)
+            this.later(0.24 + i * 0.23, () => {
+              if (corona) area(center, 82 + 18 * i, 2.4)
+              else for (const e of this.near(center, 62)) this.hit(e, c, 0.9)
+            })
+          return
+        }
         this.fx(center, 0, 'zone', 65, max ? 1.4 : 0.74, { form })
         for (let i = 0; i < (max ? 9 : 5); i++) {
           const point = offset(center, i ? 32 : 0, i * 2.4)
@@ -892,9 +923,21 @@ export class Battle {
               if (max) for (const f of group) if (f.hp <= 0) this.blast(f, c, 65, 1)
             },
             { form },
+            c.b.mode === 'hunt',
           )
     } else if (t === 1) {
-      if (r === 1 || r === 2) {
+      if (c.b.pattern === 'snow' || c.b.pattern === 'hail') {
+        const hail = c.b.pattern === 'hail'
+        const radius = hail ? 152 : 120
+        this.fx(p, 1, 'snowfall', radius, 0.57, { ice: iceForm(g) })
+        for (let i = 0; i < 3; i++)
+          this.later(i * 0.16, () => {
+            for (const e of this.near(p, radius)) {
+              this.slow(e, 0.3, 0.38)
+              this.hit(e, c, hail && dist(e, p) > 60 ? 1.45 : 0.87)
+            }
+          })
+      } else if (r === 1 || r === 2) {
         const radius = r === 1 ? 96 : 132
         this.fx(p, t, r === 1 ? 'zone' : 'blast', radius, 0.45, { ice: iceForm(g) })
         for (const e of this.near(p, radius)) {
@@ -981,6 +1024,7 @@ export class Battle {
         for (const e of this.near(p, 115)) if (e.k !== 8 && e.k !== 10) step(e, p, -22)
         if (max) this.shield = this.time + c.b.interval + 0.03
       } else if (r === 3) {
+        if(c.b.pattern==='trail') blade(0)
         this.fx(p, t, 'zone', 55, 1, { wind, theta: theta })
         for (let i = 0; i < 5; i++) this.later(0.2 * i, () => area(p, 55, 0.42))
         if (max && this.travel >= 75) {
@@ -991,8 +1035,8 @@ export class Battle {
     }
   }
   summonAttack(b: Build, slot: number) {
-    const { route, l } = b.g,
-      max = l === 4
+    const { route } = b.g,
+      max = advanced(b.g)
     const shadow = shadowForm(b.g)
     const pack = this.companions.filter((a) => a.slot === slot)
     const targets = this.targets()
@@ -1058,17 +1102,18 @@ export class Battle {
     }
     strike()
     if (round % 5 === 0 && this.item('G5')) this.later(0.08, strike)
+    if (b.mode === 'echo') this.later(0.13, strike)
   }
   shield = 0
   attack() {
     const p = this.player
     this.builds.forEach((b, slot) => {
       if (!b) return
-      const { t, route: r, l } = b.g
+      const { t, route: r } = b.g
       if (t === 5) return this.summonAttack(b, slot)
-      const orbit = t === 1 && r <= 0
+      const orbit = t === 1 && r <= 0 && b.pattern !== 'hail'
       const balls = orbit
-        ? seq(r === 0 ? (l === 4 ? 12 : 6) : 2).map((i) => {
+        ? seq(r === 0 ? (advanced(b.g) ? 12 : 6) : 2).map((i) => {
             const outer = i >= 6
             const radius = outer ? 105 : 76
             const theta = (outer ? -1 : 1) * this.time * 4.8 + (tau * i) / (r === 0 ? 6 : 2) + slot * 0.6
@@ -1087,8 +1132,9 @@ export class Battle {
               (e.counts['orbit' + slot] ?? 0) <= this.time &&
               balls.some((o) => dist(o, e) <= (e.k === 8 ? 39 : 24))
             )
-          if (t === 1) return d <= (r === 3 ? 205 : 132)
-          if (t === 2) return d <= 155
+          if (b.pattern === 'snow' || b.pattern === 'hail') return d <= (b.pattern === 'hail' ? 152 : 120)
+          if (t === 1) return r === 1 ? d <= 96 && (advanced(b.g) || d >= 48) : d <= (r === 3 ? 205 : 132)
+          if (t === 2) return r === 3 || d <= (r === 1 ? 250 : 155)
           if (t === 4 && r === 2) return d <= 115
           return true
         }),
@@ -1099,7 +1145,7 @@ export class Battle {
       const round = ++this.rounds[slot]!
       const c = { b, slot, n: b.base * (1 + b.damage), round }
       this.cast(c, list[0]!, list)
-      const extra = Number(round % 5 === 0 && this.item('G5'))
+      const extra = Number(round % 5 === 0 && this.item('G5')) + Number(b.mode === 'echo')
       for (let i = 0; i < extra; i++) this.later(0.08 * (i + 1), () => this.cast(c, list[0]!, list))
     })
   }
@@ -1232,7 +1278,7 @@ export class Battle {
       end(profile, '胜利', Date.now())
       return
     }
-    r.interest = this.item('B3') ? Math.min(100, Math.floor((s.gold - r.income) / 5)) : 0
+    r.interest = !this.boss && this.item('B3') ? Math.min(100, Math.floor((s.gold - r.income) / 5)) : 0
     s.gold += r.interest
     r.income += r.interest
     s.carry = isBossWave(s.done + 1) ? 0 : r.missed

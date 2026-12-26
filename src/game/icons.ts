@@ -81,11 +81,16 @@ const seals: Record<string, number> = {
   E3: 13,
   E4: 16,
   E5: 30,
-  Q1: 20,
-  Q2: 18,
-  Q3: 21,
-  Q4: 5,
-  Q5: 23,
+  W6: 20,
+  W7: 18,
+  W8: 21,
+  W9: 5,
+  W10: 23,
+  E6: 9,
+  E7: 12,
+  E8: 19,
+  E9: 22,
+  E10: 31,
 }
 export function boostArt(id: string) {
   const n = seals[id]!

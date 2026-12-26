@@ -1,3 +1,4 @@
+import { aspect, branch, modeText, patternText, traitText } from './growth.ts'
 import { fullscreenButton } from './viewport.ts'
 import { VERSION } from './version.ts'
 import type { Lesson } from './tutorial.ts'
@@ -5,12 +6,13 @@ import type { Bench } from './inventory.ts'
 import { station, gearArt } from './station.ts'
 import {
   build,
-  elements,
   gears,
   boosts,
   label,
-  traitName,
-  value,
+  rarities,
+  find,
+  routes,
+  advanced,
   seq,
   crystals,
   stageName,
@@ -19,7 +21,7 @@ import {
   canLaunch,
   challenge,
 } from './state.ts'
-import type { Gem, Profile, Run, Report } from './state.ts'
+import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt, phases } from './icons.ts'
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
@@ -27,10 +29,35 @@ export const title = (name: string, back = 'home', side = '') =>
   `<header>${btn('‹ 返回', back)}<h2>${name}</h2>${side}</header>`
 export const stats = (g: Gem) =>
   `攻击 ${g.stats[0]} · 间隔 ${g.stats[1].toFixed(2)}s · 暴击 ${g.stats[2]}% · 暴伤 ${g.stats[3]}%`
-export const terms = (g: Gem) => {
-  const totals = new Map<string, number>()
-  for (const a of g.aff) totals.set(traitName(a), (totals.get(traitName(a)) ?? 0) + value(a))
-  return [...Array.from(totals, ([k, v]) => k + ' +' + v + '%')].join('　/　')
+function traitLine(a: Trait) {
+  return `<span class="trait q${a.q}">${rarities[a.q]} · ${traitText(a)}</span>`
+}
+export const terms = (g: Gem) => g.aff.map(traitLine).join('<br>')
+export function description(g: Gem, fallback: string) {
+  const { mode, pattern } = aspect(g)
+  const attack =
+    patternText[pattern] ||
+    (mode === 'hunt'
+      ? '火弹可转向并重新索敌'
+      : g.route < 0
+        ? fallback
+        : routes[g.t * 4 + g.route]![advanced(g) ? 3 : 2])
+  return [attack, modeText[mode]].filter(Boolean).join(' · ')
+}
+export function evolutionPage(s: Run) {
+  const pending = s.evolution!
+  const g = find(s, pending.id)!
+  return `<section class="evolution"><small>${rarities[g.quality]} · ${label(g)}　/　保留 ${terms(g)}</small>
+  <h1>选择进化方向</h1>
+  <p>技能与第二条词条一起获得 · 选择后本局固定</p>
+  <div>${branch(g)
+    .paths.map((form, i) => {
+      const preview = { ...g, ...form, evolution: i }
+      const detail = description(preview, g.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
+      return `<article class="q${g.quality}">${gem(preview)}<h2>${form.name}</h2><p>${detail}</p>
+    ${traitLine(pending.choices[i]!)}${btn('选择' + form.name, 'evolve ' + i, 'gold')}</article>`
+    })
+    .join('')}</div></section>`
 }
 export const cards = (s: Run) =>
   s.cards
@@ -71,7 +98,7 @@ export class Panel {
     <div class="kicker">DARKNESS</div>
     <h1>月影庭园</h1>${phases}
     <nav aria-label="主菜单">
-      ${s ? btn('继续游戏', 'resume', 'primary') : ''}
+      ${s ? btn(s.elementVersion ? '继续游戏' : '结算旧局', 'resume', 'primary') : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
       ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('开发者选项', 'developerOptions')}
     </nav>
@@ -83,7 +110,8 @@ export class Panel {
     const long = level === 5
     const locked = !canLaunch(profile, level)
     const status = locked ? '未解锁' : profile.clearedDifficulties.includes(level) ? '已通关' : '可挑战'
-    return title('选择关卡') +
+    return (
+      title('选择关卡') +
       `<section class="journey">
         <button class="map-card" data-do="map" aria-pressed="true" aria-label="地图 1 炼金温室，已选中">
           <span>地图 01　✓</span>
@@ -112,6 +140,7 @@ export class Panel {
           ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
         </div>
       </section>`
+    )
   }
   choose(s: Run) {
     const w = s.waves.at(-1)!

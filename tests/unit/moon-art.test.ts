@@ -34,7 +34,7 @@ test('强化和装备逐项对应独立图标，坐标不超出图集', () => {
     })
     assert.equal(new Set(entries).size, count)
   }
-  check(Object.keys(boosts), boostArt, 15)
+  check(Object.keys(boosts), boostArt, 20)
   check(Object.keys(gears), gearArt, 18)
 })
 

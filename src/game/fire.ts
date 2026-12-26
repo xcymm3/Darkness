@@ -95,15 +95,7 @@ export function burning(g: Brush, x: number, y: number, phase: number) {
 }
 
 // The cone reaches the same 155 units and half-angle as the spell's hit test.
-function breath(
-  g: Brush,
-  theta: number,
-  r: number,
-  t: number,
-  now: number,
-  spin: boolean,
-  reduced: boolean,
-) {
+function breath(g: Brush, theta: number, r: number, t: number, now: number, spin: boolean, reduced: boolean) {
   const phase = reduced ? 0 : now * 17
   const half = Math.acos(0.83)
   g.rotate(theta)
@@ -219,7 +211,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     g.rotate(v.theta!)
     const f = Math.min(1, age / 0.24)
     g.translate(-(1 - f * f) * (meteor ? 144 : 112), 0)
-    const size = meteor ? 1.4 : 0.85
+    const size = v.r > 65 ? 2.1 : meteor ? 1.4 : 0.85
     g.scale(size, size)
     g.globalAlpha = Math.min(1, (v.end - now) / 0.1)
     plume(g, reduced ? 28 : meteor ? 79 : 61, meteor ? 10 : 6, now * 23)
@@ -240,7 +232,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     }
   } else if (v.style === 'coal') {
     g.globalAlpha = (1 - t) * 0.67
-    g.scale(1, 0.6)
+    g.scale(v.r / 38, (0.6 * v.r) / 38)
     for (let j = 0; j < 3; j++) {
       g.rotate(tau / 3)
       fill(g, 'M-4 0L15 -6L7 -6L20 -13L30 -9L18 -10L19 -6L36 -4L26 1L27 13L17 2L7 6Z', dark)

@@ -1,7 +1,6 @@
+import { growth, syncForm, costFor, yieldXP } from './growth.ts'
 import {
-  active,
-  isGold,
-  statsFor,
+  trait,
   boosts,
   find,
   gears,
@@ -22,6 +21,8 @@ export function check(ok: unknown, msg = '操作已失效，请重新选择'): a
   if (!ok) throw Error(msg)
 }
 export const price = (s: Run, id: string) => Math.round(gears[id]!.price * (has(s, 'E4') ? 0.7 : 1))
+export const cashback = (s: Run, cost: number) =>
+  has(s, 'E10') && !s.firstPurchase ? Math.floor(cost / 5) : 0
 export const refund = (paid: number, s?: Run) => Math.round(paid * (s && has(s, 'E4') ? 0.8 : 0.2))
 
 // Refunds can take progress below zero, so buying and selling cannot farm the same gold twice.
@@ -31,7 +32,8 @@ function account(s: Run, amount: number) {
     s.netSpent += amount
     while (s.netSpent >= GOLD_REWARD_COST) {
       s.netSpent -= GOLD_REWARD_COST
-      rewards.push(make(s, rand(s, 'prize', elements.length), { route: rand(s, 'prize', 4) }))
+      const roll = rand(s, 'prize')
+      rewards.push(make(s, rand(s, 'prize', elements.length), { quality: roll < 75 ? 1 : roll < 95 ? 2 : 3 }))
     }
   }
   return rewards
@@ -42,20 +44,21 @@ function purchase(s: Run, cost: number) {
   if (rewards.length) {
     s.tray.unshift(...rewards)
     s.fresh = rewards.map((g) => g.id)
-    s.note = '黄金法则 · 金色元素 ×' + rewards.length
+    s.note = '黄金法则 · 稀有以上 ×' + rewards.length
   }
 }
 export function sell(s: Run, i: number) {
   const item = s.owned[i]
-  check(s.phase === 'prep' && item)
+  check(s.phase === 'prep' && !s.evolution && item)
   const coins = refund(item.paid, s)
   s.gold += coins
   account(s, -coins)
   s.owned.splice(i, 1)
 }
-export const spinCost = (s: Run) => rules.firstCost + rules.costStep * s.spins
+export const spinCost = (s: Run) =>
+  rules.firstCost + rules.costStep * s.spins - (has(s, 'E9') && s.spins >= 3 ? 5 : 0)
 export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : spinCost(s))
-export const refreshFee = (s: Run) => 10 + 5 * s.refresh
+export const refreshFee = (s: Run) => (has(s, 'E6') && !s.refresh ? 0 : 10 + 5 * s.refresh)
 const shelves = [
   [55, 30, 13, 2],
   [35, 35, 25, 5],
@@ -66,7 +69,10 @@ const shelves = [
 export function refill(s: Run, paid = true) {
   check(s.done > 0, '守住第一波后商店开放')
   if (paid) {
-    check(s.phase === 'prep' && !s.locks.every(Boolean) && s.gold >= refreshFee(s), '无法刷新')
+    check(
+      s.phase === 'prep' && !s.evolution && !s.locks.every(Boolean) && s.gold >= refreshFee(s),
+      '无法刷新',
+    )
     purchase(s, refreshFee(s))
     s.refresh++
   }
@@ -95,12 +101,14 @@ export function stockOffers(s: Run, replace?: number[]) {
 export function buy(s: Run, i: number) {
   check(s.done > 0, '守住第一波后商店开放')
   const id = s.stock[i]
-  check(s.phase === 'prep' && id && !own(s, id))
+  check(s.phase === 'prep' && !s.evolution && id && !own(s, id))
   const paid = price(s, id)
   check(s.owned.length < 6, '装备栏已满，请先出售一件装备')
   check(s.gold >= paid, '金币不足')
-  s.owned.push({ id, paid, wave: s.done })
-  purchase(s, paid)
+  const net = paid - cashback(s, paid)
+  s.firstPurchase = true
+  s.owned.push({ id, paid: net, wave: s.done })
+  purchase(s, net)
   s.locks[i] = false
   s.stock[i] = null
 }
@@ -126,6 +134,8 @@ export function choose(s: Run, id: string) {
 export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
+  s.firstPurchase = false
+  if (has(s, 'E7')) s.gold += 12
   s.spins = s.refresh = s.nudges = 0
   s.fresh = []
   s.board = []
@@ -174,12 +184,7 @@ function converge(s: Run, board: number[], col: number) {
   if (has(s, 'W3')) {
     const top = board[col]!,
       mid = col + 3
-    if (
-      top < elements.length &&
-      top === board[col + 6] &&
-      board[mid] !== WILD &&
-      rand(s, 'board', 2) === 0
-    )
+    if (top < elements.length && top === board[col + 6] && board[mid] !== WILD && rand(s, 'board', 2) === 0)
       board[mid] = top
   }
 }
@@ -188,11 +193,12 @@ export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
   const board = seq(9).map((i) =>
     i === 4 && first && has(s, 'W2') ? WILD : (fixture?.[i] ?? drawSymbol(s, weights)),
   )
+  if (has(s, 'W7') && rand(s, 'board') < 40) board[[0, 2, 6, 8][rand(s, 'board', 4)]!] = WILD
   for (const col of seq(3)) converge(s, board, col)
   return board
 }
 export function depart(s: Run) {
-  check(s.phase === 'prep' && s.slots.some(Boolean), '至少上阵一枚元素')
+  check(s.phase === 'prep' && !s.evolution && s.slots.some(Boolean), '至少上阵一枚元素')
   s.phase = 'fight'
 }
 export function spin(s: Run, fixture?: number[]) {
@@ -204,55 +210,57 @@ export function nudge(s: Run, column: number, top?: number) {
 }
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   const cost = column < 0 ? spinCost(s) : nudgeCost(s)
-  check(s.phase === 'prep' && s.gold >= cost, '金币不足')
+  check(s.phase === 'prep' && !s.evolution && s.gold >= cost, '金币不足')
   if (column >= 0) s.nudges++
   const first = s.spins++ === 0
+  let reshuffled = false
   s.total++
   s.gold -= cost
   let board: number[]
   if (column < 0) {
     board = rollBoard(s, first, fixture)
+    if (!first && has(s, 'W6') && !matches(board).length) {
+      board = rollBoard(s, false)
+      reshuffled = true
+    }
     while (first && !matches(board).length) board = rollBoard(s, true)
   } else {
     board = [...s.board]
     board[column + 6] = board[column + 3]!
     board[column + 3] = board[column]!
-    board[column] = top ?? drawSymbol(s)
+    board[column] = has(s, 'W8') && rand(s, 'board') < 30 ? WILD : (top ?? drawSymbol(s))
     converge(s, board, column)
   }
   s.board = board
   const win = matches(board).filter((line) => column < 0 || line.some((i) => i % 3 === column))
   const n = win.length
-  const factor = has(s, 'W5') ? 2 : 1
+  const factor = (has(s, 'W5') ? 2 : 1) + Number(has(s, 'W10') && n >= 2)
   const rebate = !n && has(s, 'E1') ? Math.floor(cost / 2) : 0
-  const coins = (n === 2 ? 3 : 0) + rebate
+  const coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 4 : 0)
   s.gold += coins
   const awards = account(s, cost - rebate)
   const prize = awards.length
-  let broken = 0,
-    amount = 0
+  let amount = 0
   for (let copy = 0; copy < factor; copy++) {
     for (const line of win) {
-      const g = make(s, lineType(board, line), { guaranteed: first && amount === 0 && has(s, 'Q2') })
-      if (!isGold(g) && has(s, 'Q5') && rand(s, 'proc', 2) === 0) {
-        broken++
-        continue
-      }
-      awards.push(g)
+      awards.push(make(s, lineType(board, line)))
       amount++
-      if (isGold(g) && has(s, 'Q4') && rand(s, 'proc') < 35) {
-        awards.push(make(s, g.t, { route: g.route }))
+    }
+  }
+  if (has(s, 'W9')) {
+    for (const line of win)
+      if (line === lines[6] || line === lines[7]) {
+        awards.push(make(s, lineType(board, line)))
         amount++
       }
-    }
   }
   s.rounds = [{ board: s.board, lines: win, amount, coins, factor }]
   s.tray.unshift(...awards)
   s.fresh = awards.map((g) => g.id)
   s.note = [
-    n ? n + ' 线' + (factor === 2 ? ' ×2' : '') : '未中奖',
+    reshuffled ? '切牌' : '',
+    n ? n + ' 线' + (factor > 1 ? ' ×' + factor : '') : '未中奖',
     prize ? '黄金法则 ×' + prize : '',
-    broken ? '碎 ' + broken : '',
     s.fresh.length ? '掉落 ' + s.fresh.length : '',
     coins ? '+' + coins + ' 金' : '',
   ]
@@ -260,61 +268,78 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
     .join(' · ')
 }
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
-  return !!g && g.id !== base.id && find(s, g.id) === g && g.l === base.l && g.l < 4 && !g.lock
+  return !!g && g.id !== base.id && !g.lock && !s.slots.includes(g) && find(s, g.id) === g
 }
 export function fill(s: Run, base: Gem, selected: number[]) {
   const ids = [...selected]
-  const pool = s.bag
-    .filter(
-      (g): g is Gem =>
-        eligible(s, base, g) && !ids.includes(g.id) && g.aff.every((a) => active(a, base.t)),
-    )
-    .sort(
-      (a, b) =>
-        Number(isGold(a)) - Number(isGold(b)) ||
-        Number(b.t === base.t) - Number(a.t === base.t) ||
-        a.id - b.id,
-    )
-  return ids.concat(pool.slice(0, Math.max(0, 2 - ids.length)).map((g) => g.id))
+  let needed =
+    costFor(base.l) - (base.xp % costFor(base.l)) - ids.reduce((n, id) => n + yieldXP(find(s, id)!), 0)
+  for (const g of s.bag) {
+    if (needed <= 0) break
+    if (eligible(s, base, g) && g.l === 1 && !g.xp && !g.quality && !g.aff[0]!.q && !ids.includes(g.id)) {
+      ids.push(g.id)
+      needed--
+    }
+  }
+  return ids
 }
 export function canMerge(s: Run, base: Gem, parts: Gem[]) {
   return (
     s.phase === 'prep' &&
+    !s.evolution &&
     find(s, base.id) === base &&
+    parts.length > 0 &&
     new Set(parts).size === parts.length &&
-    parts.every((g) => eligible(s, base, g)) &&
-    parts.length === 2
+    parts.every((g) => eligible(s, base, g))
   )
 }
 export function merge(s: Run, id: number, ids: number[]) {
   const base = find(s, id)
-  const parts = ids.map((k) => {
-    const g = find(s, k)
+  const parts = ids.map((id) => {
+    const g = find(s, id)
     check(g)
     return g
   })
-  check(base && canMerge(s, base, parts), '合成需要三枚同级元素，锁定元素只能作主体')
-  const all = [base, ...parts]
-  const product: Gem = {
-    ...base,
-    id: ++s.serial,
-    l: base.l + 1,
-    stats: statsFor(base.t, base.route, base.l + 1),
-    aff: all.flatMap((g) => g.aff).filter((a) => active(a, base.t)),
+  check(base && canMerge(s, base, parts), '吞噬至少需要一枚未锁定、未上阵的其他元素')
+  const next = growth(
+    base,
+    parts.reduce((n, g) => n + yieldXP(g), 0),
+  )
+  if (base.l === 1 && next.l >= 2) {
+    const exclude = [base.aff[0]!.kind]
+    const first = trait(s, exclude, 'merge')
+    const second = trait(s, [...exclude, first.kind], 'merge')
+    s.evolution = {
+      id,
+      choices: s.guide
+        ? [
+            { kind: 1, q: 0, bind: -1 },
+            { kind: 2, q: 0, bind: -1 },
+          ]
+        : [first, second],
+    }
   }
-  const target = s.slots.includes(base) ? base : (s.slots.find((g) => g && all.includes(g)) ?? base)
-  for (const list of [s.slots, s.bag]) {
-    for (const [i, g] of list.entries()) if (g && all.includes(g)) list[i] = g === target ? product : null
-  }
-  s.tray = s.tray.filter((g) => !all.includes(g))
-  if (target === base && !find(s, product.id)) s.tray.unshift(product)
+  Object.assign(base, next)
+  s.bag = s.bag.map((g) => (g && parts.includes(g) ? null : g))
+  s.tray = s.tray.filter((g) => !parts.includes(g))
+  s.fresh = s.fresh.filter((id) => !ids.includes(id))
   const w = s.waves.at(-1)
   if (w) w.fusions++
-  return product.id
+  return id
+}
+export function evolve(s: Run, index: number) {
+  const pending = s.evolution
+  check(s.phase === 'prep' && pending && (index === 0 || index === 1))
+  const g = find(s, pending.id)
+  check(g && g.l >= 2 && g.evolution === -1 && g.aff.length === 1)
+  g.evolution = index
+  g.aff.push(pending.choices[index])
+  syncForm(g)
+  delete s.evolution
 }
 export function equip(s: Run, id: number, slot: number) {
   const e = find(s, id)
-  check(e && !s.tray.includes(e) && s.phase === 'prep' && slot >= 0 && slot < 3)
+  check(e && !s.tray.includes(e) && s.phase === 'prep' && !s.evolution && slot >= 0 && slot < 3)
   const src = s.slots.includes(e) ? s.slots : s.bag
   check(src === s.bag || (s.slots[slot] && s.slots[slot] !== e))
   src[src.indexOf(e)] = s.slots[slot] ?? null

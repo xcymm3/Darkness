@@ -1,5 +1,16 @@
+import { yieldXP, lossXP, rarities } from './growth.ts'
 import { SoundBank, type Cue } from './sound.ts'
-import { arrange, autoFill, benchWith, collect, stageGem, dismantle, moveGem, ready } from './inventory.ts'
+import {
+  arrange,
+  autoFill,
+  benchWith,
+  collect,
+  stageGem,
+  dismantle,
+  moveGem,
+  materials,
+  ready,
+} from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import { Lesson } from './tutorial.ts'
 import { spotlight } from './guide.ts'
@@ -10,12 +21,27 @@ import { renderStation, boostProgress, ROLL_MS, unclaimed } from './station.ts'
 import { Battle, MAX_HP } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
-import { empty, gears, find, label, crystals, end, start, modeName, nextMode, stageName, waveLimit, validDifficulty, unlockedDifficulty, canLaunch } from './state.ts'
+import {
+  empty,
+  gears,
+  find,
+  label,
+  crystals,
+  end,
+  start,
+  modeName,
+  nextMode,
+  stageName,
+  waveLimit,
+  validDifficulty,
+  unlockedDifficulty,
+  canLaunch,
+} from './state.ts'
 import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
-import { buy, check, choose, refund, sell, nudge, merge, depart, refill, spin } from './prep.ts'
+import { buy, check, choose, refund, sell, nudge, merge, evolve, depart, refill, spin } from './prep.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
-import { row, Panel, title, cards } from './pages.ts'
+import { terms, evolutionPage, row, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
 type Options = {
@@ -227,9 +253,20 @@ export class Client extends Panel {
 
       this.report = 0
       this.show(this.profile.ending ? 'report' : 'home')
+      if (this.profile.active && !this.profile.active.elementVersion) this.legacyPrompt()
     } catch (err) {
       this.failure(err, () => void this.load())
     }
+  }
+  legacyPrompt() {
+    const s = this.run
+    this.box(
+      '旧版对局待结算',
+      `<p>元素升级规则已改变，这一局无法继续。已守住 ${s.done} 波，确认结算后获得 ${crystals(s.done)} 水晶，保留战报和难度进度。</p>` +
+        btn('确认结算', 'quit', 'gold'),
+      false,
+      '暂不结算',
+    )
   }
   dispose() {
     this.clearGuide?.()
@@ -290,10 +327,10 @@ export class Client extends Panel {
     this.notice.textContent = t
     this.toastTimer = window.setTimeout(() => (this.notice.textContent = ''), 2400)
   }
-  box(caption: string, body: string, force = false) {
+  box(caption: string, body: string, force = false, cancelLabel = '返回') {
     this.hideTip()
     this.dialog.classList.remove('pause-menu')
-    this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn('返回', 'close', 'cancel')}`
+    this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn(cancelLabel, 'close', 'cancel')}`
     this.dialog.dataset.force = force ? '1' : '0'
     if (!this.dialog.open) this.dialog.showModal()
     this.dialog.scrollTop = 0
@@ -368,6 +405,10 @@ export class Client extends Panel {
         this.app.innerHTML = this.choose(s)
         break
       case 'prep':
+        if(s.evolution){
+          this.app.innerHTML=evolutionPage(s)
+          break
+        }
         this.tidy()
         renderStation(this.app, this.prep(s, reveal), !this.lesson && !reveal && this.spinIndex < 0)
         break
@@ -800,11 +841,31 @@ export class Client extends Panel {
   }
   tidy() {
     const s = this.run
-    this.bench = this.bench.map((id) => {
+    this.bench = this.bench.map((id, i) => {
       const g = find(s, id)
-      if (!g || g.l >= 4) return 0
+      if (!g || (i !== 1 && (s.slots.includes(g) || g.lock))) return 0
       return id
     }) as Bench
+  }
+  ingredients() {
+    const parts = materials(this.bench)
+      .map((id) => find(this.run, id)!)
+      .filter(Boolean)
+    if (!parts.length) return this.show('prep')
+    const gain = parts.reduce((n, g) => n + yieldXP(g), 0)
+    const loss = parts.reduce((n, g) => n + lossXP(g), 0)
+    const list = parts
+      .map(
+        (g) => `<button class="ingredient q${g.quality}" data-do="withdraw ${g.id}">
+      ${gem(g)}<span><b>${rarities[g.quality]} · ${label(g)}</b><br>${terms(g)}</span>
+      <strong>+${yieldXP(g)} 经验<br>撤回</strong></button>`,
+      )
+      .join('')
+    this.box(
+      '已选材料 ×' + parts.length,
+      `<p>实际获得 ${gain} 经验 · 损耗 ${loss} 经验。只保留主体词条。</p>
+        <div class="ingredients-list">${list}</div>` + btn('撤回全部材料', 'emptyFeed'),
+    )
   }
   putOnBench(id: number, index: number) {
     this.bench = benchWith(this.run, this.bench, index, id)
@@ -859,6 +920,7 @@ export class Client extends Panel {
       i = Number(arg),
       s = this.run
     if (this.spinIndex >= 0 && cmd !== 'skip') return
+    if(s && !s.elementVersion && ['start','resume','launch','new'].includes(cmd)) return this.legacyPrompt()
     const resume = () => this.resume()
     switch (cmd) {
       case 'retry':
@@ -900,8 +962,8 @@ export class Client extends Panel {
           `<p>首次开始游戏直接进入序章，此后开始新局可选择正式战役。主菜单的「开发者选项」可更改序章设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
     <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 20 秒，之后每波延长 5 秒，最长 60 秒。第十波挑战月蚀庭主，难度 5 继续至第二十波击败星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
-    <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>合成需要三枚同级元素，金色和普通各占一格。中间主体决定系别、品质和攻击形态，异系专属词条消失。金色四级自动进阶。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键直接合成备料。商店点击即购买。</p>
-    <p>白框为普通元素，金框为金色元素。基础金色概率 15%，自带特殊攻击和两条词条。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
+    <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。商店点击即购买。</p>
+    <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。每枚有一条独立词条，普通、稀有、史诗概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'developerOptions':
         return this.developerOptions()
@@ -954,7 +1016,7 @@ export class Client extends Panel {
           this.result.waves
             .map(
               (w) =>
-                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}　遗落 ${w.missed ?? 0}　抽取 ${w.spins}　合成 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
+                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}　遗落 ${w.missed ?? 0}　抽取 ${w.spins}　吞噬 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
             )
             .join('') || '尚无波次',
         )
@@ -962,7 +1024,7 @@ export class Client extends Panel {
         const r = this.result
         return this.box(
           '最终构筑',
-          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cardNames?.join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => retiredGear.get(o.id) ?? '<span data-gear="' + o.id + '">' + gears[o.id]!.name + '</span>').join('、') || '无'}</p>${r.lost ? '<p>溢出损失 ' + r.lost + ' 枚</p>' : ''}`,
+          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cardNames?.join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => retiredGear.get(o.id) ?? (Object.hasOwn(gears,o.id)?'<span data-gear="' + o.id + '">' + gears[o.id]!.name + '</span>':'旧版装备')).join('、') || '无'}</p>${r.lost ? '<p>溢出损失 ' + r.lost + ' 枚</p>' : ''}`,
         )
       }
       case 'back':
@@ -1026,8 +1088,10 @@ export class Client extends Panel {
       case 'stagePrize': {
         const g = find(s, i)
         check(g)
-        if (this.bench.includes(i)) return
-        if (!this.bench.includes(0)) return this.flashFull('bench')
+        if (this.bench.includes(i)) {
+          this.bench[this.bench.indexOf(i)] = 0
+          return this.show('prep')
+        }
         const fly = flight(this.app, i, 'bench', this.options.speed)
         this.bench = stageGem(s, this.bench, i)
         this.show('prep')
@@ -1078,7 +1142,7 @@ export class Client extends Panel {
             const g = find(r, i)
             check(g)
             if (this.locking && this.page === 'prep') {
-              check(g.lock || ![this.bench[0], this.bench[2]].includes(i), '请先撤下副材')
+              check(g.lock || !materials(this.bench).includes(i), '请先撤下副材')
               g.lock = !g.lock
               return
             }
@@ -1090,6 +1154,18 @@ export class Client extends Panel {
       }
       case 'sort':
         return void this.commit((r) => arrange(r, arg === 'type' ? 'type' : 'quality'))
+      case 'ingredients':
+        return this.ingredients()
+      case 'withdraw': {
+        const at = this.bench.indexOf(i)
+        check(at >= 0 && at !== 1)
+        this.bench[at] = 0
+        this.show('prep')
+        return this.ingredients()
+      }
+      case 'emptyFeed':
+        this.bench = [0, this.bench[1], 0]
+        return this.show('prep')
       case 'unset':
         this.sound.play('tap')
         this.bench[i] = 0
@@ -1097,24 +1173,31 @@ export class Client extends Panel {
       case 'fill':
         const previous = this.bench
         this.bench = autoFill(s, this.bench)
-        if (previous.some((id, j) => id !== this.bench[j])) this.sound.play('bench')
-        if (!ready(s, this.bench)) this.toast('安全材料不足，可手动放入其他同级材料')
+        if (this.bench.some((id, j) => id !== previous[j])) this.sound.play('bench')
+        if (!ready(s, this.bench)) this.toast('安全材料不足，可手动放入其他材料')
         return this.show()
+      case 'evolve':
+        return void this.commit(
+          (r) => evolve(r, i),
+          () => this.show('prep'),
+          'forge',
+        )
       case 'merge': {
-        const [a, b, c] = this.bench
+        const b = this.bench[1]
         check(ready(s, this.bench))
         let product = 0
         return void this.commit(
           (r) => {
-            product = merge(r, b, [a, c].filter(Boolean))
+            product = merge(r, b, materials(this.bench))
           },
           () => {
             this.reset()
             this.sound.play('forge')
             const g = find(this.run, product)!
-            if (g.l < 4 && !this.run.tray.includes(g)) this.bench[1] = product
+            if (!this.run.tray.includes(g)) this.bench[1] = product
             this.show('prep')
-            this.toast('合成成功 · ' + label(g) + (this.run.tray.includes(g) ? ' · 已落地' : ''))
+            if (!this.run.evolution)
+              this.toast('吞噬成功 · ' + label(g) + (this.run.tray.includes(g) ? ' · 已落地' : ''))
           },
         )
       }

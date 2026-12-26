@@ -810,8 +810,8 @@
 .station .socket:not(.vacant) b {
   color: var(--glow);
 }
-.station .socket.q1:after,
-.station .prize.q1:after {
+.station .socket.q3:after,
+.station .prize.q3:after {
   content: '✦';
   position: absolute;
   left: 3%;
@@ -959,4 +959,144 @@
   bottom: auto;
   z-index: 100;
   pointer-events: none;
+}
+
+.trait {
+  color: var(--glow);
+}
+.station .forgebox .trim {
+  padding-inline: 0.18em;
+  gap: 0.2em;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.station .forgebox .trim small {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.station .forgebox .ingredients {
+  font-size: 0.77em;
+  line-height: 1;
+  padding: 0.12em 0.44em;
+  background: #173030;
+  border: 1px solid #b59467;
+  color: #ffe4af;
+  height: 95%;
+}
+.station .forgebox .socket[data-index='1'] {
+  outline: 1px solid #d3b377;
+}
+.station .forgebox .socket[data-index='1']:not(.vacant)::after {
+  content: '主';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  font-size: 0.7em;
+  color: #fff2c0;
+  border-radius: 0.15em;
+  padding: 0 0.12em;
+  background: #5b3220;
+  pointer-events: none;
+}
+.station .fee small {
+  font-size: 0.74em;
+  color: #91dfc5;
+}
+.ingredients-list {
+  display: grid;
+  gap: 0.4em;
+  padding-bottom: 0.7em;
+}
+.garden .ingredients-list .ingredient {
+  display: grid;
+  grid-template-columns: 2.6em 1fr auto;
+  align-items: center;
+  gap: 0.55em;
+  text-align: left;
+  background: #091416;
+  white-space: normal;
+  letter-spacing: 0;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--glow);
+  font-size: 0.9em;
+}
+.ingredient .gem {
+  width: 2.5em;
+  height: 2.5em;
+}
+.ingredient b {
+  color: var(--glow);
+}
+.ingredient strong {
+  color: #e4c491;
+  text-align: right;
+}
+.ingredient .trait {
+  font-size: 0.9em;
+}
+.forgebox .forge-actions button {
+  white-space: nowrap;
+  padding-inline: 0.1em;
+}
+.garden .evolution {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(95%, 139dvmin);
+  max-height: 100%;
+  text-align: center;
+  color: #f6e4cb;
+  font-size: clamp(12px, 2.8dvmin, 28px);
+  gap: 1.4dvmin;
+  overflow: auto;
+  padding: 1.5dvmin;
+}
+.garden .evolution :is(h1, h2, p) {
+  margin: 0;
+}
+.garden .evolution h1 {
+  font: 900 6dvmin/1.2 var(--display);
+  letter-spacing: 0.13em;
+}
+.evolution > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4dvmin;
+  width: 100%;
+}
+.evolution article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2dvmin;
+  padding: 3dvmin 2dvmin;
+  border: 1px solid var(--glow);
+  border-radius: 0.4em;
+  box-shadow:
+    inset 0 0 2em #000,
+    inset 0 0 0 4px #071011,
+    inset 0 0 0 5px #715641;
+  background: radial-gradient(ellipse at top, #173639, #061012 73%);
+}
+.evolution h2 {
+  color: var(--glow);
+  font: 900 4.3dvmin/1.1 var(--display);
+}
+.evolution .gem {
+  width: 15dvmin;
+  height: 15dvmin;
+  filter: drop-shadow(0 0 0.45em var(--lit));
+}
+.evolution p {
+  color: #dcc9ae;
+}
+.evolution .trait {
+  font-weight: 700;
+}
+.evolution button {
+  margin-top: auto;
+  width: 90%;
+  min-height: clamp(36px, 10dvmin, 80px);
 }
