@@ -39,6 +39,12 @@ export const threats = {
   outer: 116,
   arc: Math.PI / 4,
   bolt: 13,
+  archerRange: 230,
+  archerLimit: 3,
+  aimSeconds: 0.8,
+  archerCooldown: 3.2,
+  boltSpeed: 125,
+  boltDamage: 6,
   charge: 20,
   bossCharge: 24,
   starWidth: 19,
@@ -198,6 +204,7 @@ export class Battle {
   travel = 0
   gear: Record<string, number> = {}
   private readonly practice: boolean
+  private readonly aimingArchers = new Set<Mob>()
   private starTurn = 0
   get bossName() {
     return this.wave === 20 ? '星葬女皇' : '月蚀庭主'
@@ -418,6 +425,14 @@ export class Battle {
     }
   }
   warn(e: Mob, kind: string, delay: number, length = 0, theta = angle(e, this.player)) {
+    if (e.k === 4) {
+      // A kill can interrupt a draw. Only inspect the three reserved slots,
+      // without scanning the entire wave for every waiting archer.
+      for (const bow of this.aimingArchers)
+        if (bow.hp <= 0 || !bow.warn) this.aimingArchers.delete(bow)
+      if (this.aimingArchers.size >= threats.archerLimit) return
+      this.aimingArchers.add(e)
+    }
     const p = ['落月', '缺月', '空冕', '星裁'].includes(kind) ? this.player : e
     if (kind === '缺月') theta = angle(p, { x: 640, y: 344 })
     if (e.k === 8 || this.visible(e)) this.cues?.add('warn')
@@ -476,6 +491,7 @@ export class Battle {
         this.cues?.add('lunge')
         e.dash = { kind: w.kind, length: w.length, theta: w.theta, remaining: w.length, returning: w.kind === '穿庭·返', struck: false }
       } else if (k === 4) {
+        this.aimingArchers.delete(e)
         this.cues?.add('bow')
         this.fx(w, 6, 'loose', 20, 0.22, { theta: w.theta })
         this.shots.push({
@@ -483,13 +499,11 @@ export class Battle {
           theta: w.theta,
           until: now + 3,
           t: 6,
-          speed: 125,
-
+          speed: threats.boltSpeed,
           target: null,
-
           apply: () => {},
         })
-        e.ready = now + 4
+        e.ready = now + threats.archerCooldown
       } else if (k === 5) {
         if (d <= threats.mushroom) this.hurtBy(20, '烬灯菇')
         this.cues?.add('quake')
@@ -529,9 +543,12 @@ export class Battle {
       }
       return
     }
+    if (k === 4 && d <= threats.archerRange && this.visible(e)) {
+      if (e.ready <= now + 1e-7) this.warn(e, '瞄准', threats.aimSeconds)
+      return
+    }
     if (e.ready <= now && this.visible(e)) {
       if (k === 3 && d >= 80 && d <= 190) return this.warn(e, '冲锋', 0.9, 200)
-      if (k === 4 && d <= 170) return this.warn(e, '瞄准', 0.8)
       if (k === 5 && d <= 58) return this.warn(e, '自爆', 1.1)
       if (k === 8) {
         if (this.wave === 20) {
@@ -546,7 +563,6 @@ export class Battle {
         return
       }
     }
-    if (k === 4 && d <= 170) return
     const haste = k !== 7 && k !== 8 && this.mobs.some((o) => o.k === 7 && o.hp > 0 && dist(e, o) <= 92)
     const speed = (e.speed * (haste ? 1.2 : 1) * (1 - (e.until > now ? e.slow : 0))) / 60
     step(e, p, Math.min(d, speed))
@@ -798,7 +814,7 @@ export class Battle {
       }
       if (swept(this.player, p, a) <= threats.bolt) {
         this.fx(a, 6, 'shards', 0, 0.32)
-        this.hurtBy(10, '灯弓偶')
+        this.hurtBy(threats.boltDamage, '灯弓偶')
         return false
       }
       return a.x > 0 && a.y > 0 && a.x < 1280 && a.y < 688

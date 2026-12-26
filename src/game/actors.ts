@@ -46,7 +46,7 @@ export function mobPose(e: Mob, b: Battle): Pose {
   if (now - e.attackAt < duration && e.freeze <= now)
     return pose(attack, ((now - e.attackAt) * counts[attack]!) / duration, facing)
   const d = distance(e, b)
-  const idle = e.freeze > now || e.wait > now || d < 1 || (k === 4 && d <= 170)
+  const idle = e.freeze > now || e.wait > now || d < 1 || (k === 4 && d <= threats.archerRange && b.visible(e))
   const name = idle ? 'idle' : k === 0 ? 'run' : 'move'
   // Four staggered groups keep a crowd from redrawing every frame of the same loop.
   const tick = e.freeze > now ? 0 : floor(now * 25) + floor(((e.id % 4) * counts[name]!) / 4)
