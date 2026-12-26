@@ -1,0 +1,158 @@
+/* Long-edge units also cover the rotated portrait webview. */
+dialog[open]:has(> .exchange) {
+  --space: clamp(5px, 1.45dvmin, 12px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+  width: min(790px, 94dvmax);
+  max-width: calc(100dvmax - var(--safe-left) - var(--safe-right) - 14px);
+  max-height: calc(100dvmin - var(--safe-top) - var(--safe-bottom) - 14px);
+  padding: clamp(9px, 2.5dvmin, 24px) clamp(13px, 3dvmin, 30px);
+  font-size: clamp(13px, min(2.55dvmax, 3.7dvmin), 18px);
+  line-height: 1.32;
+  overscroll-behavior: contain;
+}
+dialog:has(> .exchange) > h2,
+dialog:has(> .exchange) > .cancel {
+  grid-area: 1 / 1;
+  margin: 0;
+  align-self: center;
+}
+dialog:has(> .exchange) > h2 {
+  font-size: 1.34em;
+}
+dialog:has(> .exchange) > .cancel {
+  min-width: 5em;
+  justify-self: end;
+}
+.exchange,
+.exchange-options,
+.exchange-pair,
+.exchange-gear {
+  display: grid;
+  gap: var(--space);
+}
+.exchange-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.exchange-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.exchange-gear {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  padding: 0.65em;
+  background: linear-gradient(107deg, #183636, #091719);
+  border: 1px solid var(--steel);
+  border-radius: 4px;
+  text-align: left;
+}
+.exchange-pair .exchange-gear:first-child {
+  background: linear-gradient(107deg, #391719, #180f13);
+  border-color: #8c4844;
+}
+.exchange-gear .gear-art {
+  width: 2.65em;
+}
+.exchange-gear strong {
+  font-size: 1.08em;
+}
+.exchange-gear strong span {
+  color: #96e2ca;
+  margin-right: 0.6em;
+  font-size: 0.85em;
+}
+.exchange-pair .exchange-gear:first-child strong span {
+  color: #ff9483;
+}
+.exchange-gear p {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin: 0;
+  font-size: max(12px, 0.93em);
+}
+.exchange b {
+  display: block;
+  font-size: max(12px, 0.92em);
+  color: #f4ce88;
+}
+.exchange-hint,
+.exchange-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+}
+.exchange-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space);
+  padding: 0.6em;
+  text-align: left;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.exchange-effect {
+  display: none;
+}
+.exchange-option small {
+  color: #ffa28e;
+}
+.exchange dl {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #03090c;
+  padding: 0.48em 0;
+  margin: 0;
+}
+.exchange dl div + div {
+  border-left: 1px solid #284241;
+}
+.exchange dt {
+  color: #bad1c8;
+  font-size: max(12px, 0.9em);
+}
+.exchange dd {
+  margin: 0;
+  font-weight: 800;
+}
+.exchange dl div:last-child dd,
+.exchange-actions small span {
+  display: block;
+  color: #f4ce88;
+}
+.exchange-actions button {
+  min-width: 7.5em;
+}
+@media (max-height: 370px), (max-width: 370px) {
+  dialog:has(> .exchange) > .cancel,
+  .exchange-actions button {
+    min-height: 38px;
+  }
+  .exchange-option,
+  .exchange-gear {
+    padding: 0.4em;
+  }
+}
+@media (max-width: 620px) and (max-height: 620px) {
+  .exchange-option {
+    grid-template-columns: auto 1fr;
+    row-gap: 0;
+  }
+  .exchange-option small {
+    grid-column: 2;
+  }
+}
+@media (min-width: 630px) and (min-height: 630px) {
+  .exchange-option {
+    align-content: start;
+  }
+  .exchange-effect {
+    display: block;
+    grid-column: 1 / -1;
+    color: #bad1c8;
+    font-size: 0.85em;
+    line-height: 1.35;
+  }
+}

@@ -98,19 +98,75 @@ export function stockOffers(s: Run, replace?: number[]) {
     return key
   })
 }
-export function buy(s: Run, i: number) {
+function shopOffer(s: Run, i: number) {
   check(s.done > 0, '守住第一波后商店开放')
   const id = s.stock[i]
-  check(s.phase === 'prep' && !s.evolution && id && !own(s, id))
-  const paid = price(s, id)
-  check(s.owned.length < 6, '装备栏已满，请先出售一件装备')
-  check(s.gold >= paid, '金币不足')
-  const net = paid - cashback(s, paid)
+  check(s.phase === 'prep' && !s.evolution && Number.isInteger(i) && id && gears[id] && !own(s, id))
+  const cost = price(s, id)
+  return { stock: i, id, cost, rebate: cashback(s, cost) }
+}
+export function buy(s: Run, i: number) {
+  const { id, cost, rebate } = shopOffer(s, i)
+  check(s.owned.length < 6, '装备栏已满，请选择要替换的装备')
+  check(s.gold >= cost, '金币不足')
+  const net = cost - rebate
   s.firstPurchase = true
   s.owned.push({ id, paid: net, wave: s.done })
   purchase(s, net)
   s.locks[i] = false
   s.stock[i] = null
+}
+
+// A quote outlives two dialog screens. Keep values, never live equipment references.
+export function exchangeOffer(s: Run, stock: number) {
+  const product = shopOffer(s, stock)
+  check(s.owned.length === 6 && !s.guide)
+  const items = s.owned.map(({ id, paid, wave }) => {
+    check(gears[id] && Number.isSafeInteger(paid) && paid >= 0, '装备价格异常')
+    return { id, paid, wave, credit: refund(paid, s) }
+  })
+  return {
+    ...product,
+    run: s.id,
+    wave: s.done,
+    refresh: s.refresh,
+    locked: s.locks[stock],
+    gold: s.gold,
+    progress: has(s, 'E5') ? s.netSpent : null,
+    items,
+  } as const
+}
+export type ExchangeOffer = ReturnType<typeof exchangeOffer>
+
+export function exchangePreview(offer: ExchangeOffer, slot: number) {
+  const item = offer.items[slot]
+  check(Number.isInteger(slot) && item)
+  // The sale funds the purchase. The first-purchase rebate arrives afterwards.
+  const required = Math.max(0, offer.cost - item.credit)
+  const short = Math.max(0, required - offer.gold)
+  const net = offer.cost - offer.rebate - item.credit
+  return { item, required, short, net, balance: offer.gold - net }
+}
+
+export function exchange(s: Run, offer: ExchangeOffer, slot: number) {
+  const current = exchangeOffer(s, offer.stock)
+  check(JSON.stringify(current) === JSON.stringify(offer), '装备或价格已变化，请重新选择')
+  const { short } = exchangePreview(current, slot)
+  check(!short, '金币不足，还差 ' + short + ' 金')
+  // Commit both legs together. Normal sale and purchase rules also settle
+  // refunds, first-purchase discounts, stock locks and Golden Rule progress.
+  const draft = {
+    ...s,
+    rng: { ...s.rng },
+    owned: [...s.owned],
+    stock: [...s.stock],
+    locks: [...s.locks],
+    tray: [...s.tray],
+  }
+  sell(draft, slot)
+  buy(draft, current.stock)
+  draft.owned.splice(slot, 0, draft.owned.pop()!)
+  Object.assign(s, draft)
 }
 // Odd waves offer a draft, even waves enter the same preparation without a draft.
 export function offer(s: Run) {

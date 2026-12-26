@@ -1,3 +1,5 @@
+import { exchangeBody } from './exchange.ts'
+import { exchangeOffer, exchange, type ExchangeOffer } from './prep.ts'
 import { yieldXP, lossXP, rarities } from './growth.ts'
 import { SoundBank, type Cue } from './sound.ts'
 import {
@@ -82,6 +84,8 @@ export class Client extends Panel {
   last = 0
   debt = 0
   timer = 0
+  private quote: ExchangeOffer | undefined
+  private replacement: number | undefined
   toastTimer = 0
   lastPrep = 0
   stop = new AbortController()
@@ -167,7 +171,8 @@ export class Client extends Panel {
       'click',
       (e) => {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
-        if (b && !b.disabled && !this.busy) {
+        if (b && b.isConnected && !b.disabled && !this.busy) {
+          if (b.dataset.do === 'exchangeConfirm' && e.detail > 1) return
           if (
             /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|developerOptions|setPrologue|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
@@ -340,9 +345,16 @@ export class Client extends Panel {
     this.dialog.querySelector<HTMLButtonElement>('.cancel,button[data-do="continue"]')?.focus()
   }
   close() {
+    this.quote = this.replacement = undefined
     this.hideTip()
     this.dialog.close()
     this.dialog.innerHTML = ''
+  }
+  private showExchange(offer: ExchangeOffer, slot?: number) {
+    this.quote = offer
+    this.replacement = slot
+    const title = slot === undefined ? '选择替换装备' : '确认替换装备'
+    this.box(title, exchangeBody(offer, slot), false, '取消')
   }
   savePrefs() {
     try {
@@ -968,7 +980,7 @@ export class Client extends Panel {
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
-    <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。商店点击即购买。</p>
+    <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
     <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。每枚有一条独立词条，普通、稀有、史诗概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'developerOptions':
@@ -1220,7 +1232,21 @@ export class Client extends Panel {
       case 'refresh':
         return void this.commit((r) => refill(r), undefined, 'shop')
       case 'buy':
+        if (s.owned.length === 6) return this.showExchange(exchangeOffer(s, i))
         return void this.commit((r) => buy(r, i), undefined, 'buy')
+      case 'exchangePick':
+        if (this.dialog.open && this.quote && this.replacement === undefined && arg && this.quote.items[i])
+          this.showExchange(this.quote, i)
+        return
+      case 'exchangeBack':
+        if (this.dialog.open && this.quote) this.showExchange(this.quote)
+        return
+      case 'exchangeConfirm': {
+        const offer = this.quote,
+          slot = this.replacement
+        if (!this.dialog.open || !offer || slot === undefined) return
+        return void this.commit((r) => exchange(r, offer, slot), undefined, 'buy')
+      }
       case 'sell': {
         const o = s.owned[i]!
         return this.box(
