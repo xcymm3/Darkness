@@ -26,7 +26,7 @@ export const cashback = (s: Run, cost: number) =>
 export const refund = (paid: number, s?: Run) => Math.round(paid * (s && has(s, 'E4') ? 0.8 : 0.2))
 
 // Refunds can take progress below zero, so buying and selling cannot farm the same gold twice.
-function account(s: Run, amount: number) {
+export function goldRuleRewards(s: Run, amount: number) {
   const rewards: Gem[] = []
   if (has(s, 'E5')) {
     s.netSpent += amount
@@ -40,7 +40,7 @@ function account(s: Run, amount: number) {
 }
 function purchase(s: Run, cost: number) {
   s.gold -= cost
-  const rewards = account(s, cost)
+  const rewards = goldRuleRewards(s, cost)
   if (rewards.length) {
     s.tray.unshift(...rewards)
     s.fresh = rewards.map((g) => g.id)
@@ -52,11 +52,11 @@ export function sell(s: Run, i: number) {
   check(s.phase === 'prep' && !s.evolution && item)
   const coins = refund(item.paid, s)
   s.gold += coins
-  account(s, -coins)
+  goldRuleRewards(s, -coins)
   s.owned.splice(i, 1)
 }
 export const spinCost = (s: Run) =>
-  rules.firstCost + rules.costStep * s.spins - (has(s, 'E9') && s.spins >= 3 ? 5 : 0)
+  rules.firstCost + rules.costStep * s.spins - (has(s, 'E9') && s.spins >= 2 ? 5 : 0)
 export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : spinCost(s))
 export const refreshFee = (s: Run) => (has(s, 'E6') && !s.refresh ? 0 : 10 + 5 * s.refresh)
 const shelves = [
@@ -135,7 +135,7 @@ export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
   s.firstPurchase = false
-  if (has(s, 'E7')) s.gold += 12
+  if (has(s, 'E7')) s.gold += 20
   s.spins = s.refresh = s.nudges = 0
   s.fresh = []
   s.board = []
@@ -236,9 +236,9 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   const n = win.length
   const factor = (has(s, 'W5') ? 2 : 1) + Number(has(s, 'W10') && n >= 2)
   const rebate = !n && has(s, 'E1') ? Math.floor(cost / 2) : 0
-  const coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 4 : 0)
+  const coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 8 : 0)
   s.gold += coins
-  const awards = account(s, cost - rebate)
+  const awards = goldRuleRewards(s, cost - rebate)
   const prize = awards.length
   let amount = 0
   for (let copy = 0; copy < factor; copy++) {

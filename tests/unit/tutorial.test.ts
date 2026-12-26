@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Lesson } from '../../src/game/tutorial.ts'
+import { guidance, Lesson } from '../../src/game/tutorial.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { choose, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
 import { placeGuide } from '../../src/game/guide.ts'
@@ -94,6 +94,7 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
       assert.equal(l.step, next)
     }
     function battle() {
+      const before = s.gold
       const b = new Battle(s)
       b.finish(p)
       assert.equal(l.step, 'move')
@@ -104,6 +105,9 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
       assert.ok(b.hp >= 1)
       b.finish(p)
       restore()
+      const { income, mobGold, boxGold, bonusGold, interest, clearGold } = b.report
+      assert.equal(s.gold, before + income)
+      assert.equal(income, mobGold + boxGold + bonusGold + interest + (clearGold ?? 0))
       return b
     }
     step('pay', 'collect')
@@ -114,12 +118,16 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     step('gem 1', 'go')
     step('go', 'move')
     assert.equal(battle().time, 12)
+    assert.equal(s.waves[0]!.clearGold, 45)
+    assert.match(guidance(l)[1], /45 金教学补助/)
     assert.deepEqual(s.options, ['E3', 'E2', 'W2'])
     step('choose E3', 'refresh')
     assert.deepEqual(s.stock, ['F2', 'G2', 'B1'])
     step('refresh', 'buy')
+    assert.match(guidance(l)[1], /花 20 金/)
     assert.deepEqual(s.stock, ['G1', 'G3', 'F1'])
     step('buy 0', 'sale')
+    assert.equal(s.owned[0]?.paid, 20)
     step('lessonNext', 'spin')
     assert.equal(s.owned[0]?.id, 'G1')
     step('pay', 'collect')
@@ -152,6 +160,8 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     step('lessonNext', 'go')
     step('go', 'move')
     assert.equal(battle().time, 16)
+    assert.equal(s.waves[1]!.clearGold, 10)
+    assert.match(guidance(l)[1], /10 金教学补助/)
     step('pay', 'collect')
     assert.equal(skill(s.tray[0]!), '连锁闪电')
     step('collect 4', 'equip')
@@ -159,6 +169,8 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     step('go', 'move')
     const beforeBoss = structuredClone(s)
     const phantom = battle()
+    assert.equal(phantom.duration, Infinity)
+    assert.equal(phantom.report.clearGold ?? 0, 0)
     assert.equal(phantom.boss?.max, 600)
     assert.equal(s.gold, beforeBoss.gold + phantom.report.income)
     for (const key of ['id', 'seed', 'slots', 'owned', 'cards', 'bag', 'tray', 'total', 'serial'] as const)
@@ -180,7 +192,7 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.ok(s.stock.every(Boolean))
     depart(s)
     const fourth = new Battle(validate(p).active!)
-    assert.equal(fourth.duration, 35)
+    assert.equal(fourth.duration, 25)
     assert.equal(fourth.wave, 4)
     assert.equal(fourth.boss, null)
     fourth.hp = 1
@@ -242,7 +254,7 @@ test('完整十波流程生成一份战报和五项强化，序章第三波与�
     assert.equal(report.done, 10)
     assert.equal(report.waves.length, 10)
     assert.equal(report.cards.length, 5)
-    assert.equal(report.waves[0]!.time, mode === 'prologue' ? 12 : 20)
+    assert.equal(report.waves[0]!.time, mode === 'prologue' ? 12 : 15)
     const bossDamage = (wave: number) => report.waves[wave - 1]!.boss.reduce((x, y) => x + y, 0)
     assert.equal(Math.round(bossDamage(3)), mode === 'prologue' ? 600 : 0)
     assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 6800 : 8500)

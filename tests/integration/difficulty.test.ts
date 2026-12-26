@@ -140,10 +140,10 @@ test('精英独立抽取，双倍生命只影响小怪。首领、宝箱与各�
 test('第二幕正常刷新、掉落和限时，星裁与空冕按预警形状判伤', () => {
   for (let wave = 11; wave < 20; wave++) {
     const b = battle(5, wave)
-    assert.equal(b.duration, 60)
+    assert.equal(b.duration, 35)
     assert.ok(lateHealth(wave) > lateHealth(wave - 1))
     assert.equal(b.boss, null)
-    assert.equal(b.mobs.filter(e => e.drop).length + b.schedule.filter(e => e.k < 8).length, 350)
+    assert.equal(b.mobs.filter(e => e.drop).length + b.schedule.filter(e => e.k < 8).length, 300)
     assert.ok(b.spawn(0, b.player).drop)
   }
   const queen = battle(5, 20)
@@ -181,6 +181,8 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
   const saved = validate(structuredClone(p)).active!
   assert.equal(saved.phase, 'prep')
   assert.equal(saved.done, 10)
+  assert.equal(saved.waves.at(-1)!.clearGold, 80)
+  assert.equal(saved.gold, s.gold + 80)
   assert.equal(saved.difficulty, 5)
   assert.equal(p.reports.length, 0)
   assert.deepEqual(p.clearedDifficulties, [])

@@ -264,7 +264,7 @@ test('牌面预告真实中奖形态与概率，满月回馈先报全价，再�
   for (const entry of ['火弹', '爆裂火球', '火雨', '陨日', '87%', '9%', '3%', '1%'])
     assert.ok(html.includes(entry))
   s.cards = ['E10']
-  assert.match(facts(s, { gear: 'G1' }), /首购需 25 金.*返 5 金.*实付 20 金/)
+  assert.match(facts(s, { gear: 'G1' }), /首购需 20 金.*返 4 金.*实付 16 金/)
   s.firstPurchase = true
   assert.doesNotMatch(facts(s, { gear: 'G1' }), /首购需/)
   const panel = new Panel()

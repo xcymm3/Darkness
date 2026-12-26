@@ -14,8 +14,9 @@ function rows(name: string) {
 test("06 九波投放量、生命总和与配置逐行一致", () => {
   const waves = rows("gold-and-summons").filter(row => row[1]?.includes("/"));
   assert.equal(waves.length, catalog.waves.length);
-  catalog.waves.forEach(({ spawn, peaks }, i) => {
+  catalog.waves.forEach(({ spawn, peaks, duration, coinDrops, chests }, i) => {
     const row = waves[i]!;
+    assert.deepEqual(row.slice(5,8).map(Number), [duration, coinDrops, chests]);
     assert.deepEqual(peaks, row[2]!.split("/").map(Number));
     assert.deepEqual(catalog.enemies.map(e => spawn[e.id]), row[1]!.split("/").map(Number));
     assert.equal(peaks.reduce((a,b) => a+b, 0), Number(row[3]));
@@ -25,7 +26,7 @@ test("06 九波投放量、生命总和与配置逐行一致", () => {
 
 test("装备金币档和金币抽价", () => {
   const p = catalog.preparation;
-  assert.deepEqual(p.prices,[25,50,90,150]);
+  assert.deepEqual(p.prices,[20,40,65,100]);
   assert.equal(p.capacity, 36);
   assert.equal(p.goldChance, 15);
   assert.deepEqual(Array.from({length: 5}, (_,i) => p.firstCost + i*p.costStep),

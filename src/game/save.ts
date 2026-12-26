@@ -1,6 +1,6 @@
 import { aspect, costFor, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
-import { stockOffers } from './prep.ts'
+import { goldRuleRewards, stockOffers } from './prep.ts'
 import {
   recordClear,
   validDifficulty,
@@ -16,6 +16,7 @@ import {
 import type { Gem, Profile, Run, Trait } from './state.ts'
 
 export const SAVE = 'darkness.garden.v1'
+const PREVIOUS_GOLD_REWARD_COST = 150
 // Retain display names for old reports without putting retired items back in the shop.
 export const retiredGear = new Map([
   ['B2', '贪婪之手'],
@@ -186,6 +187,18 @@ export function validate(p: Profile) {
     // The prologue tracks its own cursor and bench separately.
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
     validateElements(s)
+    // Old 120–149 balances already earned one reward at the new price. Redeem
+    // before the next action and append it so scripted claims retain their IDs.
+    if (
+      s.cards.includes('E5') &&
+      Number.isSafeInteger(s.netSpent) &&
+      s.netSpent >= GOLD_REWARD_COST &&
+      s.netSpent < PREVIOUS_GOLD_REWARD_COST
+    ) {
+      const earned = goldRuleRewards(s, 0)
+      s.tray.push(...earned)
+      s.fresh = [...(s.fresh ?? []), ...earned.map((g) => g.id)]
+    }
     if (
       [...s.options, ...s.cards].some((id) => !boosts[id]) ||
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||

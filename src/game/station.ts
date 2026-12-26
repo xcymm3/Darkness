@@ -15,7 +15,7 @@ import {
   seq,
   skill,
 } from './state.ts'
-import type { Gem, Run } from './state.ts'
+import type { Gem, Mode, Run, WaveStats } from './state.ts'
 import { cashback, price, refreshFee, spinCost, nudgeCost } from './prep.ts'
 import { materials, visibleBench, qualityOf, ready } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
@@ -140,6 +140,31 @@ export function boostProgress(s: Run) {
     .join(' · ')
 }
 export const ROLL_MS = 3150
+export function waveIncome(w: WaveStats, mode?: Mode) {
+  const tutorial = mode === 'prologue' && w.wave <= 2
+  const oldGear = 'handGold' in w ? Number(w.handGold) || 0 : 0
+  const mob = w.mobGold ?? 0,
+    box = w.boxGold ?? 0,
+    bonus = w.bonusGold ?? 0,
+    interest = w.interest ?? 0
+  // Earlier prologue reports folded the grant into total income without a separate field.
+  const unassigned = Math.max(0, w.income - mob - box - bonus - interest - oldGear)
+  const clear = w.clearGold ?? (tutorial ? unassigned : 0)
+  const reason = tutorial ? '教学补助' : isBossWave(w.wave) ? '击败庭主' : '守波奖励'
+  const reward = clear ? reason + ' +' + clear + ' 金' : ''
+  const details = [
+    reward,
+    mob && '怪物 +' + mob,
+    box && '宝箱 +' + box,
+    bonus && '遗落加倍 +' + bonus,
+    oldGear && '旧装备 +' + oldGear,
+    interest && '利息 +' + interest,
+    unassigned > clear && '其他 +' + (unassigned - clear),
+  ]
+    .filter(Boolean)
+    .join('　')
+  return { reward, details }
+}
 const idleBoard = [0, 2, 3, 1, 0, 1, 3, 1, 2]
 export function unclaimed(s: Run, u: Station) {
   return s.tray.filter((g) => !u.bench.includes(g.id) && (u.spinIndex < 0 || !s.fresh.includes(g.id)))
@@ -173,11 +198,13 @@ function machine(s: Run, u: Station, reveal: boolean) {
     fee = spinCost(s),
     shiftCost = nudgeCost(s)
   const nudging = busy && (u.nudging ?? -1) >= 0
+  const last = s.waves.at(-1)
+  const reward = last && !s.spins ? waveIncome(last, s.mode).reward : ''
   const tip = busy
     ? nudging
       ? '微调牌列…'
       : '洗牌中…'
-    : s.note || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
+    : s.note || reward || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
   return `<section class="arcade tarot ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="魔女塔罗">
  <div class="cabinet">
@@ -228,7 +255,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
  }</svg>
  </div>${lamps(8)}</div>
  ${btn(pull, 'pay', 'lever', s.gold < fee || busy, '点击铜环抽奖，花费' + fee + '金币')}
- ${btn(tip, 'records', 'readout', busy)}
+ ${btn(tip, 'records', 'readout', busy, tip + '，查看收入与抽奖记录')}
  <div class="spin-buttons">${
    busy
      ? u.lesson

@@ -89,6 +89,18 @@ test('地面可重叠且与顺序无关，元素和装备都提供悬浮信息',
   for (const g of s.tray) assert.match(facts(s, { prize: String(g.id) }), /暴击/)
   for (const [id, o] of Object.entries(gears)) assert.ok(facts(s, { gear: id }).includes(o.desc))
 })
+test('悬停提示显示新售价与已购黄金王冠的实际收益和卖价', () => {
+  const s = start(24)
+  assert.match(facts(s, { gear: 'G1' }), /售价 20 金/)
+  assert.match(facts(s, { gear: 'B7' }), /售价 100 金/)
+  s.owned = [{ id: 'B7', paid: 100, wave: 1 }]
+  s.gold = 14
+  assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+0%　暴伤 \+0%/)
+  s.gold++
+  const crown = facts(s, { gear: 'B7' })
+  assert.match(crown, /当前伤害 \+2%　暴伤 \+10%/)
+  assert.match(crown, /实付 100 金 · 售出返 20 金/)
+})
 test('直线火球不随转向或死亡改道，风刃可重新锁定', () => {
   const b = new Battle(start(34))
   b.mobs = []

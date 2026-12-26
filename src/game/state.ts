@@ -75,6 +75,7 @@ export type WaveStats = {
   mobGold: number
   boxGold: number
   interest: number
+  clearGold?: number
   spins: number
   fusions: number
   prepMs: number
@@ -82,6 +83,8 @@ export type WaveStats = {
 export type Mode = 'prologue' | 'campaign' | 'classic'
 export const modeName = (mode?: Mode) =>
   mode === 'campaign' ? '正式战役' : mode === 'prologue' ? '序章' : '原版庭园'
+export const WAVE_REWARD = 25
+export const MID_BOSS_REWARD = 80
 export const CAMPAIGN_HEALTH = 1.25
 export const difficulties = ['初月', '金痕', '暴君', '血潮', '金潮', '永夜']
 export const validDifficulty = (n: number) => Number.isInteger(n) && n >= 0 && n <= 5
@@ -459,8 +462,8 @@ export function make(s: Run, t: number, options: { route?: number; quality?: num
 }
 export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (advanced(g) ? 5 : 3) : 1)
 export const FREE_NUDGES = 2
-export const GOLD_REWARD_COST = 150
-export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 50)) : 0)
+export const GOLD_REWARD_COST = 120
+export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size

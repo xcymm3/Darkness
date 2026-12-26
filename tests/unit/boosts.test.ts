@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { start, empty, make, boosts, WILD, seq } from '../../src/game/state.ts'
+import { start, empty, make, boosts, WILD, seq, GOLD_REWARD_COST } from '../../src/game/state.ts'
 import {
   offer,
   choose,
@@ -8,6 +8,8 @@ import {
   spinCost,
   buy,
   sell,
+  merge,
+  evolve,
   nudge,
   nudgeCost,
   matches,
@@ -18,6 +20,7 @@ import {
 import { validate } from '../../src/game/save.ts'
 import { boostProgress } from '../../src/game/station.ts'
 import { Panel } from '../../src/game/pages.ts'
+import { Lesson } from '../../src/game/tutorial.ts'
 
 const hit = [0, 0, 0, 1, 2, 3, 4, 5, 1]
 const miss = [0, 1, 2, 3, 4, 5, 1, 5, 4]
@@ -133,55 +136,118 @@ test('黄金法则按实付净消费跨波结算，商人退回实际买价的�
   const s = prep('E4', 'E5')
   s.stock[0] = 'B7'
   buy(s, 0)
-  assert.equal(s.owned[0]!.paid, 105)
+  assert.equal(s.owned[0]!.paid, 70)
   s.stock[0] = 'B3'
   buy(s, 0)
-  assert.equal(s.netSpent, 18)
-  assert.equal(s.tray.length, 1)
-  assert.match(boostProgress(s), /18\/150/)
-  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 18)
+  assert.equal(s.owned[1]!.paid, 46)
+  assert.equal(s.netSpent, 116)
+  assert.equal(s.tray.length, 0)
+  assert.match(boostProgress(s), /116\/120/)
+  s.done = 2
+  offer(s)
+  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 116)
   s.stock[0] = 'G3'
   buy(s, 0)
-  assert.equal(s.netSpent, 53)
-  assert.ok(s.tray[0]!.route >= 0)
+  assert.equal(s.netSpent, 24)
+  assert.ok(s.tray[0]!.quality >= 1)
   assert.equal(s.tray[0]!.l, 1)
   sell(s, 0)
   const next = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.equal(next.netSpent, -31)
+  assert.equal(next.netSpent, -32)
   assert.equal(next.tray.length, 1)
   next.stock[0] = 'B7'
   buy(next, 0)
   assert.equal(next.tray.length, 1)
+  assert.equal(next.netSpent, 38)
 })
 test('强化池只保留两流派，独立奖励与商店费用按每轮重置', () => {
   assert.deepEqual([...new Set(Object.values(boosts).map((b) => b.family))], ['中奖流', '经济流'])
   const s = prep('E6', 'E7', 'E8', 'E9', 'E10', 'W9', 'W10')
   s.done = 2
   offer(s)
-  assert.equal(s.gold, 5012)
+  assert.equal(s.gold, 5020)
   s.stock[0] = 'G1'
   buy(s, 0)
-  assert.equal(s.owned[0]!.paid, 20)
+  assert.equal(s.owned[0]!.paid, 16)
   sell(s, 0)
   s.stock[0] = 'G1'
   buy(s, 0)
-  assert.equal(s.owned[0]!.paid, 25)
+  assert.equal(s.owned[0]!.paid, 20)
   const gold = s.gold
   spin(s, Array(9).fill(1))
   assert.equal(s.tray.length, 18)
-  assert.equal(s.gold, gold - 10 + 32)
+  assert.equal(s.gold, gold - 10 + 64)
+  s.spins = 2
+  assert.equal(spinCost(s), 15)
   s.spins = 3
   assert.equal(spinCost(s), 20)
 })
 test('满仓时黄金法则赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
-  s.netSpent = 140
+  s.netSpent = 110
   s.bag = s.bag.map(() => make(s, 1))
   spin(s, hit)
   assert.equal(s.tray[0]?.l, 1)
-  assert.ok(s.tray[0]!.route >= 0)
+  assert.ok(s.tray[0]!.quality >= 1)
   assert.equal(s.tray[1]?.l, 1)
   assert.deepEqual([s.lost, s.netSpent, s.total], [0, 0, 1])
+})
+test('黄金法则旧档按 120 金结算已达标的部分，保留余数、待领取奖励与原进度', () => {
+  assert.equal(GOLD_REWARD_COST, 120)
+  for (const spent of [-31, 0, 119, 120, 149]) {
+    const s = prep('E5')
+    s.netSpent = spent
+    const prior = make(s, 1)
+    s.tray.push(prior)
+    s.fresh = [prior.id]
+    const saved = { ...empty(), active: s }
+    const migrated = validate(structuredClone(saved)).active!
+    const earned = spent >= 120 ? 1 : 0
+    assert.deepEqual(migrated.tray[0], prior)
+    assert.equal(migrated.tray.length, 1 + earned)
+    assert.equal(migrated.netSpent, spent - 120 * earned)
+    assert.equal(migrated.gold, s.gold)
+    if (earned) {
+      assert.ok(migrated.tray[1]!.quality > 0)
+      assert.equal(migrated.tray[1]!.aff.length, 1)
+    }
+    // Closing before a write replays the same reward; after a write there is no second reward.
+    assert.deepEqual(validate(structuredClone(saved)).active, migrated)
+    const copy = structuredClone(migrated)
+    validate({ ...empty(), active: copy })
+    assert.deepEqual(copy, migrated)
+  }
+  const invalid = prep('E5')
+  invalid.netSpent = 150
+  assert.throws(() => validate({ ...empty(), active: invalid }))
+  const missing = prep()
+  missing.netSpent = 120
+  assert.throws(() => validate({ ...empty(), active: missing }))
+})
+test('黄金法则补发不改战斗、进化选项或序章指定的领奖目标', () => {
+  const fight = prep('E5')
+  fight.phase = 'fight'
+  const pending = prep('E5')
+  pending.tray.push(make(pending, 1), make(pending, 2))
+  merge(pending, 1, [2, 3])
+  const lesson = start(315, 'lesson', 'prologue')
+  const guide = new Lesson(lesson)
+  assert.ok(guide.act('pay'))
+  lesson.cards = ['E5']
+  for (const s of [fight, pending, lesson]) {
+    s.netSpent = 149
+    const next = validate({ ...empty(), active: structuredClone(s) }).active!
+    assert.equal(next.phase, s.phase)
+    assert.equal(next.netSpent, 29)
+    assert.equal(next.tray.length, s.tray.length + 1)
+    assert.deepEqual(next.evolution, s.evolution)
+    if (next.evolution) evolve(next, 0)
+    if (next.guide) {
+      const resumed = new Lesson(next)
+      assert.equal(resumed.command, guide.command)
+      assert.ok(resumed.act(guide.command))
+    }
+  }
 })
 test('新版存档拒绝混入旧数据', () => {
   assert.throws(() => validate({ ...empty(), version: 1 } as unknown as ReturnType<typeof empty>))

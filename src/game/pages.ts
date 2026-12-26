@@ -20,6 +20,7 @@ import {
   difficulties,
   canLaunch,
   challenge,
+  MID_BOSS_REWARD,
 } from './state.ts'
 import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
@@ -134,7 +135,7 @@ export class Panel {
           <div class="edict" aria-live="polite">
             <h3>${difficulties[level]}<span>${long ? 20 : 10} 波</span></h3>
             <p>${rule.elitePercent ? '金边精英 ' + rule.elitePercent + '% · 双倍生命' : '无精英敌人'}　·　${rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'}</p>
-            <p>第 10 波　月蚀庭主${rule.bossMultiplier > 1 ? ' · 首领生命 ×3' : ''}</p>
+            <p>第 10 波　月蚀庭主${rule.bossMultiplier > 1 ? ' · 首领生命 ×3' : ''}${long ? ' · 奖励 ' + MID_BOSS_REWARD + ' 金' : ''}</p>
             ${long ? '<p>第 11 波起生命递增，第 20 波迎战星葬女皇</p>' : ''}
           </div>
           ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}

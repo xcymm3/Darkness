@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { gears, make, start, find } from '../../src/game/state.ts'
+import { empty, gears, make, start, find } from '../../src/game/state.ts'
 import { buy, sell, merge, refill } from '../../src/game/prep.ts'
 import {
   arrange,
@@ -12,7 +12,8 @@ import {
   ready,
 } from '../../src/game/inventory.ts'
 import { Panel } from '../../src/game/pages.ts'
-import { gearArt } from '../../src/game/station.ts'
+import { gearArt, waveIncome } from '../../src/game/station.ts'
+import { Battle } from '../../src/game/battle.ts'
 
 function fixture() {
   const s = start(1729)
@@ -56,11 +57,40 @@ test('用金币买六件唯一装备，卖出才可换装，刷新逐次涨价',
   sell(s, 0)
   buy(s, 0)
   sell(s, 5)
-  assert.equal(s.gold, 358)
+  assert.equal(s.gold, 543)
   refill(s)
   refill(s)
-  assert.equal(s.gold, 333)
+  assert.equal(s.gold, 518)
   assert.ok(s.stock.every((id) => !s.owned.some((o) => o.id === id)))
+})
+test('第十波击败庭主的金币显示在下一次战备，首抽后让位给抽奖结果', () => {
+  const s = start(21, 'mid-boss', 'campaign', 5)
+  const panel = new Panel()
+  assert.match(panel.selection(5, { ...empty(), clearedDifficulties: [0, 1, 2, 3, 4] }), /奖励 80 金/)
+  assert.doesNotMatch(panel.selection(4, empty()), /奖励 80 金/)
+  s.done = 9
+  const w = new Battle(s).report
+  w.clearGold = w.income = 80
+  s.done = 10
+  s.waves.push(w)
+  assert.match(panel.prep(s), /击败庭主 \+80 金/)
+  s.spins = 1
+  s.note = '中奖 1 线'
+  const result = panel.prep(s)
+  assert.match(result, /中奖 1 线/)
+  assert.doesNotMatch(result, /击败庭主 \+80 金/)
+  assert.equal(waveIncome(w, s.mode).details, '击败庭主 +80 金')
+})
+test('本波收入分列守波奖励、拾取与利息，旧序章按差额补显教学补助', () => {
+  const w = new Battle(start(71)).report
+  Object.assign(w, { clearGold: 25, mobGold: 9, boxGold: 10, bonusGold: 2, interest: 4, income: 50 })
+  assert.equal(waveIncome(w, 'campaign').details, '守波奖励 +25 金　怪物 +9　宝箱 +10　遗落加倍 +2　利息 +4')
+  delete w.clearGold
+  Object.assign(w, { handGold: 3, income: 73 })
+  assert.equal(waveIncome(w, 'prologue').reward, '教学补助 +45 金')
+  assert.match(waveIncome(w, 'prologue').details, /旧装备 \+3/)
+  assert.equal(waveIncome(w, 'campaign').reward, '')
+  assert.equal(w.clearGold, undefined)
 })
 test('Drag to free space, exchange locked items, move on and off the team, including full bag', () => {
   const s = fixture(),

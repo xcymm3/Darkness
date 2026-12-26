@@ -2,6 +2,8 @@ import {
   advanced,
   build,
   CAMPAIGN_HEALTH,
+  WAVE_REWARD,
+  MID_BOSS_REWARD,
   challenge,
   isBossWave,
   waveLimit,
@@ -152,7 +154,27 @@ export type Missile = Point &
     apply: (e: Mob) => void
     landing?: { distance: number; point: Point; burst: (p: Point) => void }
   }
+export const PICKUP_RADIUS = 80
 export const MAX_HP = 30
+// Tutorial waves have their own script. After the first boss, swap sprout slots
+// for archers rather than increasing both population and monster income.
+function wavePlan(wave: number, practice: boolean): (typeof cfg.waves)[number] {
+  const base = cfg.waves[Math.min(wave, 9) - 1]!
+  if (practice && wave <= 2) {
+    const first = wave === 1
+    const spawn = { ...base.spawn, sprout: first ? 35 : 48, bat: first ? 0 : 7 }
+    const peaks = first ? [7, 10, 6, 12] : [11, 16, 10, 18]
+    const population = first ? 35 : 55
+    return { ...base, spawn, peaks, duration: first ? 12 : 16, population, coinDrops: population, chests: 1 }
+  }
+  if (wave <= 10 || isBossWave(wave)) return base
+  const extra = Math.round(((wave - 11) * 6) / 8)
+  const spawn = { ...base.spawn, sprout: base.spawn.sprout! - extra, archer: base.spawn.archer! + extra }
+  const [a, b, c, d] = base.peaks
+  const peaks = [base.peaks, [c!, b!, a!, d!], [a!, d!, c!, b!]][(wave - 11) % 3]!
+  return { ...base, spawn, peaks }
+}
+
 export class Battle {
   run: Run
   wave: number
@@ -178,7 +200,7 @@ export class Battle {
     strike: number
   })[] = []
   visuals: Fx[] = []
-  collection?: { amount:number; last:number; pulse:number }
+  collection?: { amount: number; last: number; pulse: number }
   // The live client drains these after its fixed steps. Simulations need no audio context.
   cues?: Set<import('./sound.ts').Cue>
   shots: Missile[] = []
@@ -204,6 +226,8 @@ export class Battle {
   travel = 0
   gear: Record<string, number> = {}
   private readonly practice: boolean
+  private readonly coinDrops: number
+  private readonly population: number
   private readonly aimingArchers = new Set<Mob>()
   private starTurn = 0
   get bossName() {
@@ -214,14 +238,10 @@ export class Battle {
     this.run = structuredClone(run)
     this.wave = run.done + 1
     const bossDrill = this.practice && this.wave === 3
-    this.duration =
-      isBossWave(this.wave) || bossDrill
-        ? Infinity
-        : this.practice
-          ? this.wave === 1
-            ? 12
-            : 16
-          : Math.min(60, 15 + 5 * this.wave)
+    const table = wavePlan(this.wave, this.practice)
+    this.duration = isBossWave(this.wave) || bossDrill ? Infinity : table.duration
+    this.coinDrops = table.coinDrops
+    this.population = table.population
     run.slots.forEach((g, slot) => {
       if (g)
         for (let i = 0; i < familiarCount(g); i++)
@@ -247,6 +267,7 @@ export class Battle {
       best: 0,
       items: {},
       bonusGold: 0,
+      clearGold: 0,
       missed: 0,
       income: 0,
       slots: run.slots.map((g) => (g ? skill(g) + ' #' + g.id : '空槽')),
@@ -268,26 +289,19 @@ export class Battle {
       this.boss.ready = 2
       return
     }
-    const table = cfg.waves[Math.min(this.wave, 9) - 1]!
     const pool = shuffle(
       this.run,
       'mob',
       cfg.enemies.flatMap((e, k) => Array<number>(table.spawn[String(e.id)]!).fill(k)),
     )
     const breaks = [0, 14, 26, 42, 56].map((t) => (t * this.duration) / 60)
-    // Vary the two surges without changing the total of 350 for the late garden.
-    const peaks = this.wave <= 9 ? table.peaks : [
-      [82, 116, 52, 100],
-      [58, 95, 62, 135],
-      [52, 124, 45, 129],
-    ][(this.wave - 11) % 3]!
-    peaks.forEach((n, phase) =>
+    table.peaks.forEach((n, phase) =>
       seq(n).forEach((i) => {
         const time = breaks[phase]! + (i * (breaks[phase + 1]! - breaks[phase]!)) / n
         this.schedule.push({ time, k: pool.pop()!, phase, expires: time + 2 })
       }),
     )
-    const spawns = Math.ceil(this.wave / 3)
+    const spawns = table.chests
     for (let i = 0; i < spawns; i++) {
       const time = (this.duration * (i + 0.32 + rand(this.run, 'chest') * 0.003)) / spawns
       for (let j = 0; j < (has(this.run, 'E2') ? 2 : 1); j++)
@@ -359,6 +373,7 @@ export class Battle {
   place(k: number, phase = 0) {
     if (k !== 10 && !this.capacity()) return false
     const side = rand(this.run, 'mob', 4)
+    const chestDistance = !this.practice && this.wave <= 2 ? 104 : 128
     for (let i = 0; i < 8; i++) {
       const edge =
         i < 2 && (phase === 1 || phase === 3)
@@ -366,7 +381,7 @@ export class Battle {
           : (side + i) % 4
       const p =
         k === 10
-          ? offset(this.player, 128, (rand(this.run, 'chest', 360) * tau) / 360)
+          ? offset(this.player, chestDistance, (rand(this.run, 'chest', 360) * tau) / 360)
           : {
               x: this.cam.x + (edge === 0 ? -20 : edge === 2 ? 660 : rand(this.run, 'mob', 640)),
               y: this.cam.y + (edge === 1 ? -20 : edge === 3 ? 364 : rand(this.run, 'mob', 344)),
@@ -618,7 +633,7 @@ export class Battle {
     if (e.k === 10) {
       r.boxes++
       r.boxKinds[e.chest]!++
-      let amount = [5, 10, 20, 25 + rand(this.run, 'loot', 16)][e.chest]!
+      let amount = [5, 10, 15, 20 + rand(this.run, 'loot', 11)][e.chest]!
       if (this.item('B1')) {
         // Keep tenths across chests and waves so two 5-gold chests drop 13 coins.
         const tenths = this.run.compassTenths + amount * 3
@@ -635,10 +650,13 @@ export class Battle {
     if (e.k === 8) return
     if (e.drop) r.kills++
     else r.children++
-    if (!this.boss) {
+    // Evenly space whole coins across kills, starting with a guaranteed first drop.
+    // Split enemies share the same cadence. Chest loot and boss summons stay separate.
+    const kills = r.kills + r.children
+    if (!this.boss && ((kills - 1) * this.coinDrops) % this.population < this.coinDrops) {
       this.coins.push({ ...at(e), box: false, pulled: false })
     }
-    if ((r.kills + r.children) % 15 === 0 && this.item('G4'))
+    if (kills % 15 === 0 && this.item('G4'))
       this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
     if (e.k === 6) for (const dx of [-16, 16]) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
     e.spores.forEach((fn) => fn())
@@ -1236,7 +1254,7 @@ export class Battle {
       before = this.income()
     this.coins = this.coins.filter((coin) => {
       const d = dist(coin, this.player)
-      if (d > 45 && !coin.pulled) return true
+      if (d > PICKUP_RADIUS && !coin.pulled) return true
       coin.pulled = true
       if (d > 10 && this.time < this.duration) {
         step(coin, this.player, Math.min(d, 7))
@@ -1294,10 +1312,15 @@ export class Battle {
       end(profile, '胜利', Date.now())
       return
     }
-    r.interest = !this.boss && this.item('B3') ? Math.min(100, Math.floor((s.gold - r.income) / 5)) : 0
-    s.gold += r.interest
-    r.income += r.interest
-    s.carry = isBossWave(s.done + 1) ? 0 : r.missed
+    // Only the balance brought into a timed wave earns interest. The lesson grants
+    // its own shopping money below, and only the intermediate boss leads to a shop.
+    const carried = s.gold - r.income
+    r.interest = !this.boss && this.item('B3') ? Math.min(40, Math.floor(carried / 5)) : 0
+    r.clearGold = this.practice ? 0 : this.boss ? MID_BOSS_REWARD : WAVE_REWARD
+    s.gold += r.interest + r.clearGold
+    r.income += r.interest + r.clearGold
+    const nextIsBoss = isBossWave(s.done + 1) || (this.practice && s.done === 2)
+    s.carry = nextIsBoss ? 0 : r.missed
     if (s.guide) {
       finishGuidance(s)
       if (s.guide) return

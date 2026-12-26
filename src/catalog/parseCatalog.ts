@@ -52,7 +52,7 @@ export function parseCatalog(input: unknown) {
     'boss',
     'preparation',
   ])
-  requireValue(root.schemaVersion === 1, 'schemaVersion', '未知结构版本')
+  requireValue(root.schemaVersion === 2, 'schemaVersion', '未知结构版本')
   requireValue(
     typeof root.rulesVersion === 'string' && /^garden-[1-9]\d*$/.test(root.rulesVersion),
     'rulesVersion',
@@ -80,7 +80,7 @@ export function parseCatalog(input: unknown) {
   })
   const waves = list(root.waves, 'waves', 9).map((value, i) => {
     const key = `waves[${i}]`
-    const wave = record(value, key, ['spawn', 'peaks'])
+    const wave = record(value, key, ['spawn', 'peaks', 'duration', 'coinDrops', 'chests'])
     const counts = record(wave.spawn, key + '.spawn', [...ids])
     const spawn = Object.fromEntries(
       [...ids].map((id) => [id, integer(counts[id], key + '.spawn.' + id, 0)] as const),
@@ -91,7 +91,13 @@ export function parseCatalog(input: unknown) {
       key,
       '四段名额与各类投放总数不符',
     )
-    return Object.freeze({ spawn: Object.freeze(spawn), peaks })
+    const duration = integer(wave.duration, key + '.duration')
+    const coinDrops = integer(wave.coinDrops, key + '.coinDrops')
+    const chests = integer(wave.chests, key + '.chests')
+    const population = total(peaks)
+    requireValue(coinDrops <= population, key + '.coinDrops', '掉币数不能超过怪物数量')
+    requireValue(chests <= 2, key + '.chests', '自然宝箱每波最多两次')
+    return Object.freeze({ spawn: Object.freeze(spawn), peaks, duration, coinDrops, chests, population })
   })
   const boss = record(root.boss, 'boss', ['hp', 'speed', 'summonSeconds'])
   const prep = record(root.preparation, 'preparation', [

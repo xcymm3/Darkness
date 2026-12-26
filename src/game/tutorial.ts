@@ -1,6 +1,7 @@
 import { syncForm } from './growth.ts'
+import { gears } from './state.ts'
 import type { Run, Gem } from './state.ts'
-import { buy, choose, beginPrep, depart, evolve, merge, nudge, refill, spin } from './prep.ts'
+import { buy, choose, beginPrep, depart, evolve, merge, nudge, price, refill, spin } from './prep.ts'
 import { collect, moveGem, stageGem, type Bench } from './inventory.ts'
 
 const path = [
@@ -44,6 +45,7 @@ const boards = [
 const fire = { kind: 0, q: 0, bind: -1 }
 const ice = { kind: 2, q: 0, bind: -1 }
 const speed = { kind: 1, q: 0, bind: -1 }
+const grants = [0, 45, 10] as const
 
 export class Lesson {
   readonly run: Run
@@ -195,9 +197,10 @@ export function finishGuidance(s: Run) {
     delete s.guide
     return
   }
-  const grant = s.done === 1 ? 45 : 10
-  s.gold += grant
-  s.waves.at(-1)!.income += grant
+  const report = s.waves.at(-1)!
+  report.clearGold = grants[s.done]!
+  s.gold += report.clearGold
+  report.income += report.clearGold
   if (s.done === 1) {
     s.options = ['E3', 'E2', 'W2']
     s.phase = 'choose'
@@ -246,7 +249,7 @@ export function guidance(lesson: Lesson): [string, string] {
         [
           '点击右侧铜环，花 10 金抽奖。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
           '抽价每轮重置。点击右侧铜环抽取一枚普通火弹。抽奖和微调都会让下次价格增加 5 金。',
-          '点击右侧铜环抽奖。本次固定获得稀有连锁闪电。第 4 波起自由抽奖。',
+          `收到 ${grants[2]} 金教学补助。点击右侧铜环抽奖，本次固定获得稀有连锁闪电。`,
         ][s.done]!,
       ]
     case 'collect':
@@ -274,11 +277,11 @@ export function guidance(lesson: Lesson): [string, string] {
             '点「出发」，移动后开始计时。靠近金币自动拾取，序章前三波最低保留 1 点生命。',
           ]
     case 'choose':
-      return ['选择精打细算', '第一波完成，额外获得 45 金币。点「确认选择」。前两次微调免费，仍会涨价。']
+      return ['选择精打细算', `收到 ${grants[1]} 金教学补助。点「确认选择」。每轮前两次微调免费，仍会涨价。`]
     case 'refresh':
       return ['刷新装备商店', '守住第一波后商店开放。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。']
     case 'buy':
-      return ['买下磨刀石', '点击磨刀石，花 25 金获得 20% 攻击力加成。装备自动生效。']
+      return ['买下磨刀石', `点击磨刀石，花 ${price(s, 'G1')} 金。${gears.G1!.desc}装备自动生效。`]
     case 'sale':
       return ['出售装备', '自由战备时点已购装备可确认出售，通常返还实付价的 20%。本次保留磨刀石。']
     case 'nudge':

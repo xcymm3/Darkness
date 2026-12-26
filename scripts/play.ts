@@ -5,12 +5,31 @@ import { syncForm } from '../src/game/growth.ts'
 import { empty, start, waveLimit, skill, make, type Mode, type Run } from '../src/game/state.ts'
 import { Battle, starHit } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
-import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip } from '../src/game/prep.ts'
+import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip, matches, nudge, nudgeCost } from '../src/game/prep.ts'
 function prepareLesson(s: Run) {
   const l = new Lesson(s)
   while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
 }
-export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0) {
+export function spendFreeNudges(s: Run) {
+  // Spend free nudges last. Only use visible symbols, counting newly aligned rows/diagonals.
+  while (s.spins && !nudgeCost(s)) {
+    const scores = [0, 1, 2].map((col) => {
+      const board = [...s.board]
+      board[col + 6] = board[col + 3]!
+      board[col + 3] = board[col]!
+      board[col] = -1
+      return matches(board).filter((line) => line.some((i) => i % 3 === col)).length
+    })
+    nudge(s, scores.indexOf(Math.max(...scores)))
+  }
+}
+
+export type PlayPolicy = {
+  // Balance sweeps can use a real shopping strategy instead of the regression fixture's four-spin cap.
+  prepare: (s: Run) => void
+  beforeWave?: (battle: Battle) => void
+}
+export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0, policy?: PlayPolicy) {
   const p = empty()
   const opening = (p.active = start(seed, String(seed), mode, difficulty))
   if (opening.guide) prepareLesson(opening)
@@ -26,6 +45,7 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
   const summary: string[] = []
   for (let wave = 1; wave <= waveLimit(opening); wave++) {
     const b = new Battle(validate(p).active!)
+    policy?.beforeWave?.(b)
     while (!b.over && b.tick < 60 * 300) {
       const closest = b.coins.reduce<(typeof b.coins)[number] | undefined>((best, c) => {
         const d = (a: typeof c) => Math.hypot(a.x - b.player.x, a.y - b.player.y)
@@ -51,6 +71,10 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
           }
         }
         b.advance(dx, dy)
+      } else if (b.boss?.warn?.kind === '缺月') {
+        // Walk through the telegraphed opening instead of turning toward the boss mid-cast.
+        const { theta } = b.boss.warn
+        b.advance(Math.cos(theta), Math.sin(theta))
       } else if (b.boss && b.time > 30 && Math.hypot(b.player.x - b.boss.x, b.player.y - b.boss.y) > 70)
         b.advance(b.boss.x - b.player.x, b.boss.y - b.player.y)
       else if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
@@ -74,16 +98,18 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
       prepareLesson(s)
       continue
     }
-    if (s.phase === 'choose')
-      choose(
-        s,
-        ['W3', 'W4', 'E5', 'W5', 'W8', 'E3', 'W1', 'E4', 'W2'].find((id) => s.options.includes(id)) ??
-          s.options[0]!,
-      )
-    for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) {
-      spin(s)
-      s.waves.at(-1)!.spins++
+    if (policy) policy.prepare(s)
+    else {
+      if (s.phase === 'choose')
+        choose(
+          s,
+          ['W3', 'W4', 'E5', 'W5', 'W8', 'E3', 'W1', 'E4', 'W2'].find((id) => s.options.includes(id)) ??
+            s.options[0]!,
+        )
+      for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) spin(s)
+      spendFreeNudges(s)
     }
+    s.waves.at(-1)!.spins = s.spins
     while (s.tray.length && s.bag.includes(null)) collect(s, s.tray[0]!.id)
     // 先把高品质元素放上阵，避免后续被当作普通元素的副材。
     for (const g of s.bag.filter((g) => g && g.quality > 0)) {
@@ -105,7 +131,7 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
       merge(s, base.id, [g.id])
       if (s.evolution) evolve(s, 0)
     }
-    for (let i = 0; i < s.stock.length; i++) {
+    for (let i = 0; !policy && i < s.stock.length; i++) {
       const id = s.stock[i]
       if (
         id &&

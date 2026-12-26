@@ -17,11 +17,14 @@ import { spotlight } from './guide.ts'
 import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
-import { renderStation, boostProgress, ROLL_MS, unclaimed } from './station.ts'
-import { Battle, MAX_HP } from './battle.ts'
+import { renderStation, boostProgress, ROLL_MS, unclaimed, waveIncome } from './station.ts'
+import { Battle, MAX_HP, PICKUP_RADIUS } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
 import {
+  cfg,
+  WAVE_REWARD,
+  MID_BOSS_REWARD,
   empty,
   gears,
   find,
@@ -960,8 +963,11 @@ export class Client extends Panel {
         return this.box(
           '庭园守则',
           `<p>首次开始游戏直接进入序章，此后开始新局可选择正式战役。主菜单的「开发者选项」可更改序章设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
-    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 20 秒，之后每波延长 5 秒，最长 60 秒。第十波挑战月蚀庭主，难度 5 继续至第二十波击败星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
-    <p>每波 30 生命。火球直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p><p>靠近拾取怪物和宝箱掉落的金币。漏掉几枚，下波前几枚收益翻倍，次数仅限下一波。每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。</p>
+    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 ${cfg.waves[0]!.duration} 秒，普通波逐步延长至 ${cfg.waves.at(-1)!.duration} 秒。第十波挑战月蚀庭主，难度 5 击败庭主可得 ${MID_BOSS_REWARD} 金，继续至第二十波迎战星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
+    <p>每波 30 生命。火弹直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p>
+    <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
+    <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
+    <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
     <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。商店点击即购买。</p>
     <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。每枚有一条独立词条，普通、稀有、史诗概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
@@ -1014,10 +1020,10 @@ export class Client extends Panel {
         return this.box(
           '逐波记录',
           this.result.waves
-            .map(
-              (w) =>
-                `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}　遗落 ${w.missed ?? 0}　抽取 ${w.spins}　吞噬 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`,
-            )
+            .map((w) => {
+              const { reward } = waveIncome(w, this.result.mode)
+              return `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}${reward ? '（含' + reward + '）' : ''}　遗落 ${w.missed ?? 0}　抽取 ${w.spins}　吞噬 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`
+            })
             .join('') || '尚无波次',
         )
       case 'loadout': {
@@ -1071,14 +1077,19 @@ export class Client extends Panel {
         const w = s.waves.at(-1)!
         return this.box(
           '本波收入',
-          `<p>怪物 +${w.mobGold ?? 0}　宝箱 +${w.boxGold}　遗落奖励 +${w.bonusGold ?? 0}${'handGold' in w && w.handGold ? '　旧装备 +' + Number(w.handGold) : ''}　利息 +${w.interest}</p><b>共计 +${w.income} 金</b>`,
+          `<p>${waveIncome(w, s.mode).details || '未获得金币'}</p><b>共计 +${w.income} 金</b>`,
         )
       }
-      case 'records':
+      case 'records': {
+        const last = s.waves.at(-1)
+        const income = last
+          ? `<h3>第 ${last.wave} 波收入 +${last.income} 金</h3><p>${waveIncome(last, s.mode).details || '未获得金币'}</p>`
+          : ''
         return this.box(
           '抽奖记录',
-          `<p>累计抽奖 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/${waveLimit(s) / 2}</h3><p>${boostProgress(s)}</p>${cards(s)}`,
+          `${income}<p>累计抽奖 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/${waveLimit(s) / 2}</h3><p>${boostProgress(s)}</p>${cards(s)}`,
         )
+      }
       case 'nudge':
         return this.draw(i)
       case 'pay':
