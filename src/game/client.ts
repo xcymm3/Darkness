@@ -18,6 +18,7 @@ import { renderStation, boostProgress, unclaimed, waveIncome } from './station.t
 import { waveTitle } from './waves.ts'
 import { Battle, MAX_HP, PICKUP_RADIUS, threats } from './battle.ts'
 import { paint } from './paint.ts'
+import { FrameBudget } from './render-budget.ts'
 import type { Atlas } from './paint.ts'
 import {
   cfg,
@@ -53,6 +54,8 @@ type Options = {
   silent: boolean
   effects: number
   music: number
+  skillOpacity: number
+  damageNumbers: boolean
   prologue: PrologueSetting
 }
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
@@ -75,6 +78,8 @@ export class Client extends Panel {
     silent: false,
     effects: 82,
     music: 40,
+    skillOpacity: 100,
+    damageNumbers: true,
     prologue: 'auto',
   }
   world: Battle | null = null
@@ -84,6 +89,7 @@ export class Client extends Panel {
   pointer: { id: number; x: number; y: number; dx: number; dy: number } | null = null
   last = 0
   debt = 0
+  private readonly frameBudget = new FrameBudget()
   private reading = false
   private stopReading: (() => void) | undefined
   private clearNudge: () => void
@@ -129,7 +135,7 @@ export class Client extends Panel {
     // An older preference used 1 for fast spins. Keep only the visual accessibility option.
     if (this.options.speed !== 2) this.options.speed = 0
     const opts = { signal: this.stop.signal }
-    for (const key of ['effects', 'music'] as const) {
+    for (const key of ['effects', 'music', 'skillOpacity'] as const) {
       const value = this.options[key]
       this.options[key] = Number.isFinite(value)
         ? Math.max(0, Math.min(100, Math.round(value)))
@@ -137,6 +143,7 @@ export class Client extends Panel {
           ? 40
           : 100
     }
+    this.options.damageNumbers = this.options.damageNumbers !== false
     this.adjustSound()
     root.addEventListener(
       'input',
@@ -144,7 +151,7 @@ export class Client extends Panel {
         const el = e.target
         if (!(el instanceof HTMLInputElement)) return
         const key = el.dataset.level
-        if (key !== 'music' && key !== 'effects') return
+        if (key !== 'music' && key !== 'effects' && key !== 'skillOpacity') return
         this.options[key] = el.valueAsNumber
         if (el.nextElementSibling) el.nextElementSibling.textContent = el.value + '%'
         this.adjustSound()
@@ -434,7 +441,7 @@ export class Client extends Panel {
     const alt = (key: string, v: number, items: string[]) =>
       row(...items.map((t, i) => btn(t, key + ' ' + i, i === v ? 'blue' : '')))
     const opt = this.options
-    const slider = (key: 'music' | 'effects', name: string) =>
+    const slider = (key: 'music' | 'effects' | 'skillOpacity', name: string) =>
       `<label class="dusk-level"><span>${name}</span><input type="range" min="0" max="100" data-level="${key}" value="${opt[key]}"><output>${opt[key]}%</output></label>`
     this.box(
       '偏好设置',
@@ -444,6 +451,14 @@ export class Client extends Panel {
         row(
           btn('标准', 'speed 0', opt.speed === 0 ? 'blue' : ''),
           btn('减少动效', 'speed 2', opt.speed === 2 ? 'blue' : ''),
+        ) +
+        slider('skillOpacity', '己方特效') +
+        row(
+          btn(
+            opt.damageNumbers ? '伤害数字 · 开' : '伤害数字 · 关',
+            'numbers',
+            opt.damageNumbers ? 'blue' : '',
+          ),
         ) +
         '<h3>声音</h3>' +
         slider('music', '背景音乐') +
@@ -795,7 +810,7 @@ export class Client extends Panel {
         (e) => {
           if (this.pointer?.id === e.pointerId) this.release()
         }
-    paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
+    this.drawBattle(b)
     if (this.lesson)
       field.insertAdjacentHTML(
         'beforeend',
@@ -804,24 +819,23 @@ export class Client extends Panel {
     this.renderHUD()
     if (document.hidden) this.pause()
   }
+  private drawBattle(b: Battle, ending = 0) {
+    paint(this.canvas!.getContext('2d', { alpha: false })!, b, this.art, this.options.speed === 2, ending, {
+      tier: this.frameBudget.tier,
+      skillOpacity: this.options.skillOpacity,
+      damageNumbers: this.options.damageNumbers,
+    })
+  }
   renderHUD() {
     const b = this.world!
     const set = (name: string, t: string, n?: number) => {
       const el = this.app.querySelector<HTMLElement>('.' + name)!
-      el.textContent = t
-      if (n != null) el.style.setProperty('--n', n + '%')
+      if (el.textContent !== t) el.textContent = t
+      if (n != null && el.style.getPropertyValue('--n') !== n + '%') el.style.setProperty('--n', n + '%')
     }
     set('health', '♥ ' + Math.ceil(Math.max(0, b.hp)) + ' / ' + MAX_HP, (100 * b.hp) / MAX_HP)
     const cast = b.boss?.warn?.cast ?? b.fields[0]?.name
-    set(
-      'waveTitle',
-      b.boss
-        ? b.bossName + ' · ' + (cast || (b.second ? '蚀' : '望')) + '　' +
-            Math.ceil((b.boss.hp / b.boss.max) * 100) +
-            '%'
-        : `${b.wave}/${waveLimit(b.run)} · ${waveTitle(b.wave)}　✦ ${b.run.gold}${b.run.carry ? ' ×2·' + b.run.carry : ''}`,
-      b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
-    )
+    const bossBar = b.boss ? (100 * b.boss.hp) / b.boss.max : 0
     if (b.boss) this.app.querySelector('.field')!.classList.toggle('eclipsed', b.second)
     if (this.lesson) {
       const label = `序章 ${b.wave}/10 · ${waveTitle(b.wave, true)} `
@@ -831,20 +845,35 @@ export class Client extends Panel {
           (b.boss
             ? Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
             : '击败 ' + b.report.kills + ' · ✦ ' + b.run.gold),
+        bossBar,
       )
       set('timer', b.boss ? '击败首领' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
       const note = this.app.querySelector<HTMLElement>('.drill-note')
       if (note && b.tick) {
         note.classList.remove('waiting')
-        note.hidden = b.time > 4
-        note.textContent = b.boss
-          ? '红色是攻击预警，移出范围即可躲避'
-          : '靠近发光的金币拾取 · 前三波最低 1 生命'
+        if (note.hidden !== b.time > 4) note.hidden = b.time > 4
+        const hint = b.boss ? '红色是攻击预警，移出范围即可躲避' : '靠近发光的金币拾取 · 前三波最低 1 生命'
+        if (note.textContent !== hint) note.textContent = hint
       }
-    } else set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
-    this.app
-      .querySelectorAll('.slotsHud b')
-      .forEach((el, i) => (el.textContent = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''))
+    } else {
+      set(
+        'waveTitle',
+        b.boss
+          ? b.bossName +
+              ' · ' +
+              (cast || (b.second ? '蚀' : '望')) +
+              '　' +
+              Math.ceil((b.boss.hp / b.boss.max) * 100) +
+              '%'
+          : `${b.wave}/${waveLimit(b.run)} · ${waveTitle(b.wave)}　✦ ${b.run.gold}${b.run.carry ? ' ×2·' + b.run.carry : ''}`,
+        bossBar,
+      )
+      set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
+    }
+    this.app.querySelectorAll('.slotsHud b').forEach((el, i) => {
+      const text = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''
+      if (el.textContent !== text) el.textContent = text
+    })
     this.app.querySelector('.slotsHud')?.classList.toggle('fade', b.player.y - b.cam.y > 260)
   }
   frame(now: number) {
@@ -870,7 +899,11 @@ export class Client extends Panel {
     const dx = this.pointer?.dx ?? down('d', 'arrowright') - down('a', 'arrowleft'),
       dy = this.pointer?.dy ?? down('s', 'arrowdown') - down('w', 'arrowup')
     if (this.lesson && !b.tick && Math.hypot(dx, dy) < 0.1) return
+    this.frameBudget.observe(dt)
     this.debt += dt * 0.06 * this.speedFactor
+    // No interpolation is used. Reuse the last frame on 90/120 Hz displays
+    // until the simulation advances, retaining every 60 Hz input sample.
+    if (!b.over && this.debt < 1) return
     for (let n = 0; this.debt >= 1 && n < 5 * this.speedFactor + 1 && !b.over; n++) {
       if (this.testing) this.inputs.push([b.tick, dx, dy])
       b.advance(dx, dy, this.safe && !this.lesson)
@@ -880,7 +913,7 @@ export class Client extends Panel {
       this.sound.flush(b.cues)
     }
     if (b.over) this.sound.play(!b.win ? 'loss' : b.boss ? 'shatter' : 'clear')
-    paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
+    this.drawBattle(b)
     this.renderHUD()
     if (!b.over) return
     this.paused = true
@@ -901,7 +934,7 @@ export class Client extends Panel {
       if (this.world !== b || !this.canvas || this.stop.signal.aborted) return
       const t = Math.max(0, (now - start) / 950)
       if (t < 1) {
-        paint(this.canvas.getContext('2d')!, b, this.art, false, t)
+        this.drawBattle(b, t)
         this.endingFrame = requestAnimationFrame(animate)
       } else {
         this.endingFrame = 0
@@ -1077,6 +1110,10 @@ export class Client extends Panel {
         this.savePrefs()
         this.root.style.setProperty('--scale', String([1, 1.25, 1.5][this.options.scale]))
         this.app.querySelector('.slotsHud')?.classList.toggle('west', !!this.options.hand)
+        return this.settings()
+      case 'numbers':
+        this.options.damageNumbers = !this.options.damageNumbers
+        this.savePrefs()
         return this.settings()
       case 'sound':
         this.options.silent = !this.options.silent

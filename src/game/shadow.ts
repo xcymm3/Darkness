@@ -138,6 +138,12 @@ export function shadowShot(g: Brush, a: Missile, reduced: boolean) {
     c = royal ? red : purple
   if (!reduced) fill(g, 'M-27 1L-7 -6L3 0L-4 6Z', royal ? '#ff335980' : '#bd7bf677')
   if (a.shadow === 'flock') return feather(g, 0.98)
+  if (a.spell === 62) {
+    fill(g, 'M-33 -9L-13 -5L3 -6L12 0L3 6L-10 4L-24 9L-17 0Z', red)
+    fill(g, 'M-13 0L-4 -5L8 0L-4 5Z', dark)
+    glint(g, -2, 0, 5, ivory)
+    return
+  }
   if (a.shadow === 'clowder') {
     outline(g, 'M-10 0L-2 -6L8 0L-2 6Z', shade, lilac)
     glint(g, 0, 0, 4, ivory)
@@ -157,6 +163,15 @@ export function shadowEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   g.globalAlpha *= Math.min(1, (1 - t) * 2.5)
   if (v.style === 'bite') {
     g.rotate(v.theta ?? 0)
+    if (v.spell === 65) {
+      for (let i = -1; i <= 1; i++) {
+        g.save()
+        g.translate(i * 10, 0)
+        fill(g, 'M14 -23L2 -4L-9 27L4 12L6 2Z', red)
+        fill(g, 'M10 -14L-6 20L4 2Z', ivory)
+        g.restore()
+      }
+    }
     for (const s of [-1, 1]) {
       g.save()
       g.scale(1, s)
@@ -166,6 +181,7 @@ export function shadowEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       g.restore()
     }
   } else if (v.style === 'cleave') {
+    if (v.spell !== undefined) court(g, v.spell, t, reduced)
     const a = Math.acos(0.2)
     g.rotate(v.theta ?? 0)
     g.beginPath()
@@ -177,6 +193,14 @@ export function shadowEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     arc(g, r - 7, -a, head, color, 10)
     arc(g, r, -a, head, ivory, 1.9)
     if (royal) arc(g, r * 0.72, -a, head, lilac, 3)
+    if (v.spell === 71) {
+      arc(g, r * 0.8, -head, a, red, 6)
+      arc(g, r * 0.88, -head, a, ivory, 1.8)
+      g.save()
+      g.rotate(-head)
+      fill(g, 'M6 0L50 -4L66 0L50 4Z', lilac)
+      g.restore()
+    }
     g.rotate(head)
     glint(g, r, 0, 11)
     fill(g, 'M7 0L66 -6L78 0L66 4Z', ivory)
@@ -187,12 +211,20 @@ export function shadowEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     g.rotate(Math.atan2(y, x))
     g.scale(Math.hypot(x, y) / 60, 1)
     fill(g, 'M0 0L35 -6L60 0L30 2Z', color)
+    if (v.spell === 68) {
+      fill(g, 'M-5 -17L55 -1L1 -8ZM-2 15L56 2L12 6Z', red)
+      fill(g, 'M0 -16L47 -4L6 -10Z', lilac)
+    }
     g.translate(41, 0)
     g.rotate(0.53)
     feather(g, 1.12)
   } else if (v.style === 'blast') {
     g.rotate(reduced ? 0 : t * 1.3)
     arc(g, r, 0, tau, color, 1.4)
+    if (v.spell === 68) {
+      fill(g, 'M-45 22L12 -23L0 -5L38 -23L7 8L13 -3Z', red)
+      glint(g, 0, 0, 9, ivory)
+    }
     const wolf = v.shadow === 'fenrir'
     for (let i = 0; i < (wolf ? 5 : 7); i++) {
       g.rotate(tau / (wolf ? 5 : 7))
@@ -204,4 +236,48 @@ export function shadowEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     }
   } else if (!reduced) burst(g, t, r + 6, lilac)
   g.restore()
+}
+
+// A seal under the sword hand makes the origin of the slash visible when
+// the familiar itself is surrounded by enemies. No darkening across the map.
+function court(g: Brush, spell: number, t: number, reduced: boolean) {
+  const king = spell === 70,
+    pair = spell === 71
+  const spin = reduced ? 0 : t
+  g.save()
+  g.scale(1, 0.5)
+  g.rotate(spin * 0.5)
+  arc(g, 42, 0, tau, king ? red : purple, 2)
+  arc(g, 35, 0, tau, lilac, 1)
+  const seals = reduced ? 4 : 8
+  for (let j = 0; j < seals; j++) {
+    g.rotate(tau / seals)
+    fill(g, 'M-2 -32L0 -48L4 -32L0 -24Z', j % 2 ? red : lilac)
+  }
+  g.restore()
+  if (king) {
+    g.save()
+    g.translate(0, -42 - 12 * spin)
+    fill(g, 'M-23 -6L-7 -1L0 -18L8 -1L23 -6L16 10L-16 10Z', red)
+    fill(g, 'M-21 -6L-5 3L0 -11L6 3L23 -6L13 6L-13 6Z', ivory)
+    glint(g, 0, 2, 6, red)
+    g.restore()
+  }
+  if (!reduced) {
+    for (const side of [-1, 1]) {
+      g.save()
+      g.scale(side, 1)
+      g.translate(25 + 10 * spin, -19 - 12 * spin)
+      fill(g, 'M-20 25C-2 -1 10 -1 4 -38Q15 -29 12 -18L22 -30Q29 -6 14 2L20 2Q0 21 -20 25Z', '#25142ac7')
+      fill(g, 'M-15 21L12 -7L17 -24Q22 -6 6 4L13 3Z', king ? red : purple)
+      g.restore()
+    }
+  }
+  if (pair) {
+    g.save()
+    g.rotate(-0.74)
+    fill(g, 'M-3 -53L7 -57L4 16L-3 63L-6 43Z', purple)
+    fill(g, 'M0 -47L4 -43L0 54Z', ivory)
+    g.restore()
+  }
 }

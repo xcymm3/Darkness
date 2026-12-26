@@ -117,7 +117,7 @@ export type Mob = Point & {
   release?: { kind: string; time: number; theta: number; phase: number }
 }
 type Cast = { slot: number; b: Build; n: number; round: number; volley?: boolean }
-type Art = { poison?: PoisonForm; wind?: WindForm; shadow?: ShadowForm }
+type Art = { spell?: number | undefined; poison?: PoisonForm; wind?: WindForm; shadow?: ShadowForm }
 export type Fx = Point &
   Art & {
     volt?: VoltForm
@@ -133,6 +133,8 @@ export type Fx = Point &
     end: number
     to?: Point
     text?: string
+    popup?: { id: number; damage: number; crit: boolean; boss: boolean }
+    gilded?: boolean
   }
 export type Missile = Point &
   Art & {
@@ -193,6 +195,7 @@ export class Battle {
   guard = 0
   contact = 0
   hurt = 0
+  suffered?: { time: number; amount: number }
   incoming = 0
   source = ''
   over = false
@@ -604,6 +607,7 @@ export class Battle {
     const numberAt = secondary ? { x: e.x + 20, y: e.y + 10 } : e
     this.fx(numberAt, t, 'number', 0, 0.44, {
       text: String(Math.max(1, Math.round(n))),
+      popup: { id: e.id, damage: n, crit, boss: e.k === 8 },
       ...(t === 2 && c.b.g.route === 3 ? { volt: voltForm(c.b.g) } : {}),
     })
     if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
@@ -616,7 +620,11 @@ export class Battle {
     if (e.hp > 0) return
     if (e.k !== 8) {
       this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
-      this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, { pulse: e.k, theta: e.facing })
+      this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, {
+        pulse: e.k,
+        theta: e.facing,
+        gilded: !!e.elite,
+      })
     }
     this.fx(e, t, 'burst', 19, 0.28)
     if (e.k === 10) {
@@ -709,7 +717,7 @@ export class Battle {
         if (fire) this.blast(e, c, 48, 0.7)
         else {
           for (const f of this.near(e, 65).slice(0, 4)) {
-            this.fx(e, 3, 'infect', 0, 0.36, { poison: poisonForm(g), to: at(f) })
+            this.fx(e, 3, 'infect', 0, 0.36, { spell: spellIndex(g), poison: poisonForm(g), to: at(f) })
             this.dot(f, c, t, false)
           }
           if (g.route === 2 && advanced(g)) this.pool(e, c, 32, 3)
@@ -760,13 +768,19 @@ export class Battle {
     const echo = c.b.g.t === 0 && fireForm(c.b.g) === 'chain'
     const g = c.b.g
     const art = g.t === 3 ? { poison: poisonForm(g) } : g.t === 5 ? { shadow: shadowForm(g) } : {}
-    this.fx(p, g.t, echo ? 'echo' : 'blast', r, echo || g.t === 3 ? 0.36 : 0.22, art)
+    this.fx(p, g.t, echo ? 'echo' : 'blast', r, echo || g.t === 3 ? 0.36 : 0.22, {
+      spell: spellIndex(g),
+      ...art,
+    })
     for (const e of this.near(p, r)) this.damage(e, c.n * m, c, g.t === 5)
   }
   pool(p: Point, c: Cast, r: number, n: number) {
     const center = at(p),
       wide = c.b.g.route === 1
-    const zone = this.fx(center, 3, 'zone', r, 0.3 * n, { poison: poisonForm(c.b.g) })
+    const zone = this.fx(center, 3, 'zone', r, 0.3 * n, {
+      spell: spellIndex(c.b.g),
+      poison: poisonForm(c.b.g),
+    })
     for (let i = 0; i < n; i++)
       this.later(0.04 + i * 0.26, () => {
         const radius = r + (wide && advanced(c.b.g) ? i * 7 : 0)
@@ -790,7 +804,7 @@ export class Battle {
       apply,
     })
   }
-  throwBottle(p: Point, e: Mob, burst: (p: Point) => void, poison: PoisonForm = 'vial') {
+  throwBottle(p: Point, e: Mob, burst: (p: Point) => void, poison: PoisonForm = 'vial', spell?: number) {
     // Estimate an intercept once. Neither the target nor a later turn can move this landing point.
     const speed = 440
     const distance = dist(p, e),
@@ -810,6 +824,7 @@ export class Battle {
       until: this.time + 3,
       apply: () => {},
       poison,
+      spell,
       landing: { distance: dist(p, point), point, burst },
     })
   }
@@ -857,6 +872,7 @@ export class Battle {
   }
   cast(c: Cast, target: Mob, list: Mob[]) {
     const g = c.b.g,
+      spell = spellIndex(g),
       t = g.t,
       r = g.route,
       max = r >= 0 && advanced(g),
@@ -865,9 +881,9 @@ export class Battle {
       theta = angle(p, target),
       aim = (i: number) => list[i % list.length]!
     const ray = (a: Point, b: Point, w = 2, pulse = 0) => {
-      if (t === 1) return this.fx(a, t, 'returning', w, 0.22, { to: at(b), ice: iceForm(g) })
+      if (t === 1) return this.fx(a, t, 'returning', w, 0.22, { spell, to: at(b), ice: iceForm(g) })
       const duration = r === 3 ? 0.24 : r === 1 && max ? 0.18 : 0.4
-      this.fx(a, t, 'ray', w, duration, { to: at(b), volt: voltForm(g), pulse })
+      this.fx(a, t, 'ray', w, duration, { spell, to: at(b), volt: voltForm(g), pulse })
     }
     const area = (center: Point, radius: number, m = 1) => {
       this.fx(
@@ -876,7 +892,11 @@ export class Battle {
         'blast',
         radius,
         0.22,
-        t === 0 ? { form: fireForm(g) } : t === 2 ? { volt: voltForm(g) } : { wind: windForm(g) },
+        t === 0
+          ? { spell, form: fireForm(g) }
+          : t === 2
+            ? { spell, volt: voltForm(g) }
+            : { spell, wind: windForm(g) },
       )
       for (const f of this.near(center, radius)) this.hit(f, c, m)
     }
@@ -910,11 +930,11 @@ export class Battle {
         if (c.b.pattern === 'sun' || c.b.pattern === 'corona') {
           // A single delayed impact, followed by three ticks at the marked position.
           const corona = c.b.pattern === 'corona'
-          this.fx(center, 0, 'zone', 82, 1.05, { form })
-          this.fx(center, 0, 'comet', 82, 0.34, { form, theta: 1.78 })
+          this.fx(center, 0, 'zone', 82, 1.05, { spell, form })
+          this.fx(center, 0, 'comet', 82, 0.34, { spell, form, theta: 1.78 })
           this.later(0.24, () => {
             area(center, 82, 3.6)
-            this.fx(center, 0, 'coal', 62, 0.76, { form })
+            this.fx(center, 0, 'coal', 62, 0.76, { spell, form })
           })
           for (let i = 1; i <= 3; i++)
             this.later(0.24 + i * 0.23, () => {
@@ -923,7 +943,7 @@ export class Battle {
             })
           return
         }
-        this.fx(center, 0, 'zone', 65, max ? 1.4 : 0.74, { form })
+        this.fx(center, 0, 'zone', 65, max ? 1.4 : 0.74, { spell, form })
         for (let i = 0; i < (max ? 9 : 5); i++) {
           const point = offset(center, i ? 32 : 0, i * 2.4)
           // Lead each scheduled hit visually without delaying its damage or consuming RNG.
@@ -931,13 +951,14 @@ export class Battle {
           this.fx(point, 0, 'comet', max ? 50 : 38, 0.24, {
             start: impact - 0.24,
             end: impact + 0.1,
+            spell,
             form,
             theta: 1.98 + 0.09 * Math.sin(i * 5),
           })
           this.later(i * 0.12, () => {
             area(point, max ? 50 : 38, 0.9)
             if (max) {
-              this.fx(point, 0, 'coal', 38, 0.38, { form })
+              this.fx(point, 0, 'coal', 38, 0.38, { spell, form })
               this.later(0.38, () => area(point, 38, 0.5))
             }
           })
@@ -946,7 +967,7 @@ export class Battle {
         for (let i = 0; i < (max ? 10 : 5); i++)
           this.later(0.08 * i, () => {
             const a = theta + (max ? (tau * i) / 10 : 0)
-            this.fx(this.player, t, 'jet', 155, max ? 0.26 : 0.12, { form, theta: a })
+            this.fx(this.player, t, 'jet', 155, max ? 0.26 : 0.12, { spell, form, theta: a })
             for (const e of this.near(this.player, 155))
               if (Math.cos(angle(this.player, e) - a) > 0.83) this.hit(e, c, 0.7)
           })
@@ -958,21 +979,21 @@ export class Battle {
             t,
             (e) => {
               if (r !== 1) {
-                this.fx(e, 0, 'spark', 22, 0.2, { form, theta: angle(p, e) })
+                this.fx(e, 0, 'spark', 22, 0.2, { spell, form, theta: angle(p, e) })
                 return this.hit(e, c)
               }
               const group = this.near(e, 66)
               area(e, 66, 1.35)
               if (max) for (const f of group) if (f.hp <= 0) this.blast(f, c, 65, 1)
             },
-            { form },
+            { spell, form },
             c.b.mode === 'hunt',
           )
     } else if (t === 1) {
       if (c.b.pattern === 'snow' || c.b.pattern === 'hail') {
         const hail = c.b.pattern === 'hail'
         const radius = hail ? 152 : 120
-        this.fx(p, 1, 'snowfall', radius, 0.57, { ice: iceForm(g) })
+        this.fx(p, 1, 'snowfall', radius, 0.57, { spell, ice: iceForm(g) })
         for (let i = 0; i < 3; i++)
           this.later(i * 0.16, () => {
             for (const e of this.near(p, radius)) {
@@ -982,7 +1003,7 @@ export class Battle {
           })
       } else if (r === 1 || r === 2) {
         const radius = r === 1 ? 96 : 132
-        this.fx(p, t, r === 1 ? 'zone' : 'blast', radius, 0.45, { ice: iceForm(g) })
+        this.fx(p, t, r === 1 ? 'zone' : 'blast', radius, 0.45, { spell, ice: iceForm(g) })
         for (const e of this.near(p, radius)) {
           if (r === 1 && !max && dist(p, e) < 48) continue
           if (max) this.slow(e, 0.45, 1)
@@ -1039,16 +1060,11 @@ export class Battle {
       const ticks = r === 1 ? 6 : plague ? 3 : 2
       for (let i = 0; i < count; i++)
         this.later(i * 0.07, () =>
-          this.throwBottle(
-            p,
-            aim(i),
-            (e) => this.pool(e, c, radius, ticks),
-            poisonForm(g),
-          ),
+          this.throwBottle(p, aim(i), (e) => this.pool(e, c, radius, ticks), poisonForm(g), spell),
         )
     } else if (t === 4) {
       const wind = windForm(g)
-      const blade = (i: number) => this.shoot(p, aim(i), t, (e) => this.hit(e, c), { wind })
+      const blade = (i: number) => this.shoot(p, aim(i), t, (e) => this.hit(e, c), { spell, wind })
       if (r === 1) {
         for (let i = 0; i < (max ? 3 : 1); i++) {
           const core = at(p),
@@ -1059,7 +1075,7 @@ export class Battle {
               const next = max && this.closest(core)[0]
               if (next) step(core, next, 12)
               else Object.assign(core, offset(core, 13, dir))
-              if (!vortex) vortex = this.fx(core, t, 'zone', 43, 1, { wind, pulse: i })
+              if (!vortex) vortex = this.fx(core, t, 'zone', 43, 1, { spell, wind, pulse: i })
               if (vortex) Object.assign(vortex, at(core))
               for (const e of this.near(core, 43)) {
                 if (max && e.k !== 8 && e.k !== 10) step(e, core, 8)
@@ -1073,7 +1089,7 @@ export class Battle {
         if (max) this.shield = this.time + c.b.interval + 0.03
       } else if (r === 3) {
         if (c.b.pattern === 'trail') blade(0)
-        this.fx(p, t, 'zone', 55, 1, { wind, theta: theta })
+        this.fx(p, t, 'zone', 55, 1, { spell, wind, theta: theta })
         for (let i = 0; i < 5; i++) this.later(0.2 * i, () => area(p, 55, 0.42))
         if (c.volley) for (let i = 0; i < 6; i++) blade(i)
       } else for (let i = 0; i < count; i++) this.later(i * 0.028, () => blade(i))
@@ -1083,6 +1099,7 @@ export class Battle {
     const { route } = b.g,
       max = advanced(b.g)
     const shadow = shadowForm(b.g)
+    const spell = spellIndex(b.g)
     const pack = this.companions.filter((a) => a.slot === slot)
     const targets = this.targets()
     if (route === 3) targets.sort((a, b) => b.hp - a.hp || a.id - b.id)
@@ -1127,25 +1144,25 @@ export class Battle {
         const list = this.closest(lead)
         for (const pet of pack) {
           const t = list[pet.index % list.length] ?? victim
-          this.shoot(pet, t, 5, (e) => this.hit(e, c, route === 0 ? 0.55 : 1), { shadow })
+          this.shoot(pet, t, 5, (e) => this.hit(e, c, route === 0 ? 0.55 : 1), { spell, shadow })
         }
       } else if (route === 1) {
-        this.fx(victim, 5, 'bite', 22, 0.25, { shadow, theta: angle(lead, victim) })
+        this.fx(victim, 5, 'bite', 22, 0.25, { spell, shadow, theta: angle(lead, victim) })
         this.hit(victim, c, 1.9)
         if (max) {
           this.blast(victim, c, 62, 0.8)
           if (victim.hp <= 0) this.cool[slot] = this.time
         }
       } else if (route === 2) {
-        this.fx(lead, 5, 'feather', 3, 0.22, { shadow, to: at(victim) })
-        this.fx(victim, 5, 'blast', 48, 0.32, { shadow })
+        this.fx(lead, 5, 'feather', 3, 0.22, { spell, shadow, to: at(victim) })
+        this.fx(victim, 5, 'blast', 48, 0.32, { spell, shadow })
         for (const e of this.near(victim, 48)) this.hit(e, c, 0.95)
         if (max)
           for (const e of this.closest(victim).slice(0, 4))
-            this.shoot(victim, e, 5, (a) => this.hit(a, c, 0.7), { shadow })
+            this.shoot(victim, e, 5, (a) => this.hit(a, c, 0.7), { spell, shadow })
       } else {
         const dir = angle(lead, victim)
-        this.fx(lead, 5, 'cleave', 76, 0.29, { shadow, theta: dir })
+        this.fx(lead, 5, 'cleave', 76, 0.29, { spell, shadow, theta: dir })
         for (const e of this.near(lead, 76)) {
           if (e !== victim && Math.cos(angle(lead, e) - dir) < 0.2) continue
           this.hit(e, c, 1.65)
@@ -1171,7 +1188,7 @@ export class Battle {
             const radius = outer ? 105 : 76
             const theta = (outer ? -1 : 1) * this.time * 4.8 + (tau * i) / (r === 0 ? 6 : 2) + slot * 0.6
             const point = offset(p, radius, theta)
-            this.fx(point, 1, 'orb', radius, 0.016, { ice: iceForm(b.g), theta })
+            this.fx(point, 1, 'orb', radius, 0.016, { spell: spellIndex(b.g), ice: iceForm(b.g), theta })
             return point
           })
         : []
@@ -1268,8 +1285,15 @@ export class Battle {
       this.cues?.add('harm')
       if (contact && touching && this.contact % 18 === 6)
         this.fx(p, 6, 'claw', 22, 0.17, { theta: angle(touching, p), pulse: touching.k })
+      const beforeHp = this.hp
       this.hp -= contact + special
       if (this.practice) this.hp = Math.max(1, this.hp)
+      const taken = beforeHp - Math.max(0, this.hp)
+      if (taken > 0)
+        this.suffered = {
+          time: this.time,
+          amount: taken + (this.suffered && this.time - this.suffered.time < 0.18 ? this.suffered.amount : 0),
+        }
       this.hurt = this.time + 0.13
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration

@@ -33,7 +33,10 @@ export function vial(g: Brush, a: Missile, reduced: boolean) {
   outline(g, tall ? 'M-4 -10H4V8L0 14L-4 8Z' : 'M-4 -10H4V-5Q15 1 6 9H-6Q-15 1 -4 -5Z', ink, ivory, 1.3)
   fill(g, 'M-4 -13H4V-10H-4Z', c)
   fill(g, tall ? 'M-3 -4H3V7L0 11L-3 7Z' : 'M-7 0Q-2 -3 1 0T7 -1Q8 4 5 7H-5Q-8 4 -7 0Z', c)
-  if (wild) skull(g, 0.54)
+  if (a.spell !== undefined && a.spell >= 45) {
+    fill(g, 'M-6 -11L-14 -21L-1 -15L0 -24L3 -15L15 -21L6 -11Z', green)
+    skull(g, 0.88)
+  } else if (wild) skull(g, 0.54)
   else glint(g, -3, -2, 3, ivory)
 }
 export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
@@ -93,7 +96,12 @@ export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       } else glint(g, r, 0, 3, c)
     }
     g.restore()
-    if (kind === 'pestilence' || kind === 'plague' || kind === 'blight') {
+    if (v.spell !== undefined && v.spell >= 41) {
+      g.save()
+      if (v.spell >= 45) g.scale(r / 48, r / 48)
+      spores(g, v.spell, r, now - v.start, t, reduced)
+      g.restore()
+    } else if (kind === 'pestilence' || kind === 'plague' || kind === 'blight') {
       g.save()
       g.translate(0, -r * 0.81)
       skull(g, kind === 'plague' ? 0.72 : 1.06)
@@ -113,4 +121,91 @@ export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     }
   } else if (!reduced) burst(g, t, v.r, green)
   g.restore()
+}
+
+// Sap, contagion, and the three plague rites share the pool's true collision
+// radius. The plague totem rises over it, never concealing the rim.
+function spores(g: Brush, spell: number, r: number, age: number, t: number, quiet: boolean) {
+  const peak = quiet ? 1 : Math.min(1, age * 6)
+  const glow = '#b4f895'
+  const veil = '#184638'
+  const clock = quiet ? 0 : t
+  if (spell === 41) {
+    for (const side of [-1, 1]) {
+      g.save()
+      g.translate(side * r * 0.37, 0)
+      arc(g, r * 0.39, clock * 4, clock * 4 + 4.6, glow, 1.5)
+      glint(g, 0, -5, 6, glow)
+      g.restore()
+    }
+    return
+  }
+  if (spell < 45) {
+    if (spell === 42) {
+      g.save()
+      g.rotate(clock)
+      for (let k = 0; k < 3; k++) {
+        g.rotate(tau / 3)
+        fill(g, 'M-4 -23L0 -29L4 -22L-2 -11Z', glow)
+      }
+      g.restore()
+    } else if (spell === 43) {
+      // A rolling swell of sap, with a sharp crest above the foam.
+      for (let k = 0; k < 3; k++) {
+        const q = (clock * 1.8 + k / 3) % 1
+        arc(g, r * (0.21 + 0.77 * q), 0.34, 2.87, glow, 2.4 - q)
+      }
+      fill(g, 'M-31 0Q-22 -23 11 -22L2 -14L22 -17L13 -7L32 -12Q12 7 -31 0Z', green)
+      fill(g, 'M-26 -3Q-17 -15 11 -22L-5 -10L6 -11Z', glow)
+    } else {
+      g.rotate(clock * 0.5)
+      for (let j = 0; j < 6; j++) {
+        g.rotate(tau / 6)
+        fill(g, 'M-2 -7L0 -38L7 -21L0 -14Z', glow)
+      }
+    }
+    return
+  }
+  // Each legendary plague has its own shape: a cloaked skull, a triad of
+  // spirits or a poisonous thorn that withers inwards after the last tick.
+  const triad = spell === 46,
+    thorn = spell === 47
+  if (!quiet) {
+    g.save()
+    g.rotate(clock * (thorn ? -1 : 1))
+    const petals = thorn ? 5 : 8
+    for (let i = 0; i < petals; i++) {
+      g.rotate(tau / petals)
+      fill(g, 'M4 0Q15 -13 42 -6L26 1L35 9Q21 2 4 0Z', veil)
+      fill(g, 'M14 -4L39 -5L24 0L30 2Z', '#6bff87a0')
+    }
+    g.restore()
+  }
+  g.translate(0, -peak * (quiet ? 8 : 10 + 16 * t))
+  g.scale(0.85 + 0.15 * peak, 0.85 + 0.15 * peak)
+  if (triad) {
+    for (let j = 0; j < 3; j++) {
+      const a = (j * tau) / 3 - Math.PI * 0.5 + clock * 1.3
+      g.save()
+      g.translate(19 * Math.cos(a), 19 * Math.sin(a))
+      fill(g, 'M-8 4Q-2 20 -9 25L5 18L9 21L7 2Z', green)
+      skull(g, 0.87)
+      g.restore()
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      g.save()
+      g.scale(side, 1)
+      if (thorn) {
+        fill(g, 'M1 47L2 11L8 14L15 6L11 -7L21 2L31 -11L26 10L12 16L9 29L26 19L19 33Z', green)
+        fill(g, 'M5 42L7 23L13 14L30 -10L26 5L11 20L8 37Z', glow)
+      } else {
+        fill(g, 'M3 3L12 -8L35 -21L23 -5L29 -7L22 9L28 25L14 18L6 36Z', '#0d2b26')
+        fill(g, 'M6 0L33 -19L9 8L19 5L13 16L9 28Z', green)
+      }
+      g.restore()
+    }
+    skull(g, thorn ? 1.12 : 1.3)
+    if (!thorn) fill(g, 'M-9 -16L-14 -27L-4 -21L0 -32L4 -21L14 -27L9 -16Z', glow)
+  }
 }

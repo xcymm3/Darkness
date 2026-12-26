@@ -1,3 +1,4 @@
+import { spellArt, spellIndex } from './spell-art.ts'
 import { coinIcon } from './coins.ts'
 import { fireIcons } from './fire-icons.ts'
 import { iceIcons } from './ice-icons.ts'
@@ -21,12 +22,7 @@ import {
 
 // These same marks appear on the reels, in the vault and on the combat HUD.
 const glyphs = [
-  fireIcons[0]!,
-  iceIcons[0],
-  voltIcons[0],
-  poisonIcons[0],
-  windIcons[0],
-  shadowIcons[0],
+  ...Array.from({ length: 6 }, (_, t) => spellArt(12 * t)),
   '<path fill="#ffce62" stroke="#fff6d4" stroke-width="2" d="M32 3L38 21L56 8L43 26L62 32L43 38L56 56L38 43L32 62L26 43L8 56L21 38L2 32L21 26L8 8L26 21Z"/><path fill="#813419" d="M32 18L38 32L32 46L26 32Z"/>',
   '<path fill="#774554" stroke="#dc8994" stroke-width="2" d="M25 5L5 25V39L25 59L32 38L21 32L34 5ZM43 7L31 29L42 33L31 59H41L59 39V25Z"/>',
   '<path fill="#c9939d" d="M14 42C-12 0 76 -9 50 42L43 46V55H37V48H34V55H30V48H27V55H21V46Z"/><path fill="#250c1c" d="M13 24L29 31C24 42 13 39 13 24ZM51 24L35 31C40 42 51 39 51 24ZM32 35L36 43H28Z"/>',
@@ -55,11 +51,17 @@ export const symbols =
         .join(''),
     )
     .join('') +
+  Array.from({ length: 72 }, (_, i) =>
+    i % 12 === 0 ? '' : `<symbol id="spell-${i}" viewBox="0 0 64 64">${spellArt(i)}</symbol>`,
+  ).join('') +
   '</defs></svg>'
 export function gem(item: number | Gem, cl = 'gem') {
   const t = typeof item === 'number' ? item : item.t
   let key = 'gem' + t
-  if (typeof item !== 'number' && item.route >= 0) {
+  const spell = typeof item === 'number' ? undefined : spellIndex(item)
+  if (spell !== undefined) {
+    if (spell % 12 !== 0) key = 'spell-' + spell
+  } else if (typeof item !== 'number' && item.route >= 0) {
     if (t === 0) key = 'fire-' + fireForm(item)
     if (t === 1) key = 'ice-' + iceForm(item)
     if (t === 2) key = 'volt-' + voltForm(item)

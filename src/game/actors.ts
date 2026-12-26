@@ -92,7 +92,7 @@ function body(g: Brush, k: number, p: Pose) {
   }
   g.restore()
 }
-function small(g: Brush, k: number, p: Pose, elite = false) {
+function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
   g.save()
   g.scale(p.flip, 1)
   if (typeof document === 'undefined') {
@@ -128,6 +128,11 @@ function small(g: Brush, k: number, p: Pose, elite = false) {
       g.drawImage(mask, -W / 4, -51.5, W / 2, H / 2)
     }
     g.drawImage(tile, -W / 4, -51.5, W / 2, H / 2)
+    if (flash > 0) {
+      g.globalCompositeOperation = 'lighter'
+      g.globalAlpha *= flash * 0.7
+      g.drawImage(tile, -W / 4, -51.5, W / 2, H / 2)
+    }
   }
   g.restore()
 }
@@ -232,6 +237,7 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
   if (boss) royal(g, b, bossPose(e, b, ending))
   else {
     const p = mobPose(e, b)
+    const light = reduced ? 0 : sat((e.flash - b.time) / 0.065)
     if (e.k === 4 && p.name === 'shoot') {
       // Keep the bow at the muzzle while aiming above and below the player.
       const angle = w?.theta ?? e.release?.theta ?? 0
@@ -239,9 +245,9 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
       g.save()
       g.rotate((angle - (p.flip < 0 ? PI : 0)) * draw)
       g.translate(-15 * p.flip * draw, 9 * draw)
-      small(g, e.k, p, e.elite)
+      small(g, e.k, p, e.elite, light)
       g.restore()
-    } else small(g, e.k, p, e.elite)
+    } else small(g, e.k, p, e.elite, light)
   }
   if (w) {
     const t = sat((b.time - w.start) / (w.end - w.start))

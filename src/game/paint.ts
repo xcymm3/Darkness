@@ -1,15 +1,17 @@
+import { ailments, damageText, hitSparks, royalHalo, shatterGold } from './impact-feedback.ts'
 import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
 import { drawCoin, collectLight } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
 import { fill } from './ink.ts'
-import { poisonEffect, vial } from './poison.ts'
-import { windEffect, windShot, windShield } from './wind.ts'
-import { shadowEffect, shadowShot, familiar } from './shadow.ts'
-import { canvasSize, ground } from './ground.ts'
-import { burning, fireEffect, fireShot } from './fire.ts'
-import { voltEffect, paralysis, voltMark } from './volt.ts'
-import { frostCage, iceEffect, iceShard } from './ice.ts'
+import { drawSpellEffect, drawSpellShot } from './spell-effects.ts'
+import { windShield } from './wind.ts'
+import { familiar } from './shadow.ts'
+import { canvasSize, ground, drawMap } from './ground.ts'
+import { omitTrace, renderBudget, type RenderOptions } from './render-budget.ts'
+import { burning } from './fire.ts'
+import { paralysis, voltMark } from './volt.ts'
+import { frostCage } from './ice.ts'
 import { Battle } from './battle.ts'
 import type { Mob, Point } from './battle.ts'
 export const artNames = [
@@ -79,13 +81,24 @@ export function witchFrame(face: number, moving: boolean, distance: number, time
   return { key: facing[face]!, x: (n % 8) * 148, y: Math.floor(n / 8) * 240 }
 }
 
-export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduced = false, ending = 0) {
+export function paint(
+  g: CanvasRenderingContext2D,
+  b: Battle,
+  art: Atlas,
+  reduced = false,
+  ending = 0,
+  options?: RenderOptions,
+) {
+  const budget = renderBudget(b, options)
+  const { tier, enemyShots, crowded, opacity } = budget
+  const quiet = reduced || budget.quiet
   const now = b.time,
     cam = b.cam,
     p = b.player
   // Keep the CSS field and its backing store in sync, including on rotation or monitor changes.
-  if (g.canvas.clientWidth && g.canvas.clientHeight) {
-    const [w, h] = canvasSize(g.canvas.clientWidth, g.canvas.clientHeight, window.devicePixelRatio)
+  const { clientWidth, clientHeight } = g.canvas
+  if (clientWidth && clientHeight) {
+    const [w, h] = canvasSize(clientWidth, clientHeight, window.devicePixelRatio, budget.scale)
     if (g.canvas.width !== w || g.canvas.height !== h) {
       g.canvas.width = w
       g.canvas.height = h
@@ -95,23 +108,10 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   g.imageSmoothingQuality = 'low'
   g.setTransform(g.canvas.width / 640, 0, 0, g.canvas.height / 344, 0, 0)
   g.translate(-cam.x, -cam.y)
-  const map = art.map!,
-    night = b.wave >= 11
-  g.drawImage(
-    map,
-    (cam.x / 1280) * map.width,
-    (cam.y / 688) * map.height,
-    map.width / 2,
-    map.height / 2,
-    cam.x,
-    cam.y,
-    640,
-    344,
-  )
-  g.fillStyle = night ? '#18091d99' : '#02111255'
-  g.fillRect(cam.x, cam.y, 640, 344)
+  const night = b.wave >= 11
+  drawMap(g, art.map!, cam.x, cam.y, night)
   ground(g, cam.x, cam.y, night)
-  if (night) eternalNight(g, cam, now, reduced)
+  if (night) eternalNight(g, cam, now, quiet)
   g.save()
   g.globalAlpha = Math.min(1, cam.x / 64)
   border(g, cam.x, cam.y + 27, 1, night)
@@ -190,7 +190,11 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
         dot({ x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 20 }, 2.6, '#e4fa65', '#24441a')
       }
     }
-    if (e.flash > now && !reduced) dot(e, 6, '#fff9d3af')
+    if (opacity) {
+      g.globalAlpha = opacity
+      ailments(g, e, w, now, quiet)
+      g.globalAlpha = 1
+    }
     if (e.freeze > now && e.marks[1]! > now) frostCage(g, e.x, e.y, w)
     else if (e.freeze > now && e.marks[2]! > now) paralysis(g, e.x, e.y, w, now, reduced)
     else if (e.until > now || e.freeze > now) {
@@ -240,7 +244,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   }
   for (const coin of b.coins) {
     if (!b.visible(coin)) continue
-    drawCoin(g, coin, p, now, reduced)
+    drawCoin(g, coin, p, now, reduced || tier >= 1)
   }
   if (b.item('B1'))
     for (const e of b.mobs) {
@@ -260,45 +264,31 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     }
   for (const e of b.mobs) if (e.k === 7) aura(g, e, now, reduced)
   // Render load changes cosmetics only. Keep all active attacks and telegraphs.
-  const load = b.visuals.length + b.shots.length + 0.3 * b.mobs.length
-  const crowded = load >= 54
-  const enemyShots = b.shots.filter((a) => a.t === 6)
-  const threatened = enemyShots.length > 0 || b.fields.length > 0 || b.mobs.some((e) => e.warn || e.dash)
-  const quiet = reduced || crowded
-  const opacity = Math.max(0.42, Math.min(threatened ? 0.78 : 1, 1.1 - load / 170))
-  if (b.shield > now) windShield(g, p.x, p.y, now, quiet)
+  if (b.shield > now && opacity) {
+    g.globalAlpha = opacity
+    windShield(g, p.x, p.y, now, quiet)
+    g.globalAlpha = 1
+  }
   for (const v of b.visuals) {
     if (v.style === 'number' || v.style === 'claw') continue
     if (v.type === 6) {
+      if (v.gilded && !reduced) shatterGold(g, v, now, quiet)
       if (v.field && v.style === 'sealBreak') drawField(g, v.field, now, reduced, true)
       else if (!impact(g, v, now, quiet)) enemyEffect(g, v, now, quiet)
       continue
     }
+    if (!opacity || omitTrace(v, tier, now, p)) continue
     if (crowded && (v.style === 'spark' || v.style === 'burst')) continue
     g.globalAlpha = opacity
-    if (v.type === 2 && (v.volt || v.style === 'burst')) voltEffect(g, v, now, quiet)
-    else if (v.type === 1) iceEffect(g, v, now, quiet)
-    else if (v.type === 0) fireEffect(g, v, now, quiet)
-    else if (v.type === 3) poisonEffect(g, v, now, quiet)
-    else if (v.type === 4) windEffect(g, v, now, quiet)
-    else if (v.type === 5) shadowEffect(g, v, now, quiet)
+    drawSpellEffect(g, v, now, quiet)
     g.globalAlpha = 1
   }
-  for (const a of b.shots) {
-    if (a.t === 6) continue
-    g.save()
-    g.globalAlpha *= Math.max(0.68, opacity)
-    g.translate(a.x, a.y)
-    if (a.t === 3 && a.landing) vial(g, a, quiet)
-    else if (a.t === 4) windShot(g, a, quiet)
-    else if (a.t === 5) shadowShot(g, a, quiet)
-    else {
-      g.rotate(a.theta)
-      if (a.t === 1) iceShard(g, quiet)
-      else if (a.t === 0) fireShot(g, a.form ?? 'ember', now, quiet)
-    }
-    g.restore()
+  if (opacity) {
+    g.globalAlpha = opacity
+    for (const a of b.shots) if (a.t !== 6) drawSpellShot(g, a, now, quiet)
+    g.globalAlpha = 1
   }
+  royalHalo(g, b, ending, reduced)
   // Threats must survive a screen full of friendly spells. Place the floor below
   // actors, then the thin contours and incoming missiles directly below the witch.
   for (const e of b.mobs) if (e.warn) danger(g, e, now)
@@ -308,8 +298,13 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       mob(e)
       if (e.elite || e.k === 4) eliteSigns(g, e, now)
     }
+  if (!reduced && opacity) {
+    g.globalAlpha = opacity
+    for (const v of b.visuals) if (v.popup) hitSparks(g, v, now, quiet)
+    g.globalAlpha = 1
+  }
   // Close-range familiars can cross the enemy's face. Keep its tell legible.
-  if (b.companions.length) {
+  if (b.companions.length && opacity) {
     g.save()
     g.globalAlpha *= Math.min(opacity, 0.9)
     for (const pet of b.companions) familiar(g, pet, now, quiet)
@@ -365,19 +360,5 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     g.restore()
   }
   dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
-  if (!reduced) {
-    const labels: Point[] = []
-    for (const v of b.visuals) {
-      if (!v.text || Math.hypot(v.x - p.x, v.y - p.y) <= 16) continue
-      const y = v.y - 15 - (now - v.start) * (v.volt ? 170 : 48)
-      // Separate successive thunder hits (85 ms apart) from the column and each other.
-      const x = v.x + (v.volt ? (v.x > cam.x + 590 ? -24 : 24) : 0)
-      if (Math.abs(x - p.x) < 30 && y > p.y - 60 && y < p.y + 18) continue
-      if (enemyShots.some((a) => Math.abs(a.x - x) < 24 && Math.abs(a.y - y) < 20)) continue
-      if (labels.some((a) => Math.abs(a.x - x) < 26 && Math.abs(a.y - y) < 14)) continue
-      text(x, y, v.text, '#fff', 12)
-      labels.push({ x, y })
-      if (labels.length >= (crowded ? 6 : 18)) break
-    }
-  }
+  if (budget.damageNumbers) damageText(g, b, budget.numberLimit, enemyShots, text, reduced)
 }

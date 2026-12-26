@@ -151,6 +151,8 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         throw Error('累计波数上报仅应存在于 Craft 包')
       for (const keyword of [
         '开始游戏',
+        '伤害数字',
+        '己方特效',
         '背景音乐',
         '开发者选项',
         '序章',

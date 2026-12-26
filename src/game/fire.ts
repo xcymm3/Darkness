@@ -44,14 +44,28 @@ function plume(g: Brush, length: number, width: number, phase: number) {
   g.restore()
 }
 
-export function fireShot(g: Brush, form: FireForm, time: number, reduced: boolean) {
+export function fireShot(g: Brush, form: FireForm, time: number, reduced: boolean, spell?: number) {
   const heavy = form === 'burst' || form === 'chain',
     crown = form === 'chain'
   const phase = reduced ? 0 : time * 21
   const scale = heavy ? 1.25 : form === 'triple' ? 0.85 : form === 'salvo' ? 0.74 : 1
   g.save()
   g.scale(scale, scale)
-  plume(g, reduced ? 25 : form === 'salvo' ? 76 : 55, heavy ? 10 : 9, phase)
+  if (spell === 2) {
+    // Hooked flame at the leading edge, fine curved wake behind it.
+    const swing = 0.84 + 0.14 * Math.cos(phase * 0.6)
+    g.save()
+    g.scale(1, swing)
+    fill(g, 'M0 6Q-32 -27 -56 9Q-37 -11 -24 1L-37 3L-10 5Z', red)
+    fill(g, 'M-6 -1Q-34 -21 -50 1Q-28 -15 -6 4Z', bone)
+    fill(g, 'M-17 8L-4 2L4 3L-8 11Z', heat)
+    g.restore()
+  } else plume(g, reduced ? 25 : form === 'salvo' ? 76 : 55, heavy ? 10 : 9, phase)
+  if (spell === 5) {
+    arc(g, 14.5, 0, tau, heat, 1.1)
+    glint(g, -12, 9, 5)
+    glint(g, 12, -9, 5)
+  }
   if (!reduced)
     for (let i = 0; i < 5; i++) {
       const t = (time * 3.2 + i * 0.199) % 1
@@ -196,7 +210,9 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     meteor = v.form === 'meteor'
   g.save()
   g.translate(v.x, v.y)
-  if (v.style === 'echo') {
+  if (v.spell !== undefined && v.spell >= 9 && v.style !== 'burst') {
+    sunfall(g, v, age, t, reduced)
+  } else if (v.style === 'echo') {
     g.globalAlpha *= 1 - t
     g.rotate(v.x * 0.135)
     const radius = v.r * (0.27 + 0.73 * t)
@@ -215,6 +231,10 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     g.scale(size, size)
     g.globalAlpha *= Math.min(1, (v.end - now) / 0.1)
     plume(g, reduced ? 28 : meteor ? 79 : 61, meteor ? 10 : 6, now * 23)
+    if (v.spell === 8) {
+      fill(g, 'M4 0L-48 -2L-84 0L-18 3Z', bone)
+      fill(g, 'M-11 -11L-61 -10L-20 -7ZM-10 11L-44 12L-18 8Z', red)
+    }
     if (meteor) {
       g.rotate(f * 4)
       fill(g, 'M-10 -3L-4 -10L5 -8L11 1L4 9L-6 8Z', heat)
@@ -223,6 +243,15 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     } else glint(g, 1, 0, 6)
   } else if (v.style === 'zone') {
     g.globalAlpha *= Math.min(0.85, (1 - t) * 4)
+    if (v.spell === 8) {
+      for (let i = 0; i < 5; i++) {
+        g.rotate(tau / 5)
+        arc(g, 61, 0.13, 1.03, heat, 1.6)
+        fill(g, 'M58 0L64 -9L62 11Z', bone)
+      }
+      g.restore()
+      return
+    }
     g.rotate(reduced ? 0 : age * 0.42)
     for (let j = 0; j < 8; j++) {
       g.rotate(Math.PI / 4)
@@ -257,4 +286,95 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     glint(g, 0, 0, (1 - t) * 17)
   }
   g.restore()
+}
+
+// The sun hits at 240 ms. The dark disk collapses into the impact point,
+// leaving only a glowing fault line while the three residual ticks run.
+function sunfall(g: Brush, v: Fx, age: number, t: number, reduced: boolean) {
+  const twin = v.spell === 10,
+    corona = v.spell === 11
+  const gilt = '#ffca71',
+    soot = '#130d1c'
+  const angle = reduced ? 0 : t * 0.5
+  const arms = reduced ? 6 : corona ? 12 : 9
+  g.globalAlpha *= Math.min(1, (1 - t) * 4)
+  if (v.style === 'zone') {
+    const fade = 0.35 + 0.6 * Math.max(0, 1 - age / 0.24)
+    g.globalAlpha *= fade
+    g.rotate(angle)
+    arc(g, v.r, 0, tau, dark, 2.5)
+    arc(g, v.r - 2, 0, tau, heat, 1)
+    for (let i = 0; i < arms; i++) {
+      g.rotate(tau / arms)
+      fill(g, 'M38 0L57 -6L51 0L57 6Z', red)
+      fill(g, 'M51 0L71 -2L82 0L71 2Z', gilt)
+    }
+    if (age < 0.24) {
+      arc(g, 32, 0, tau, gilt, 1.5)
+      arc(g, 27, 0, tau, red, 2)
+      glint(g, 0, 0, 19)
+    }
+    return
+  }
+  if (v.style === 'comet') {
+    const u = Math.min(1, age / 0.24)
+    const distance = (1 - u * u) * (reduced ? 52 : 130)
+    g.translate((twin ? -0.38 : 0.13) * distance, -distance)
+    const size = (twin ? 0.84 : 1) * (0.78 + 0.22 * u) * Math.min(1, (0.34 - age) * 10)
+    g.scale(size, size)
+    if (!reduced) {
+      for (const side of [-1, 1]) {
+        g.save()
+        g.scale(side, 1)
+        fill(g, 'M25 9C49 -39 11 -39 17 -93Q-3 -67 11 -49L1 -61L-6 -21L-11 9Z', '#a2123499')
+        fill(g, 'M16 -7L31 -26L27 -56L20 -37L7 -76L7 -24Z', red)
+        fill(g, 'M13 -9L21 -52L24 -35L32 -44L21 -9Z', gilt)
+        g.restore()
+      }
+    }
+    g.rotate(angle + (twin ? 0.23 : 0))
+    for (let i = 0; i < arms; i++) {
+      g.rotate(tau / arms)
+      fill(g, corona ? 'M19 -6L35 -4L51 0L28 5L19 3Z' : 'M20 -8Q30 -12 36 -5L33 -2L44 -5L30 7L21 6Z', red)
+      fill(g, 'M20 -4L38 0L25 2Z', gilt)
+    }
+    g.beginPath()
+    g.arc(0, 0, 24, 0, tau)
+    g.fillStyle = soot
+    g.fill()
+    arc(g, 25, 0, tau, gilt, 2.4)
+    arc(g, 21, 0.5, 2.99, red, 2)
+    glint(g, 0, 0, 10, gilt)
+    if (twin) glint(g, 11, -10, 4)
+    return
+  }
+  if (v.style === 'coal') {
+    g.globalAlpha *= 1 - t * 0.62
+    g.scale(v.r / 62, v.r / 62)
+    for (let i = 0; i < 6; i++) {
+      g.rotate(tau / 6)
+      fill(g, 'M4 0L28 -9L24 -4L48 5L60 -4L51 9L35 7L40 16L29 5L17 -1Z', dark)
+      fill(g, 'M0 0L23 -6L20 -3L47 7L53 4L46 9L17 -2Z', i % 2 ? red : heat)
+      if (!reduced) glint(g, 27 + 20 * t, -5 - 17 * t, 3 * (1 - t), heat)
+    }
+    return
+  }
+  const r = v.r * (1 - (1 - t) ** 3)
+  g.rotate(angle)
+  if (corona && !reduced) {
+    arc(g, r * 0.76, 0, tau, heat, 2.2)
+    arc(g, r * 0.61, 0, tau, '#ff487693', 1.2)
+  }
+  arc(g, r, 0, tau, red, 7 * (1 - t) + 1)
+  arc(g, r, 0, tau, gilt, 1.5)
+  for (let i = 0; i < arms; i++) {
+    g.rotate(tau / arms)
+    g.save()
+    g.translate(r, 0)
+    const size = (1 - t) * (corona ? 1.4 : 1)
+    g.scale(size, size)
+    fill(g, 'M-28 -13L6 -5L17 0L-6 4L-12 16Z', red)
+    fill(g, 'M-16 -8L9 0L-9 5Z', gilt)
+    g.restore()
+  }
 }

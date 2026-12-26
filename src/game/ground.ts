@@ -64,6 +64,53 @@ function seal() {
   }
   return p
 }
+// Tint once at the source's native resolution. Keep a single surface per
+// loaded map, reusing it on entry to night and on return to a new campaign.
+// Paths and the witch remain on the full-resolution gameplay surface.
+const backgrounds = new WeakMap<HTMLImageElement, { canvas: HTMLCanvasElement; night: boolean }>()
+
+export function drawMap(
+  g: CanvasRenderingContext2D,
+  map: HTMLImageElement,
+  x: number,
+  y: number,
+  night: boolean,
+) {
+  const tint = night ? '#18091d99' : '#02111255'
+  let cached = backgrounds.get(map)
+  if (cached?.night !== night && typeof document !== 'undefined') {
+    const canvas = cached?.canvas ?? document.createElement('canvas')
+    if (!cached) {
+      canvas.width = map.width
+      canvas.height = map.height
+    }
+    const ctx = canvas.getContext('2d', { alpha: false })
+    if (ctx) {
+      ctx.drawImage(map, 0, 0)
+      ctx.fillStyle = tint
+      ctx.fillRect(0, 0, map.width, map.height)
+      cached = { canvas, night }
+      backgrounds.set(map, cached)
+    }
+  }
+  const source = cached?.night === night ? cached.canvas : map
+  g.drawImage(
+    source,
+    (x / 1280) * map.width,
+    (y / 688) * map.height,
+    map.width / 2,
+    map.height / 2,
+    x,
+    y,
+    640,
+    344,
+  )
+  if (source === map) {
+    g.fillStyle = tint
+    g.fillRect(x, y, 640, 344)
+  }
+}
+
 export function ground(g: CanvasRenderingContext2D, x: number, y: number, night = false) {
   patches ??= engrave()
   g.save()
@@ -83,7 +130,9 @@ export function ground(g: CanvasRenderingContext2D, x: number, y: number, night 
   g.stroke((compass ??= seal()))
   g.restore()
 }
-export function canvasSize(width: number, height: number, ratio: number) {
-  const scale = Math.min(2560 / width, Math.max(1280 / width, 1, ratio))
+export function canvasSize(width: number, height: number, ratio: number, budget = 1) {
+  const native = Math.min(2560 / width, Math.max(1, ratio))
+  // The low tier still gives the 640-unit world at least two pixels per unit.
+  const scale = Math.max(1280 / width, native * budget)
   return [Math.round(width * scale), Math.round(height * scale)] as const
 }

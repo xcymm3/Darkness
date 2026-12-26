@@ -261,7 +261,28 @@ export function iceEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       for (let i = 0; i < 8; i++) {
         g.rotate(tau / 8)
         arc(g, v.r, 0.08, 0.66, i % 2 ? cyan : snow, 1)
-        if (halo) {
+        if (v.spell === 18 || halo) {
+          // The mist shears off the outside of the storm. It stays behind
+          // characters and does not paint over the witch at the origin.
+          g.save()
+          g.scale(v.r / 120, v.r / 120)
+          fill(g, 'M115 -22Q143 37 64 94L86 66Q77 73 46 86Q97 50 115 -22Z', '#81d9ff32')
+          fill(g, 'M112 2Q102 60 68 68L79 52L37 69Q93 39 112 2Z', '#bef2ff38')
+          if (!reduced) {
+            arc(g, 96, 0.05, 0.44, '#e2fdffab', 1)
+            glint(g, 94, 9, 5, frost)
+          }
+          g.restore()
+        }
+        if (v.spell === 20) {
+          // Crystal sickles travel with the blizzard rather than spawning new hits.
+          g.save()
+          g.translate(v.r * 0.7, 0)
+          g.rotate(roll * 2.1)
+          fill(g, 'M-20 -33Q21 -16 5 34L0 16L-9 25L-2 -3Z', cyan)
+          fill(g, 'M-18 -30Q12 -11 5 30L-1 -4Z', snow)
+          g.restore()
+        } else if (halo) {
           arc(g, 60, 0.1, 0.72, blue, 1.4)
           crystal(g, v.r - 26, 0, 21, 9, 0.1, true)
         }
@@ -278,9 +299,16 @@ export function iceEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       orbit(g, v, now, reduced)
       break
     case 'zone':
-      ring(g, t, v.ice === 'domain', reduced)
+      if (v.spell !== undefined && v.spell >= 21) iceCourt(g, v.spell, v.r, t, reduced)
+      else ring(g, t, v.ice === 'domain', reduced)
       break
     case 'blast':
+      if (v.spell === 17) {
+        g.globalAlpha *= 0.85
+        arc(g, 26 + 74 * t, 0, tau, frost, 2)
+        arc(g, 33 + 74 * t, 0, tau, blue, 1)
+        g.rotate(-0.28)
+      }
       nova(g, t, v.ice === 'zero', reduced)
       break
     case 'returning':
@@ -292,4 +320,57 @@ export function iceEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       chips(g, t, v.style === 'shatter' ? 12 : 5, v.r, reduced)
   }
   g.restore()
+}
+
+// The legendary circle has no central blind spot. Its crystalline border
+// stays fixed to the actual radius even when the inward tide is moving.
+function iceCourt(g: Brush, spell: number, r: number, t: number, quiet: boolean) {
+  const night = spell === 22,
+    tide = spell === 23
+  const age = quiet ? 0.36 : t
+  const rise = Math.min(1, age * 6)
+  const n = quiet ? 6 : night ? 8 : 12
+  g.globalAlpha *= Math.min(1, (1 - t) * 3)
+  g.fillStyle = night ? '#14205383' : '#2682a833'
+  g.beginPath()
+  g.arc(0, 0, r, 0, tau)
+  g.fill()
+  arc(g, r, 0, tau, night ? '#9a96ff' : frost, 1.25)
+  if (tide) {
+    arc(g, r * (1 - 0.74 * age), 0, tau, cyan, 2)
+    arc(g, r * (1 - 0.61 * age), 0, tau, snow, 1)
+  }
+  if (night) {
+    g.save()
+    g.translate(0, -54 - rise * 9)
+    fill(g, 'M9 -22C-9 -12 -7 11 18 11C3 34 -27 11 -20 -8Q-13 -24 9 -22Z', frost)
+    glint(g, 7, -3, 8, snow)
+    g.restore()
+  }
+  g.rotate(tide ? -0.9 * age : night ? Math.PI / n : 0.28 * age)
+  for (let i = 0; i < n; i++) {
+    g.rotate(tau / n)
+    const large = i % 2 === 0
+    if (tide) {
+      fill(g, 'M-10 -79Q-8 -94 35 -84Q10 -82 2 -69L-18 -52Q-6 -65 -10 -79Z', large ? cyan : blue)
+      fill(g, 'M-11 -79Q-5 -92 29 -85L6 -82L-2 -77Z', snow)
+    } else {
+      g.save()
+      g.translate(0, -r + 5)
+      g.scale(large ? 1 : 0.66, rise * (night ? 1.24 : large ? 1 : 0.64))
+      fill(
+        g,
+        night ? 'M0 -3L13 24L0 52L-12 25Z' : 'M0 -3L13 19L16 9L11 34L0 46L-11 34L-16 9L-13 19Z',
+        night ? '#8082ed' : blue,
+      )
+      fill(g, 'M0 -2L9 20L0 43L-7 19Z', frost)
+      fill(g, 'M0 4L6 21L0 40Z', night ? '#5149b7' : cyan)
+      fill(g, 'M0 -2L-6 17L0 10L-2 29Z', snow)
+      g.restore()
+    }
+    if (!quiet) {
+      glint(g, 0, -89, large ? 6 : 3, snow)
+      fill(g, 'M22 -17L37 -35L30 -35L75 -56L41 -38L45 -34Z', '#88e9fa9a')
+    }
+  }
 }
