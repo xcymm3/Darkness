@@ -1,0 +1,347 @@
+/* The nine cards follow the reel geometry, so the paylines still hit their centres. */
+.arcade.tarot .cabinet {
+  margin: 0 16% 0 8%;
+}
+.tarot .marquee {
+  color: #f3d2a3;
+  letter-spacing: 0.32em;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12%;
+  text-shadow: 0 2px #100819;
+  font-family: var(--display);
+  gap: 0.36em;
+}
+.tarot .marquee span {
+  color: #ae7664;
+}
+.tarot .casing {
+  height: 88%;
+  border: 1px solid #d4ad75;
+  border-radius: 0.65em;
+  background: linear-gradient(125deg, #392034, #110c19 36%, #1d1224 70%, #301926);
+  box-shadow:
+    inset 0 0 0 3px #100d17,
+    inset 0 0 0 4px #855b47,
+    0 0.3em 1em #000a;
+  grid-template-rows: 5% minmax(0, 1fr) 11% 16%;
+}
+.tarot .reel-area {
+  grid-template-columns: 5.5% 1fr 5.5%;
+}
+.tarot .lamps i {
+  background: #daa76f;
+  width: 0.36em;
+}
+.tarot .window {
+  border-color: #8a6249;
+  background: #090813;
+  box-shadow: 0 0 0 2px #120b1a;
+  gap: 1%;
+}
+.tarot .reel {
+  container-type: size;
+  background: linear-gradient(90deg, #110c18, #2d182955 50%, #110c18);
+  border: none;
+}
+.tarot .reel:after {
+  box-shadow: none;
+}
+.tarot .symbol {
+  position: relative;
+  border: none;
+  background: none;
+}
+.tarot .symbol:is(.reveal, .conceal) {
+  perspective: 320px;
+}
+.tarot .card-face,
+.tarot .card-back {
+  /* Each card is one third of its reel. Keep a tall silhouette on wide phones. */
+  position: absolute;
+  inset: 2% 0;
+  margin: auto;
+  width: 94%;
+  width: min(94%, 28cqh);
+  border: 1px solid #b98e61;
+  border-radius: 7%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, var(--suit, #36223a), #0e0e1e 85%);
+  box-shadow:
+    inset 0 0 0 2px #14111d,
+    inset 0 0 0 3px #9b76526e;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tarot [data-type='0'] {
+  --suit: #771d2a;
+}
+.tarot [data-type='1'] {
+  --suit: #185071;
+}
+.tarot [data-type='2'] {
+  --suit: #66401d;
+}
+.tarot [data-type='3'] {
+  --suit: #345633;
+}
+.tarot [data-type='4'] {
+  --suit: #195055;
+}
+.tarot [data-type='5'] {
+  --suit: #4c296b;
+}
+.tarot .card-face i {
+  position: absolute;
+  width: 69%;
+  height: 86%;
+  border: 1px solid #e8b4706b;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffce7c55 0deg 2deg, transparent 2deg 15deg);
+  mask-image: radial-gradient(ellipse, transparent 53%, #000 55%);
+}
+.tarot .card-face:before,
+.tarot .card-face:after {
+  content: '✦';
+  color: #f3c487;
+  position: absolute;
+  font-size: 0.63em;
+  line-height: 1;
+}
+.tarot .card-face:before {
+  top: 8%;
+  left: 7%;
+}
+.tarot .card-face:after {
+  bottom: 8%;
+  right: 7%;
+}
+.tarot .card-face .insignia {
+  position: absolute;
+  width: 66%;
+  height: 73%;
+  filter: drop-shadow(0 2px 2px #020609);
+}
+.tarot .won .card-face {
+  border-color: #fff5d5;
+  box-shadow: inset 0 0 0.6em #ff4237;
+}
+.tarot .card-back {
+  background: #29122f;
+  display: none;
+}
+.tarot.rolling:not(.nudging) .card-back {
+  display: block;
+}
+.tarot .arcana-eye {
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  inset: 0;
+}
+.tarot .fan {
+  position: absolute;
+  left: -10%;
+  top: 15%;
+  width: 36%;
+  height: 75%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tarot .fan .arcana-eye {
+  inset: 50% auto auto 36%;
+  width: 66%;
+  height: auto;
+  aspect-ratio: 4/5;
+  border: 1px solid #b48b62;
+  background: #281332;
+  transform-origin: bottom center;
+  transform: translateY(-50%) rotate(var(--fan-angle, -26deg));
+  border-radius: 0.3em;
+  box-shadow: 0 0 0.3em #000;
+}
+.tarot .fan svg:nth-child(2) {
+  --fan-angle: -17deg;
+}
+.tarot .fan svg:last-child {
+  --fan-angle: -9deg;
+}
+.tarot .lever {
+  left: 102%;
+  bottom: 31%;
+  width: 18%;
+  height: 60%;
+  background: #1c1023;
+  border: 1px solid #a57b56;
+  border-radius: 0.4em;
+  box-shadow:
+    inset 0 0 0 3px #0d0a16,
+    inset 0 0 0 4px #643547;
+}
+.tarot .lever:before {
+  inset: -3px -5px;
+  width: auto;
+  height: auto;
+  background: none;
+  border: none;
+}
+.tarot .lever:after {
+  display: none;
+}
+.tarot .ribbon-tail {
+  position: absolute;
+  inset: 0 33% 5%;
+  background: linear-gradient(90deg, #733039, #bc2430, #681020);
+  border-inline: 1px solid #ac7055;
+  transform: scaleY(0.24);
+  transform-origin: top;
+}
+.tarot .grip {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+  height: 40%;
+  top: 6%;
+  background: linear-gradient(#200f28, #461f3e);
+  border: 1px solid #e4b479;
+  border-radius: 0.25em;
+  box-shadow: 0 0.14em 0.3em #090710;
+  aspect-ratio: auto;
+  pointer-events: none;
+}
+.tarot .grip svg.arcana-eye {
+  width: 100%;
+  height: 100%;
+}
+.tarot .grip i {
+  position: absolute;
+  width: 56%;
+  aspect-ratio: 1;
+  top: 94%;
+  left: 22%;
+  border: clamp(2px, 0.48dvmin, 5px) solid #d68d4d;
+  border-top-color: #fce0a0;
+  border-left-color: #efb569;
+  box-shadow:
+    inset 0 0 0 1px #4b2415,
+    0 2px #592919;
+  border-radius: 50%;
+}
+.tarot .ruby {
+  position: absolute;
+  top: -3%;
+  left: -8%;
+  width: 116%;
+  height: 13%;
+  border: 1px solid #dfb57e;
+  border-radius: 0.25em;
+  display: grid;
+  place-content: center;
+  background: #30132e;
+  color: #ff5a49;
+  z-index: 2;
+  line-height: 1;
+}
+.tarot.rolling:not(.nudging) .grip {
+  animation: drawEye calc(var(--duration) * 0.66) ease-in-out;
+}
+.tarot.rolling:not(.nudging) .ribbon-tail {
+  animation: extendSilk calc(var(--duration) * 0.66) ease-in-out;
+}
+@keyframes drawEye {
+  25%,
+  46% {
+    transform: translateY(84%);
+  }
+  86% {
+    transform: translateY(-4%);
+  }
+}
+@keyframes extendSilk {
+  25%,
+  46% {
+    transform: scaleY(0.72);
+  }
+}
+/* The copper ring reaches the bottom first. Only the cards at the two ends flip. */
+.tarot .symbol:is(.conceal, .reveal) > span {
+  backface-visibility: hidden;
+}
+.tarot .conceal > span {
+  animation: turnFace calc(var(--duration) * 0.135) ease-in-out calc(var(--lead) - var(--duration) * 0.135)
+    both;
+}
+.tarot .conceal .card-back {
+  animation-name: turnBack;
+}
+.tarot .reveal > span {
+  animation: returnFace calc(var(--duration) * 0.27) ease-in-out
+    calc(var(--lead) + var(--cruise) + var(--duration) * 0.26) both;
+}
+.tarot .reveal .card-back {
+  animation-name: returnBack;
+}
+@keyframes turnFace {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes returnFace {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes turnBack {
+  from {
+    transform: rotateY(-180deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+@keyframes returnBack {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+@media (max-height: 530px), (max-width: 530px) {
+  .arcade.tarot .casing {
+    grid-template-rows: 4% minmax(0, 1fr) 12% 16%;
+  }
+  .tarot .card-face,
+  .tarot .card-back {
+    box-shadow: inset 0 0 0 1px #160e1b;
+  }
+  .tarot .card-face .insignia {
+    width: 83%;
+    height: 82%;
+    filter: none;
+  }
+  .tarot .card-face i {
+    border: 0;
+    width: 93%;
+    height: 90%;
+  }
+  .tarot .card-face:before,
+  .tarot .card-face:after {
+    font-size: 5px;
+  }
+  .tarot .marquee {
+    font-size: 0.86em;
+  }
+  .arcade.tarot .spin-buttons {
+    padding: 0 3%;
+  }
+}

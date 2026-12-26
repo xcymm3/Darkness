@@ -26,7 +26,7 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
   )
   assert.equal(columns[1]!.match(/symbol won/g)?.length, 3)
   assert.match(html, /x1="150" y1="50" x2="150" y2="250"/)
-  assert.match(html, /幸运老虎机/)
+  assert.match(html, /魔女塔罗/)
   assert.match(html, /class="grip"/)
   panel.previousBoard = [1, 2, 3, 4, 5, 0, 2, 3, 4]
   panel.spinIndex = 0
@@ -50,14 +50,14 @@ test('按列显示行优先盘面，横竖斜线保持原始索引', () => {
     ],
   )
 })
-test('只有摇杆可以抽奖，教程指向同一个入口，余额不足或转动中禁用', () => {
+test('只有铜环可以抽奖，教程指向同一个入口，余额不足或转动中禁用', () => {
   const s = start(42),
     panel = new Panel(),
     lesson = new Lesson(start(42,'preview','prologue'))
   const html = panel.prep(s)
   assert.equal(lesson.selector, '[data-do="pay"]')
   assert.equal(html.match(/data-do="pay"/g)?.length, 1)
-  assert.match(html, /data-do="pay" class="lever" +aria-label="点击摇杆抽奖，花费10金币"/)
+  assert.match(html, /data-do="pay" class="lever" +aria-label="点击铜环抽奖，花费10金币"/)
   assert.doesNotMatch(html, /data-do="skip"/)
   s.gold = 9
   assert.match(panel.prep(s), /data-do="pay" class="lever" disabled/)

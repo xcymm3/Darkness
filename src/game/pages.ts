@@ -125,7 +125,7 @@ export class Panel {
             btn('收入 +' + w.income, 'income', 'gold'),
           )) +
       `<section class="blessings">
-   <h1>老虎机强化</h1>
+   <h1>塔罗强化</h1>
    <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : transition ? '阵容、装备、强化与金币已保留。第 4 波起自由战备，生命不再锁定。' : '本局强化 ' + (s.cards.length + 1) + ' / ' + waveLimit(s) / 2 + '　·　持续至本局结束'}</p>
    <div class="cards">${s.options
      .map(

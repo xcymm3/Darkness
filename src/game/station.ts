@@ -67,8 +67,8 @@ const refresh =
 const trash =
   '<div data-zone="trash" class="trash-bin" role="img" aria-label="拖入元素，松手立即销毁，无返还"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M6 10H26L24 28Q24 30 22 30H10Q8 30 8 28Z"/><path stroke="#420c15" stroke-width="2" stroke-linecap="round" d="M12 14L13 25M16 14V25M20 14L19 25"/><path class="lid" fill="currentColor" d="M4 9V6H11L12 3H20L21 6H28V9Z"/></svg></div>'
 function openingTip(s: Run, u: Station) {
-  if (u.spinIndex >= 0) return '等待转轮停下'
-  if (!s.total) return '点击摇杆，首抽必中'
+  if (u.spinIndex >= 0) return '等待翻牌'
+  if (!s.total) return '点击铜环，首抽必中'
   if (s.slots.some(Boolean)) return '准备就绪，点击出发'
   if (s.bag.some(Boolean)) return '点击或拖动元素上阵'
   if (u.bench.some(Boolean)) return '拖至出战位或点格撤下'
@@ -105,7 +105,29 @@ const lamps = (n: number) =>
     .map(() => '<i></i>')
     .join('') +
   '</div>'
-const marquee = '<div class="marquee" aria-hidden="true"></div>'
+// Engrave the eye once. Each passing card only needs a reference to the die.
+const eyeDie = `<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="tarot-eye-die" viewBox="0 0 80 100">
+<g fill="none" stroke="#ca9c64" stroke-width="1.3">
+<rect x="4" y="4" width="72" height="92" rx="4"/>
+<path d="M40 6 72 50 40 94 8 50Z M12 10 68 90M68 10 12 90"/>
+<ellipse cx="40" cy="50" rx="26" ry="35" stroke-dasharray="2 3"/>
+<circle cx="40" cy="50" r="21" fill="#71152b"/></g>
+<path fill="#f8daaa" d="M11 50Q40 21 69 50Q40 79 11 50M40 6l2 8 6 2-6 2-2 8-2-8-6-2 6-2ZM40 74l2 8 6 2-6 2-2 8-2-8-6-2 6-2Z"/>
+<circle cx="40" cy="50" r="12" fill="#100918"/><path fill="#ff3a3e" d="M40 39 44 50 40 61 36 50Z"/>
+</symbol></defs></svg>`
+const eye =
+  '<svg viewBox="0 0 80 100" aria-hidden="true" class="arcana-eye"><use href="#tarot-eye-die"/></svg>'
+const back = `<span class="card-back" aria-hidden="true">${eye}</span>`
+const pull = `<span class="ribbon-tail"></span><span class="grip">${eye}<i></i></span><span class="ruby">◆</span>`
+const marquee = `${eyeDie}<div class="marquee" aria-hidden="true"><span>✧</span> 魔女塔罗 <span>✧</span></div>
+<div class="fan" aria-hidden="true">${eye.repeat(3)}</div>`
+function tarotCard(t: number, n: number, count: number, won: boolean) {
+  // Full spins start at the bottom and finish at the top. Nudges only slide four open cards.
+  const turn = count <= 4 ? '' : n < 3 ? 'reveal' : n >= count - 3 ? 'conceal' : 'passing'
+  const face = turn === 'passing' ? '' : `<span class="card-face"><i></i>${icon(t)}</span>`
+  return `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${won ? 'won' : turn}">${face}${back}</div>`
+}
 export function boostProgress(s: Run) {
   return (
     [
@@ -153,11 +175,11 @@ function machine(s: Run, u: Station, reveal: boolean) {
   const nudging = busy && (u.nudging ?? -1) >= 0
   const tip = busy
     ? nudging
-      ? '微调转轮…'
-      : '转轮旋转中…'
+      ? '微调牌列…'
+      : '洗牌中…'
     : s.note || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
-  return `<section class="arcade ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="幸运老虎机">
+  return `<section class="arcade tarot ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="魔女塔罗">
  <div class="cabinet">
  ${marquee}
  <div class="casing">
@@ -176,7 +198,10 @@ function machine(s: Run, u: Station, reveal: boolean) {
        : busy && !nudging
          ? [...settled, ...seq(2 * turns).map((n) => (n + column * 2 + s.total) % elements.length), ...old]
          : settled
-     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${symbols.map((t, n) => `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${!busy && hit.some((l) => l.includes(n * 3 + column)) ? 'won' : ''}">${icon(t)}</div>`).join('')}</div></div>`
+     const cards = symbols.map((t, n) =>
+       tarotCard(t, n, symbols.length, !busy && hit.some((l) => l.includes(n * 3 + column))),
+     )
+     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${cards.join('')}</div></div>`
    })
    .join('')}
  ${seq(3)
@@ -190,19 +215,27 @@ function machine(s: Run, u: Station, reveal: boolean) {
      ),
    )
    .join('')}
- <svg class="win-lines${reveal ? ' reveal' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${busy ? '' : hit
-   .map((l) => {
-     const a = l[0]!,
-       b = l[2]!
-     return `<line x1="${50 + 100 * (a % 3)}" y1="${50 + 100 * Math.floor(a / 3)}" x2="${50 + 100 * (b % 3)}" y2="${50 + 100 * Math.floor(b / 3)}"/>`
-   })
-   .join('')}</svg>
+ <svg class="win-lines${reveal ? ' reveal' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${
+   busy
+     ? ''
+     : hit
+         .map((l) => {
+           const a = l[0]!,
+             b = l[2]!
+           return `<line x1="${50 + 100 * (a % 3)}" y1="${50 + 100 * Math.floor(a / 3)}" x2="${50 + 100 * (b % 3)}" y2="${50 + 100 * Math.floor(b / 3)}"/>`
+         })
+         .join('')
+ }</svg>
  </div>${lamps(8)}</div>
- ${btn('<span class="grip"></span>', 'pay', 'lever', s.gold < fee || busy, '点击摇杆抽奖，花费' + fee + '金币')}
+ ${btn(pull, 'pay', 'lever', s.gold < fee || busy, '点击铜环抽奖，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout', busy)}
- <div class="spin-buttons">${busy
-   ? u.lesson ? '' : btn('跳过演出', 'skip', 'crimson')
-   : '<span class="spin-cost">点击摇杆抽奖 · ' + coin + fee + '</span>'}</div>
+ <div class="spin-buttons">${
+   busy
+     ? u.lesson
+       ? ''
+       : btn('跳过演出', 'skip', 'crimson')
+     : '<span class="spin-cost">点击铜环抽奖 · ' + coin + fee + '</span>'
+ }</div>
  </div></div>
  <div class="pity">${
    s.done
