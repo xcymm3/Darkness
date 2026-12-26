@@ -1,5 +1,8 @@
 import { exchangeBody } from './exchange.ts'
 import { exchangeOffer, exchange, type ExchangeOffer } from './prep.ts'
+import { playReading } from './reading.ts'
+import { rewardCue } from './celebration.ts'
+import { installNudgePreview } from './nudge-preview.ts'
 import { yieldXP, lossXP, rarities } from './growth.ts'
 import { SoundBank, type Cue } from './sound.ts'
 import {
@@ -19,7 +22,7 @@ import { spotlight } from './guide.ts'
 import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
-import { renderStation, boostProgress, ROLL_MS, unclaimed, waveIncome } from './station.ts'
+import { renderStation, boostProgress, unclaimed, waveIncome } from './station.ts'
 import { Battle, MAX_HP, PICKUP_RADIUS } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
@@ -44,7 +47,7 @@ import {
 } from './state.ts'
 import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
-import { buy, check, choose, refund, sell, nudge, merge, evolve, depart, refill, spin } from './prep.ts'
+import { buy, check, choose, refund, sell, payoutText, nudge, merge, evolve, depart, refill, spin } from './prep.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
 import { terms, evolutionPage, row, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
@@ -83,7 +86,9 @@ export class Client extends Panel {
   pointer: { id: number; x: number; y: number; dx: number; dy: number } | null = null
   last = 0
   debt = 0
-  timer = 0
+  private reading = false
+  private stopReading: (() => void) | undefined
+  private clearNudge: () => void
   private quote: ExchangeOffer | undefined
   private replacement: number | undefined
   toastTimer = 0
@@ -121,6 +126,8 @@ export class Client extends Panel {
     try {
       Object.assign(this.options, JSON.parse(localStorage.getItem('garden.options') || '{}'))
     } catch {}
+    // An older preference used 1 for fast spins. Keep only the visual accessibility option.
+    if (this.options.speed !== 2) this.options.speed = 0
     const opts = { signal: this.stop.signal }
     const unlock = () => this.sound.unlock()
     for (const kind of ['pointerdown', 'pointerup', 'keydown'])
@@ -132,7 +139,7 @@ export class Client extends Panel {
         this.page === 'prep' &&
         (!this.lesson || this.lesson.staging) &&
         !this.busy &&
-        this.spinIndex < 0 &&
+        !this.reading &&
         !this.dialog.open,
       (...args) => this.dropItem(...args),
     )
@@ -141,7 +148,7 @@ export class Client extends Panel {
       this.stop.signal,
       () => (this.page === 'report' ? undefined : this.run),
       (id) => {
-        if (this.busy || this.page !== 'prep' || this.dialog.open || this.spinIndex >= 0) return
+        if (this.busy || this.page !== 'prep' || this.dialog.open || this.reading) return
         try {
           this.action('stagePrize ' + id)
         } catch (err) {
@@ -158,6 +165,20 @@ export class Client extends Panel {
         return true
       },
     )
+    this.clearNudge = installNudgePreview(
+      this.app,
+      () =>
+        this.page === 'prep' &&
+        !this.busy &&
+        !this.reading &&
+        !this.dialog.open &&
+        !this.run?.evolution &&
+        (!this.lesson || this.lesson.step === 'nudge')
+          ? this.run
+          : null,
+      (column) => this.action('nudge ' + column),
+      this.stop.signal,
+    )
     watchFullscreen(root, this.stop.signal)
     window.addEventListener(
       'resize',
@@ -171,7 +192,7 @@ export class Client extends Panel {
       'click',
       (e) => {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
-        if (b && b.isConnected && !b.disabled && !this.busy) {
+        if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (b.dataset.do === 'exchangeConfirm' && e.detail > 1) return
           if (
             /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|developerOptions|setPrologue|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
@@ -195,7 +216,7 @@ export class Client extends Panel {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (this.busy || (e.repeat && ['Enter', ' '].includes(e.key))) return
+        if (this.reading || this.busy || (e.repeat && ['Enter', ' '].includes(e.key))) return
         if (e.key === 'Escape') {
           e.preventDefault()
           if (this.dialog.open) this.action('close')
@@ -282,7 +303,7 @@ export class Client extends Panel {
     this.store?.close()
     this.sound.dispose()
     cancelAnimationFrame(this.endingFrame)
-    clearTimeout(this.timer)
+    this.stopReading?.()
     clearTimeout(this.toastTimer)
     this.root.replaceChildren()
   }
@@ -336,6 +357,7 @@ export class Client extends Panel {
     this.toastTimer = window.setTimeout(() => (this.notice.textContent = ''), 2400)
   }
   box(caption: string, body: string, force = false, cancelLabel = '返回') {
+    this.clearNudge()
     this.hideTip()
     this.dialog.classList.remove('pause-menu')
     this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn(cancelLabel, 'close', 'cancel')}`
@@ -383,14 +405,18 @@ export class Client extends Panel {
       '偏好设置',
       '<h3>浮动摇杆</h3>' +
         alt('hand', opt.hand, ['左半屏', '右半屏']) +
-        '<h3>开奖演出</h3>' +
-        alt('speed', opt.speed, ['标准', '快速', '减少动效']) +
+        '<h3>画面动效</h3>' +
+        row(
+          btn('标准', 'speed 0', opt.speed === 0 ? 'blue' : ''),
+          btn('减少动效', 'speed 2', opt.speed === 2 ? 'blue' : ''),
+        ) +
         '<h3>菜单文字</h3>' +
         alt('scale', opt.scale, ['100%', '125%', '150%']) +
         row(fullscreenButton(), btn(opt.silent ? '开启声音' : '静音', 'sound')),
     )
   }
   show(page = this.page, reveal = false) {
+    this.clearNudge()
     this.clearGuide?.()
     this.clearGuide = undefined
     const old = (document.activeElement as HTMLElement)?.dataset.do
@@ -405,7 +431,7 @@ export class Client extends Panel {
       this.app.onpointerup =
         null
     this.root.className =
-      'garden ' + ['', 'fast', 'still'][this.options.speed] + (this.testing ? ' sandbox' : '')
+      'garden ' + (this.options.speed === 2 ? 'still' : '') + (this.testing ? ' sandbox' : '')
     this.root.style.setProperty('--scale', String([1, 1.25, 1.5][this.options.scale]))
     this.app.className = page
     const s = this.run
@@ -460,8 +486,8 @@ export class Client extends Panel {
         this.mountBattle()
         break
     }
-    if (this.lesson && (page === 'prep' || page === 'choose'))
-      this.clearGuide = spotlight(this.app, this.lesson, this.spinIndex >= 0)
+    if (!this.reading && this.lesson && (page === 'prep' || page === 'choose'))
+      this.clearGuide = spotlight(this.app, this.lesson, false)
     if (this.dev && page === 'home')
       this.app
         .querySelector('.menu')!
@@ -476,7 +502,7 @@ export class Client extends Panel {
   }
   lessonAction(input: string) {
     const lesson = this.lesson!
-    if (this.spinIndex >= 0) return
+    if (this.reading) return
     if (this.dialog.open) {
       if (input === 'lessonExit') {
         this.lesson = null
@@ -593,47 +619,40 @@ export class Client extends Panel {
       },
     )
   }
-  playRoll(animate = true) {
-    clearTimeout(this.timer)
-    const s = this.run
-    if (animate) this.sound.play(this.nudging >= 0 ? 'nudge' : 'pull')
-    if (animate && this.options.speed !== 2) {
-      this.spinIndex = 0
-      this.show('prep')
-      this.app.querySelectorAll('.strip').forEach((strip, column) => {
-        // Listen to the actual CSS timeline, including fast mode.
-        if (column === 0)
-          strip.addEventListener(
-            'animationstart',
-            (e) => {
-              if ((e as AnimationEvent).animationName === 'rotateReel' && strip.isConnected)
-                this.sound.play('spool', this.options.speed ? 1.5 : 1)
-            },
-            { signal: this.stop.signal },
-          )
-        strip.addEventListener(
-          'animationend',
-          (e) => {
-            if ((e as AnimationEvent).animationName === 'brake' && strip.isConnected) {
-              this.sound.play((['stop1', 'stop2', 'stop3'] as const)[column]!)
-              if (column === 2) this.sound.stopRoll()
-            }
-          },
-          { signal: this.stop.signal },
-        )
-      })
-      this.timer = window.setTimeout(
-        () => this.playRoll(false),
-        (this.nudging >= 0 ? 460 : ROLL_MS) / (this.options.speed ? 2 : 1),
-      )
-      return
-    }
-    this.sound.stopRoll()
-    this.nudging = -1
-    this.spinIndex = -1
-
-    this.show('prep', this.options.speed !== 2)
-    if (s.rounds.at(-1)?.lines.length || s.fresh.length) this.sound.play('win')
+  private playRoll() {
+    const nudge = this.nudging >= 0
+    this.reading = true
+    this.app.inert = true
+    this.spinIndex = 0
+    this.show('prep')
+    this.sound.play(nudge ? 'nudge' : 'pull')
+    const strips = this.app.querySelectorAll('.strip')
+    this.stopReading = playReading(this.app, nudge, (step) => {
+      switch (step.kind) {
+        case 'shuffle':
+          this.sound.play('spool', 1.2)
+          break
+        case 'stop':
+          strips[step.col]?.classList.add('turned')
+          this.sound.play((['stop1', 'stop2', 'stop3'] as const)[step.col]!)
+          if (step.col === 2) this.sound.stopRoll()
+          break
+        case 'reveal': {
+          this.nudging = this.spinIndex = -1
+          this.show('prep', true)
+          const cue = rewardCue(this.run)
+          if (cue) this.sound.play(cue)
+          break
+        }
+        case 'ready':
+          this.stopReading = undefined
+          this.reading = this.app.inert = false
+          this.app.querySelector('.tarot-award')?.remove()
+          if (this.lesson) this.clearGuide = spotlight(this.app, this.lesson, false)
+          this.app.focus({ preventScroll: true })
+          break
+      }
+    })
   }
   release() {
     this.keys.clear()
@@ -836,7 +855,7 @@ export class Client extends Panel {
     const start = performance.now()
     const animate = (now: number) => {
       if (this.world !== b || !this.canvas || this.stop.signal.aborted) return
-      const t = Math.max(0, (now - start) / (this.options.speed ? 475 : 950))
+      const t = Math.max(0, (now - start) / 950)
       if (t < 1) {
         paint(this.canvas.getContext('2d')!, b, this.art, false, t)
         this.endingFrame = requestAnimationFrame(animate)
@@ -925,6 +944,7 @@ export class Client extends Panel {
     }
   }
   action(input: string): void {
+    if (this.reading) return
     if (input === 'fullscreen') {
       void toggleFullscreen().catch(() => this.toast('浏览器未允许全屏，已保留横屏布局'))
       return
@@ -934,7 +954,6 @@ export class Client extends Panel {
     const [cmd = '', arg = ''] = input.split(' '),
       i = Number(arg),
       s = this.run
-    if (this.spinIndex >= 0 && cmd !== 'skip') return
     if(s && !s.elementVersion && ['start','resume','launch','new'].includes(cmd)) return this.legacyPrompt()
     const resume = () => this.resume()
     switch (cmd) {
@@ -980,7 +999,7 @@ export class Client extends Panel {
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
-    <p>首抽后点击任一列下方的向下箭头可微调该列，下移一格，顶部随机补入。默认与抽奖同价，精打细算每轮免前两次微调费用，只结算经过该列的线。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
+    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
     <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。每枚有一条独立词条，普通、稀有、史诗概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'developerOptions':
@@ -995,6 +1014,7 @@ export class Client extends Panel {
       case 'hand':
       case 'scale':
       case 'speed':
+        if (cmd === 'speed' && i !== 0 && i !== 2) return
         this.options[cmd] = i
         this.savePrefs()
         this.root.style.setProperty('--scale', String([1, 1.25, 1.5][this.options.scale]))
@@ -1099,15 +1119,13 @@ export class Client extends Panel {
           : ''
         return this.box(
           '抽奖记录',
-          `${income}<p>累计抽奖 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r, n) => '<p>第 ' + (n + 1) + ' 盘　' + r.lines.length + ' 线 · ×' + r.factor + ' · ' + r.amount + ' 枚 · +' + r.coins + ' 金</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/${waveLimit(s) / 2}</h3><p>${boostProgress(s)}</p>${cards(s)}`,
+          `${income}<p>累计抽奖 ${s.total} 次　待领取 ${unclaimed(s, this).length} 枚</p>${s.rounds.map((r) => '<p>本次 · ' + payoutText(s, r) + '</p>').join('')}<p>${s.note}</p><h3>本局强化 · ${s.cards.length}/${waveLimit(s) / 2}</h3><p>${boostProgress(s)}</p>${cards(s)}`,
         )
       }
       case 'nudge':
         return this.draw(i)
       case 'pay':
         return this.draw()
-      case 'skip':
-        return this.playRoll(false)
       case 'stagePrize': {
         const g = find(s, i)
         check(g)

@@ -294,7 +294,7 @@ export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag' | 'sl
       height: from.height + 'px',
     })
     app.closest('.garden')?.append(ghost)
-    const duration = speed === 1 ? 190 : 360
+    const duration = 360
     const animation = ghost.animate(
       [
         { transform: 'translate(0,0)' },

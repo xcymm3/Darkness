@@ -30,7 +30,7 @@ test('微调只推动选中列，旧竖线不重复发奖，免费微调推进�
   beginPrep(s)
   assert.throws(() => nudge(s, 0))
 })
-test('三列微调分别只播放一个短转轮，触发横线和当前列竖线', () => {
+test('三列微调分别只播放一个短转轮，旧横线不再发奖，结算新竖线', () => {
   for (const col of seq(3)) {
     const s = start(123)
     s.gold = 1000
@@ -39,7 +39,7 @@ test('三列微调分别只播放一个短转轮，触发横线和当前列竖�
     spin(s, board)
     nudge(s, col, 1)
     const result = s.rounds[0]!
-    assert.ok(result.lines.some((l) => l[0] === 0 && l[1] === 1))
+    assert.ok(!result.lines.some((l) => l[0] === 0 && l[1] === 1))
     assert.ok(result.lines.some((l) => l[0] === col && l[1] === col + 3))
     assert.equal(result.amount, result.lines.length)
     const panel = new Panel()

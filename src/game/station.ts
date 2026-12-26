@@ -1,3 +1,5 @@
+import { celebration } from './celebration.ts'
+import { BRAKE_MS, CRUISE_MS, LEAD_MS } from './reading.ts'
 import { growth, lossXP, yieldXP, progress } from './growth.ts'
 import {
   elements,
@@ -139,7 +141,6 @@ export function boostProgress(s: Run) {
     .filter(Boolean)
     .join(' · ')
 }
-export const ROLL_MS = 3150
 export function waveIncome(w: WaveStats, mode?: Mode) {
   const tutorial = mode === 'prologue' && w.wave <= 2
   const oldGear = 'handGold' in w ? Number(w.handGold) || 0 : 0
@@ -228,7 +229,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
      const cards = symbols.map((t, n) =>
        tarotCard(t, n, symbols.length, !busy && hit.some((l) => l.includes(n * 3 + column))),
      )
-     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${cards.join('')}</div></div>`
+     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns};--lead:${LEAD_MS}ms;--cruise:${CRUISE_MS[column]}ms;--brake:${BRAKE_MS}ms">${cards.join('')}</div></div>`
    })
    .join('')}
  ${seq(3)
@@ -256,13 +257,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
  </div>${lamps(8)}</div>
  ${btn(pull, 'pay', 'lever', s.gold < fee || busy, '点击铜环抽奖，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout', busy, tip + '，查看收入与抽奖记录')}
- <div class="spin-buttons">${
-   busy
-     ? u.lesson
-       ? ''
-       : btn('跳过演出', 'skip', 'crimson')
-     : '<span class="spin-cost">点击铜环抽奖 · ' + coin + fee + '</span>'
- }</div>
+ <div class="spin-buttons">${busy ? '' : '<span class="spin-cost">点击铜环抽奖 · ' + coin + fee + '</span>'}</div>
  </div></div>
  <div class="pity">${
    s.done
@@ -281,6 +276,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
      : btn(progress, 'records', 'counter')
  }</div>
  ${prizes(s, u, reveal)}
+ ${reveal && !busy ? celebration(s) : ''}
  </section>`
 }
 

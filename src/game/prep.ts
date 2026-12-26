@@ -15,7 +15,7 @@ import {
   GOLD_REWARD_COST,
   elements,
 } from './state.ts'
-import type { Gem, Run } from './state.ts'
+import type { Gem, Payline, Run } from './state.ts'
 
 export function check(ok: unknown, msg = '操作已失效，请重新选择'): asserts ok {
   if (!ok) throw Error(msg)
@@ -236,13 +236,48 @@ function drawSymbol(s: Run, weights = reelWeights(s)) {
   const index = weights.findIndex((weight) => (r -= weight) < 0)
   return index < elements.length ? index : index + 1
 }
+function canConverge(s: Run, board: number[], col: number) {
+  const top = board[col]!
+  return has(s, 'W3') && top < elements.length && top === board[col + 6] && board[col + 3] !== WILD
+}
 function converge(s: Run, board: number[], col: number) {
-  if (has(s, 'W3')) {
-    const top = board[col]!,
-      mid = col + 3
-    if (top < elements.length && top === board[col + 6] && board[mid] !== WILD && rand(s, 'board', 2) === 0)
-      board[mid] = top
+  if (canConverge(s, board, col) && rand(s, 'board', 2) === 0) board[col + 3] = board[col]!
+}
+function shiftColumn(before: number[], column: number, top: number) {
+  const next = [...before]
+  next[column + 6] = before[column + 3]!
+  next[column + 3] = before[column]!
+  next[column] = top
+  return next
+}
+// Compare the represented element, even when a wild moves in or out of the line.
+export function newNudgeLines(before: number[], after: number[], column: number) {
+  return matches(after).filter(
+    (line) => line.some((i) => i % 3 === column) && lineType(before, line) !== lineType(after, line),
+  )
+}
+// Enumerate possible faces, never peek at or consume a future random number.
+// Keep the moved cards on screen even when convergence might change the middle one.
+export function nudgePreview(s: Run, column: number) {
+  check(s.board.length === 9 && [0, 1, 2].includes(column), '请先抽奖一次')
+  const board = shiftColumn(s.board, column, -1)
+  const faces = seq(elements.length)
+  if (has(s, 'W5')) faces.push(WILD + 1, WILD + 2)
+  if (has(s, 'W1') || has(s, 'W8')) faces.push(WILD)
+  const outcomes: number[][][] = []
+  for (const face of faces) {
+    const next = shiftColumn(s.board, column, face)
+    outcomes.push(newNudgeLines(s.board, next, column))
+    if (canConverge(s, next, column) && next[column + 3] !== face) {
+      next[column + 3] = face
+      outcomes.push(newNudgeLines(s.board, next, column))
+    }
   }
+  const certain = lines.filter((line) => outcomes.every((wins) => wins.includes(line)))
+  const possible = lines.filter(
+    (line) => !certain.includes(line) && outcomes.some((wins) => wins.includes(line)),
+  )
+  return { board, certain, possible }
 }
 export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
   const weights = reelWeights(s)
@@ -264,6 +299,26 @@ export function nudge(s: Run, column: number, top?: number) {
   check(s.spins > 0 && s.board.length === 9 && [0, 1, 2].includes(column), '请先抽奖一次')
   resolveSpin(s, column, undefined, top)
 }
+function lineBonuses(s: Run, wins: number[][]) {
+  // Use cell positions, since a restored board need not share the original line objects.
+  const diagonals = has(s, 'W9')
+    ? wins.filter((line) => line[1] === 4 && (line[0] === 0 || line[0] === 2))
+    : []
+  const extra = has(s, 'W10') && wins.length >= 2
+  const multiplier = has(s, 'W5') ? 2 : 1
+  return { diagonals, extra, multiplier, factor: multiplier * (1 + Number(extra)) }
+}
+export function payoutText(s: Run, r: Payline) {
+  const n = r.lines.length
+  const { diagonals, extra, multiplier, factor } = lineBonuses(s, r.lines)
+  const result = `${r.amount} 枚 · +${r.coins} 金`
+  // Pre-upgrade records are final, even when their old multiplier gives a different total.
+  if (!n || r.amount !== n * factor + diagonals.length * multiplier) return `${n} 线 · ${result}`
+  const base = [`连线 ${n}`, diagonals.length ? `镜像 ${diagonals.length}` : '', extra ? `星轨交汇 ${n}` : '']
+    .filter(Boolean)
+    .join(' + ')
+  return (multiplier > 1 ? `（${base}）× 2 赌博升级` : base) + ' → ' + result
+}
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   const cost = column < 0 ? spinCost(s) : nudgeCost(s)
   check(s.phase === 'prep' && !s.evolution && s.gold >= cost, '金币不足')
@@ -281,41 +336,32 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
     }
     while (first && !matches(board).length) board = rollBoard(s, true)
   } else {
-    board = [...s.board]
-    board[column + 6] = board[column + 3]!
-    board[column + 3] = board[column]!
-    board[column] = has(s, 'W8') && rand(s, 'board') < 30 ? WILD : (top ?? drawSymbol(s))
+    const face = has(s, 'W8') && rand(s, 'board') < 30 ? WILD : (top ?? drawSymbol(s))
+    board = shiftColumn(s.board, column, face)
     converge(s, board, column)
   }
+  const win = column < 0 ? matches(board) : newNudgeLines(s.board, board, column)
   s.board = board
-  const win = matches(board).filter((line) => column < 0 || line.some((i) => i % 3 === column))
   const n = win.length
-  const factor = (has(s, 'W5') ? 2 : 1) + Number(has(s, 'W10') && n >= 2)
+  const { factor, multiplier, diagonals } = lineBonuses(s, win)
   const rebate = !n && has(s, 'E1') ? Math.floor(cost / 2) : 0
   const coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 8 : 0)
   s.gold += coins
   const awards = goldRuleRewards(s, cost - rebate)
   const prize = awards.length
-  let amount = 0
-  for (let copy = 0; copy < factor; copy++) {
-    for (const line of win) {
-      awards.push(make(s, lineType(board, line)))
-      amount++
-    }
-  }
-  if (has(s, 'W9')) {
-    for (const line of win)
-      if (line === lines[6] || line === lines[7]) {
-        awards.push(make(s, lineType(board, line)))
-        amount++
-      }
-  }
+  // W9 and W10 grant additional copies of the original line, then W5 doubles
+  // the entire line payout. Neither coins nor E5's spending award are multiplied.
+  for (let copy = 0; copy < factor; copy++)
+    for (const line of win) awards.push(make(s, lineType(board, line)))
+  for (const line of diagonals)
+    for (let copy = 0; copy < multiplier; copy++) awards.push(make(s, lineType(board, line)))
+  const amount = awards.length - prize
   s.rounds = [{ board: s.board, lines: win, amount, coins, factor }]
   s.tray.unshift(...awards)
   s.fresh = awards.map((g) => g.id)
   s.note = [
     reshuffled ? '切牌' : '',
-    n ? n + ' 线' + (factor > 1 ? ' ×' + factor : '') : '未中奖',
+    n ? n + ' 线' : '未中奖',
     prize ? '黄金法则 ×' + prize : '',
     s.fresh.length ? '掉落 ' + s.fresh.length : '',
     coins ? '+' + coins + ' 金' : '',

@@ -1,0 +1,96 @@
+.tarot .nudge-forecast,
+.tarot .nudge-hint,
+.tarot .nudge-lines {
+  pointer-events: none;
+  z-index: 1;
+}
+.tarot .nudge-forecast {
+  position: absolute;
+  inset: 0;
+  background: #140e1c;
+}
+.tarot .nudge-forecast > div {
+  height: 100%;
+  animation: stepDown 160ms ease-out;
+}
+.tarot .nudge-forecast .card-face {
+  border-color: #f6cc85;
+}
+.tarot .nudge-forecast .mystery {
+  border-style: dashed;
+  background: radial-gradient(#5e2e4a, #21162f);
+  color: #ffe4a8;
+}
+.tarot .mystery b {
+  font:
+    bold min(45cqw, 19cqh) / 1 Georgia,
+    serif;
+}
+.tarot button.nudge.previewing {
+  border-color: #ffe1a0;
+  color: #fff6d2;
+  background: linear-gradient(#914251, #471c3b);
+  box-shadow: inset 0 0 0.4em #ffd99077;
+}
+.tarot .window:has(> .nudge-lines) > .win-lines:not(.nudge-lines),
+.tarot .casing:has(> .nudge-hint) :is(.readout, .spin-cost) {
+  opacity: 0;
+}
+.tarot .window:has(> .nudge-lines) .won .card-face {
+  border-color: #b98e61;
+  box-shadow: none;
+}
+.tarot .nudge-lines {
+  z-index: 2;
+  filter: drop-shadow(0 1px 1px #050310) drop-shadow(0 0 3px #060414);
+}
+.tarot .nudge-lines line {
+  stroke: currentColor;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.tarot .nudge-lines .possible {
+  stroke-dasharray: 4 5;
+  stroke-width: 2;
+}
+.tarot :is(.nudge-hint, .nudge-lines) .certain {
+  color: #fff1a3;
+  filter: drop-shadow(0 0 2px #ffae3d);
+}
+.tarot :is(.nudge-hint, .nudge-lines) .possible {
+  color: #9beeff;
+}
+.tarot .nudge-hint {
+  position: absolute;
+  grid-area: 3 / 1 / 5 / 2;
+  inset: 0 3%;
+  display: grid;
+  align-content: space-evenly;
+  container-type: inline-size;
+  color: #f4dbc5;
+}
+.tarot .nudge-hint > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9em;
+  white-space: nowrap;
+  font-size: min(0.93em, 6.6cqw);
+  line-height: 1.1;
+}
+.tarot .nudge-hint span:before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.5em;
+  margin-right: 0.35em;
+  border-top: 2px solid;
+}
+.tarot .nudge-hint .possible:before {
+  border-top-style: dashed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarot .nudge-forecast > div {
+    animation: none;
+  }
+}

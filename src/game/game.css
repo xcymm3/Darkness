@@ -1,5 +1,7 @@
 @import './station.css';
 @import './tarot.css';
+@import './celebration.css';
+@import './nudge-preview.css';
 @import './exchange.css';
 @import './landscape.css';
 @import './handheld.css';
@@ -234,8 +236,8 @@ article,
 .chosen {
   outline-offset: -3px;
 }
-.fast {
-  --duration: 0.5s;
+.reading-paused .tarot * {
+  animation-play-state: paused !important;
 }
 .still * {
   transition: none !important;

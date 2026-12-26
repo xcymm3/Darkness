@@ -111,13 +111,11 @@
     stroke-dashoffset: 0;
   }
 }
-/* Two cells per 160 ms, then brake over the last three. */
+/* Column stop times come from reading.ts, shared with the reduced-motion reveal. */
 .rolling:not(.nudging) .strip {
-  --lead: calc(var(--duration) * 0.3);
-  --cruise: calc(var(--duration) * 0.16 * var(--turns));
   animation:
     rotateReel var(--cruise) linear var(--lead) backwards,
-    brake calc(var(--duration) * 0.54) cubic-bezier(0.18, 0.38, 0.25, 1) calc(var(--lead) + var(--cruise))
+    brake var(--brake) cubic-bezier(0.18, 0.38, 0.25, 1) calc(var(--lead) + var(--cruise))
       forwards;
 }
 @keyframes rotateReel {
@@ -163,10 +161,6 @@
   display: flex;
   gap: 4%;
   padding: 4% 7%;
-}
-.spin-buttons .crimson {
-  flex: 1.65;
-  font-size: 1.18em;
 }
 .spin-cost {
   display: flex;
@@ -382,12 +376,8 @@
     gap: 0.6em;
   }
   .station .purse,
-  .station .spin-buttons button,
   .station .ribbon .sun {
     font-size: 1em;
-  }
-  .station .spin-buttons button {
-    padding: 0 0.2em;
   }
   .station .sky,
   .station .sun {
@@ -749,10 +739,6 @@
   z-index: 2;
   scale: 1.12;
   filter: brightness(1.25);
-}
-.station .prize.fall {
-  animation: scatter calc(var(--duration) * 0.82) linear calc(var(--duration) * 0.052 * var(--n))
-    backwards;
 }
 @keyframes scatter {
   0% {

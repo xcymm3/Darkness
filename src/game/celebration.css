@@ -1,0 +1,253 @@
+/* The absolute layer uses the cabinet's grid cell, even when the touch layout resizes the floor. */
+.arcade.tarot > .tarot-award {
+  --rune: #ffe6b6;
+  --aura: #df5426;
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 12% 16% 0 8%;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 0.65em;
+  color: var(--rune);
+  opacity: 0;
+  animation: tarotVeil 580ms ease-out;
+}
+.arcade.tarot > .tarot-award.epic {
+  --rune: #efcbff;
+  --aura: #be50fc;
+}
+.arcade.tarot > .tarot-award.legendary {
+  --rune: #fff0ab;
+  --aura: #ff8524;
+}
+.tarot-award::before,
+.tarot-award:not(.single)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0.52em var(--aura),
+    inset 0 0 0.34em var(--aura);
+  animation: tarotRim 345ms ease-out both;
+}
+.tarot-award:not(.single)::after {
+  inset: 3%;
+  animation-delay: 115ms;
+}
+.tarot-award:is(.burst, .full) {
+  background:
+    radial-gradient(ellipse at 50% 34%, #ef253044, #140415bd 59%, #0c05164a),
+    repeating-conic-gradient(from 8deg at 50% 34%, #e12135 0deg 2deg, transparent 4deg 20deg);
+}
+.tarot-award:is(.burst, .full)::before {
+  color: #ff4346;
+  box-shadow:
+    0 0 0.92em #d2122a,
+    inset 0 0 2em #ac0b24;
+  border-width: 2px;
+}
+.tarot-award.full::after {
+  inset: 1.5%;
+  border: 3px double #ffe9a4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcade.tarot:has(> .tarot-award.full) .card-face {
+    animation: tarotSurge 440ms ease-out;
+  }
+  @keyframes tarotSurge {
+    21% {
+      transform: scale(0.82);
+    }
+    46% {
+      transform: scale(1.1);
+      box-shadow: inset 0 0 1.2em #ffd685;
+    }
+  }
+}
+.tarot-award > svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 69%;
+  filter: drop-shadow(0 0 3px var(--aura));
+  animation: tarotSeal 550ms cubic-bezier(0.15, 0.75, 0.34, 1) both;
+}
+.tarot-award:is(.burst, .full) .tarot-seal {
+  color: #ffcc97;
+  filter: drop-shadow(0 0 4px #ff142e);
+}
+.tarot-award .tarot-omen {
+  animation: tarotEye 440ms ease-out 95ms both;
+}
+.arcade.tarot .win-lines.reveal line {
+  animation: traceLine 300ms ease-out backwards;
+}
+.arcade.tarot .win-lines.reveal line:nth-child(even) {
+  animation-delay: 85ms;
+}
+@keyframes tarotVeil {
+  0% {
+    opacity: 0;
+  }
+  16%,
+  54% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tarotRim {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  29% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
+@keyframes tarotSeal {
+  from {
+    transform: scale(0.34) rotate(-42deg);
+  }
+  40% {
+    transform: scale(0.97) rotate(-5deg);
+  }
+  62% {
+    transform: scale(1) rotate(0);
+  }
+  to {
+    transform: scale(1.42) rotate(17deg);
+  }
+}
+@keyframes tarotEye {
+  from {
+    transform: scale(0.74, 0);
+  }
+  36%,
+  66% {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.7, 0);
+  }
+}
+
+/* Even a full board must settle before the 600 ms input lock expires. */
+.tarot .floor .prize.fall {
+  --stagger: min(84ms, calc(16ms * var(--n)));
+  animation: scatter 420ms linear var(--stagger) backwards;
+}
+.tarot .floor .prize.fall:where(.q3) {
+  animation-name: tarotTreasure;
+  animation-duration: 475ms;
+}
+@keyframes tarotTreasure {
+  0% {
+    left: 50%;
+    bottom: 171%;
+    scale: 0.21;
+    opacity: 0;
+  }
+  17%,
+  35% {
+    left: calc(31% + var(--x) * 0.38);
+    bottom: 188%;
+    rotate: 0deg;
+    scale: 1.28;
+    opacity: 1;
+  }
+  67% {
+    bottom: 0;
+    scale: 1.12 0.86;
+  }
+  81% {
+    bottom: calc(var(--h) + 23%);
+    scale: 0.95 1.06;
+  }
+}
+.arcade.tarot .floor .prize.fall:is(.q2, .q3)::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: auto -8% 50%;
+  height: 255%;
+  z-index: -1;
+  transform-origin: bottom;
+  rotate: calc(0deg - var(--tilt));
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--lit) 33%,
+    var(--glow) 46%,
+    #fffbef 50%,
+    var(--lit) 58%,
+    transparent
+  );
+  clip-path: polygon(0 0, 37% 28%, 50% 0, 60% 38%, 100% 7%, 73% 100%, 25% 100%);
+  opacity: 0;
+  animation: tarotShaft 250ms ease-out calc(225ms + var(--stagger));
+}
+.arcade.tarot .floor .prize.fall.q3::before {
+  height: 310%;
+  animation-delay: calc(245ms + var(--stagger));
+}
+@keyframes tarotShaft {
+  0% {
+    opacity: 0;
+    transform: scale(1, 0.06);
+  }
+  26%,
+  50% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.15, 1.08);
+  }
+}
+.reading-paused .tarot-award::before,
+.reading-paused .tarot-award::after,
+.reading-paused .tarot .floor .prize.fall::before {
+  animation-play-state: paused !important;
+}
+/* The reading clock removes the static seal at 600 ms. Universal selectors skip pseudo-elements. */
+.still .arcade.tarot > .tarot-award {
+  opacity: 0.5;
+}
+.still .tarot-award::before,
+.still .tarot-award::after,
+.still .tarot .floor .prize.fall::before {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade.tarot .win-lines.reveal line,
+  .arcade.tarot .floor .prize.fall,
+  .arcade.tarot .floor .prize.fall.q3,
+  .tarot-award::before,
+  .tarot-award:not(.single)::after,
+  .tarot-award > svg,
+  .tarot-award .tarot-omen {
+    animation: none;
+  }
+  .arcade.tarot > .tarot-award,
+  .arcade.tarot .floor .prize.fall:is(.q2, .q3)::before {
+    animation: tarotQuiet 540ms linear;
+  }
+  @keyframes tarotQuiet {
+    0%,
+    64% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

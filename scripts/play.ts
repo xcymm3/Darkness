@@ -5,7 +5,7 @@ import { syncForm } from '../src/game/growth.ts'
 import { empty, start, waveLimit, skill, make, type Mode, type Run } from '../src/game/state.ts'
 import { Battle, starHit } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
-import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip, matches, nudge, nudgeCost } from '../src/game/prep.ts'
+import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip, nudgePreview, nudge, nudgeCost } from '../src/game/prep.ts'
 function prepareLesson(s: Run) {
   const l = new Lesson(s)
   while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
@@ -14,11 +14,8 @@ export function spendFreeNudges(s: Run) {
   // Spend free nudges last. Only use visible symbols, counting newly aligned rows/diagonals.
   while (s.spins && !nudgeCost(s)) {
     const scores = [0, 1, 2].map((col) => {
-      const board = [...s.board]
-      board[col + 6] = board[col + 3]!
-      board[col + 3] = board[col]!
-      board[col] = -1
-      return matches(board).filter((line) => line.some((i) => i % 3 === col)).length
+      const { certain, possible } = nudgePreview(s, col)
+      return certain.length * 10 + possible.length
     })
     nudge(s, scores.indexOf(Math.max(...scores)))
   }

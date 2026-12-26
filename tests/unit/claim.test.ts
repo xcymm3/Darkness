@@ -140,7 +140,9 @@ test('演出中隐藏结果，停下显示弹出奖励，空盘不干扰领奖',
   u.spinIndex = 0
   const html = u.prep(s)
   assert.doesNotMatch(html, /data-prize=/)
-  assert.match(html, /跳过演出/)
+  assert.doesNotMatch(html, /跳过演出|data-do="skip"/)
+  assert.equal(html.match(/data-do="pay"/g)?.length, 1)
+  assert.match(html, /data-do="pay"[^>]*disabled/)
   assert.deepEqual(html.match(/--turns:\d+/g), ['--turns:8', '--turns:11', '--turns:14'])
   u.spinIndex = -1
   assert.match(u.prep(s, true), /prize q\d fall/)

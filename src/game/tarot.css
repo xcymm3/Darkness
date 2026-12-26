@@ -266,6 +266,17 @@
     transform: scaleY(0.72);
   }
 }
+.tarot.rolling:not(.nudging) {
+  --duration: 600ms;
+}
+/* Keep a card back over each result until its own stop, even without animation. */
+.still .tarot.rolling:not(.nudging) .strip:not(.turned) .card-face,
+.still .tarot.rolling:not(.nudging) .strip.turned .card-back {
+  display: none;
+}
+.still .tarot.nudging .strip.shift {
+  transform: translateY(-33.33333%);
+}
 /* The copper ring reaches the bottom first. Only the cards at the two ends flip. */
 .tarot .symbol:is(.conceal, .reveal) > span {
   backface-visibility: hidden;
