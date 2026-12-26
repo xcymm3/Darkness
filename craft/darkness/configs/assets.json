@@ -10,5 +10,10 @@
   "left": "assets/moon/left.webp",
   "map": "assets/moon/map.webp",
   "right": "assets/moon/right.webp",
-  "up": "assets/moon/up.webp"
+  "up": "assets/moon/up.webp",
+  "dusk-menu": "assets/moon/dusk-menu.mp3",
+  "dusk-tarot": "assets/moon/dusk-tarot.mp3",
+  "dusk-garden": "assets/moon/dusk-garden.mp3",
+  "dusk-eclipse": "assets/moon/dusk-eclipse.mp3",
+  "dusk-empress": "assets/moon/dusk-empress.mp3"
 }

@@ -108,7 +108,7 @@ function mark(
   }
   if (shape !== 'fan' && !reachable(b, f)) return
   b.fields.push(f)
-  b.cues?.add('warn')
+  b.cues?.add(b.boss ? 'royalWarn' : 'warn')
 }
 
 export function leaveEmbers(b: Battle, e: Point) {

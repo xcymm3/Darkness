@@ -1,3 +1,5 @@
+import { casting, impacts, signature } from './sound.ts'
+import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Encounter, type Field, resolveFields, leaveEmbers, moonHit } from './encounters.ts'
 import {
@@ -431,7 +433,7 @@ export class Battle {
     }
     const p = ['落月', '缺月', '空冕', '星裁'].includes(kind) ? this.player : e
     if (kind === '缺月') theta = angle(p, { x: 640, y: 344 })
-    if (e.k === 8 || this.visible(e)) this.cues?.add('warn')
+    if (e.k === 8 || this.visible(e)) this.cues?.add(e.k === 8 ? 'royalWarn' : e.elite ? 'eliteWarn' : 'warn')
     e.warn = { ...at(p), phase: this.second ? 2 : 1, kind, start: this.time, end: this.time + delay, length, theta }
   }
   enemy(e: Mob) {
@@ -571,7 +573,7 @@ export class Battle {
     e.slow = Math.max(e.slow, e.k === 8 ? n / 2 : n)
     e.until = Math.max(e.until, this.time + duration)
   }
-  damage(e: Mob, amount: number, c: Cast, secondary = false) {
+  damage(e: Mob, amount: number, c: Cast, secondary = false, crit = false) {
     if (e.hp <= 0) return
     const t = c.b.g.t
     const count = Object.values(e.marks).filter((v) => v > this.time).length
@@ -590,7 +592,8 @@ export class Battle {
       r = this.report,
       i = c.slot
     e.hp -= loss
-    this.cues?.add('hit')
+    this.cues?.add(spellIndex(c.b.g) === undefined ? 'hit' : impacts[t]!)
+    if (crit) this.cues?.add('critical')
     e.flash = this.time + 0.065
     if (e.k === 8 && this.time - e.recoilAt >= 0.85) e.recoilAt = this.time
     if (e.k !== 10) {
@@ -612,7 +615,7 @@ export class Battle {
     }
     if (e.hp > 0) return
     if (e.k !== 8) {
-      this.cues?.add(e.k === 10 ? 'chest' : 'kill')
+      this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
       this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, { pulse: e.k, theta: e.facing })
     }
     this.fx(e, t, 'burst', 19, 0.28)
@@ -751,7 +754,7 @@ export class Battle {
       if (e.k !== 8 && e.k !== 10) step(e, this.player, -5)
     }
     if (t === 5) e.marks[5] = now + 2
-    this.damage(e, c.n * scale * (crit ? c.b.mult : 1), c)
+    this.damage(e, c.n * scale * (crit ? c.b.mult : 1), c, false, crit)
   }
   blast(p: Point, c: Cast, r: number, m: number) {
     const echo = c.b.g.t === 0 && fireForm(c.b.g) === 'chain'
@@ -845,6 +848,12 @@ export class Battle {
       return false
     }
     return this.visible(a)
+  }
+  private noteCast(b: Build) {
+    if (!this.cues) return
+    const { t, quality } = b.g
+    this.cues.add(quality === 3 ? signature[t]! : casting[t]!)
+    if (quality === 2) this.cues.add('omen')
   }
   cast(c: Cast, target: Mob, list: Mob[]) {
     const g = c.b.g,
@@ -1102,6 +1111,7 @@ export class Battle {
     const round = ++this.rounds[slot]!
     const c = { b, slot, round, n: b.base * (1 + b.damage) }
     this.cool[slot] = this.time + b.interval
+    this.noteCast(b)
     const strike = () => {
       // Repeats must respect the familiar's reach and its targeting rule.
       let victim: Mob | undefined = target
@@ -1192,6 +1202,7 @@ export class Battle {
       const volley = t === 4 && r === 3 && advanced(b.g) && this.travel >= 75
       if (volley) this.travel -= 75
       const c = { b, slot, n: b.base * (1 + b.damage), round, volley }
+      this.noteCast(b)
       this.cast(c, list[0]!, list)
       const extra = Number(round % 5 === 0 && this.item('G5')) + Number(b.mode === 'echo')
       for (let i = 0; i < extra; i++)

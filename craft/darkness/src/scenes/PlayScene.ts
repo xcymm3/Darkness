@@ -32,7 +32,7 @@ export class PlayScene extends Phaser.Scene {
         super.finishScene(battle)
       }
     }
-    const game = new CraftClient(host, art)
+    const game = new CraftClient(host, art, assetUrl)
     // Phaser revokes the loader's blob URLs after decoding. CSS needs durable addresses.
     for (const key of ['garden', 'hero', 'crest', 'boosts', 'gear'])
       host.style.setProperty('--' + key, 'url("' + assetUrl(key) + '")')

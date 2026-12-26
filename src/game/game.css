@@ -1482,3 +1482,27 @@ dialog.pause-menu {
 @media (max-height:400px),(max-width:400px){
   #lesson-tip {font-size:12px;line-height:1.38;padding:.55em .75em}
 }
+
+.garden .dusk-level {
+  display: grid;
+  grid-template-columns: 5.25em minmax(70px, 1fr) 3.3em;
+  align-items: center;
+  gap: .7em;
+  min-height: 40px;
+  padding: 0 .45em;
+  color: #f5e4c5;
+}
+.dusk-level input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  touch-action: none;
+  cursor: pointer;
+  accent-color: #edb45e;
+}
+.dusk-level output {
+  color: #ecc381;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

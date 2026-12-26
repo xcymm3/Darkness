@@ -1,4 +1,5 @@
 // Short mono cues generated once on demand, shared by the Web and Craft clients.
+import { Music, type TrackUrl } from './music.ts'
 type Layer = [
   start: number,
   duration: number,
@@ -81,6 +82,46 @@ export const score = {
   buy: [thump(0, 312), bell(0.018, 1108), bell(0.088, 1661), bell(0.133, 2217, 0.051)],
   sell: [bell(0, 1661), bell(0.063, 1108), thump(0.107, 388)],
   boost: chord(494, 659, 988),
+  // Gestures and transients use the existing instrument bank. Long voices are
+  // reserved for rare attacks, keeping the centre clear for incoming attacks.
+  fireCast: [air(0, 0.072, 0.19), [0, 0.105, 150, 410, 0.062, 'reed'], thump(0.047, 195, 0.049)],
+  iceCast: [bell(0, 1631, 0.042, 0.29), bell(0.035, 2222, 0.025, 0.17), air(0, 0.032, 0.14)],
+  voltCast: [[0, 0.05, 1800, 370, 0.05, 'reed'], air(0, 0.11, 0.065), air(0.049, 0.045, 0.059)],
+  poisonCast: [thump(0, 480, 0.058, 0.096), [0.035, 0.12, 320, 660, 0.043], air(0.052, 0.045, 0.15)],
+  windCast: [air(0, 0.051, 0.23), air(0.045, 0.069, 0.15), [0.01, 0.11, 610, 970, 0.031]],
+  darkCast: [[0, 0.21, 97, 159, 0.079, 'reed'], [0.03, 0.19, 313, 217, 0.034], air(0.045, 0.047, 0.17)],
+  cinder: [thump(0, 177, 0.1, 0.125), air(0.005, 0.095, 0.11), air(0.065, 0.045, 0.049)],
+  crystal: [bell(0, 2257, 0.048, 0.119), bell(0.022, 1537, 0.033, 0.175), air(0, 0.084, 0.068)],
+  arc: [air(0, 0.126, 0.045), [0.008, 0.068, 952, 80, 0.047, 'reed'], air(0.051, 0.048, 0.037)],
+  acid: [thump(0, 608, 0.062, 0.078), [0.03, 0.074, 430, 699, 0.042], air(0.028, 0.047, 0.17)],
+  slice: [air(0, 0.098, 0.075), [0, 0.079, 1240, 430, 0.044], thump(0.01, 430, 0.042, 0.054)],
+  wraith: [thump(0, 198, 0.093, 0.1), [0.018, 0.144, 429, 148, 0.043, 'reed'], air(0.047, 0.048, 0.12)],
+  critical: [air(0, 0.077, 0.052), bell(0.009, 1191, 0.055, 0.139), thump(0.003, 284, 0.091, 0.093)],
+  eliteBreak: [
+    air(0, 0.15, 0.16),
+    bell(0.02, 1135, 0.08, 0.24),
+    bell(0.059, 742, 0.06, 0.29),
+    thump(0.04, 232, 0.09, 0.18),
+  ],
+  royalWarn: [bell(0, 313, 0.117, 0.35), bell(0.085, 469, 0.092, 0.36), thump(0.11, 137, 0.09, 0.27)],
+  eliteWarn: [thump(0, 219, 0.128, 0.18), bell(0.042, 686, 0.075, 0.34)],
+  omen: [air(0, 0.09, 0.25), [0, 0.36, 274, 551, 0.046], bell(0.038, 806, 0.04, 0.32)],
+  sun: [thump(0, 146, 0.157, 0.44), air(0.035, 0.138, 0.49), [0.109, 0.26, 380, 76, 0.075, 'reed']],
+  glacier: [
+    air(0, 0.048, 0.35),
+    bell(0, 987, 0.061, 0.51),
+    bell(0.08, 1506, 0.04, 0.42),
+    bell(0.11, 2098, 0.023, 0.32),
+  ],
+  thunder: [air(0, 0.132, 0.139), air(0.08, 0.075, 0.34), thump(0.039, 124, 0.167, 0.41)],
+  blight: [
+    [0, 0.29, 108, 402, 0.059, 'reed'],
+    thump(0.049, 499, 0.078, 0.12),
+    thump(0.15, 571, 0.074, 0.13),
+    air(0.15, 0.061, 0.43),
+  ],
+  storm: [air(0, 0.115, 0.45), [0.01, 0.23, 343, 1002, 0.045], [0.106, 0.33, 514, 188, 0.05]],
+  void: [[0, 0.54, 147, 65, 0.126, 'reed'], bell(0.07, 493, 0.08, 0.53), air(0, 0.081, 0.48)],
   hit: [air(0, 0.102, 0.061), thump(0, 435, 0.095, 0.059)],
   kill: [[0, 0.14, 340, 60, 0.122, 'reed'], air(0.014, 0.108, 0.14), thump(0.012, 185, 0.125)],
   harm: [air(0, 0.165, 0.137), [0, 0.22, 232, 56, 0.21, 'reed'], thump(0.027, 158, 0.25, 0.19)],
@@ -148,6 +189,17 @@ export function synth(cue: Cue) {
   }
   return pcm
 }
+export const casting = ['fireCast', 'iceCast', 'voltCast', 'poisonCast', 'windCast', 'darkCast'] as const
+export const impacts = ['cinder', 'crystal', 'arc', 'acid', 'slice', 'wraith'] as const
+export const signature = ['sun', 'glacier', 'thunder', 'blight', 'storm', 'void'] as const
+const layers = new Map<Cue, number>()
+for (const k of ['hit', 'kill', 'tap', 'coin', ...impacts] as const) layers.set(k, 0)
+for (const k of [...casting, 'bow', 'lunge'] as const) layers.set(k, 1)
+for (const k of ['critical', 'omen', ...signature, 'eliteBreak'] as const) layers.set(k, 2)
+for (const k of ['eliteWarn', 'quake', 'warn'] as const) layers.set(k, 3)
+for (const k of ['eclipse', 'royalWarn', 'boss', 'shatter'] as const) layers.set(k, 4)
+layers.set('harm', 5)
+export const priority = (cue: Cue) => layers.get(cue) ?? 3
 const spacing: Partial<Record<Cue, number>> = {
   hit: 0.08,
   kill: 0.105,
@@ -158,17 +210,39 @@ const spacing: Partial<Record<Cue, number>> = {
   lunge: 0.14,
   bow: 0.15,
   chest: 0.23,
+  critical: 0.18,
+  eliteBreak: 0.22,
+  eliteWarn: 0.48,
+  royalWarn: 0.35,
+  omen: 0.46,
+  ...Object.fromEntries(casting.map((k) => [k, 0.17])),
+  ...Object.fromEntries(impacts.map((k) => [k, 0.112])),
+  ...Object.fromEntries(signature.map((k) => [k, 0.55])),
 }
 export class SoundBank {
   private ctx?: AudioContext
-  private bus?: DynamicsCompressorNode
+  private bus?: GainNode
+  private master?: DynamicsCompressorNode
+  private effects = 0.82
+  private lastImpact = -1
+  readonly music: Music
   private buffers = new Map<Cue, AudioBuffer>()
-  private active = new Set<AudioBufferSourceNode>()
+  private active = new Map<AudioBufferSourceNode, number>()
   private last = new Map<Cue, number>()
   private reel: AudioBufferSourceNode | null = null
   private muted: () => boolean
-  constructor(muted: () => boolean) {
+  constructor(muted: () => boolean, resolve?: TrackUrl) {
     this.muted = muted
+    this.music = new Music(resolve ?? ((k) => new URL('./moon/' + k + '.mp3', document.baseURI).href))
+  }
+  mix(effects: number, music: number, paused = false) {
+    this.effects = effects / 100
+    if (this.bus && this.ctx) this.bus.gain.setTargetAtTime(this.effects, this.ctx.currentTime, 0.025)
+    this.music.levelTo(music / 100, paused)
+  }
+  flush(cues: Set<Cue>) {
+    for (const cue of [...cues].sort((a, b) => priority(b) - priority(a))) this.play(cue)
+    cues.clear()
   }
   // Browser autoplay policies require creation/resume in a user gesture, before asynchronous saves.
   unlock() {
@@ -176,12 +250,16 @@ export class SoundBank {
     try {
       if (!this.ctx) {
         const ctx = new AudioContext()
-        this.bus = ctx.createDynamicsCompressor()
-        this.bus.threshold.value = -13
-        this.bus.ratio.value = 7
-        this.bus.connect(ctx.destination)
+        const master = (this.master = ctx.createDynamicsCompressor())
+        master.threshold.value = -13
+        master.ratio.value = 7
+        master.connect(ctx.destination)
+        this.bus = ctx.createGain()
+        this.bus.gain.value = this.effects
+        this.bus.connect(master)
         this.ctx = ctx
       }
+      if (this.master) this.music.attach(this.ctx, this.master)
       if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {})
     } catch {
       /* Embedded browsers can disable audio entirely. */
@@ -190,12 +268,31 @@ export class SoundBank {
   play(cue: Cue, rate = 1) {
     const ctx = this.ctx
     if (!ctx || !this.bus || this.muted() || ctx.state === 'closed') return
+    const rank = priority(cue)
     const time = ctx.currentTime,
       gap = spacing[cue] ?? 0
     if (time - (this.last.get(cue) ?? -1) < gap) return
     if (cue === 'spool' && this.reel) return
-    if (this.active.size >= 10 && ['hit', 'kill', 'coin', 'bow', 'lunge', 'tap'].includes(cue)) return
+    if (rank >= 4) this.music.duck()
+    if (!this.effects) return
+    const contact = cue === 'hit' || impacts.some((k) => k === cue)
+    if (contact && time - this.lastImpact < 0.072) return
+    if (rank < 3 && time - Math.max(this.last.get('harm') ?? -1, this.last.get('royalWarn') ?? -1) < 0.095)
+      return
+    if (this.active.size >= 6 + rank && rank <= 2) return
     try {
+      if (this.active.size >= 12) {
+        let low = rank,
+          voice: AudioBufferSourceNode | undefined
+        for (const [node, n] of this.active)
+          if (n < low && !node.loop) {
+            voice = node
+            low = n
+          }
+        if (!voice) return
+        voice.stop()
+        this.active.delete(voice)
+      }
       let buffer = this.buffers.get(cue)
       if (!buffer) {
         const samples = synth(cue)
@@ -215,7 +312,8 @@ export class SoundBank {
       }
       source.start()
       this.last.set(cue, time)
-      this.active.add(source)
+      if (contact) this.lastImpact = time
+      this.active.set(source, rank)
       if (source.loop) this.reel = source
     } catch {
       /* Playback failure must not interrupt a transaction or combat frame. */
@@ -227,12 +325,15 @@ export class SoundBank {
   }
   hush() {
     this.reel = null
-    for (const voice of this.active) voice.stop()
+    this.music.hush()
+    this.lastImpact = -1
+    for (const voice of this.active.keys()) voice.stop()
     this.active.clear()
     this.last.clear()
   }
   dispose() {
     this.hush()
+    this.music.dispose()
     void this.ctx?.close().catch(() => {})
     this.buffers.clear()
   }

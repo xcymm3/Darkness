@@ -67,6 +67,7 @@ export class LoadScene extends Phaser.Scene {
     const failed: string[] = [];
     this.load.on("loaderror", (file: Phaser.Loader.File) => failed.push(file.key));
     for (const key of Object.keys(assets)) {
+      if (key.startsWith("dusk-")) continue; // Stream the active score on demand.
       if (key.endsWith("-rig")) this.load.json(key, assetUrl(key));
       else this.load.image(key, assetUrl(key));
     }

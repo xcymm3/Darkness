@@ -5,6 +5,7 @@ import { rewardCue } from './celebration.ts'
 import { installNudgePreview } from './nudge-preview.ts'
 import { confirmFeed, feedBench, feedOne, fillDraft, withdraw } from './feeding.ts'
 import { feedPanel, fillPanel } from './feed-panel.ts'
+import { sceneTheme, type TrackUrl } from './music.ts'
 import { SoundBank, type Cue } from './sound.ts'
 import { arrange, collect, dismantle, moveGem } from './inventory.ts'
 import type { Place } from './inventory.ts'
@@ -50,6 +51,8 @@ type Options = {
   speed: number
   scale: number
   silent: boolean
+  effects: number
+  music: number
   prologue: PrologueSetting
 }
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
@@ -70,6 +73,8 @@ export class Client extends Panel {
     speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? 2 : 0,
     scale: 0,
     silent: false,
+    effects: 82,
+    music: 40,
     prologue: 'auto',
   }
   world: Battle | null = null
@@ -88,7 +93,7 @@ export class Client extends Panel {
   toastTimer = 0
   lastPrep = 0
   stop = new AbortController()
-  sound = new SoundBank(() => this.options.silent || document.hidden)
+  sound: SoundBank
   endingFrame = 0
   dev: Tools | null = null
   testing = false
@@ -103,8 +108,9 @@ export class Client extends Panel {
   hideTip: () => void
   clearGuide: (() => void) | undefined
   cancelDrag: () => void
-  constructor(root: HTMLElement, art: Atlas) {
+  constructor(root: HTMLElement, art: Atlas, musicUrl?: TrackUrl) {
     super()
+    this.sound = new SoundBank(() => this.options.silent || document.hidden, musicUrl)
     this.root = root
     this.root.classList.add('garden')
     this.art = art
@@ -123,6 +129,29 @@ export class Client extends Panel {
     // An older preference used 1 for fast spins. Keep only the visual accessibility option.
     if (this.options.speed !== 2) this.options.speed = 0
     const opts = { signal: this.stop.signal }
+    for (const key of ['effects', 'music'] as const) {
+      const value = this.options[key]
+      this.options[key] = Number.isFinite(value)
+        ? Math.max(0, Math.min(100, Math.round(value)))
+        : key === 'music'
+          ? 40
+          : 100
+    }
+    this.adjustSound()
+    root.addEventListener(
+      'input',
+      (e) => {
+        const el = e.target
+        if (!(el instanceof HTMLInputElement)) return
+        const key = el.dataset.level
+        if (key !== 'music' && key !== 'effects') return
+        this.options[key] = el.valueAsNumber
+        if (el.nextElementSibling) el.nextElementSibling.textContent = el.value + '%'
+        this.adjustSound()
+        this.savePrefs()
+      },
+      opts,
+    )
     const unlock = () => this.sound.unlock()
     for (const kind of ['pointerdown', 'pointerup', 'keydown'])
       root.addEventListener(kind, unlock, { ...opts, capture: true })
@@ -263,7 +292,7 @@ export class Client extends Panel {
         if (document.hidden) {
           this.sound.hush()
           this.pause()
-        }
+        } else this.sound.unlock()
       },
       opts,
     )
@@ -398,10 +427,15 @@ export class Client extends Panel {
         '」。继续游戏不受影响。</p>',
     )
   }
+  private adjustSound() {
+    this.sound.mix(this.options.effects, this.options.music, this.page === 'battle' && this.paused)
+  }
   settings() {
     const alt = (key: string, v: number, items: string[]) =>
       row(...items.map((t, i) => btn(t, key + ' ' + i, i === v ? 'blue' : '')))
     const opt = this.options
+    const slider = (key: 'music' | 'effects', name: string) =>
+      `<label class="dusk-level"><span>${name}</span><input type="range" min="0" max="100" data-level="${key}" value="${opt[key]}"><output>${opt[key]}%</output></label>`
     this.box(
       '偏好设置',
       '<h3>浮动摇杆</h3>' +
@@ -411,6 +445,9 @@ export class Client extends Panel {
           btn('标准', 'speed 0', opt.speed === 0 ? 'blue' : ''),
           btn('减少动效', 'speed 2', opt.speed === 2 ? 'blue' : ''),
         ) +
+        '<h3>声音</h3>' +
+        slider('music', '背景音乐') +
+        slider('effects', '游戏音效') +
         '<h3>菜单文字</h3>' +
         alt('scale', opt.scale, ['100%', '125%', '150%']) +
         row(fullscreenButton(), btn(opt.silent ? '开启声音' : '静音', 'sound')),
@@ -487,6 +524,8 @@ export class Client extends Panel {
         this.mountBattle()
         break
     }
+    this.sound.music.scene(sceneTheme(page, this.world?.wave, !!this.world?.boss))
+    this.adjustSound()
     if (!this.reading && this.lesson && (page === 'prep' || page === 'choose'))
       this.clearGuide = spotlight(this.app, this.lesson, false)
     if (this.dev && page === 'home')
@@ -512,6 +551,7 @@ export class Client extends Panel {
       if (input === 'continue' || input === 'close') {
         this.close()
         this.paused = false
+        this.adjustSound()
         this.debt = this.last = 0
         if (document.hidden) this.pause()
       }
@@ -667,6 +707,7 @@ export class Client extends Panel {
     this.release()
     if (this.page !== 'battle' || this.paused || !this.world || this.world.over) return
     this.paused = true
+    this.adjustSound()
     this.menu()
   }
   menu() {
@@ -836,8 +877,7 @@ export class Client extends Panel {
       this.debt--
     }
     if (b.cues) {
-      for (const cue of b.cues) this.sound.play(cue)
-      b.cues.clear()
+      this.sound.flush(b.cues)
     }
     if (b.over) this.sound.play(!b.win ? 'loss' : b.boss ? 'shatter' : 'clear')
     paint(this.canvas.getContext('2d')!, b, this.art, this.options.speed === 2)
@@ -988,6 +1028,7 @@ export class Client extends Panel {
       case 'continue':
         this.close()
         this.paused = false
+        this.adjustSound()
         this.debt = this.last = 0
         if (document.hidden) this.pause()
         return

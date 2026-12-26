@@ -32,6 +32,14 @@ test('连续命中限流、转轮只循环一份，静音和退出清理声音',
     createDynamicsCompressor() {
       return { threshold: { value: 0 }, ratio: { value: 0 }, connect() {} }
     }
+    createGain() {
+      return {
+        gain: { value: 0, setValueAtTime() {}, cancelScheduledValues() {} },
+        context: this,
+        connect() {},
+        disconnect() {},
+      }
+    }
     createBuffer(_: number, n: number) {
       return { getChannelData: () => new Float32Array(n) }
     }
@@ -55,6 +63,7 @@ test('连续命中限流、转轮只循环一份，静音和退出清理声音',
   try {
     Object.defineProperty(globalThis, 'AudioContext', { configurable: true, value: AudioStub })
     const bank = new SoundBank(() => muted)
+    bank.mix(100, 0)
     bank.play('hit')
     assert.equal(playing.size, 0)
     bank.unlock()
@@ -100,7 +109,7 @@ test('击杀只产生一次碎片、音效和战利品，宝箱使用独立提�
   const b = fight(),
     e = b.spawn(1, { x: 720, y: 344 })
   b.damage(e, 1, cast(b))
-  assert.deepEqual(b.cues, new Set(['hit']))
+  assert.deepEqual(b.cues, new Set(['cinder']))
   for (let i = 0; i < 3; i++) b.damage(e, e.max, cast(b))
   assert.ok(b.cues?.has('kill'))
   assert.equal(b.visuals.filter((v) => v.style === 'death').length, 1)
