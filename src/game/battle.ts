@@ -1023,12 +1023,17 @@ export class Battle {
           this.hit(aim(i), c)
         }
     } else if (t === 3) {
+      // Only the initial epic and legendary impacts gain a third tick.
+      // Leave the expanding pool, secondary infections and legacy forms untouched.
+      const plague = g.advanced !== undefined && g.quality >= 2
+      const radius = r === 1 ? 52 : plague ? (g.quality === 3 ? 48 : 42) : 27
+      const ticks = r === 1 ? 6 : plague ? 3 : 2
       for (let i = 0; i < count; i++)
         this.later(i * 0.07, () =>
           this.throwBottle(
             p,
             aim(i),
-            (e) => this.pool(e, c, r === 1 ? 52 : 27, r === 1 ? 6 : 2),
+            (e) => this.pool(e, c, radius, ticks),
             poisonForm(g),
           ),
         )
