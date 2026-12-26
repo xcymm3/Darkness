@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Battle, dist, threats } from '../../src/game/battle.ts'
+import { Encounter, fieldHit, resolveFields } from '../../src/game/encounters.ts'
+import { eliteChance, make, start } from '../../src/game/state.ts'
+
+function stage(wave: number, difficulty = 5) {
+  const s = start(125, 'special', 'campaign', difficulty)
+  s.phase = 'fight'
+  s.done = wave - 1
+  s.slots[0] = make(s, 0, { quality: 0 })
+  const b = new Battle(s)
+  b.schedule = []
+  b.mobs = b.boss ? [b.boss] : []
+  b.cool[0] = Infinity
+  const hit = (n: number, e = b.boss!) => b.damage(e, n, { slot: 0, b: b.builds[0]!, n, round: 1 })
+  return { b, hit }
+}
+
+test('金色军团只提高当波精英率，额外金币须拾取，每波最多五份，首领召唤物不发钱', () => {
+  const { b, hit } = stage(12)
+  assert.deepEqual(
+    [11, 12, 13].map((n) => eliteChance(b.run, n)),
+    [5, 10, 5],
+  )
+  const mint = { x: b.player.x + 130, y: b.player.y }
+  for (let i = 1; i <= 7; i++) {
+    const e = b.spawn(0, mint)
+    e.elite = true
+    hit(10000, e)
+    assert.equal(b.coins.filter((c) => c.elite).length, Math.min(i * 3, 15))
+  }
+  b.pickup()
+  assert.equal(b.income(), 0)
+  Object.assign(b.player, mint)
+  for (let i = 0; i < 4; i++) b.pickup()
+  assert.equal(b.report.eliteGold, 15)
+  assert.equal(b.report.mobGold, 15 + Math.ceil((7 * 60) / 300))
+  for (const wave of [10, 20]) {
+    const boss = stage(wave)
+    const add = boss.b.spawn(0, mint)
+    add.elite = true
+    boss.hit(10000, add)
+    assert.equal(boss.b.coins.length, 0)
+  }
+})
+
+test('地图四角都能从合法屏外随机投放，不把怪物挤到玩家身边', () => {
+  for (const x of [10, 1270])
+    for (const y of [10, 678]) {
+      const { b } = stage(15)
+      Object.assign(b.player, { x, y })
+      b.advance(0, 0)
+      const edges = new Set()
+      for (let i = 0; i < 30; i++) {
+        assert.ok(b.place(0))
+        const e = b.mobs.pop()!
+        assert.ok(!b.visible(e) && dist(e, b.player) >= 150)
+        assert.ok(e.x >= 10 && e.x <= 1270 && e.y >= 10 && e.y <= 678)
+        edges.add(e.x < b.cam.x || e.x >= b.cam.x + 640 ? 'x' : 'y')
+      }
+      assert.equal(edges.size, 2)
+    }
+})
+
+test('风击退已预警的自爆怪后，爆炸和余火仍以预警中心判定', () => {
+  const { b } = stage(9)
+  const e = b.spawn(5, b.player)
+  e.elite = true
+  const x = b.player.x
+  b.warn(e, '自爆', 1.1)
+  e.x += 14
+  b.player.x += threats.mushroom + 4
+  b.time = 1.1
+  b.enemy(e)
+  assert.equal(b.incoming, 0)
+  assert.equal(b.fields[0]?.x, x)
+  assert.equal(b.visuals.find((v) => v.style === 'bloom')?.x, x)
+})
+
+test('普通难度与高难度弓手均先瞄准，难度 4 起缩短冷却，单箭伤害不涨', () => {
+  for (const d of [0, 1, 2, 3, 4, 5]) {
+    const { b } = stage(5, d)
+    const bow = b.spawn(4, { x: 760, y: 344 })
+    bow.elite = false
+    b.warn(bow, '瞄准', 0.8)
+    b.time = 0.79
+    b.enemy(bow)
+    assert.equal(b.shots.length, 0)
+    b.time = 0.8
+    b.enemy(bow)
+    assert.equal(b.shots[0]?.harm, 4)
+    assert.ok(Math.abs(bow.ready - b.time - (d >= 4 ? 2.6 : 2.8)) < 1e-6)
+  }
+})
+
+test('星落前兆只在第 18 波预演三次，预告期间可从角落斜向走出', () => {
+  const { b } = stage(18)
+  Object.assign(b.player, { x: 10, y: 10 })
+  const fields = new Set<(typeof b.fields)[number]>()
+  for (let i = 0; i < 60 * 30; i++) {
+    b.advance(0, 0, true)
+    for (const f of b.fields) fields.add(f)
+  }
+  assert.deepEqual(
+    [...fields].map((f) => f.start),
+    [7, 17, 27],
+  )
+  for (const f of fields) {
+    assert.equal(f.name, '星落前兆')
+    assert.ok(fieldHit(f, b.player))
+    assert.ok(
+      [
+        { x: 95, y: 95 },
+        { x: 130, y: 10 },
+      ].some((p) => !fieldHit(f, p)),
+    )
+  }
+})
+
+function rotation(wave: number, hp: number, difficulty = 5) {
+  const { b, hit } = stage(wave, difficulty)
+  const e = b.boss!
+  if (hp < 1) hit(e.max * (1 - hp))
+  const skills = new Set<string>(),
+    harm = new Set<number>()
+  for (let i = 0; i < 60 * 32; i++) {
+    b.advance(Math.cos(i / 37) * 0.7, Math.sin(i / 37) * 0.7, true)
+    if (e.warn) skills.add(e.warn.cast ?? e.warn.kind)
+    for (const f of b.fields) skills.add(f.name)
+    for (const a of b.shots) if (a.hostile) harm.add(a.harm!)
+  }
+  return { skills, harm }
+}
+
+test('庭主难度 2 解锁强化轮换，半血追加折返月刃和残月领域', () => {
+  for (const d of [0, 1]) {
+    const { skills, harm } = rotation(10, 1, d)
+    assert.deepEqual(skills, new Set(['穿庭', '落月']))
+    assert.equal(harm.size, 0)
+  }
+  for (const hp of [1, 0.45]) {
+    const { skills, harm } = rotation(10, hp, 2)
+    assert.deepEqual(harm, new Set([5]))
+    for (const name of ['连环落月', '月刃扩散']) assert.ok(skills.has(name), name)
+    for (const name of ['蚀月穿庭', '残月领域']) assert.equal(skills.has(name), hp < 0.5, name)
+  }
+})
+
+test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接击杀两位首领', () => {
+  for (const [hp, names] of [
+    [1, ['星裁', '空冕', '星屑', '陨星']],
+    [0.46, ['旋转星裁', '双重空冕', '星葬仪式']],
+    [0.2, ['永夜终曲', '陨星']],
+  ] as const) {
+    const { skills, harm } = rotation(20, hp)
+    assert.deepEqual(harm, new Set([6]))
+    assert.deepEqual(skills, new Set(names))
+  }
+  for (const wave of [10, 20]) {
+    const { b, hit } = stage(wave)
+    assert.equal(b.duration, Infinity)
+    if (wave === 20) assert.equal(b.boss!.max, 312000)
+    hit(1e7)
+    b.advance(0, 0)
+    assert.ok(b.over && b.win && !b.second)
+  }
+})
+
+test('离屏后停止发起后续齐射，领域只按倒计时结束时的位置判伤一次', () => {
+  const { b, hit } = stage(20)
+  hit(0.8 * b.boss!.max)
+  const encounter = new Encounter()
+  const e = b.boss!
+  encounter.open(b, e)
+  const field = b.fields[0]!
+  assert.equal(field.name, '永夜终曲')
+  b.time = field.end - 0.01
+  resolveFields(b)
+  assert.equal(b.incoming, 0)
+  b.time = field.end
+  resolveFields(b)
+  assert.equal(b.incoming, 15)
+  b.incoming = 0
+  resolveFields(b)
+  assert.equal(b.incoming, 0)
+  b.events = []
+  encounter.open(b, e)
+  assert.equal(b.fields.length, 1)
+  e.x = 1100
+  for (const a of b.events) a.fn()
+  assert.equal(b.fields.length, 1)
+})

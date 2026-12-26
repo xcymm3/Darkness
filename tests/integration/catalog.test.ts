@@ -2,20 +2,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import garden from "../../src/catalog/garden.json" with { type: "json" };
+import { wavePlan } from "../../src/game/waves.ts";
 import { parseCatalog } from "../../src/catalog/parseCatalog.ts";
 
 const catalog = parseCatalog(garden);
 function rows(name: string) {
   return readFileSync(new URL("../../design/gdd/" + name + ".md", import.meta.url), "utf8")
-    .split(/\r?\n/).filter(s => /^\| [1-9] \|/.test(s))
+    .split(/\r?\n/).filter(s => /^\| (?:[1-9]|1[1-9]) \|/.test(s))
     .map(s => s.split("|").slice(1, -1).map(v => v.trim()));
 }
 
-test("06 九波投放量、生命总和与配置逐行一致", () => {
+test("06 十八个普通波投放量、生命总和与配置逐行一致", () => {
   const waves = rows("gold-and-summons").filter(row => row[1]?.includes("/"));
-  assert.equal(waves.length, catalog.waves.length);
-  catalog.waves.forEach(({ spawn, peaks, duration, coinDrops, chests }, i) => {
-    const row = waves[i]!;
+  assert.equal(waves.length, 18);
+  waves.forEach((row, i) => {
+    const wave = i < 9 ? i + 1 : i + 2;
+    assert.equal(Number(row[0]), wave);
+    const { spawn, peaks, duration, coinDrops, chests } = wavePlan(wave);
     assert.deepEqual(row.slice(5,8).map(Number), [duration, coinDrops, chests]);
     assert.deepEqual(peaks, row[2]!.split("/").map(Number));
     assert.deepEqual(catalog.enemies.map(e => spawn[e.id]), row[1]!.split("/").map(Number));

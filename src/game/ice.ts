@@ -95,7 +95,7 @@ export function frostCage(g: Brush, x: number, y: number, w: number) {
 }
 
 function chips(g: Brush, t: number, n: number, r: number, reduced: boolean) {
-  g.globalAlpha = 1 - t * t
+  g.globalAlpha *= 1 - t * t
   if (!reduced)
     for (let j = 0; j < n; j++) {
       const a = j * 2.4
@@ -115,7 +115,7 @@ function chips(g: Brush, t: number, n: number, r: number, reduced: boolean) {
 
 function ring(g: Brush, t: number, filled: boolean, reduced: boolean) {
   const rise = reduced ? 1 : Math.min(1, t * 5)
-  g.globalAlpha = Math.min(1, (1 - t) * 3.6)
+  g.globalAlpha *= Math.min(1, (1 - t) * 3.6)
   g.beginPath()
   g.arc(0, 0, 96, 0, tau)
   if (!filled) g.arc(0, 0, 48, 0, tau, true)
@@ -166,7 +166,7 @@ function ring(g: Brush, t: number, filled: boolean, reduced: boolean) {
 function nova(g: Brush, t: number, zero: boolean, reduced: boolean) {
   const grow = reduced ? 1 : 1 - (1 - Math.min(1, t * 1.75)) ** 3
   const r = 32 + 100 * grow
-  g.globalAlpha = Math.min(1, (1 - t) * 2)
+  g.globalAlpha *= Math.min(1, (1 - t) * 2)
   if (zero) {
     g.rotate(-0.16)
     if (!reduced) {
@@ -223,7 +223,7 @@ function rebound(g: Brush, v: Fx, t: number, reduced: boolean) {
   const length = Math.hypot(dx, dy)
   g.rotate(Math.atan2(dy, dx))
   // Both hits are instant. Keep the entire hit line visible under the travelling glint.
-  g.globalAlpha = Math.min(1, (1 - t) * 5)
+  g.globalAlpha *= Math.min(1, (1 - t) * 5)
   g.save()
   g.scale(length / 200, 1)
   fill(g, 'M0 -2L154 -6L200 0L154 6L0 2Z', '#57e9ff56')
@@ -253,7 +253,7 @@ export function iceEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   g.translate(v.x, v.y)
   switch (v.style) {
     case 'snowfall': {
-      g.globalAlpha = Math.min(0.8, (1 - t) * 2)
+      g.globalAlpha *= Math.min(0.8, (1 - t) * 2)
       const halo = v.ice === 'halo'
       const roll = reduced ? 0 : t
       g.rotate(roll * 0.8)

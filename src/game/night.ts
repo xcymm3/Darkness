@@ -1,3 +1,4 @@
+import { bellRadius } from './elites.ts'
 import type { Fx, Mob, Point } from './battle.ts'
 import { arc, fill, glint, tau, type Brush } from './ink.ts'
 const bone = '#ffefcd',
@@ -5,17 +6,18 @@ const bone = '#ffefcd',
   gold = '#ffbf62'
 export function aura(g: Brush, e: Mob, now: number, reduced: boolean) {
   const clock = reduced ? 0 : now
+  const radius = bellRadius(e)
   g.save()
   g.translate(e.x, e.y)
   g.rotate(clock * 0.66)
-  g.fillStyle = '#75beb610'
+  g.fillStyle = e.elite ? '#ffb96210' : '#75beb610'
   g.beginPath()
-  g.arc(0, 0, 92, 0, tau)
+  g.arc(0, 0, radius, 0, tau)
   g.fill()
   for (let j = 0; j < 6; j++) {
     g.rotate(tau / 6)
-    arc(g, 92, 0, 0.89, '#82d2bbac', 1)
-    glint(g, 92, 0, 4, '#97f9d0')
+    arc(g, radius, 0, 0.89, e.elite ? '#f7b555a8' : '#82d2bbac', 1)
+    glint(g, radius, 0, 4, e.elite ? gold : '#97f9d0')
   }
   g.restore()
 }

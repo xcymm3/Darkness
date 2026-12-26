@@ -99,7 +99,7 @@ function breath(g: Brush, theta: number, r: number, t: number, now: number, spin
   const phase = reduced ? 0 : now * 17
   const half = Math.acos(0.83)
   g.rotate(theta)
-  g.globalAlpha = (1 - t * t) * (reduced ? 0.5 : spin ? 0.74 : 0.92)
+  g.globalAlpha *= (1 - t * t) * (reduced ? 0.5 : spin ? 0.74 : 0.92)
   g.beginPath()
   g.arc(0, 0, r, -half, half)
   g.lineTo(0, 0)
@@ -160,7 +160,7 @@ function breath(g: Brush, theta: number, r: number, t: number, now: number, spin
 
 function impact(g: Brush, r: number, t: number, chain: boolean, reduced: boolean) {
   const swell = 0.38 + 0.62 * (1 - (1 - t) ** 3)
-  g.globalAlpha = 1 - t * t
+  g.globalAlpha *= 1 - t * t
   if (!reduced) flecks(g, t, r, chain ? 14 : 9)
   g.scale((swell * r) / 60, (swell * r) / 60)
   for (let i = 0; i < (chain ? 6 : 4); i++) {
@@ -197,7 +197,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   g.save()
   g.translate(v.x, v.y)
   if (v.style === 'echo') {
-    g.globalAlpha = 1 - t
+    g.globalAlpha *= 1 - t
     g.rotate(v.x * 0.135)
     const radius = v.r * (0.27 + 0.73 * t)
     for (let n = 0; n < 3; n++) {
@@ -213,7 +213,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     g.translate(-(1 - f * f) * (meteor ? 144 : 112), 0)
     const size = v.r > 65 ? 2.1 : meteor ? 1.4 : 0.85
     g.scale(size, size)
-    g.globalAlpha = Math.min(1, (v.end - now) / 0.1)
+    g.globalAlpha *= Math.min(1, (v.end - now) / 0.1)
     plume(g, reduced ? 28 : meteor ? 79 : 61, meteor ? 10 : 6, now * 23)
     if (meteor) {
       g.rotate(f * 4)
@@ -222,7 +222,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       fill(g, 'M-7 -5L-1 -1L5 -6L2 0L6 4L0 2L-5 6L-3 1Z', bone)
     } else glint(g, 1, 0, 6)
   } else if (v.style === 'zone') {
-    g.globalAlpha = Math.min(0.85, (1 - t) * 4)
+    g.globalAlpha *= Math.min(0.85, (1 - t) * 4)
     g.rotate(reduced ? 0 : age * 0.42)
     for (let j = 0; j < 8; j++) {
       g.rotate(Math.PI / 4)
@@ -231,7 +231,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       glint(g, v.r, 0, j % 2 ? 2.7 : 5)
     }
   } else if (v.style === 'coal') {
-    g.globalAlpha = (1 - t) * 0.67
+    g.globalAlpha *= (1 - t) * 0.67
     g.scale(v.r / 38, (0.6 * v.r) / 38)
     for (let j = 0; j < 3; j++) {
       g.rotate(tau / 3)
@@ -240,7 +240,7 @@ export function fireEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     }
   } else if (v.style === 'blast') {
     if (v.form === 'rain' || meteor) {
-      g.globalAlpha = 1 - t
+      g.globalAlpha *= 1 - t
       const s = (v.r / 38) * (0.7 + t * 0.45)
       g.scale(s, s)
       if (!reduced) flecks(g, t, 31, 6)

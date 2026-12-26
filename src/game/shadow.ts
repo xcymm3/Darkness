@@ -154,7 +154,7 @@ export function shadowEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   const color = royal ? red : purple
   g.save()
   g.translate(v.x, v.y)
-  g.globalAlpha = Math.min(1, (1 - t) * 2.5)
+  g.globalAlpha *= Math.min(1, (1 - t) * 2.5)
   if (v.style === 'bite') {
     g.rotate(v.theta ?? 0)
     for (const s of [-1, 1]) {

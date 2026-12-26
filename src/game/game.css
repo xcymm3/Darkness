@@ -728,6 +728,16 @@ main.selection::before {
 }
 .edict h3 { color: #f8d5a7; margin-bottom: .7dvmin; }
 .edict p { margin: 0; }
+.edict b {
+  color: #f2c696;
+  white-space: nowrap;
+}
+@media (max-height: 450px), (max-width: 450px) {
+  .journey { padding-block: 0; }
+  .paths { gap: 1dvmin; }
+  .path-heading { min-height: 7.5dvmin; }
+  .edict { line-height: 1.32; }
+}
 .paths > .gold { min-height: max(44px, 9dvmin); font-size: 1.2em; letter-spacing: .16em; }
 @media (max-width: 640px) and (orientation: landscape), (max-height: 640px) and (orientation: portrait) {
   .journey { width: 98%; gap: 2.5dvmin; grid-template-columns: 30fr 70fr; }
@@ -1127,6 +1137,15 @@ main.battle::before {
 }
 .field .timer {
   right: calc(2.2% + max(1.8%, var(--safe-right)) + max(44px, 4.4cqw));
+}
+@container (max-width: 720px) {
+  .field :is(.waveTitle, .health, .timer) {
+    padding-inline: .78em;
+  }
+  .field .waveTitle {
+    font-size: clamp(10px, 1.84cqw, 12px);
+    white-space: nowrap;
+  }
 }
 .field .pause {
   aspect-ratio: 1;

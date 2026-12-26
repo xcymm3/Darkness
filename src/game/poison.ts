@@ -47,7 +47,7 @@ export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   if (v.style === 'infect' && v.to) {
     const x = v.to.x - v.x,
       y = v.to.y - v.y
-    g.globalAlpha = 1 - t * t
+    g.globalAlpha *= 1 - t * t
     g.beginPath()
     g.moveTo(0, 0)
     g.quadraticCurveTo(x * 0.5, y * 0.5 - 28, x, y)
@@ -59,7 +59,7 @@ export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       glint(g, x * s, y * s - 56 * s * (1 - s), 6 - i, ivory)
     }
   } else if (v.style === 'blast') {
-    g.globalAlpha = 1 - t * t
+    g.globalAlpha *= 1 - t * t
     arc(g, v.r, 0, tau, lime, 1.4)
     g.rotate(t * 0.52)
     for (let i = 0; i < 5; i++) {
@@ -71,7 +71,7 @@ export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   } else if (v.style === 'zone') {
     const r = v.r
     const c = kind === 'deluge' || toxic ? gold : lime
-    g.globalAlpha = Math.min(1, (1 - t) * 5)
+    g.globalAlpha *= Math.min(1, (1 - t) * 5)
     g.beginPath()
     g.arc(0, 0, r, 0, tau)
     g.fillStyle = kind === 'pestilence' ? '#070817dc' : wide ? '#3d852a70' : '#448f367f'

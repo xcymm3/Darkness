@@ -23,11 +23,13 @@ import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
 import { renderStation, boostProgress, unclaimed, waveIncome } from './station.ts'
-import { Battle, MAX_HP, PICKUP_RADIUS } from './battle.ts'
+import { waveTitle } from './waves.ts'
+import { Battle, MAX_HP, PICKUP_RADIUS, threats } from './battle.ts'
 import { paint } from './paint.ts'
 import type { Atlas } from './paint.ts'
 import {
   cfg,
+  eliteChance,
   WAVE_REWARD,
   MID_BOSS_REWARD,
   empty,
@@ -681,7 +683,7 @@ export class Client extends Panel {
         ? phases +
           '<p class="pause-info">第 ' +
           (this.run.done + 1) +
-          ' / ' + waveLimit(this.run) + ' 波　·　已战斗 ' +
+          ' / ' + waveLimit(this.run) + ' 波　' + waveTitle(this.run.done + 1, !!this.run.guide) + ' · 已战斗 ' +
           Math.floor(this.world!.time) +
           ' 秒</p>'
         : '') +
@@ -768,24 +770,25 @@ export class Client extends Panel {
       if (n != null) el.style.setProperty('--n', n + '%')
     }
     set('health', '♥ ' + Math.ceil(Math.max(0, b.hp)) + ' / ' + MAX_HP, (100 * b.hp) / MAX_HP)
+    const cast = b.boss?.warn?.cast ?? b.fields[0]?.name
     set(
       'waveTitle',
       b.boss
-        ? b.bossName + (b.second ? ' · 蚀　' : ' · 望　') +
+        ? b.bossName + ' · ' + (cast || (b.second ? '蚀' : '望')) + '　' +
             Math.ceil((b.boss.hp / b.boss.max) * 100) +
             '%'
-        : '第 ' + b.wave + ' / ' + waveLimit(b.run) + ' 波　✦ ' + b.run.gold + (b.run.carry ? ' ×2·' + b.run.carry : ''),
+        : `${b.wave}/${waveLimit(b.run)} · ${waveTitle(b.wave)}　✦ ${b.run.gold}${b.run.carry ? ' ×2·' + b.run.carry : ''}`,
       b.boss ? (100 * b.boss.hp) / b.boss.max : 0,
     )
     if (b.boss) this.app.querySelector('.field')!.classList.toggle('eclipsed', b.second)
     if (this.lesson) {
-      const label = '序章 ' + b.wave + '/10 · '
+      const label = `序章 ${b.wave}/10 · ${waveTitle(b.wave, true)} `
       set(
         'waveTitle',
         label +
           (b.boss
-            ? '庭主幻影 ' + Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
-            : '击败 ' + b.report.kills + ' · 金币 ' + b.run.gold),
+            ? Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
+            : '击败 ' + b.report.kills + ' · ✦ ' + b.run.gold),
       )
       set('timer', b.boss ? '击败首领' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
       const note = this.app.querySelector<HTMLElement>('.drill-note')
@@ -994,8 +997,11 @@ export class Client extends Panel {
         return this.box(
           '庭园守则',
           `<p>首次开始游戏直接进入序章，此后开始新局可选择正式战役。主菜单的「开发者选项」可更改序章设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
-    <p>正式战役独立开局，无教学和锁血，怪物与首领生命提高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 ${cfg.waves[0]!.duration} 秒，普通波逐步延长至 ${cfg.waves.at(-1)!.duration} 秒。第十波挑战月蚀庭主，难度 5 击败庭主可得 ${MID_BOSS_REWARD} 金，继续至第二十波迎战星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
-    <p>每波 30 生命。火弹直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p>
+    <p>正式战役独立开局，无教学和锁血。小怪基础生命比序章高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 ${cfg.waves[0]!.duration} 秒，普通波逐步延长至 ${cfg.waves.at(-1)!.duration} 秒。第十波挑战月蚀庭主，难度 5 击败庭主可得 ${MID_BOSS_REWARD} 金，继续至第二十波迎战星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
+    <p>敌人从视野外随机靠近。灯弓偶拉弓时锁定方向，横向移动躲箭，普通箭命中扣 ${threats.boltDamage} 点生命。棘角兽冲锋时避开正面，远离准备自爆的烬灯菇。</p>
+    <p>难度 1 起出现金边精英，生命翻倍并拥有专属能力。精英灯弓偶向扇形区域同时射出三支箭，每支扣 ${threats.fanDamage} 点生命。精英棘角兽会再次冲锋，精英烬灯菇爆炸后会留下余火。普通波中击杀精英额外掉落 3 金，每波最多额外掉落 15 金，靠近拾取。</p>
+    <p>难度 2 起，月蚀庭主解锁强化招式。难度 4 起灯弓偶射击更快。连环落月时保持移动，月刃扩散时找缺口。难度 5 的第 11 波起进入永夜，敌人生命逐波提升。第 12 波「金色军团」的精英概率升至 ${eliteChance({ mode: 'campaign', difficulty: 5 }, 12)}%。面对星葬女皇时避开十字和圆环，留意下一轮预警。</p>
+    <p>每波开始时有 ${MAX_HP} 点生命，每秒回复 1 点。多只怪物接触伤害不叠加。特殊攻击同时命中只取最高伤害，之后有 0.4 秒的特殊攻击保护。火弹直飞，冰球环绕，激光麻痹，毒瓶落地，风刃追踪。暗系召唤使魔，命中附加侵蚀。</p>
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>

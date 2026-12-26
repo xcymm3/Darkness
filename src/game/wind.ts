@@ -87,7 +87,7 @@ export function windEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
     wake = v.wind === 'wake'
   g.save()
   g.translate(v.x, v.y)
-  g.globalAlpha = Math.min(1, (1 - t) * 3)
+  g.globalAlpha *= Math.min(1, (1 - t) * 3)
   if (v.style === 'zone' && (storm || v.wind === 'twister')) {
     // The damage center follows each simulated vortex. The tip of the funnel joins it.
     const p = ((v.pulse ?? 0) * tau) / 3

@@ -73,6 +73,7 @@ export type WaveStats = {
   boss: number[]
   cause: string
   mobGold: number
+  eliteGold?: number
   boxGold: number
   interest: number
   clearGold?: number
@@ -99,9 +100,21 @@ export const isBossWave = (wave: number) => wave === 10 || wave === 20
 export function challenge(difficulty: number) {
   return {
     elitePercent: difficulty >= 4 ? 5 : difficulty >= 1 ? 2.5 : 0,
-    bossMultiplier: difficulty >= 2 ? 3 : 1,
+    bossMultiplier: difficulty >= 2 ? 2 : 1,
     healthMultiplier: difficulty >= 3 ? 1.3 : 1,
   }
+}
+export function eliteChance(s: Stage, wave: number) {
+  if (s.mode !== 'campaign') return 0
+  return s.difficulty === 5 && wave === 12 ? 10 : challenge(s.difficulty ?? 0).elitePercent
+}
+// Boss budgets are independent of ordinary monster HP and never scale with the player's damage.
+export function bossMaxHP(s: Stage, wave: number) {
+  if (s.mode === 'prologue') return wave === 3 ? 600 : 14500
+  if (s.mode !== 'campaign') return cfg.boss.hp
+  const rule = challenge(s.difficulty ?? 0)
+  const budget = wave === 20 ? 120000 : 36000
+  return Math.round(budget * rule.bossMultiplier * rule.healthMultiplier)
 }
 export type Report = {
   difficulty?: number

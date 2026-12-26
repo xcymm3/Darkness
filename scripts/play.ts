@@ -3,7 +3,8 @@ import { Lesson } from '../src/game/tutorial.ts'
 import { validate } from '../src/game/save.ts'
 import { syncForm } from '../src/game/growth.ts'
 import { empty, start, waveLimit, skill, make, type Mode, type Run } from '../src/game/state.ts'
-import { Battle, starHit } from '../src/game/battle.ts'
+import { steer } from './evade.ts'
+import { Battle } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
 import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip, nudgePreview, nudge, nudgeCost } from '../src/game/prep.ts'
 function prepareLesson(s: Run) {
@@ -25,6 +26,7 @@ export type PlayPolicy = {
   // Balance sweeps can use a real shopping strategy instead of the regression fixture's four-spin cap.
   prepare: (s: Run) => void
   beforeWave?: (battle: Battle) => void
+  reactionFrames?: number
 }
 export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0, policy?: PlayPolicy) {
   const p = empty()
@@ -43,38 +45,15 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
   for (let wave = 1; wave <= waveLimit(opening); wave++) {
     const b = new Battle(validate(p).active!)
     policy?.beforeWave?.(b)
-    while (!b.over && b.tick < 60 * 300) {
+    while (!b.over && b.tick < 60 * 900) {
       const closest = b.coins.reduce<(typeof b.coins)[number] | undefined>((best, c) => {
         const d = (a: typeof c) => Math.hypot(a.x - b.player.x, a.y - b.player.y)
         return d(c) < (best ? d(best) : 210) ? c : best
       }, undefined)
-      // A constant wide circle can keep a short-range build outside the boss indefinitely.
-      if (b.wave === 20 && b.boss) {
-        // Move toward a safe point in range. Only use threats already visible to the player.
-        const boss = b.boss
-        let best = Infinity, dx = 0, dy = 0
-        const reach = boss.warn ? Math.max(0, (boss.warn.end - b.time) * 130) : 60
-        for (let i = 0; i < 16; i++) {
-          const a = i * Math.PI / 8
-          for (const d of [0, 30, 65, 100, 150, reach]) {
-            if (d > reach) continue
-            const x = d * Math.cos(a), y = d * Math.sin(a)
-            const p = { x: b.player.x + x, y: b.player.y + y }
-            if (p.x < 20 || p.y < 20 || p.x > 1260 || p.y > 668) continue
-            const dist = Math.hypot(p.x - boss.x, p.y - boss.y)
-            const score = (boss.warn && starHit(boss.warn, p) ? 500 : 0) +
-              Math.abs(dist - 106) + 0.06 * d + 0.03 * Math.hypot(p.x - 640, p.y - 344)
-            if (score < best) { best = score; dx = x; dy = y }
-          }
-        }
-        b.advance(dx, dy)
-      } else if (b.boss?.warn?.kind === '缺月') {
-        // Walk through the telegraphed opening instead of turning toward the boss mid-cast.
-        const { theta } = b.boss.warn
-        b.advance(Math.cos(theta), Math.sin(theta))
-      } else if (b.boss && b.time > 30 && Math.hypot(b.player.x - b.boss.x, b.player.y - b.boss.y) > 70)
-        b.advance(b.boss.x - b.player.x, b.boss.y - b.player.y)
-      else if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
+      if (b.boss) {
+        const dir = steer(b, policy?.reactionFrames)
+        b.advance(dir.x, dir.y)
+      } else if (closest && b.tick % 300 < 150) b.advance(closest.x - b.player.x, closest.y - b.player.y)
       else b.advance(Math.cos(b.tick / 105), Math.sin(b.tick / 105))
     }
     if (!b.over) throw Error('timeout ' + wave)

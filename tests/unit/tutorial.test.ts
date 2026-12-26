@@ -224,7 +224,7 @@ test('序章教学保留 1 点生命，正式战役第一波即可阵亡', () =>
     if (practice) assert.equal(b.hp, 1)
   }
 })
-test('同一种子下战役各波敌方生命提高四分之一，宝箱、刷怪节奏和移动速度不变', () => {
+test('战役小怪生命提高四分之一，首领单独定生命，宝箱、出怪节奏与速度不变', () => {
   for (let done = 0; done < 10; done++) {
     const setup = (mode: 'campaign' | 'classic') => {
       const s = start(77, 'same', mode)
@@ -236,12 +236,12 @@ test('同一种子下战役各波敌方生命提高四分之一，宝箱、刷�
     assert.equal(campaign.duration, original.duration)
     assert.deepEqual(campaign.schedule, original.schedule)
     if (done < 9) assert.equal(campaign.boss, null)
-    else assert.equal(campaign.boss!.max, 8500)
+    else assert.equal(campaign.boss!.max, 36000)
     for (let k = 0; k <= 10; k++) {
       const base = original.spawn(k, original.player)
       const foe = campaign.spawn(k, campaign.player)
       assert.equal(foe.speed, base.speed)
-      assert.equal(foe.max, base.max * (k === 10 ? 1 : 1.25))
+      assert.equal(foe.max, k === 8 ? 36000 : base.max * (k === 10 ? 1 : 1.25))
       assert.equal(foe.hp, foe.max)
     }
   }
@@ -257,7 +257,7 @@ test('完整十波流程生成一份战报和五项强化，序章第三波与�
     assert.equal(report.waves[0]!.time, mode === 'prologue' ? 12 : 15)
     const bossDamage = (wave: number) => report.waves[wave - 1]!.boss.reduce((x, y) => x + y, 0)
     assert.equal(Math.round(bossDamage(3)), mode === 'prologue' ? 600 : 0)
-    assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 6800 : 8500)
+    assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 14500 : 36000)
   }
 })
 test('旧版未完成存档维持原难度，失效的教学进度不能误入普通战斗', () => {

@@ -1,3 +1,4 @@
+import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
 import { drawCoin, collectLight } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
@@ -44,14 +45,14 @@ const tau = Math.PI * 2
 const facing = ['down', 'left', 'right', 'up'] as const
 // Window-edge boughs are below all attacks, actors and telegraphs.
 let bough: Path2D | undefined
-function border(g: CanvasRenderingContext2D, x: number, y: number, scale: number) {
+function border(g: CanvasRenderingContext2D, x: number, y: number, scale: number, night: boolean) {
   bough ??= new Path2D(
     'M-4 78L4 61L3 49L11 34L10 30L21 20L34 15L44 18L51 16L57 18L50 14L43 16L36 12L43 8L48 9L51 6L46 8L42 6L33 11L24 13L27 8L26 3L24 9L20 14L11 22L12 11L8 6L10 14L6 23L4 30L-4 36Z M5 45L19 33L27 31L33 26L41 26L33 24L27 29L22 29L23 24L19 31L5 37Z M5 58L11 52L15 45L23 42L14 43L11 48L6 50Z M6 29L1 14L-5 10L0 18L1 33Z',
   )
   g.save()
   g.translate(x, y)
   g.scale(scale, Math.abs(scale))
-  g.fillStyle = '#103335'
+  g.fillStyle = night ? '#501229' : '#103335'
   g.fill(bough)
   g.strokeStyle = '#c5b997'
   g.lineWidth = 0.48
@@ -94,7 +95,8 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   g.imageSmoothingQuality = 'low'
   g.setTransform(g.canvas.width / 640, 0, 0, g.canvas.height / 344, 0, 0)
   g.translate(-cam.x, -cam.y)
-  const map = art.map!
+  const map = art.map!,
+    night = b.wave >= 11
   g.drawImage(
     map,
     (cam.x / 1280) * map.width,
@@ -106,16 +108,17 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     640,
     344,
   )
-  g.fillStyle = '#02111255'
+  g.fillStyle = night ? '#18091d99' : '#02111255'
   g.fillRect(cam.x, cam.y, 640, 344)
-  ground(g, cam.x, cam.y)
+  ground(g, cam.x, cam.y, night)
+  if (night) eternalNight(g, cam, now, reduced)
   g.save()
   g.globalAlpha = Math.min(1, cam.x / 64)
-  border(g, cam.x, cam.y + 27, 1)
-  border(g, cam.x, cam.y + 260, 0.83)
+  border(g, cam.x, cam.y + 27, 1, night)
+  border(g, cam.x, cam.y + 260, 0.83, night)
   g.globalAlpha = Math.min(1, (640 - cam.x) / 64)
-  border(g, cam.x + 640, cam.y + 31, -0.86)
-  border(g, cam.x + 640, cam.y + 214, -1)
+  border(g, cam.x + 640, cam.y + 31, -0.86, night)
+  border(g, cam.x + 640, cam.y + 214, -1, night)
   g.restore()
   function dot(a: Point, r: number, fill: string, line = '', width = 1) {
     g.beginPath()
@@ -223,7 +226,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   }
   function warning(e: Mob) {
     const a = e.warn
-    if (!a || a.length || a.kind === '瞄准') return
+    if (!a || a.cast || a.length || a.kind === '瞄准') return
     text(
       Math.max(cam.x + 48, Math.min(cam.x + 592, a.x)),
       Math.max(cam.y + 51, a.y - (a.kind === '缺月' ? 76 : e.k === 8 ? 68 : 36)),
@@ -256,46 +259,76 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
       g.restore()
     }
   for (const e of b.mobs) if (e.k === 7) aura(g, e, now, reduced)
-  if (b.shield > now) windShield(g, p.x, p.y, now, reduced)
+  // Render load changes cosmetics only. Keep all active attacks and telegraphs.
+  const load = b.visuals.length + b.shots.length + 0.3 * b.mobs.length
+  const crowded = load >= 54
+  const enemyShots = b.shots.filter((a) => a.t === 6)
+  const threatened = enemyShots.length > 0 || b.fields.length > 0 || b.mobs.some((e) => e.warn || e.dash)
+  const quiet = reduced || crowded
+  const opacity = Math.max(0.42, Math.min(threatened ? 0.78 : 1, 1.1 - load / 170))
+  if (b.shield > now) windShield(g, p.x, p.y, now, quiet)
   for (const v of b.visuals) {
-    if (v.style === 'number') continue
-    if (v.type === 2 && (v.volt || v.style === 'burst')) {
-      voltEffect(g, v, now, reduced)
+    if (v.style === 'number' || v.style === 'claw') continue
+    if (v.type === 6) {
+      if (v.field && v.style === 'sealBreak') drawField(g, v.field, now, reduced, true)
+      else if (!impact(g, v, now, quiet)) enemyEffect(g, v, now, quiet)
       continue
     }
-    if (v.type === 1) {
-      iceEffect(g, v, now, reduced)
-      continue
-    }
-    if (v.type === 0) {
-      fireEffect(g, v, now, reduced)
-      continue
-    }
-    if (v.type === 3) poisonEffect(g, v, now, reduced)
-    else if (v.type === 4) windEffect(g, v, now, reduced)
-    else if (v.type === 5) shadowEffect(g, v, now, reduced)
-    else if (v.type === 6 && v.style !== 'claw' && !impact(g, v, now, reduced))
-      enemyEffect(g, v, now, reduced)
+    if (crowded && (v.style === 'spark' || v.style === 'burst')) continue
+    g.globalAlpha = opacity
+    if (v.type === 2 && (v.volt || v.style === 'burst')) voltEffect(g, v, now, quiet)
+    else if (v.type === 1) iceEffect(g, v, now, quiet)
+    else if (v.type === 0) fireEffect(g, v, now, quiet)
+    else if (v.type === 3) poisonEffect(g, v, now, quiet)
+    else if (v.type === 4) windEffect(g, v, now, quiet)
+    else if (v.type === 5) shadowEffect(g, v, now, quiet)
+    g.globalAlpha = 1
   }
-  // Project the danger zone on the floor. Keep the actors, countdown and hit point above it.
-  for (const e of b.mobs) if (e.warn) danger(g, e, now)
-  for (const e of b.mobs)
-    if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) mob(e)
   for (const a of b.shots) {
+    if (a.t === 6) continue
     g.save()
+    g.globalAlpha *= Math.max(0.68, opacity)
     g.translate(a.x, a.y)
-    if (a.t === 3 && a.landing) vial(g, a, reduced)
-    else if (a.t === 4) windShot(g, a, reduced)
-    else if (a.t === 5) shadowShot(g, a, reduced)
+    if (a.t === 3 && a.landing) vial(g, a, quiet)
+    else if (a.t === 4) windShot(g, a, quiet)
+    else if (a.t === 5) shadowShot(g, a, quiet)
     else {
       g.rotate(a.theta)
-      if (a.t === 1) iceShard(g, reduced)
-      else if (a.t === 0) fireShot(g, a.form ?? 'ember', now, reduced)
-      else if (a.t === 6) arrow(g, now + 3 - a.until)
+      if (a.t === 1) iceShard(g, quiet)
+      else if (a.t === 0) fireShot(g, a.form ?? 'ember', now, quiet)
     }
     g.restore()
   }
-  for (const pet of b.companions) familiar(g, pet, now, reduced)
+  // Threats must survive a screen full of friendly spells. Place the floor below
+  // actors, then the thin contours and incoming missiles directly below the witch.
+  for (const e of b.mobs) if (e.warn) danger(g, e, now)
+  for (const field of b.fields) drawField(g, field, now, reduced)
+  for (const e of b.mobs)
+    if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) {
+      mob(e)
+      if (e.elite || e.k === 4) eliteSigns(g, e, now)
+    }
+  // Close-range familiars can cross the enemy's face. Keep its tell legible.
+  if (b.companions.length) {
+    g.save()
+    g.globalAlpha *= Math.min(opacity, 0.9)
+    for (const pet of b.companions) familiar(g, pet, now, quiet)
+    g.restore()
+  }
+  for (const e of b.mobs)
+    if (e.warn) {
+      danger(g, e, now, true)
+      warning(e)
+    }
+  for (const field of b.fields) fieldEdge(g, field, now)
+  for (const a of enemyShots) {
+    g.save()
+    g.translate(a.x, a.y)
+    g.rotate(a.theta)
+    if (a.hostile === 'moon' || a.hostile === 'star') hostileShot(g, a.hostile, now, reduced)
+    else arrow(g, now + 3 - a.until)
+    g.restore()
+  }
   const sprite = witchFrame(b.face, b.moving, b.stride, now)
   shadow(p.x, p.y, 13)
   if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
@@ -319,7 +352,6 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     return
   }
   for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced)
-  for (const e of b.mobs) warning(e)
   if (b.collection && now - b.collection.last < 0.54) {
     const { amount, last, pulse } = b.collection
     const t = (now - last) / 0.54
@@ -333,15 +365,19 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     g.restore()
   }
   dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
-  if (!reduced)
-    for (const v of b.visuals)
-      if (v.text && Math.hypot(v.x - p.x, v.y - p.y) > 16)
-        text(
-          // Separate successive thunder hits (85 ms apart) from the column and each other.
-          v.x + (v.volt ? (v.x > cam.x + 590 ? -24 : 24) : 0),
-          v.y - 15 - (now - v.start) * (v.volt ? 170 : 48),
-          v.text,
-          '#fff',
-          12,
-        )
+  if (!reduced) {
+    const labels: Point[] = []
+    for (const v of b.visuals) {
+      if (!v.text || Math.hypot(v.x - p.x, v.y - p.y) <= 16) continue
+      const y = v.y - 15 - (now - v.start) * (v.volt ? 170 : 48)
+      // Separate successive thunder hits (85 ms apart) from the column and each other.
+      const x = v.x + (v.volt ? (v.x > cam.x + 590 ? -24 : 24) : 0)
+      if (Math.abs(x - p.x) < 30 && y > p.y - 60 && y < p.y + 18) continue
+      if (enemyShots.some((a) => Math.abs(a.x - x) < 24 && Math.abs(a.y - y) < 20)) continue
+      if (labels.some((a) => Math.abs(a.x - x) < 26 && Math.abs(a.y - y) < 14)) continue
+      text(x, y, v.text, '#fff', 12)
+      labels.push({ x, y })
+      if (labels.length >= (crowded ? 6 : 18)) break
+    }
+  }
 }

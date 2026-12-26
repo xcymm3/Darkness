@@ -1,12 +1,12 @@
 import type { Battle, Fx, Mob } from './battle.ts'
-import { threats } from './battle.ts'
+import { threats } from './threats.ts'
 import type { Brush } from './ink.ts'
 import * as sprout from './duskSprout.js'
 import * as mobs from './moonMobs.js'
 import * as lord from './moonLord.js'
 import * as queen from './starEmpress.js'
 import { brace, hornlight, wake, brake } from './charge.js'
-import { ward, spark, arrow } from './wards.js'
+import { ward, spark, arrow, contour } from './wards.js'
 
 const { min, max, floor, cos, PI } = Math
 const sat = (n: number) => min(1, max(0, n))
@@ -132,16 +132,13 @@ function small(g: Brush, k: number, p: Pose, elite = false) {
   g.restore()
 }
 
-const spell = (kind: string, theta: number) =>
-  kind === '星裁'
-    ? theta === 0
-      ? 'star'
-      : 'diagonal'
-    : kind === '空冕'
-      ? 'ring'
-      : kind === '落月'
-        ? 'moon'
-        : 'cut'
+// The court keeper has one casting animation per phase. Multi-part skills can
+// reuse the other phase's targeting shape, never the other phase's costume.
+function spell(kind: string, theta: number, phase: number) {
+  if (kind === '星裁') return theta === 0 ? 'star' : 'diagonal'
+  if (kind === '空冕') return 'ring'
+  return phase === 1 ? 'moon' : 'cut'
+}
 function strike(name: string, phase: number) {
   return name === 'moon' ? 30 : name === 'cut' ? 35 : phase === 2 ? 25 : 34
 }
@@ -171,8 +168,8 @@ export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
         direction(w.theta),
         w.kind === '穿庭' ? 1 : 2,
       )
-    const name = spell(w.kind, w.theta),
-      phase = w.phase ?? stage
+    const phase = w.phase ?? stage,
+      name = spell(w.kind, w.theta, phase)
     return pose(name, strike(name, phase) * t, 1, phase)
   }
   if (dash) {
@@ -192,7 +189,7 @@ export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
     const t = (now - last.time) / 0.46
     if (last.kind === '穿庭') return pose('charge', 45 + 14 * t, direction(last.theta))
     if (last.kind === '折返') return pose('return', 88 + 14 * t, -direction(last.theta), 2)
-    const name = spell(last.kind, last.theta)
+    const name = spell(last.kind, last.theta, last.phase)
     return pose(name, strike(name, last.phase) + t * 24, 1, last.phase)
   }
   const summonAt = b.calledAt >= b.transformedAt - 0.1 ? max(b.calledAt, b.transformedAt + 1.25) : b.calledAt
@@ -279,17 +276,23 @@ function mark(kind: string) {
       return 'ring'
   }
 }
-export function danger(g: Brush, e: Mob, now: number) {
+export function danger(g: Brush, e: Mob, now: number, edgeOnly = false) {
   const w = e.warn
-  if (!w) return
+  if (!w || w.cast) return
   const kind = mark(w.kind)
   if (!kind) return
   g.save()
   g.translate(w.x, w.y)
   if (kind === 'cut' || kind === 'star') g.rotate(w.theta)
-  const delay = w.end - w.start
-  // Freeze can delay detonation beyond its original deadline.
-  ward(g, kind, threats, min(now - w.start, delay - 0.00001), delay, w.phase)
+  if (edgeOnly) {
+    g.lineWidth = 1
+    g.strokeStyle = '#ff8076ad'
+    g.stroke(contour(kind, threats))
+  } else {
+    const delay = w.end - w.start
+    // Freeze can delay detonation beyond its original deadline.
+    ward(g, kind, threats, min(now - w.start, delay - 0.00001), delay, w.phase)
+  }
   g.restore()
 }
 export function impact(g: Brush, v: Fx, now: number, reduced: boolean) {

@@ -17,7 +17,7 @@ test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波数
     times.reduce((n, t) => n + t),
     235,
   )
-  const bows = [0, 0, 2, 4, 7, 9, 12, 15, 18, 0, 18, 19, 20, 20, 21, 22, 23, 23, 24]
+  const bows = [0, 0, 3, 5, 8, 10, 13, 16, 20, 0, 18, 20, 32, 20, 20, 21, 22, 23, 26]
   for (let wave = 1; wave <= 20; wave++) {
     const b = fight(wave)
     const population = [...b.mobs, ...b.schedule].filter((e) => e.k < 8)
@@ -46,17 +46,18 @@ test('按有效击杀均匀掉整枚金币，分裂物共享进度，宝箱和�
     for (let i = 1; i <= population; i++) {
       const foe = b.spawn(i % 7 ? 0 : 9, b.player)
       b.damage(foe, 9999, cast)
-      const dropped = b.coins.length - 5
+      const dropped = b.coins.filter((c) => !c.box && !c.elite).length
       assert.ok(Math.abs(dropped - (i * coinDrops) / population) < 1)
       if (i === 1) assert.equal(dropped, 1)
     }
-    assert.equal(b.coins.length, coinDrops + 5)
+    assert.equal(b.coins.length, coinDrops + 5 + b.eliteDrops)
     assert.equal(b.report.kills + b.report.children, population)
     assert.equal(b.income(), 0)
     // The outer chest coin can still be travelling after the first fixed step.
     b.pickup()
     b.pickup()
-    assert.equal(b.report.mobGold, coinDrops)
+    assert.equal(b.report.mobGold, coinDrops + b.eliteDrops)
+    assert.equal(b.report.eliteGold ?? 0, b.eliteDrops)
     assert.equal(b.report.boxGold, 5)
   }
   const boss = fight(10)

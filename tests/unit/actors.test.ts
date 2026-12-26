@@ -32,7 +32,7 @@ test('九种小怪朝向、待机、移动和攻击使用同一战斗时钟', ()
   const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'snap', 'haste', '', 'pounce']
   for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 9]) {
     const b = fight(),
-      e = b.spawn(k, { x: k === 4 ? 880 : 860, y: 344 })
+      e = b.spawn(k, { x: k === 4 ? 900 : 860, y: 344 })
     e.elite = true
     if (k === 9) assert.equal(mobPose(e, b).name, 'emerge')
     b.time = 1
@@ -51,7 +51,7 @@ test('九种小怪朝向、待机、移动和攻击使用同一战斗时钟', ()
     b.time += 0.24
     render(b)
     b.damage(e, e.hp, cast(b))
-    if (k === 6) assert.equal(b.mobs.filter((m) => m.k === 9).length, 2)
+    if (k === 6) assert.equal(b.mobs.filter((m) => m.k === 9).length, 4)
     b.mobs = b.mobs.filter((m) => m.hp > 0)
     for (let i = 0; i < 14; i++) {
       render(b)

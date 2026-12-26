@@ -71,8 +71,21 @@ dialog > .gear-art {
   font-size: 1.33em;
 }
 .wave-next {
+  display: grid;
+  align-content: center;
+  gap: 0.14em;
   padding-left: 1.1em;
-  font-size: 0.96em;
+  border-left: 1px solid #a69882;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.wave-next small {
+  font-size: max(10px, 0.84em);
+}
+.wave-next b {
+  color: #f7d6ab;
+  font-family: var(--display);
+  letter-spacing: 0.06em;
 }
 .purse {
   display: flex;
@@ -408,9 +421,6 @@ dialog > .gear-art {
   left: auto;
   right: 0;
   width: 36%;
-}
-.wave-next {
-  border-left: 1px solid #a69882;
 }
 .ribbon .round,
 .purse {

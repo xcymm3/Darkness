@@ -1,3 +1,4 @@
+import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
 import { BRAKE_MS, CRUISE_MS, LEAD_MS } from './reading.ts'
 import { growth, lossXP, yieldXP, progress } from './growth.ts'
@@ -145,6 +146,7 @@ export function waveIncome(w: WaveStats, mode?: Mode) {
   const tutorial = mode === 'prologue' && w.wave <= 2
   const oldGear = 'handGold' in w ? Number(w.handGold) || 0 : 0
   const mob = w.mobGold ?? 0,
+    elite = Math.min(mob, w.eliteGold ?? 0),
     box = w.boxGold ?? 0,
     bonus = w.bonusGold ?? 0,
     interest = w.interest ?? 0
@@ -155,7 +157,8 @@ export function waveIncome(w: WaveStats, mode?: Mode) {
   const reward = clear ? reason + ' +' + clear + ' 金' : ''
   const details = [
     reward,
-    mob && '怪物 +' + mob,
+    mob > elite && '怪物 +' + (mob - elite),
+    elite && '精英奖励 +' + elite,
     box && '宝箱 +' + box,
     bonus && '遗落加倍 +' + bonus,
     oldGear && '旧装备 +' + oldGear,
@@ -336,10 +339,14 @@ function vault(s: Run, u: Station) {
 }
 export function station(s: Run, u: Station, reveal = false) {
   const guide = u.lesson
+  const next = s.done + 1
+  const limit = waveLimit(s)
+  const name = waveTitle(next, !!s.guide)
   return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
- <strong>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)}</strong><span class="wave-next">${s.done + 1 === waveLimit(s) ? '最终挑战' : '第 ' + (s.done + 1) + ' / ' + waveLimit(s) + ' 波'}</span>
+ <strong>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)}</strong>
+ <span class="wave-next"><small>${next === limit ? '最终挑战' : '第 ' + next + ' / ' + limit + ' 波'}</small><b>${name}</b></span>
  <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  ${trash}
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((isBossWave(s.done + 1) || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}

@@ -105,7 +105,7 @@ test('选关仅用左右箭头，显示当前难度和锁定条件', () => {
     if (i) assert.ok(html.includes('通关难度 ' + (i - 1) + ' 后解锁'))
     assert.ok(html.includes('难度 ' + i + '</strong>'))
     assert.equal(html.includes('星葬女皇'), i === 5)
-    assert.equal(html.includes('首领生命 ×3'), i >= 2)
+    assert.equal(html.includes('首领生命 ×2'), i >= 2)
     assert.equal(html.includes('全体生命 +30%'), i >= 3)
     assert.equal(html.includes('5% · 双倍生命') && !html.includes('2.5%'), i >= 4)
     assert.doesNotMatch(html, /进入序章/)
@@ -119,7 +119,7 @@ test('精英独立抽取，双倍生命只影响小怪。首领、宝箱与各�
     const health = CAMPAIGN_HEALTH * (level >= 3 ? 1.3 : 1)
     const boss = battle(level, 10).boss!
     assert.equal(boss.elite, false)
-    assert.equal(boss.max, cfg.boss.hp * health * (level >= 2 ? 3 : 1))
+    assert.equal(boss.max, Math.round(36000 * (level >= 3 ? 1.3 : 1) * (level >= 2 ? 2 : 1)))
     const chest = b.spawn(10, point)
     assert.equal(chest.elite, false)
     assert.equal(chest.max, 16)

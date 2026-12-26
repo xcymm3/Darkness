@@ -64,22 +64,22 @@ function seal() {
   }
   return p
 }
-export function ground(g: CanvasRenderingContext2D, x: number, y: number) {
+export function ground(g: CanvasRenderingContext2D, x: number, y: number, night = false) {
   patches ??= engrave()
   g.save()
   g.lineWidth = 0.72
   for (const p of patches) {
     if (p.x + 156 < x || p.x > x + 670 || p.y + 156 < y || p.y > y + 370) continue
-    g.strokeStyle = '#193032'
+    g.strokeStyle = night ? '#292036' : '#193032'
     g.stroke(p.edge)
     g.strokeStyle = '#00070a'
     g.stroke(p.shade)
-    g.strokeStyle = '#315350'
+    g.strokeStyle = night ? '#554254' : '#315350'
     g.stroke(p.mint)
   }
   g.translate(640, 344)
   g.scale(1, 0.74)
-  g.strokeStyle = '#204041'
+  g.strokeStyle = night ? '#542138' : '#204041'
   g.stroke((compass ??= seal()))
   g.restore()
 }
