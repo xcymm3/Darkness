@@ -170,6 +170,7 @@ export class Battle {
     strike: number
   })[] = []
   visuals: Fx[] = []
+  collection?: { amount:number; last:number; pulse:number }
   // The live client drains these after its fixed steps. Simulations need no audio context.
   cues?: Set<import('./sound.ts').Cue>
   shots: Missile[] = []
@@ -1192,7 +1193,13 @@ export class Battle {
       this.cues?.add('coin')
       const stacks = crownStacks(s)
       s.gold += gained
-      this.fx(this.player, 7, 'number', 0, 0.55, { text: '+' + gained + '金' })
+      // A chest showers many coins onto the same few frames. Count them on one label.
+      const popup = this.collection
+      if (popup && this.time - popup.last < 0.54) {
+        popup.amount += gained
+        popup.last = this.time
+        if (this.time - popup.pulse >= 0.25) popup.pulse = this.time
+      } else this.collection = { amount: gained, last: this.time, pulse: this.time }
       if (stacks !== crownStacks(s)) this.builds = s.slots.map((g) => (g ? build(s, g) : null))
     }
   }

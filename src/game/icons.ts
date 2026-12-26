@@ -1,3 +1,4 @@
+import { coinIcon } from './coins.ts'
 import { fireIcons } from './fire-icons.ts'
 import { iceIcons } from './ice-icons.ts'
 import { voltIcons } from './volt-icons.ts'
@@ -29,7 +30,7 @@ const glyphs = [
   '<path fill="#ffce62" stroke="#fff6d4" stroke-width="2" d="M32 3L38 21L56 8L43 26L62 32L43 38L56 56L38 43L32 62L26 43L8 56L21 38L2 32L21 26L8 8L26 21Z"/><path fill="#813419" d="M32 18L38 32L32 46L26 32Z"/>',
   '<path fill="#774554" stroke="#dc8994" stroke-width="2" d="M25 5L5 25V39L25 59L32 38L21 32L34 5ZM43 7L31 29L42 33L31 59H41L59 39V25Z"/>',
   '<path fill="#c9939d" d="M14 42C-12 0 76 -9 50 42L43 46V55H37V48H34V55H30V48H27V55H21V46Z"/><path fill="#250c1c" d="M13 24L29 31C24 42 13 39 13 24ZM51 24L35 31C40 42 51 39 51 24ZM32 35L36 43H28Z"/>',
-  '<g fill="none" stroke="currentColor" stroke-width="3"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="21"/><path d="M32 9L38 26L55 32L38 38L32 55L26 38L9 32L26 26Z"/></g>',
+  coinIcon,
   '<path d="M9 28V56H55V28M4 26L12 7H52L60 26Q54 37 46 26Q39 37 32 26Q25 37 18 26Q10 37 4 26ZM18 26L22 7M32 8V26M46 26L42 7M25 56V40H39V56" stroke="currentColor" stroke-width="4" fill="none"/>',
   '<path fill="currentColor" d="M6 54L36 23L41 29L12 60ZM24 15L35 4L59 28L48 39ZM7 11L53 58L58 53L12 7Z"/>',
   '<path fill="currentColor" d="M32 1L38 24L61 31L38 37L32 62L25 37L2 31L25 24ZM7 6L23 18L17 23ZM57 6L47 23L41 18ZM8 56L18 40L23 46ZM56 56L41 46L47 41Z"/>',

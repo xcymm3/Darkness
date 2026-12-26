@@ -13,12 +13,7 @@ const air = (at: number, v: number, len: number): Layer => [at, len, 0, 0, v, 'a
 const chord = (...notes: number[]) => notes.map((f, i) => bell(i * 0.082, f, 0.13, 0.4))
 export const score = {
   tap: [thump(0, 760, 0.09, 0.047)],
-  pull: [
-    thump(0, 384),
-    air(0, 0.102, 0.12),
-    [0.025, 0.22, 155, 415, 0.076, 'reed'],
-    thump(0.14, 288, 0.135),
-  ],
+  pull: [thump(0, 384), air(0, 0.102, 0.12), [0.025, 0.22, 155, 415, 0.076, 'reed'], thump(0.14, 288, 0.135)],
   spool: [
     thump(0, 392, 0.079, 0.049),
     air(0.01, 0.038, 0.058),
@@ -43,7 +38,13 @@ export const score = {
   hit: [air(0, 0.102, 0.061), thump(0, 435, 0.095, 0.059)],
   kill: [[0, 0.14, 340, 60, 0.122, 'reed'], air(0.014, 0.108, 0.14), thump(0.012, 185, 0.125)],
   harm: [air(0, 0.165, 0.137), [0, 0.22, 232, 56, 0.21, 'reed'], thump(0.027, 158, 0.25, 0.19)],
-  coin: [bell(0, 1318, 0.06, 0.14), bell(0.028, 1760, 0.043, 0.115)],
+  coin: [
+    thump(0, 840, 0.046, 0.027),
+    air(0.002, 0.019, 0.024),
+    bell(0.005, 1064, 0.072, 0.103),
+    bell(0.012, 2558, 0.021, 0.076),
+    bell(0.046, 1586, 0.055, 0.19),
+  ],
   chest: [thump(0, 263), air(0, 0.1, 0.13), ...chord(880, 1175, 1480)],
   warn: [bell(0, 349, 0.113, 0.31), bell(0.1, 330, 0.095, 0.27)],
   lunge: [air(0, 0.165, 0.22), [0, 0.17, 320, 94, 0.11]],
@@ -158,7 +159,8 @@ export class SoundBank {
       }
       const source = ctx.createBufferSource()
       source.buffer = buffer
-      source.playbackRate.value = rate
+      source.playbackRate.value =
+        rate * (cue === 'coin' && time - (this.last.get(cue) ?? -1) < 0.38 ? 1.12 : 1)
       source.loop = cue === 'spool'
       source.connect(this.bus)
       source.onended = () => {

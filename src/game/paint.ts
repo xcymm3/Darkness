@@ -1,3 +1,4 @@
+import { drawCoin, collectLight } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
 import { fill } from './ink.ts'
@@ -155,7 +156,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34][e.k]!
     shadow(e.x, e.y + w * 0.34, w * 0.34)
     if (e.k === 10) foe(e.chest === 3 ? 10 : 9, e.x, e.y, w)
-    else drawFoe(g,e,b,reduced)
+    else drawFoe(g, e, b, reduced)
     if (e.k === 10)
       text(
         e.x,
@@ -236,10 +237,7 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
   }
   for (const coin of b.coins) {
     if (!b.visible(coin)) continue
-    const w = 3.4 + Math.sin(now * 5 + coin.x) * 0.6
-    dot(coin, w + 1, '#67390e', '#110c05')
-    dot(coin, w, '#e8aa38', '#fff2a6', 0.9)
-    dot({ x: coin.x - 1, y: coin.y - 1 }, 1.1, '#fffae0')
+    drawCoin(g, coin, p, now, reduced)
   }
   if (b.item('B1'))
     for (const e of b.mobs) {
@@ -276,7 +274,8 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     if (v.type === 3) poisonEffect(g, v, now, reduced)
     else if (v.type === 4) windEffect(g, v, now, reduced)
     else if (v.type === 5) shadowEffect(g, v, now, reduced)
-    else if (v.type === 6 && v.style !== 'claw' && !impact(g,v,now,reduced)) enemyEffect(g, v, now, reduced)
+    else if (v.type === 6 && v.style !== 'claw' && !impact(g, v, now, reduced))
+      enemyEffect(g, v, now, reduced)
   }
   // Project the danger zone on the floor. Keep the actors, countdown and hit point above it.
   for (const e of b.mobs) if (e.warn) danger(g, e, now)
@@ -316,21 +315,33 @@ export function paint(g: CanvasRenderingContext2D, b: Battle, art: Atlas, reduce
     60,
   )
   if (b.win && b.boss) {
-    if (!reduced) drawFoe(g,b.boss,b,false,ending)
+    if (!reduced) drawFoe(g, b.boss, b, false, ending)
     return
   }
   for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced)
   for (const e of b.mobs) warning(e)
+  if (b.collection && now - b.collection.last < 0.54) {
+    const { amount, last, pulse } = b.collection
+    const t = (now - last) / 0.54
+    const x = p.x + (p.x - cam.x > 557 ? -43 : 43)
+    const y = Math.max(cam.y + 48, p.y - 26 - (reduced ? 0 : 10 * t))
+    if (!reduced) collectLight(g, p, (now - pulse) / 0.32)
+    g.save()
+    g.globalAlpha = Math.min(1, 4 * (1 - t))
+    drawCoin(g, { x: x - 14, y: y - 2, pulled: false }, p, 0, true)
+    text(x + 5, y, '+' + amount, '#ffe699', 12)
+    g.restore()
+  }
   dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
   if (!reduced)
     for (const v of b.visuals)
-      if (v.text && (v.type === 7 || Math.hypot(v.x - p.x, v.y - p.y) > 16))
+      if (v.text && Math.hypot(v.x - p.x, v.y - p.y) > 16)
         text(
           // Separate successive thunder hits (85 ms apart) from the column and each other.
           v.x + (v.volt ? (v.x > cam.x + 590 ? -24 : 24) : 0),
           v.y - 15 - (now - v.start) * (v.volt ? 170 : 48),
           v.text,
-          v.type === 7 ? '#ffdc82' : '#fff',
-          v.type === 7 ? 14 : 12,
+          '#fff',
+          12,
         )
 }
