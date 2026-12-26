@@ -1,7 +1,8 @@
 import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
 import { BRAKE_MS, CRUISE_MS, LEAD_MS } from './reading.ts'
-import { growth, lossXP, yieldXP, progress } from './growth.ts'
+import { costFor, growth, lossXP, yieldXP, progress } from './growth.ts'
+import { gearStatus } from './gear-status.ts'
 import {
   elements,
   modeName,
@@ -20,7 +21,7 @@ import {
 } from './state.ts'
 import type { Gem, Mode, Run, WaveStats } from './state.ts'
 import { cashback, price, refreshFee, spinCost, nudgeCost } from './prep.ts'
-import { materials, visibleBench, qualityOf, ready } from './inventory.ts'
+import { materials, qualityOf } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
 import { btn, gem } from './icons.ts'
@@ -53,9 +54,10 @@ const gearCells: Record<string, number> = {
   G5: 23,
   G6: 22,
 }
-export function gearArt(id: string) {
+export function gearArt(id: string, quoteGold?: number) {
   const n = gearCells[id]!
-  return `<i data-gear="${id}" class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
+  const quote = quoteGold === undefined ? '' : ` data-quote-gold="${quoteGold}"`
+  return `<i data-gear="${id}"${quote} class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
 }
 export const icon = (i: number | Gem) => gem(i, 'insignia')
 const coin = icon(9)
@@ -75,7 +77,7 @@ function openingTip(s: Run, u: Station) {
   if (s.slots.some(Boolean)) return '准备就绪，点击出发'
   if (s.bag.some(Boolean)) return '点击或拖动元素上阵'
   if (u.bench.some(Boolean)) return '拖至出战位或点格撤下'
-  return '点落地元素入库 · 右键吞噬'
+  return '<i class="mouse-only">点击入库 · 右键放入吞噬台</i><i class="touch-only">轻触入库 · 长按查看</i>'
 }
 function shelf(s: Run, u: Station) {
   if (!s.done)
@@ -181,15 +183,26 @@ export function landingSpot(id: number) {
     tilt: ((id * 23) % 33) - 16,
   }
 }
+export function traitGems(g: Gem) {
+  const facets = g.aff.map((a) => `<i class="q${a.q}"></i>`).join('')
+  return `<span class="trait-gems" aria-hidden="true">${facets}</span>`
+}
+
+function gemName(g: Gem) {
+  return rarities[qualityOf(g)] + ' ' + label(g) + '，词条 ' + g.aff.map((a) => rarities[a.q]).join('、')
+}
+
 function prizes(s: Run, u: Station, reveal: boolean) {
   const list = unclaimed(s, u)
+  // Draw back to front without mutating the tray, the landing points or reveal timing.
   const drops = list
-    .map((g, i) => {
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => qualityOf(a.g) - qualityOf(b.g) || b.i - a.i)
+    .map(({ g, i }) => {
       const { x, h, tilt } = landingSpot(g.id)
       const q = qualityOf(g)
-      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${label(g)} · ${rarities[q]}，左键入库，右键吞噬" class="prize q${q} ${reveal && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g)}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
+      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${gemName(g)}${g.lock ? ' 已锁定' : ''}，点击入库，可拖入吞噬台" class="prize q${q} ${reveal && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g)}${traitGems(g)}${g.lock ? lockMark(true) : ''}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
     })
-    .reverse()
     .join('')
   return `<div class="floor" aria-label="掉落元素">${drops}${list.length ? '<small>× ' + list.length + '</small>' : ''}</div>`
 }
@@ -267,12 +280,13 @@ function machine(s: Run, u: Station, reveal: boolean) {
      ? seq(6)
          .map((i) => {
            const o = s.owned[i]
+           const inactive = o && gearStatus(s, o.id).state === 'inactive'
            return btn(
              o ? gearArt(o.id) : '＋',
              o ? 'sell ' + i : 'emptyGear',
-             'gear-cell',
+             'gear-cell' + (inactive ? ' dormant' : ''),
              busy || !o,
-             o ? gears[o.id]!.name : '装备位 ' + (i + 1),
+             o ? gears[o.id]!.name + (inactive ? '，未激活' : '') : '装备位 ' + (i + 1),
            )
          })
          .join('')
@@ -286,8 +300,8 @@ function machine(s: Run, u: Station, reveal: boolean) {
 function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const bench = place === 'bench',
     slot = place === 'slots'
-  const desc = bench ? (i === 1 ? '主体' : '材料') : (slot ? '出战位' : '仓位') + (i + 1)
-  const name = g ? desc + ' ' + rarities[qualityOf(g)] + ' ' + label(g) + (g.lock ? ' 已锁定' : '') : desc
+  const desc = bench ? '吞噬主体' : (slot ? '出战位' : '仓位') + (i + 1)
+  const name = g ? desc + ' ' + gemName(g) + (g.lock ? ' 已锁定' : '') : desc
   const selected = g && !bench ? u.bench.indexOf(g.id) : -1
   const fresh = g && !bench && s.fresh.includes(g.id)
   const cl = [
@@ -296,46 +310,62 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
     fresh ? 'recent' : '',
     selected >= 0 ? 'selected' : '',
   ].join(' ')
-  return `<button type="button" class="${cl}" data-do="${bench ? 'unset ' + i : g ? 'gem ' + g.id : 'blank ' + place + i}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>
- ${g ? icon(g) + '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' + (g.lock ? lockMark(true) : '') + (fresh ? '<em>✦</em>' : '') + (selected >= 0 ? '<u>' + (selected === 1 ? '主' : '材') + '</u>' : '') : bench ? desc : slot ? '+' : ''}</button>`
+  const action = bench ? 'unset ' + i : g ? 'gem ' + g.id : 'blank ' + place + i
+  const face = g
+    ? [
+        icon(g),
+        traitGems(g),
+        '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>',
+        g.lock ? lockMark(true) : '',
+        fresh ? '<em>✦</em>' : '',
+        selected >= 0 ? '<u>' + (selected === 1 ? '主' : '材') + '</u>' : '',
+        slot ? '<span class="skill-name">' + skill(g) + '</span>' : '',
+      ].join('')
+    : bench
+      ? '主体'
+      : slot
+        ? '+'
+        : ''
+  return `<button type="button" class="${cl}" data-do="${action}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>${face}</button>`
 }
-function vault(s: Run, u: Station) {
-  const base = find(s, u.bench[1]),
-    ok = ready(s, u.bench)
-  const parts = materials(u.bench)
-    .map((id) => find(s, id)!)
-    .filter(Boolean)
+function altar(s: Run, u: Station) {
+  const base = find(s, u.bench[1])
+  const target = tile(s, u, 'bench', 1, base)
+  if (!base)
+    return `<div class="forgebox parchment waiting">${target}
+      <div class="offering"><strong>吞噬台 · 先放主体</strong><small>将要培养的元素拖到这里</small></div></div>`
+
+  const parts = materials(u.bench).flatMap((id) => find(s, id) ?? [])
   const gain = parts.reduce((n, g) => n + yieldXP(g), 0)
   const loss = parts.reduce((n, g) => n + lossXP(g), 0)
-  const next = base && growth(base, gain)
-  const tip =
-    base && next
-      ? (next.l > base.l ? '→ ' : '') +
-        'Lv.' +
-        next.l +
-        ' ' +
-        progress({ ...base, ...next })
-          .replace('经验 ', '')
-          .replace('增幅 ', '')
-      : '中间为主'
-  const sockets = visibleBench(u.bench)
+  const result = { ...base, ...growth(base, gain) }
+  const needed = costFor(base.l)
+  const current = base.xp % needed
+  const projection = progress(result)
+  const level = 'Lv.' + base.l + (result.l > base.l ? ' → ' + result.l : '')
+  const hint = s.tray.includes(base) ? '拖入即吞噬 · 点主体放回地面' : '拖入即吞噬 · 点主体撤下'
   const review = parts.length
-    ? btn('材料 ×' + parts.length, 'ingredients', 'ingredients', false, '查看或撤回材料')
-    : '吞噬'
+    ? btn('材料 ×' + parts.length, 'ingredients', 'ingredients', false, '查看待确认材料')
+    : btn('填充', 'fill', 'sky', false, '选择自动填充目标')
+  return `<div class="forgebox parchment">${target}
+    <div class="offering">
+      <strong>${skill(base)} ${level} <span>${projection}</span></strong>
+      <div role="meter" aria-label="当前进度" aria-valuenow="${current}" aria-valuemin="0" aria-valuemax="${needed}" aria-valuetext="${progress(base)}" style="--held:${(100 * current) / needed}%;--projected:${Math.min(100, (100 * (current + gain)) / needed)}%"></div>
+      <small>${parts.length ? '待确认 · +' + gain + ' 经验' + (loss ? ' · 损失 ' + loss : '') : hint}</small>
+    </div>
+    ${review}
+  </div>`
+}
+function vault(s: Run, u: Station) {
   return `<section class="vault">
  <div class="pack parchment">
  <div class="trim"><strong>元素仓库</strong><small>${s.bag.filter(Boolean).length}/36</small>
  <div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
- <div class="stations">
- <div class="forgebox parchment"><div class="trim">${review} <small>${tip}</small></div>
- <div class="sockets">${sockets.map((i) => tile(s, u, 'bench', i, find(s, u.bench[i]!))).join('')}</div>
- <div class="forge-actions">${base ? btn('填充', 'fill', 'sky') : ''}${btn('吞噬' + (ok ? ' +' + gain + (loss ? ' (损' + loss + ')' : '') : ''), 'merge', 'sun', !ok)}</div></div>
- <div class="team parchment"><div class="trim">${icon(12)}出战元素</div>
- <div class="sockets">${s.slots.map((g, i) => tile(s, u, 'slots', i, g)).join('')}</div>
- <div class="skill-names">${s.slots.map((g) => '<span>' + (g ? skill(g) : '待上阵') + '</span>').join('')}</div>
- </div></div></section>`
+ <div class="team parchment"><div class="trim"><span>出战</span><span>元素</span></div>
+ <div class="sockets">${s.slots.map((g, i) => tile(s, u, 'slots', i, g)).join('')}</div></div>
+ ${altar(s, u)}</section>`
 }
 export function station(s: Run, u: Station, reveal = false) {
   const guide = u.lesson

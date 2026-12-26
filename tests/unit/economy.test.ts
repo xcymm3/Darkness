@@ -109,7 +109,7 @@ test('通关首领和阵亡不结算战备金币或利息', () => {
 
 test('序章前三波零拾取也能完成购买与进化，固定补给不叠加普通波金币', () => {
   const p = { ...empty(), active: start(315, 'lesson', 'prologue') }
-  for (const grant of [45, 10, 0]) {
+  for (const grant of [15, 40, 0]) {
     const step = new Lesson(p.active)
     while (step.step !== 'move') assert.ok(step.act(step.command))
     const before = p.active.gold

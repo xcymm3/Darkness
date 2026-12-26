@@ -1,4 +1,5 @@
 import { aspect, branch, modeText, patternText, traitText } from './growth.ts'
+import { compareEvolution } from './evolution.ts'
 import { fullscreenButton } from './viewport.ts'
 import { VERSION } from './version.ts'
 import type { Lesson } from './tutorial.ts'
@@ -49,17 +50,29 @@ export function description(g: Gem, fallback: string) {
 export function evolutionPage(s: Run) {
   const pending = s.evolution!
   const g = find(s, pending.id)!
-  return `<section class="evolution"><small>${rarities[g.quality]} · ${label(g)}　/　保留 ${terms(g)}</small>
-  <h1>选择进化方向</h1>
-  <p>技能与第二条词条一起获得 · 选择后本局固定</p>
-  <div>${branch(g)
-    .paths.map((form, i) => {
-      const preview = { ...g, ...form, evolution: i }
-      const detail = description(preview, g.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
-      return `<article class="q${g.quality}">${gem(preview)}<h2>${form.name}</h2><p>${detail}</p>
-    ${traitLine(pending.choices[i]!)}${btn('选择' + form.name, 'evolve ' + i, 'gold')}</article>`
+  const options = branch(g).paths.map((_, i) => compareEvolution(s, g, i))
+  return `<section class="evolution">
+  <div class="evo-heading"><h1>选择进化方向</h1>
+    <span>${rarities[g.quality]} · ${label(options[0]!.before)} → Lv.${g.l}</span>
+    <span>保留　${terms(g)}</span></div>
+  <div class="evo-options">${options
+    .map(({ after, choice, name, rows }, i) => {
+      const detail = description(after, after.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
+      const metrics = rows
+        .map(
+          ([heading, from, to]) =>
+            `<div><dt>${heading}</dt><dd>${from}</dd><dd class="${from === to ? '' : 'changed'}">${to}</dd></div>`,
+        )
+        .join('')
+      return `<article class="q${g.quality}">
+        <div class="evo-skill">${gem(after)}<h2>${name}</h2><p>${detail}</p></div>
+        <dl>${metrics}</dl>
+        <div class="evo-trait">新增　${traitLine(choice)}</div>
+        ${btn('选择' + name, 'evolve ' + i, 'gold')}</article>`
     })
-    .join('')}</div></section>`
+    .join('')}</div>
+    <p>${options[0]!.equipped ? '按当前阵容' : '按单独上阵、无装备'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
+  </section>`
 }
 export const cards = (s: Run) =>
   s.cards
@@ -95,6 +108,11 @@ export class Panel {
   }
   home(p: Profile) {
     const s = p.active
+    const phase = s && (s.phase === 'fight' ? '从波初继续' : s.phase === 'choose' ? '选择强化'
+      : s.evolution ? '选择进化' : s.feeding?.parts.length ? '核对吞噬' : '战备中')
+    const progress = !s ? '炼金温室 · 六档难度' : s.elementVersion
+      ? stageName(s) + ' · 第 ' + (s.done + 1) + ' / ' + waveLimit(s) + ' 波 · ' + phase
+      : '旧局 · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波'
     return `<section class="home">${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
   <div class="menu">
     <div class="kicker">DARKNESS</div>
@@ -104,7 +122,7 @@ export class Panel {
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
       ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('开发者选项', 'developerOptions')}
     </nav>
-    <small>水晶 ${p.crystal}　·　${s ? stageName(s) + ' · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波' : '炼金温室 · 六档难度'}</small>
+    <small>水晶 ${p.crystal}　·　${progress}</small>
   </div></section>`
   }
   selection(level: number, profile: Profile) {

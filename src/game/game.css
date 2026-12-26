@@ -5,6 +5,8 @@
 @import './exchange.css';
 @import './landscape.css';
 @import './handheld.css';
+@import './evolution.css';
+@import './feeding.css';
 * {
   box-sizing: border-box;
 }

@@ -69,9 +69,13 @@ export function spotlight(app: HTMLElement, lesson: Lesson, spinning: boolean) {
   const aff =
     lesson.target && ['read', 'fire', 'ice', 'result'].includes(lesson.step) ? terms(lesson.target) : ''
   const acknowledge = lesson.command === 'lessonNext'
-  const next = acknowledge
-    ? btn(lesson.step === 'sale' ? '知道了，保留装备' : '下一步', 'lessonNext', 'gold')
-    : ''
+  const label =
+    lesson.step === 'sale'
+      ? '知道了，保留装备'
+      : lesson.step === 'legacyConfirm'
+        ? '确认吞噬已选材料'
+        : '下一步'
+  const next = acknowledge ? btn(label, 'lessonNext', 'gold') : ''
   note.innerHTML =
     '<div class="lesson-halo"></div><aside role="status" id="lesson-tip"><small>✦ 序章 · 第 ' +
     (lesson.run.done + 1) +
@@ -103,6 +107,8 @@ export function spotlight(app: HTMLElement, lesson: Lesson, spinning: boolean) {
       height: view.height - top - parseFloat(pad.paddingBottom),
     }
     tip.style.maxWidth = Math.min(frame.width, Math.max(186, frame.width * 0.45)) + 'px'
+    tip.style.maxHeight = frame.height + 'px'
+    tip.style.overflowY = tip.scrollHeight > frame.height ? 'auto' : 'visible'
     const p = placeGuide(r, { width: tip.offsetWidth, height: tip.offsetHeight }, frame)
     Object.assign(halo.style, {
       left: r.left - 4 + 'px',

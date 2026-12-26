@@ -124,7 +124,6 @@ dialog > .gear-art {
 }
 .columns,
 .vault,
-.stations,
 .pack,
 .shelf,
 .forgebox,
@@ -135,13 +134,10 @@ dialog > .gear-art {
   gap: var(--gapS);
 }
 .columns {
-  grid-template-columns: 20fr 34fr 46fr;
+  grid-template-columns: 18fr 37fr 45fr;
 }
 .vault {
-  grid-template-rows: 58fr 42fr;
-}
-.stations {
-  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 62fr) minmax(0, 19fr) minmax(0, 19fr);
 }
 .station .parchment {
   overflow: hidden;
@@ -222,7 +218,7 @@ dialog > .gear-art {
   font-size: 1.05em;
 }
 .station .pack {
-  grid-template-rows: 18% minmax(0, 1fr);
+  grid-template-rows: 14% minmax(0, 1fr);
 }
 .pack .trim {
   justify-content: flex-start;
@@ -248,10 +244,9 @@ dialog > .gear-art {
 }
 .pack .pockets {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-  padding: var(--padS);
-  gap: clamp(3px, 0.8dvmin, 11px);
+  grid-template: repeat(6, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+  padding: calc(var(--padS) * .7);
+  gap: clamp(3px, 0.65dvmin, 9px);
 }
 .station .socket {
   padding: 0;
@@ -320,57 +315,111 @@ dialog > .gear-art {
   outline-offset: 1px;
   filter: brightness(1.4);
 }
-.station .forgebox,
 .station .team {
-  grid-template-rows: 25% minmax(0, 1fr) 29%;
+  grid-template-columns: 13% minmax(0, 1fr);
+  background: radial-gradient(ellipse at 50% 140%, #412026, #0c1115 76%);
 }
-.stations .trim {
+.team .trim {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.22;
+  color: #ffdea9;
+  border-bottom: none;
+  border-right: 1px solid #916650;
   font-size: 1em;
 }
-.stations .sockets,
-.skill-names {
+.team .sockets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
   gap: var(--gapS);
-  padding: 0 var(--padS);
-}
-.sockets .socket {
-  width: 100%;
-  aspect-ratio: 1;
-  max-height: 100%;
+  padding: calc(var(--padS) * .75);
   min-height: 0;
 }
-.forgebox .sockets {
-  grid-template-columns: 1fr 1fr 1fr;
+.station .team .socket:not(.vacant) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  padding-right: .38em;
 }
-.forgebox .socket:nth-child(2) {
-  outline-offset: 1px;
+.team .skill-name {
+  color: #fff1da;
+  letter-spacing: 0;
+  font-size: .82em;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
 }
-.forgebox .socket.vacant,
-.heat {
-  font-size: 0.82em;
-}
-.forge-actions {
-  display: flex;
-  gap: 0.35em;
-  padding: 0 var(--padS) var(--padS);
-}
-.forge-actions button {
-  flex: 1;
-}
-.station .forge-actions .sun {
-  flex: 2;
-}
-.team .skill-names {
-  font-size: 0.78em;
-  line-height: 1.08;
-  text-align: center;
-  letter-spacing: -0.04em;
-  padding-bottom: var(--padS);
-}
-.team .socket.vacant {
+.station .team .socket.vacant {
   font-size: 1.5em;
+  border-color: #8a6154;
+  color: #be9672;
+  background: #180f14;
+}
+.station .team .socket .insignia {
+  width: 98%;
+  height: 92%;
+  justify-self: center;
+}
+.station .forgebox {
+  grid-template-columns: min(18%, 11dvmin) minmax(0, 1fr) auto;
+  align-items: center;
+  padding: calc(var(--padS) * .75);
+  gap: var(--gapS);
+  background: linear-gradient(105deg, #172626, #050e10);
+}
+.station .forgebox:has(.drop-here) {
+  background: linear-gradient(105deg, #574124, #192c2e);
+  box-shadow: inset 0 0 .8em #ffca7399;
+}
+.forgebox .socket {
+  height: 100%;
+  outline: 1px solid #d3b377;
+}
+.station .forgebox .socket.vacant {
+  background: radial-gradient(circle, #36261c, #0d1314);
+  color: #ffdda0;
+  border: 1px dashed #deb17f;
+  box-shadow: inset 0 0 0 2px #100b09;
+  outline: none;
+  font-size: .92em;
+}
+.forgebox .offering {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .26em;
+  line-height: 1.15;
+  min-width: 0;
+}
+.offering strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffe4b2;
+  font-size: .94em;
+}
+.offering strong span,
+.offering small {
+  font-size: .82em;
+  color: #bad3c9;
+}
+.offering [role='meter'] {
+  height: max(5px, .44em);
+  border-radius: 3px;
+  background: linear-gradient(to right, #70d5c4 var(--held), #ffce7f var(--held) var(--projected), #273637 var(--projected));
+  outline: 1px solid #01090c;
+  pointer-events: none;
+}
+.station .forgebox > :is(.sky, .ingredients) {
+  height: 88%;
+  max-height: 3.4em;
+  min-width: 4em;
+  padding: 0 .6em;
+  font-size: .87em;
+}
+.station .forgebox .ingredients {
+  background: #352117;
+  color: #ffe4af;
+  border-color: #e0af70;
 }
 .spinning .recent {
   visibility: hidden;
@@ -467,13 +516,11 @@ dialog > .gear-art {
 .station .gone {
   color: #a99d87;
 }
-.station :is(.order, .forge-actions .sun) {
+.station .order {
   color: #080e10;
   background: #e9ddc7;
   border: 1px solid #f6ecd6;
   box-shadow: inset 0 0 0 1px #afa895;
-}
-.station .order {
   letter-spacing: 0;
 }
 .q0 {
@@ -535,17 +582,4 @@ dialog > .gear-art {
 }
 .station .socket.drop-here {
   outline: 3px solid var(--paper);
-}
-.station .forgebox .socket.vacant,
-.heat {
-  background: #e8dcc6;
-  color: #101718;
-  border: 1px solid var(--paper);
-  box-shadow: inset 0 0 0 2px #968a78;
-}
-.station .team .sockets {
-  gap: 0.45em;
-}
-.team .skill-names {
-  color: var(--paper);
 }

@@ -19,6 +19,7 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
     style: {},
     offsetWidth: 180,
     offsetHeight: 80,
+    contains: () => false,
     remove() {
       visible = false
     },

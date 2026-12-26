@@ -39,8 +39,14 @@ export function attachDrag(
     },
     opts,
   )
-  const under = (e: PointerEvent) =>
-    document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-zone]') ?? undefined
+  const under = (e: PointerEvent) => {
+    const el = document.elementFromPoint(e.clientX, e.clientY)
+    return (
+      el?.closest<HTMLElement>('[data-zone]') ??
+      el?.closest('.forgebox')?.querySelector<HTMLElement>('[data-zone="bench"]') ??
+      undefined
+    )
+  }
   app.addEventListener(
     'pointermove',
     (e) => {

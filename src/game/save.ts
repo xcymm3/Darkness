@@ -1,3 +1,4 @@
+import { reconcileFeed } from './feeding.ts'
 import { aspect, costFor, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
 import { goldRuleRewards, stockOffers } from './prep.ts'
@@ -187,6 +188,7 @@ export function validate(p: Profile) {
     // The prologue tracks its own cursor and bench separately.
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
     validateElements(s)
+    reconcileFeed(s)
     // Old 120–149 balances already earned one reward at the new price. Redeem
     // before the next action and append it so scripted claims retain their IDs.
     if (

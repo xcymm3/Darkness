@@ -95,7 +95,7 @@ export function collect(s: Run, id: number) {
     '奖励已领取',
   )
   const cell = s.bag.indexOf(null)
-  check(cell >= 0, '仓库已满，奖励仍在地面，可直接送入工作台')
+  check(cell >= 0, '仓库已满，奖励仍在地面，可直接送入吞噬台')
   moveGem(s, id, 'bag', cell)
 }
 export function stagePrize(s: Run, current: Bench, id: number): Bench {

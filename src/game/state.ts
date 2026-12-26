@@ -199,10 +199,11 @@ export type Payline = {
 }
 export type Run = {
   elementVersion: 2
+  feeding?: { base: number; parts: number[] }
   evolution?: { id: number; choices: [Trait, Trait] }
   difficulty: number
   mode: Mode
-  guide?: { cursor: number; bench: [number, number, number, ...number[]] }
+  guide?: { version?: 2; cursor: number; bench: [number, number, number, ...number[]] }
   id: string
   seed: number
   rng: Record<string, number>
@@ -281,7 +282,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
     mode,
     elementVersion: 2,
     difficulty,
-    ...(mode === 'prologue' ? { guide: { cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
+    ...(mode === 'prologue' ? { guide: { version: 2 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
     seed,
     rng: {},

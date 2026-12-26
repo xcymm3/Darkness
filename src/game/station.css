@@ -308,28 +308,8 @@
   .station .readout {
     font-size: 0.85em;
   }
-  .station .sockets {
-    gap: 5px;
-  }
-  .team .skill-names {
-    font-size: 0.83em;
-  }
   .station .sun small {
     font-size: 0.8em;
-  }
-  .stations .sockets .socket {
-    height: 92%;
-    aspect-ratio: auto;
-  }
-  .station .socket:nth-child(2) {
-    max-height: 100%;
-  }
-  .forge-actions {
-    padding-top: 2px;
-  }
-  .station .forgebox .socket:nth-child(2) {
-    height: 92%;
-    outline-offset: 0;
   }
   .lamps i {
     width: 1.3dvmin;
@@ -366,9 +346,6 @@
   .station .pockets {
     gap: 2px;
   }
-  .stations .sockets {
-    gap: 4px;
-  }
   .ribbon strong {
     font-size: 1.05em;
   }
@@ -392,15 +369,6 @@
   .station .socket b {
     font-size: 9px;
   }
-  .station .socket small {
-    font-size: 9px;
-  }
-  .station .skill-names {
-    font-size: 9px;
-  }
-  .station .forge-actions small {
-    font-size: 9px;
-  }
   .station .shelf > .sky {
     font-size: 0.95em;
   }
@@ -418,11 +386,6 @@
   display: none;
 }
 @media (max-width: 730px) and (max-height: 730px) {
-  .team .skill-names {
-    gap: 0;
-    padding-inline: 1px;
-    letter-spacing: -0.065em;
-  }
   .station .pin {
     right: 0;
     top: 0;
@@ -446,9 +409,6 @@
   .station .pin svg {
     width: 1.1em;
     height: 1.1em;
-  }
-  .team .skill-names {
-    gap: 0;
   }
 }
 @media (min-aspect-ratio: 21/10), (max-aspect-ratio: 10/21) {
@@ -651,6 +611,15 @@
 .first-guide b {
   letter-spacing: 0.17em;
 }
+.first-guide i {
+  font-style: normal;
+}
+@media (hover: hover) {
+  .first-guide .touch-only { display: none; }
+}
+@media (hover: none) {
+  .first-guide .mouse-only { display: none; }
+}
 .first-guide {
   border-top: 1px solid #847964;
   background: #112527;
@@ -724,6 +693,18 @@
 .flight .insignia {
   width: 76%;
   height: 76%;
+  pointer-events: none;
+}
+.station .prize svg:not(.insignia),
+.flight[data-prize] svg:not(.insignia) {
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  width: 35%;
+  height: 35%;
+  color: #fff4da;
+  background: #071519;
+  border-radius: 50%;
   pointer-events: none;
 }
 .station .prize b,
@@ -800,11 +781,51 @@
 .station .prize.q3:after {
   content: '✦';
   position: absolute;
-  left: 3%;
-  bottom: 0;
-  color: #ffab42;
+  top: 0;
+  left: 50%;
+  translate: -50% -40%;
+  line-height: 1;
+  color: #ffcf86;
   text-shadow: 0 0 0.3em #ff5b00;
+  pointer-events: none;
 }
+/* The frame belongs to the element. Each facet retains its own independent quality. */
+.trait-gems {
+  position: absolute;
+  display: flex;
+  gap: .28em;
+  bottom: .15em;
+  left: .25em;
+  pointer-events: none;
+}
+.trait-gems i {
+  width: max(5px, .44em);
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: linear-gradient(120deg, #ffffffbf, transparent 52%), var(--glow);
+  box-shadow: 0 0 0 1px #060811, 0 0 .23em var(--lit);
+}
+.prize .trait-gems {
+  left: 50%;
+  bottom: -1px;
+  translate: -50% 0;
+}
+.trait-gems .q2 {
+  background-color: #ca6bff;
+  box-shadow: 0 0 0 1px #210c46, 0 0 .45em .12em #ae34f5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trait-gems .q2 {
+    animation: amethyst 2.5s ease-in-out infinite;
+  }
+}
+@keyframes amethyst {
+  50% { filter: brightness(1.5); }
+}
+.flight .skill-name, .ghost .skill-name {
+  display: none;
+}
+
 .station .pity {
   align-items: center;
   min-height: 0;
@@ -836,6 +857,7 @@
   font-weight: 800;
 }
 .station .gear-cell {
+  position: relative;
   border: 1px solid #867661;
   background: #0a1b20;
   color: #847e74;
@@ -848,6 +870,22 @@
 .station .gear-cell .gear-art {
   width: 93%;
   height: 93%;
+}
+.station .gear-cell.dormant .gear-art {
+  filter: grayscale(1);
+  opacity: .62;
+}
+.gear-cell.dormant::after {
+  content: '';
+  position: absolute;
+  bottom: 2%;
+  right: 2%;
+  width: 27%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #d1d5d6;
+  background: linear-gradient(-45deg, #111b25 42%, #d1d5d6 43% 57%, #111b25 58%);
+  pointer-events: none;
 }
 .path-art {
   position: relative;
@@ -903,15 +941,6 @@
     transform: translateY(0);
   }
 }
-.station .forgebox .trim small {
-  font-size: 0.68em;
-  color: #dfc392;
-  margin-left: 0.45em;
-}
-.station .forge-actions .sun small {
-  font-size: 0.77em;
-  color: inherit;
-}
 @media (max-height: 520px), (max-width: 520px) {
   .casing .window {
     grid-template-rows: minmax(0, 1fr) 20%;
@@ -950,40 +979,6 @@
 .trait {
   color: var(--glow);
 }
-.station .forgebox .trim {
-  padding-inline: 0.18em;
-  gap: 0.2em;
-  white-space: nowrap;
-  letter-spacing: 0;
-}
-.station .forgebox .trim small {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.station .forgebox .ingredients {
-  font-size: 0.77em;
-  line-height: 1;
-  padding: 0.12em 0.44em;
-  background: #173030;
-  border: 1px solid #b59467;
-  color: #ffe4af;
-  height: 95%;
-}
-.station .forgebox .socket[data-index='1'] {
-  outline: 1px solid #d3b377;
-}
-.station .forgebox .socket[data-index='1']:not(.vacant)::after {
-  content: '主';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  font-size: 0.7em;
-  color: #fff2c0;
-  border-radius: 0.15em;
-  padding: 0 0.12em;
-  background: #5b3220;
-  pointer-events: none;
-}
 .station .fee small {
   font-size: 0.74em;
   color: #91dfc5;
@@ -1019,70 +1014,4 @@
 }
 .ingredient .trait {
   font-size: 0.9em;
-}
-.forgebox .forge-actions button {
-  white-space: nowrap;
-  padding-inline: 0.1em;
-}
-.garden .evolution {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: min(95%, 139dvmin);
-  max-height: 100%;
-  text-align: center;
-  color: #f6e4cb;
-  font-size: clamp(12px, 2.8dvmin, 28px);
-  gap: 1.4dvmin;
-  overflow: auto;
-  padding: 1.5dvmin;
-}
-.garden .evolution :is(h1, h2, p) {
-  margin: 0;
-}
-.garden .evolution h1 {
-  font: 900 6dvmin/1.2 var(--display);
-  letter-spacing: 0.13em;
-}
-.evolution > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4dvmin;
-  width: 100%;
-}
-.evolution article {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2dvmin;
-  padding: 3dvmin 2dvmin;
-  border: 1px solid var(--glow);
-  border-radius: 0.4em;
-  box-shadow:
-    inset 0 0 2em #000,
-    inset 0 0 0 4px #071011,
-    inset 0 0 0 5px #715641;
-  background: radial-gradient(ellipse at top, #173639, #061012 73%);
-}
-.evolution h2 {
-  color: var(--glow);
-  font: 900 4.3dvmin/1.1 var(--display);
-}
-.evolution .gem {
-  width: 15dvmin;
-  height: 15dvmin;
-  filter: drop-shadow(0 0 0.45em var(--lit));
-}
-.evolution p {
-  color: #dcc9ae;
-}
-.evolution .trait {
-  font-weight: 700;
-}
-.evolution button {
-  margin-top: auto;
-  width: 90%;
-  min-height: clamp(36px, 10dvmin, 80px);
 }

@@ -22,10 +22,6 @@ export function moved(type: string, dx: number, dy: number) {
   return Math.hypot(dx, dy) >= (type === 'mouse' ? 6 : 10)
 }
 
-export function holdAction(prize: boolean, tutorialMain: boolean, zone?: string) {
-  return prize || (tutorialMain && (zone === 'bag' || zone === 'slots')) ? 'stage' : 'inspect'
-}
-
 type WebKitDocument = Document & {
   webkitFullscreenEnabled?: boolean
   webkitFullscreenElement?: Element

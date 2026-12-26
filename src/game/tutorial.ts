@@ -2,39 +2,40 @@ import { syncForm } from './growth.ts'
 import { gears } from './state.ts'
 import type { Run, Gem } from './state.ts'
 import { buy, choose, beginPrep, depart, evolve, merge, nudge, price, refill, spin } from './prep.ts'
-import { collect, moveGem, stageGem, type Bench } from './inventory.ts'
+import { collect, moveGem, type Bench } from './inventory.ts'
 
+const first = ['spin', 'collect', 'inspect', 'read', 'equip', 'go', 'move'] as const
+const feed = ['spin', 'collect', 'nudge', 'collect', 'main', 'fire', 'ice'] as const
+const second = ['evolve', 'result', 'go', 'move'] as const
+const third = ['spin', 'collect', 'equip', 'go', 'move'] as const
 const path = [
-  'spin',
-  'collect',
-  'inspect',
-  'read',
-  'equip',
-  'go',
-  'move',
+  ...first,
+  'choose',
+  ...feed,
+  ...second,
+  'refresh',
+  'inspectGear',
+  'buy',
+  'sale',
+  ...third,
+] as const
+
+// A pre-v0.19 save has a numeric cursor and may have paid for the shop already.
+// Finish the old sequence with its own grants; never reinterpret a purchase as a draw.
+const earlierPath = [
+  ...first,
   'choose',
   'refresh',
   'buy',
   'sale',
-  'spin',
-  'collect',
-  'nudge',
-  'collect',
-  'main',
-  'fire',
-  'ice',
-  'merge',
-  'evolve',
-  'result',
-  'go',
-  'move',
-  'spin',
-  'collect',
-  'equip',
-  'go',
-  'move',
+  ...feed,
+  'legacyConfirm',
+  ...second,
+  ...third,
 ] as const
-type Step = (typeof path)[number]
+type Step = (typeof path)[number] | (typeof earlierPath)[number]
+const route = (s: Run) => (s.guide?.version === 2 ? path : earlierPath)
+const grants = (s: Run) => (s.guide?.version === 2 ? [0, 15, 40] : [0, 45, 10])
 
 // The guided prologue fixes the first three boards, then continues with the same run and RNG.
 const boards = [
@@ -45,7 +46,6 @@ const boards = [
 const fire = { kind: 0, q: 0, bind: -1 }
 const ice = { kind: 2, q: 0, bind: -1 }
 const speed = { kind: 1, q: 0, bind: -1 }
-const grants = [0, 45, 10] as const
 
 export class Lesson {
   readonly run: Run
@@ -53,7 +53,7 @@ export class Lesson {
     this.run = run
   }
   get step(): Step {
-    return path[this.run.guide!.cursor]!
+    return route(this.run)[this.run.guide!.cursor]!
   }
   get bench(): Bench {
     return this.run.guide!.bench
@@ -62,10 +62,10 @@ export class Lesson {
     this.run.guide!.bench = value
   }
   get benchIndex() {
-    return this.step === 'main' ? 1 : this.step === 'fire' ? 0 : this.step === 'ice' ? 2 : -1
+    return this.staging ? 1 : -1
   }
   get staging() {
-    return this.benchIndex >= 0
+    return this.step === 'main' || this.step === 'fire' || this.step === 'ice'
   }
   acceptsDrop(id: number, index: number) {
     return this.staging && this.benchIndex === index && this.target?.id === id
@@ -97,6 +97,9 @@ export class Lesson {
         return 'collect ' + this.target!.id
       case 'inspect':
         return 'inspect ' + this.target!.id
+      case 'inspectGear':
+        return 'inspectGear'
+      case 'legacyConfirm':
       case 'read':
       case 'sale':
       case 'result':
@@ -122,6 +125,8 @@ export class Lesson {
     }
   }
   get selector() {
+    if (this.step === 'inspectGear') return '[data-do="buy 0"]'
+    if (this.step === 'legacyConfirm') return '[data-zone="bench"][data-index="1"]'
     if (this.step === 'sale') return '[data-do="sell 0"]'
     if (this.target && this.step !== 'collect') {
       const zone = this.step === 'main' || this.step === 'result' ? 'slots' : 'bag'
@@ -135,7 +140,8 @@ export class Lesson {
   act(input: string) {
     if (!this.accepts(input)) return false
     const s = this.run
-    switch (this.step) {
+    const step = this.step
+    switch (step) {
       case 'spin':
         spin(s, boards[s.done]!)
         this.reward(s.done === 2 ? 1 : 0, [s.done === 1 ? speed : fire])
@@ -151,11 +157,20 @@ export class Lesson {
         this.reward(0, [ice])
         break
       case 'main':
-      case 'fire':
-      case 'ice':
-        this.bench = stageGem(s, this.bench, this.target!.id)
+        this.bench = [0, this.target!.id, 0]
         break
-      case 'merge':
+      case 'fire':
+        merge(s, this.bench[1], [this.target!.id])
+        break
+      case 'ice': {
+        // Old saves can already have the fire material staged but not consumed.
+        const [staged, owner] = this.bench
+        merge(s, owner, staged ? [staged, this.target!.id] : [this.target!.id])
+        this.bench = [0, 0, 0]
+        if (!s.guide!.version) s.guide!.cursor++ // skip the obsolete merge prompt
+        break
+      }
+      case 'legacyConfirm':
         merge(s, this.bench[1], [this.bench[0], this.bench[2]])
         this.bench = [0, 0, 0]
         break
@@ -177,7 +192,7 @@ export class Lesson {
         buy(s, 0)
         break
     }
-    if ((this.step === 'spin' || this.step === 'nudge') && s.done) s.waves.at(-1)!.spins++
+    if ((step === 'spin' || step === 'nudge') && s.done) s.waves.at(-1)!.spins++
     s.guide!.cursor++
     return true
   }
@@ -198,7 +213,7 @@ export function finishGuidance(s: Run) {
     return
   }
   const report = s.waves.at(-1)!
-  report.clearGold = grants[s.done]!
+  report.clearGold = grants(s)[s.done]!
   s.gold += report.clearGold
   report.income += report.clearGold
   if (s.done === 1) {
@@ -216,7 +231,8 @@ export function validGuide(s: Run) {
   if (
     s.mode !== 'prologue' ||
     !Number.isInteger(g.cursor) ||
-    !path[g.cursor] ||
+    (g.version !== undefined && g.version !== 2) ||
+    !route(s)[g.cursor] ||
     !Array.isArray(g.bench) ||
     g.bench.length !== 3
   )
@@ -226,16 +242,22 @@ export function validGuide(s: Run) {
   if (
     s.phase !== phase ||
     (l.step === 'evolve') !== !!s.evolution ||
-    path.slice(0, g.cursor).filter((step) => step === 'move').length !== s.done ||
+    route(s)
+      .slice(0, g.cursor)
+      .filter((step) => step === 'move').length !== s.done ||
     s.waves.length !== s.done
   )
     return false
   if (['collect', 'inspect', 'read', 'equip', 'main', 'fire', 'ice', 'result'].includes(l.step) && !l.target)
     return false
+  const pendingFire = l.step === 'ice' && !g.version && !!s.bag[0]
+  if (l.step === 'ice' && !pendingFire && (s.bag[0] || s.slots[0]?.xp !== 1)) return false
+  if (l.step === 'fire' && (!s.bag[1] || s.slots[0]?.xp !== 0)) return false
+  if ((l.step === 'inspectGear' || l.step === 'buy') && s.stock[0] !== 'G1') return false
   const expected = [
-    l.step === 'ice' || l.step === 'merge' ? s.bag[0]?.id : 0,
-    ['fire', 'ice', 'merge'].includes(l.step) ? s.slots[0]?.id : 0,
-    l.step === 'merge' ? s.bag[1]?.id : 0,
+    pendingFire || l.step === 'legacyConfirm' ? s.bag[0]?.id : 0,
+    ['fire', 'ice', 'legacyConfirm'].includes(l.step) ? s.slots[0]?.id : 0,
+    l.step === 'legacyConfirm' ? s.bag[1]?.id : 0,
   ]
   return expected.every((id, i) => id !== undefined && g.bench[i] === id)
 }
@@ -249,16 +271,19 @@ export function guidance(lesson: Lesson): [string, string] {
         [
           '点击右侧铜环，花 10 金抽奖。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
           '抽价每轮重置。点击右侧铜环抽取一枚普通火弹。抽奖和微调都会让下次价格增加 5 金。',
-          `收到 ${grants[2]} 金教学补助。点击右侧铜环抽奖，本次固定获得稀有连锁闪电。`,
+          (s.guide!.version ? '' : `收到 ${grants(s)[2]} 金教学补助。`) +
+            '点击铜环，抽取一枚稀有的连锁闪电。',
         ][s.done]!,
       ]
     case 'collect':
       return [
         '收下' + ['火弹', lesson.target!.t === 1 ? '环绕冰球' : '普通火弹', '连锁闪电'][s.done]!,
         '点亮起的落地元素收入仓库。' +
-          (s.done === 1
-            ? '自由战备时也可右键或长按落地元素送入工作台。'
-            : '元素品质决定技能，词条品质单独随机。'),
+          (s.done === 2
+            ? '蓝框代表稀有元素，白宝石代表普通词条。两种品质独立随机。'
+            : s.done === 1
+              ? '这枚元素将用来培养出战的火弹。'
+              : '外框代表元素品质，底部宝石代表词条品质。'),
       ]
     case 'inspect':
       return ['查看词条', '鼠标悬停在仓库的火弹上，或在手机上按住约半秒，查看它的初始词条。']
@@ -271,15 +296,27 @@ export function guidance(lesson: Lesson): [string, string] {
       return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']
     case 'go':
       return s.done === 2
-        ? ['迎战庭主幻影', '点击「挑战首领」。躲开红色预警，击败幻影后保留所有收获，进入第 4 波。']
+        ? [
+            '迎战庭主幻影',
+            '点「挑战首领」。侧向躲开冲锋，离开红色预警区。胜利后保留构筑，从第 4 波起解除保护。',
+          ]
         : [
             '进入第 ' + (s.done + 1) + ' 波',
             '点「出发」，移动后开始计时。靠近金币自动拾取，序章前三波最低保留 1 点生命。',
           ]
     case 'choose':
-      return ['选择精打细算', `收到 ${grants[1]} 金教学补助。点「确认选择」。每轮前两次微调免费，仍会涨价。`]
+      return [
+        '选择精打细算',
+        `收到 ${grants(s)[1]} 金教学补助。点「确认选择」。每轮前两次微调免费，仍会涨价。`,
+      ]
     case 'refresh':
-      return ['刷新装备商店', '守住第一波后商店开放。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。']
+      return [
+        '刷新装备商店',
+        (s.guide!.version ? `收到 ${grants(s)[2]} 金教学补助。` : '') +
+          '商店与塔罗共用金币。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。',
+      ]
+    case 'inspectGear':
+      return ['查看磨刀石', '鼠标悬停在磨刀石上，或在手机上按住约半秒，查看装备价格和效果。']
     case 'buy':
       return ['买下磨刀石', `点击磨刀石，花 ${price(s, 'G1')} 金。${gears.G1!.desc}装备自动生效。`]
     case 'sale':
@@ -290,18 +327,28 @@ export function guidance(lesson: Lesson): [string, string] {
         '悬停或按住中列箭头预览，松开微调，移出取消。实线必中，虚线可能中，只奖新连线。这次免费，抽价仍从 15 涨到 20 金。',
       ]
     case 'main':
-      return ['放入吞噬主体', '把出战栏的火弹拖到工作台中间，或右键送入。主体决定系别、品质和技能。']
+      return ['放入吞噬主体', '把出战的火弹拖到吞噬台。也可右键送入，或长按后点「放为主体」。主体保留技能和词条。']
     case 'fire':
       return [
         '吞噬获得经验',
-        '将另一枚火弹拖到左侧材料格，或右键送入。一级材料提供 1 点经验，材料词条不会转移。',
+        '把仓库里的火弹拖到主体上，松手直接获得 1 点经验。材料词条不会转移，高价值材料需先确认。',
       ]
     case 'ice':
-      return ['放入异系材料', '把环绕冰球拖到右侧，或右键送入。任何系别、品质都能提供经验。']
-    case 'merge':
-      return ['升至二级', '点击「吞噬」。两枚材料提供 2 点经验，主体将迎来唯一一次进化。']
+      return [
+        '放入异系材料',
+        (lesson.bench[0] ? '已放入一枚火弹。' : '还差 1 点经验。') +
+          '把环绕冰球拖到同一枚主体上，火弹将升至二级。跨系吞噬不会改变主体的系别。',
+      ]
+    case 'legacyConfirm':
+      return [
+        '确认已选材料',
+        '上次选中的火弹与环绕冰球可提供 2 点经验。确认后将消耗这两枚材料，进入进化选择。',
+      ]
     case 'evolve':
-      return ['选择三重火弹', '选择方向会一起获得卡片上的第二条词条。这次选左边的三重火弹。']
+      return [
+        '选择三重火弹',
+        '进化方向与第二条词条一起获得，本局固定。选择三重火弹，下一波试试同时射出三枚火弹。',
+      ]
     case 'result':
       return [
         '核对进化结果',

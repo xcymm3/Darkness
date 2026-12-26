@@ -4,7 +4,7 @@ import { guidance, Lesson } from '../../src/game/tutorial.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { choose, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
 import { placeGuide } from '../../src/game/guide.ts'
-import { Panel, terms } from '../../src/game/pages.ts'
+import { evolutionPage, Panel, terms } from '../../src/game/pages.ts'
 import { empty, skill, start, nextMode, end } from '../../src/game/state.ts'
 import { validate } from '../../src/game/save.ts'
 import { play } from '../../scripts/play.ts'
@@ -80,6 +80,10 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
         'refresh',
         'pay',
         'buy 2',
+        'buy 0',
+        'inspectGear',
+        'evolve 1',
+        'merge',
         'sell 0',
         'lessonNext',
         'choose W1',
@@ -118,18 +122,12 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     step('gem 1', 'go')
     step('go', 'move')
     assert.equal(battle().time, 12)
-    assert.equal(s.waves[0]!.clearGold, 45)
-    assert.match(guidance(l)[1], /45 金教学补助/)
+    assert.equal(s.waves[0]!.clearGold, 15)
+    assert.match(guidance(l)[1], /15 金教学补助/)
     assert.deepEqual(s.options, ['E3', 'E2', 'W2'])
-    step('choose E3', 'refresh')
+    step('choose E3', 'spin')
     assert.deepEqual(s.stock, ['F2', 'G2', 'B1'])
-    step('refresh', 'buy')
-    assert.match(guidance(l)[1], /花 20 金/)
-    assert.deepEqual(s.stock, ['G1', 'G3', 'F1'])
-    step('buy 0', 'sale')
-    assert.equal(s.owned[0]?.paid, 20)
-    step('lessonNext', 'spin')
-    assert.equal(s.owned[0]?.id, 'G1')
+    assert.equal(s.owned.length, 0)
     step('pay', 'collect')
     step('collect 2', 'nudge')
     const gold = s.gold
@@ -144,13 +142,20 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.equal(l.acceptsDrop(2, 1), false)
     assert.ok(l.acceptsDrop(1, 1))
     step('stagePrize 1', 'fire')
-    assert.ok(l.acceptsDrop(2, 0))
+    assert.ok(l.acceptsDrop(2, 1))
+    assert.equal(l.acceptsDrop(2, 0), false)
+    assert.ok(s.bag.slice(0, 2).every((g) => g?.quality === 0 && g.aff[0]!.q === 0 && !g.xp && g.l === 1))
     step('stagePrize 2', 'ice')
-    assert.ok(l.acceptsDrop(3, 2))
-    assert.equal(l.act('merge'), false)
-    step('stagePrize 3', 'merge')
-    assert.deepEqual(l.bench, [2, 1, 3])
-    step('merge', 'evolve')
+    assert.equal(s.slots[0]?.xp, 1)
+    assert.equal(s.bag[0], null)
+    assert.deepEqual(l.bench, [0, 1, 0])
+    assert.ok(l.acceptsDrop(3, 1))
+    assert.equal(l.acceptsDrop(3, 2), false)
+    step('stagePrize 3', 'evolve')
+    assert.deepEqual(l.bench, [0, 0, 0])
+    assert.equal(s.bag[1], null)
+    assert.equal(s.slots[0]?.xp, 0)
+    assert.equal(s.waves[0]?.fusions, 2)
     step('evolve 0', 'result')
     assert.equal(s.slots[0]?.l, 2)
     assert.equal(skill(s.slots[0]!), '三重火弹')
@@ -160,10 +165,26 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     step('lessonNext', 'go')
     step('go', 'move')
     assert.equal(battle().time, 16)
-    assert.equal(s.waves[1]!.clearGold, 10)
-    assert.match(guidance(l)[1], /10 金教学补助/)
+    assert.equal(s.waves[1]!.clearGold, 40)
+    assert.match(guidance(l)[1], /40 金教学补助/)
+    assert.equal(l.step, 'refresh')
+    assert.deepEqual(s.stock, ['G2', 'B1', 'T1'])
+    step('refresh', 'inspectGear')
+    assert.equal(l.selector, '[data-do="buy 0"]')
+    assert.deepEqual(s.stock, ['G1', 'G3', 'F1'])
+    const beforeInspect = s.gold
+    step('inspectGear', 'buy')
+    assert.match(guidance(l)[1], /花 20 金/)
+    assert.equal(s.gold, beforeInspect)
+    step('buy 0', 'sale')
+    assert.equal(s.owned[0]?.paid, 20)
+    step('lessonNext', 'spin')
+    assert.equal(s.owned[0]?.id, 'G1')
     step('pay', 'collect')
     assert.equal(skill(s.tray[0]!), '连锁闪电')
+    assert.equal(s.tray[0]!.quality, 1)
+    assert.equal(s.tray[0]!.aff[0]!.q, 0)
+    assert.match(guidance(l)[1], /独立随机/)
     step('collect 4', 'equip')
     step('gem 4', 'go')
     step('go', 'move')
@@ -206,6 +227,101 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.equal(p.reports[0]?.end, '阵亡')
     const real = start(2, 'campaign', 'campaign')
     assert.deepEqual([real.gold, real.waves.length, real.owned.length, real.cards.length], [10, 0, 0, 0])
+  }
+})
+
+test('教程每一步都有唯一可用的高亮目标，三次拖放都对准同一枚吞噬主体', () => {
+  const ui = new Panel()
+  const p = { ...empty(), active: start(170, 'guide-targets', 'prologue') }
+  const counts = [0, 0, 0]
+  while (p.active.guide) {
+    const s = p.active
+    const l = (ui.lesson = new Lesson(s))
+    if (l.step === 'move') {
+      const b = new Battle(s)
+      b.win = b.over = true
+      b.finish(p)
+      continue
+    }
+    ui.bench = l.bench
+    const screen = s.phase === 'choose' ? ui.choose(s) : s.evolution ? evolutionPage(s) : ui.prep(s)
+    const buttons = screen.match(/<button\b[^>]*>/g) ?? []
+    const attrs = [...l.selector.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]!)
+    assert.ok(attrs.length)
+    const targets = buttons.filter(tag => attrs.every(a => tag.includes(a)))
+    assert.equal(targets.length, 1, l.step)
+    assert.doesNotMatch(targets[0]!, /\bdisabled\b/, l.step)
+    if (l.staging) {
+      const destination = buttons.filter(tag => tag.includes('data-zone="bench"'))
+      assert.equal(destination.length, 1)
+      assert.ok(destination[0]!.includes('data-index="' + l.benchIndex + '"'))
+    }
+    counts[s.done]!++
+    assert.ok(l.act(l.command))
+  }
+  assert.deepEqual(counts, [6, 11, 8])
+})
+
+test('旧序章保留已经购买的磨刀石、教学补助和待吞材料，不会重复扣款或吞噬', () => {
+  for (const staged of [0, 1, 2]) {
+    const p = { ...empty(), active: start(26, 'v018', 'prologue') }
+    delete p.active.guide!.version
+    const restore = () => {
+      p.active = validate(structuredClone(p)).active!
+      return new Lesson(p.active)
+    }
+    let l = restore()
+    function advance(until: Lesson['step']) {
+      for (let i = 0; i < 30 && l.step !== until; i++) {
+        assert.ok(l.act(l.command), l.step)
+        l = restore()
+      }
+      assert.equal(l.step, until)
+    }
+    const clearWave = () => {
+      advance('move')
+      const battle = new Battle(p.active)
+      battle.win = battle.over = true
+      battle.finish(p)
+      if (p.active.guide) l = restore()
+    }
+    clearWave()
+    assert.equal(l.step, 'choose')
+    assert.equal(p.active.gold, 45)
+    advance('fire')
+    assert.equal(p.active.gold, 5)
+    assert.equal(p.active.owned[0]?.paid, 20)
+    const guide = p.active.guide!
+    if (staged) {
+      // v0.18 stored both material IDs without spending them until confirmation.
+      guide.cursor = staged === 1 ? 17 : 18
+      guide.bench = [2, 1, staged === 2 ? 3 : 0]
+      l = restore()
+      assert.equal(l.step, staged === 1 ? 'ice' : 'legacyConfirm')
+      assert.equal(p.active.slots[0]?.xp, 0)
+      assert.equal(p.active.bag.filter(Boolean).length, 2)
+    }
+    advance('result')
+    assert.equal(skill(p.active.slots[0]!), '三重火弹')
+    assert.equal(p.active.bag.filter(Boolean).length, 0)
+    assert.equal(p.active.slots[0]?.l, 2)
+    assert.equal(p.active.slots[0]?.xp, 0)
+    assert.equal(p.active.waves[0]?.fusions, staged ? 1 : 2)
+    clearWave()
+    assert.equal(l.step, 'spin')
+    assert.equal(p.active.gold, 15)
+    clearWave()
+    assert.equal(p.active.phase, 'choose')
+    assert.equal(p.active.gold, 5)
+    assert.equal(p.active.guide, undefined)
+    assert.deepEqual(
+      p.active.owned.map((o) => o.id),
+      ['G1'],
+    )
+    assert.deepEqual(
+      p.active.waves.map((w) => w.clearGold),
+      [45, 10, 0],
+    )
   }
 })
 
@@ -266,6 +382,9 @@ test('旧版未完成存档维持原难度，失效的教学进度不能误入�
   Reflect.deleteProperty(p.active, 'mode')
   assert.equal(validate(p).active?.mode, 'classic')
   p.active = start(87, 'intro', 'prologue')
+  Object.assign(p.active.guide!, { version: 99 })
+  assert.throws(() => validate(p), /序章/)
+  p.active.guide!.version = 2
   p.active.guide!.cursor = 999
   assert.throws(() => validate(p), /序章/)
   delete p.active.guide

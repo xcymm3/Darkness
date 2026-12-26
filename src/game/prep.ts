@@ -290,6 +290,7 @@ export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
 }
 export function depart(s: Run) {
   check(s.phase === 'prep' && !s.evolution && s.slots.some(Boolean), '至少上阵一枚元素')
+  delete s.feeding
   s.phase = 'fight'
 }
 export function spin(s: Run, fixture?: number[]) {
@@ -372,13 +373,21 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
   return !!g && g.id !== base.id && !g.lock && !s.slots.includes(g) && find(s, g.id) === g
 }
-export function fill(s: Run, base: Gem, selected: number[]) {
+export type FillGoal = 'next' | 'max' | 'all'
+export function needsReview(g: Gem) {
+  return g.quality > 0 || g.aff.some((a) => a.q > 0) || g.l > 1 || g.xp > 0
+}
+export function fill(s: Run, base: Gem, selected: number[], goal: FillGoal = 'next') {
   const ids = [...selected]
-  let needed =
-    costFor(base.l) - (base.xp % costFor(base.l)) - ids.reduce((n, id) => n + yieldXP(find(s, id)!), 0)
+  let needed = costFor(base.l) - (base.xp % costFor(base.l))
+  if (goal === 'max') {
+    if (base.l === 4) return ids
+    for (let level = base.l + 1; level < 4; level++) needed += costFor(level)
+  } else if (goal === 'all') needed = Infinity
+  needed -= ids.reduce((n, id) => n + yieldXP(find(s, id)!), 0)
   for (const g of s.bag) {
     if (needed <= 0) break
-    if (eligible(s, base, g) && g.l === 1 && !g.xp && !g.quality && !g.aff[0]!.q && !ids.includes(g.id)) {
+    if (eligible(s, base, g) && !needsReview(g) && !ids.includes(g.id)) {
       ids.push(g.id)
       needed--
     }

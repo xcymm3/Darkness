@@ -12,7 +12,8 @@ import {
   ready,
 } from '../../src/game/inventory.ts'
 import { Panel } from '../../src/game/pages.ts'
-import { gearArt, waveIncome } from '../../src/game/station.ts'
+import { gearArt, waveIncome, traitGems } from '../../src/game/station.ts'
+import { feedBench, feedOne } from '../../src/game/feeding.ts'
 import { Battle } from '../../src/game/battle.ts'
 
 function fixture() {
@@ -29,7 +30,7 @@ function fixture() {
   }
   return s
 }
-test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three, individual item artwork', () => {
+test('Three shelf slots, nine reels symbols, 36 movable cells, three equipped slots, one feeding target, individual item artwork', () => {
   const s = fixture(),
     html = new Panel().prep(s)
   assert.equal(s.stock.length, 3)
@@ -37,9 +38,10 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, two sets of three
   assert.equal(html.match(/data-do="buy /g)?.length, 3)
   assert.equal(html.match(/class="symbol /g)?.length, 9)
   assert.equal(html.match(/data-zone="bag"/g)?.length, 36)
-  for (const zone of ['slots', 'bench']) assert.equal(html.split('data-zone="' + zone + '"').length - 1, 3)
+  assert.equal(html.match(/data-zone="slots"/g)?.length, 3)
+  assert.equal(html.match(/data-zone="bench"/g)?.length, 1)
   assert.ok(!html.includes('data-do="work"') && !html.includes('data-do="shop"'))
-  assert.equal(new Set(Object.keys(gears).map(gearArt)).size, 18)
+  assert.equal(new Set(Object.keys(gears).map((id) => gearArt(id))).size, 18)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
 })
 test('用金币买六件唯一装备，卖出才可换装，刷新逐次涨价', () => {
@@ -168,4 +170,88 @@ test('Dragging gems to trash never sells, never deletes a protected or final gem
   assert.throws(() => dismantle(s, e.id))
   assert.equal(find(s, e.id), e)
   assert.equal(s.gold, 500)
+})
+
+test('堆叠领奖按品质从低到高绘制，保留原始奖励顺序、落点和逐枚操作', () => {
+  const s = fixture()
+  s.tray = [3, 0, 2, 3, 1].map((quality) => make(s, 0, { quality }))
+  s.tray[0]!.lock = true
+  const snapshot = structuredClone(s)
+  const html = new Panel().prep(s)
+  const ids = [...html.matchAll(/data-prize="(\d+)"/g)].map((v) => Number(v[1]))
+  const ordered = [1, 4, 2, 3, 0].map((i) => s.tray[i]!.id)
+  assert.deepEqual(ids, ordered)
+  assert.match(html, /已锁定，点击入库/)
+  for (const id of ids) assert.ok(html.includes(`data-do="collect ${id}"`))
+  assert.deepEqual(s, snapshot)
+})
+
+test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出战和吞噬主体都显示宝石', () => {
+  const s = start(97)
+  const g = make(s, 0, { quality: 0 })
+  g.l = 2
+  g.evolution = 0
+  g.aff = [
+    { q: 1, kind: 6, bind: -1 },
+    { q: 2, kind: 10, bind: -1 },
+  ]
+  s.bag[0] = g
+  s.slots[0] = { ...g, id: ++s.serial }
+  s.tray.push({ ...g, id: ++s.serial })
+  const panel = new Panel()
+  panel.bench = [0, g.id, 0]
+  const screen = panel.prep(s)
+  const facets = traitGems(g)
+  assert.match(facets, /class="q1".*class="q2"/)
+  assert.equal(screen.split(facets).length - 1, 4)
+  assert.equal(screen.match(/词条 稀有、史诗/g)?.length, 4)
+  assert.match(screen, /class="socket q0[^>]+data-zone="bench" data-index="1"/)
+})
+
+test('地面主体只展示一个目标，区分已获经验、待确认损失与满级增幅', () => {
+  const s = start(281)
+  const g = make(s, 1, { quality: 2 })
+  const feed = make(s, 0, { quality: 0 })
+  feed.aff = [{ kind: 0, bind: -1, q: 0 }]
+  const valuable = make(s, 2, { quality: 3 })
+  valuable.l = 2
+  valuable.evolution = 1
+  valuable.aff.push({ kind: 2, bind: -1, q: 0 })
+  s.tray.push(g, feed, valuable)
+  const panel = new Panel()
+  function screen() {
+    panel.bench = feedBench(s)
+    return panel.prep(s)
+  }
+  assert.match(screen(), /先放主体/)
+  feedOne(s, g.id)
+  assert.match(screen(), /拖入即吞噬 · 点主体放回地面/)
+  feedOne(s, feed.id)
+  assert.match(screen(), /经验 1\/2/)
+  assert.match(screen(), /data-do="fill"/)
+  assert.doesNotMatch(screen(), /data-do="merge"/)
+  feedOne(s, valuable.id)
+  const pending = screen()
+  assert.match(pending, /材料 ×1/)
+  assert.match(pending, /Lv\.1 → 2/)
+  assert.match(pending, /--held:50%;--projected:100%/)
+  assert.match(pending, /待确认 · \+2 经验 · 损失 1/)
+  assert.doesNotMatch(pending, /data-do="fill"/)
+  g.l = 4
+  g.evolution = 0
+  g.xp = 24
+  s.feeding!.parts = []
+  assert.match(screen(), /增幅 \+10% · 4\/10/)
+  assert.match(screen(), /--held:40%;--projected:40%/)
+})
+
+test('已购装备按阵容显示失效标识，保留可售状态与换装报价', () => {
+  const s = fixture()
+  s.owned = [{ id: 'T1', wave: 1, paid: 100 }]
+  const view = new Panel()
+  assert.match(view.prep(s), /data-do="sell 0" class="gear-cell dormant".*未激活/)
+  s.slots[1] = make(s, 1)
+  s.slots[2] = make(s, 2)
+  assert.match(view.prep(s), /data-do="sell 0" class="gear-cell"/)
+  assert.match(gearArt('T1', 25), /data-quote-gold="25"/)
 })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { landscape, moved, holdAction, HOLD_MS } from '../../src/game/viewport.ts'
+import { landscape, moved, HOLD_MS } from '../../src/game/viewport.ts'
 import { make, start } from '../../src/game/state.ts'
 import { collect, moveGem, stageGem } from '../../src/game/inventory.ts'
 
@@ -41,19 +41,12 @@ test('同一横屏在正常窗口和竖向宿主中保持一致的区域和方�
   }
 })
 
-test('触摸容差、长按查看和教学备料有独立判定', () => {
+test('拖动容差与长按查看的判定', () => {
   assert.equal(HOLD_MS, 480)
   assert.equal(moved('touch', 6, 6), false)
   assert.equal(moved('mouse', 6, 0), true)
   assert.equal(moved('touch', 6, -8), true)
   assert.equal(moved('touch', -10, 0), true)
-  assert.equal(holdAction(true, false), 'stage')
-  assert.equal(holdAction(false, false), 'inspect')
-  for (const zone of ['bag', 'slots']) {
-    assert.equal(holdAction(false, false, zone), 'inspect')
-    assert.equal(holdAction(false, true, zone), 'stage')
-  }
-  assert.equal(holdAction(false, true, 'bench'), 'inspect')
 })
 
 test('领取、上阵、交换和长按备料保持同一枚元素，格子位置可复核', () => {

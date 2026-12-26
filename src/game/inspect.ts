@@ -1,11 +1,13 @@
 import { progress, yieldXP, qualityRates, schools } from './growth.ts'
-import { moved, holdAction, HOLD_MS, viewport } from './viewport.ts'
-import { build, crownStacks, familiarBonus, find, gears, label, rarities, reelNames } from './state.ts'
-import type { Run } from './state.ts'
+import { moved, HOLD_MS, viewport } from './viewport.ts'
+import { build, find, gears, label, rarities, reelNames } from './state.ts'
+import { gearStatus, statusLine } from './gear-status.ts'
+import type { Gem, Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
 import { description, terms, stats } from './pages.ts'
+import { btn } from './icons.ts'
 import { qualityOf } from './inventory.ts'
-import { cashback, refund, price } from './prep.ts'
+import { cashback, refund, price, needsReview } from './prep.ts'
 
 const descriptions = [
   '直线火球，命中第一个敌人并点燃。',
@@ -19,18 +21,30 @@ const descriptions = [
   '污染符号，无法中奖。',
 ]
 
+function feedAction(s: Run, g: Gem) {
+  const base = s.feeding?.base ?? s.guide?.bench[1]
+  const owner = base === g.id
+  const blocked = !!base && !owner && (g.lock || s.slots.includes(g))
+  const review = needsReview(g)
+  const action = owner
+    ? '撤下主体'
+    : blocked
+      ? '仅可作主体'
+      : !base
+        ? '放为主体'
+        : review
+          ? '预览吞噬'
+          : '立即吞噬'
+  return { action, blocked }
+}
+
 export function facts(s: Run | undefined, data: DOMStringMap) {
   const id = data.gear
   if (id && gears[id]) {
     const item = gears[id]!,
       owned = s?.owned.find((o) => o.id === id)
-    const stacks = s && owned && id === 'B7' ? crownStacks(s) : undefined
-    let effect =
-      stacks === undefined ? '' : '<p>当前伤害 +' + stacks * 2 + '%　暴伤 +' + stacks * 10 + '%</p>'
-    if (s && id === 'F6') {
-      const { count, percent } = familiarBonus(s)
-      effect = `<p>上阵召唤物 ${count} 只 · ${owned ? '当前' : '购入后'}伤害 +${percent}%</p>`
-    }
+    const balance = data.quoteGold === undefined ? undefined : Number(data.quoteGold)
+    const effect = s ? statusLine(gearStatus(s, id, balance), owned ? '' : '购入后 · ') : ''
     const cost = s ? price(s, id) : item.price
     const rebate = s && !owned ? cashback(s, cost) : 0
     const offer = rebate
@@ -57,12 +71,13 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
   const q = qualityOf(g),
     b = build(s, g),
     on = s.slots.includes(g)
-  const action = data.prize
-    ? '左键入库 · 右键吞噬'
-    : data.zone === 'bench'
+  const click = data.prize ? '左键入库' : on ? '左键卸下' : '左键上阵'
+  const feed = feedAction(s, g)
+  const action =
+    data.zone === 'bench'
       ? '点击撤回'
-      : data.zone
-        ? (on ? '左键卸下' : '左键上阵') + ' · 右键吞噬'
+      : data.prize || data.zone
+        ? click + ' · ' + (feed.blocked ? '' : '右键') + feed.action
         : ''
   const desc = description(g, descriptions[g.t]!)
   return `<strong class="q${q}">${icon(g)}${label(g)} <span>${rarities[q]}${g.lock ? ' · 锁' : ''}</span></strong>
@@ -99,6 +114,21 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
       'px'
   }
 }
+// The long press is read-only. Only an explicit tap on one of these buttons moves a gem.
+export function gemShortcuts(s: Run | undefined, data: DOMStringMap, staging = false) {
+  if (
+    !s ||
+    s.phase !== 'prep' ||
+    s.evolution ||
+    (!data.prize && !['bag', 'slots', 'bench'].includes(data.zone ?? ''))
+  )
+    return ''
+  const g = find(s, Number(data.prize ?? data.id))
+  if (!g || (s.guide && !staging)) return ''
+  const { action, blocked } = feedAction(s, g)
+  return `<div class="gem-commands">${btn(action, 'stagePrize ' + g.id, 'gold', blocked)}${s.guide ? '' : btn(g.lock ? '解锁' : '锁定', 'lockGem ' + g.id)}</div>`
+}
+
 export function attachInspect(
   root: HTMLElement,
   signal: AbortSignal,
@@ -124,21 +154,26 @@ export function attachInspect(
     return el.matches('.gear-cell') ? el.querySelector<HTMLElement>('[data-gear]') : el
   }
   let tracking = -1
-  let pinnedGear = false
+  let pinned = false
   function hide() {
     tracking = -1
-    pinnedGear = false
+    pinned = false
     window.clearTimeout(timer)
     tip.remove()
     source = null
   }
-  function show(el: HTMLElement) {
+  function show(el: HTMLElement, touch = false) {
     if (!el.isConnected || source === el || guideInspect?.(el)) return
     hide()
-    const html = facts(current(), el.dataset)
+    const run = current()
+    const html = facts(run, el.dataset)
     if (!html) return
+    const actions = touch ? gemShortcuts(run, el.dataset, stageTouch()) : ''
+    pinned = touch
     source = el
-    tip.innerHTML = html
+    tip.className = touch ? 'inspect pinned' : 'inspect'
+    tip.role = actions ? 'group' : 'tooltip'
+    tip.innerHTML = html + actions
     placeTip(root, el, tip)
   }
   // Suppress the native menu across the entire game, including the letterbox and modals.
@@ -146,7 +181,7 @@ export function attachInspect(
   root.addEventListener(
     'pointerover',
     (e) => {
-      if (e.pointerType !== 'mouse' || e.buttons || tracking !== -1 || pinnedGear) return
+      if (e.pointerType !== 'mouse' || e.buttons || tracking !== -1 || pinned) return
       const el = target(e)
       if (el) show(el)
     },
@@ -155,7 +190,7 @@ export function attachInspect(
   root.addEventListener(
     'pointerout',
     (e) => {
-      if (e.pointerType !== 'mouse' || pinnedGear) return
+      if (e.pointerType !== 'mouse' || pinned) return
       if (source && !(e.relatedTarget instanceof Node && source.contains(e.relatedTarget))) hide()
     },
     opts,
@@ -163,7 +198,7 @@ export function attachInspect(
   root.addEventListener(
     'focusin',
     (e) => {
-      if (tracking !== -1 || pinnedGear) return
+      if (tracking !== -1 || pinned) return
       const el = target(e)
       if (el && el.matches(':focus-visible')) show(el)
     },
@@ -172,7 +207,7 @@ export function attachInspect(
   root.addEventListener(
     'focusout',
     () => {
-      if (source && !pinnedGear) hide()
+      if (source && !pinned) hide()
     },
     opts,
   )
@@ -182,8 +217,9 @@ export function attachInspect(
     'pointerdown',
     (e) => {
       if (!e.isPrimary) return
-      hide()
       suppress = false
+      if (pinned && e.target instanceof Element && tip.contains(e.target)) return
+      hide()
       const el = target(e)
       if (!el) return
       const quick = el.matches('[data-prize],[data-zone="bag"],[data-zone="slots"]')
@@ -200,14 +236,7 @@ export function attachInspect(
         if (!el.isConnected) return
         suppress = true
         cancelDrag()
-        if (holdAction(!!el.dataset.prize, stageTouch(), el.dataset.zone) === 'stage')
-          stage(Number(el.dataset.prize ?? el.dataset.id))
-        else {
-          show(el)
-          // Touch release produces pointerout and often a synthetic click.
-          // Leave the price readable until the next press, even in a rotated webview.
-          pinnedGear = source === el && !!el.dataset.gear
-        }
+        show(el, true)
       }, HOLD_MS)
     },
     opts,
@@ -235,6 +264,8 @@ export function attachInspect(
         e.stopPropagation()
         return
       }
+      // The delegated command handler runs during bubbling and needs a live button.
+      if (pinned && e.target instanceof Element && tip.contains(e.target)) return
       hide()
     },
     opts,
@@ -243,14 +274,14 @@ export function attachInspect(
     'keydown',
     () => {
       suppress = false
-      if (pinnedGear) hide()
+      if (pinned) hide()
     },
     opts,
   )
   window.addEventListener(
     'pointerup',
     (e) => {
-      if (e.isPrimary && !pinnedGear) hide()
+      if (e.isPrimary && !pinned) hide()
     },
     opts,
   )
@@ -265,7 +296,13 @@ export function attachInspect(
   // on the first touch, which would clear the newly scheduled hold timer.
   window.addEventListener('blur', hide, { signal })
   window.addEventListener('resize', hide, opts)
-  window.addEventListener('scroll', hide, opts)
+  window.addEventListener(
+    'scroll',
+    (e) => {
+      if (e.target !== tip) hide()
+    },
+    opts,
+  )
   signal.addEventListener('abort', hide)
   return hide
 }
@@ -279,7 +316,9 @@ export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag' | 'sl
   const from = viewport().rect(source.getBoundingClientRect())
   const ghost = source.cloneNode(true) as HTMLElement
   return () => {
-    const dest = app.querySelector<HTMLElement>(`[data-zone="${zone}"][data-id="${id}"]`)
+    const dest = app.querySelector<HTMLElement>(
+      zone === 'bench' ? '[data-zone="bench"]' : `[data-zone="${zone}"][data-id="${id}"]`,
+    )
     if (!dest || !ghost.animate) return
     const to = viewport().rect(dest.getBoundingClientRect()),
       dx = to.left + to.width / 2 - from.left - from.width / 2,
@@ -307,6 +346,13 @@ export function flight(app: HTMLElement, id: number, zone: 'bench' | 'bag' | 'sl
       () => ghost.remove(),
       () => ghost.remove(),
     )
+    if (zone === 'bench' && dest.dataset.id !== String(id)) {
+      dest.animate(
+        [{ filter: 'brightness(1)' }, { filter: 'brightness(1.75)' }, { filter: 'brightness(1)' }],
+        { duration: 200, delay: duration - 80 },
+      )
+      return
+    }
     dest.animate(
       [
         { opacity: 0.22 },

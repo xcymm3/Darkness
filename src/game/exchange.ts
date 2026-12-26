@@ -1,14 +1,19 @@
-import { gears, GOLD_REWARD_COST } from './state.ts'
+import { gears, GOLD_REWARD_COST, type Run } from './state.ts'
+import { gearStatus, statusLine } from './gear-status.ts'
 import { exchangePreview, type ExchangeOffer } from './prep.ts'
 import { gearArt } from './station.ts'
 import { btn } from './icons.ts'
 
-function equipment(id: string, action: string, amount: string) {
+function equipment(id: string, action: string, amount: string, s?: Run, balance?: number) {
   const item = gears[id]!
+  const status = s
+    ? statusLine(gearStatus(s, id, balance), action === '出售' ? '将失去 · ' : '将获得 · ')
+    : ''
   return `<div class="exchange-gear">
-    ${gearArt(id)}
+    ${gearArt(id, balance)}
     <div><strong><span>${action}</span>${item.name}</strong><b>${amount}</b></div>
     <p>${item.desc}</p>
+    ${status}
   </div>`
 }
 
@@ -36,9 +41,20 @@ function choose(offer: ExchangeOffer, incoming: string) {
     <div class="exchange-options">${options.join('')}</div>`
 }
 
-function confirm(offer: ExchangeOffer, incoming: string, slot: number) {
+function confirm(offer: ExchangeOffer, incoming: string, slot: number, s?: Run) {
   const { item, required, short, net, balance } = exchangePreview(offer, slot)
-  const outgoing = equipment(item.id, '出售', `实付 ${item.paid} 金 · 售出 +${item.credit} 金`)
+  const outgoing = equipment(item.id, '出售', `实付 ${item.paid} 金 · 售出 +${item.credit} 金`, s)
+  const retained =
+    s && !short
+      ? s.owned
+          .flatMap(({ id }) => {
+            if (id === item.id || (id !== 'B7' && id !== 'B3')) return []
+            const after = gearStatus(s, id, balance)
+            if (gearStatus(s, id).detail === after.detail) return []
+            return [`<span>${gears[id]!.name} · ${after.detail.replace('当前', '换后')}</span>`]
+          })
+          .join('')
+      : ''
   const bonus = !short && offer.progress !== null && offer.progress + net >= GOLD_REWARD_COST
   const amount = (label: string, value: number | null) =>
     `<div><dt>${label}</dt><dd>${value === null ? '—' : value + ' 金'}</dd></div>`
@@ -53,18 +69,21 @@ function confirm(offer: ExchangeOffer, incoming: string, slot: number) {
     </dl>
     <div class="exchange-actions">
       ${btn('重选装备', 'exchangeBack')}
-      <small>${note}${bonus ? '<span>黄金法则赠送稀有以上元素 ×1</span>' : ''}</small>
+      <small>${note}${bonus ? '<span>黄金法则赠送稀有以上元素 ×1</span>' : ''}${retained}</small>
       ${btn(short ? '还差 ' + short + ' 金' : '确认替换', 'exchangeConfirm', 'gold', !!short)}
     </div>`
 }
 
 // The client dialog supplies the title, Escape handling and an always-visible cancel button.
-export function exchangeBody(offer: ExchangeOffer, slot?: number) {
+export function exchangeBody(offer: ExchangeOffer, slot?: number, s?: Run) {
   const original = gears[offer.id]!.price
+  const quote = slot === undefined ? undefined : exchangePreview(offer, slot)
   const incoming = equipment(
     offer.id,
     '买入',
     '原价 ' + original + ' 金' + (offer.cost < original ? ' · 折后 ' + offer.cost + ' 金' : ''),
+    quote && !quote.short ? s : undefined,
+    quote && !quote.short ? quote.balance : undefined,
   )
-  return `<section class="exchange">${slot === undefined ? choose(offer, incoming) : confirm(offer, incoming, slot)}</section>`
+  return `<section class="exchange">${slot === undefined ? choose(offer, incoming) : confirm(offer, incoming, slot, s)}</section>`
 }

@@ -76,6 +76,27 @@ dialog:has(> .exchange) > .cancel {
   font-size: max(12px, 0.92em);
   color: #f4ce88;
 }
+.exchange-gear .gear-status,
+.inspect .gear-status {
+  font-size: max(12px, 0.9em);
+  line-height: 1.35;
+  padding-block-start: 0.28em;
+  border-block-start: 1px solid #81998352;
+}
+.gear-status.inactive {
+  color: #c9c3be;
+}
+.gear-status b {
+  display: inline;
+  font-size: inherit;
+  color: #fdcf77;
+}
+.gear-status.active b {
+  color: #95ead7;
+}
+.gear-status.inactive b {
+  color: #efafa3;
+}
 .exchange-hint,
 .exchange-actions {
   display: flex;

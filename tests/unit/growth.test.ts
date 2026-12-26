@@ -243,7 +243,7 @@ test('拖入已占用的材料位继续追加，主体固定，批量可审核�
     assert.equal(materials(bench.bench).length, i + 1)
   }
   const screen = bench.prep(s)
-  assert.equal(screen.match(/data-zone="bench"/g)?.length, 3)
+  assert.equal(screen.match(/data-zone="bench"/g)?.length, 1)
   assert.match(screen, /材料 ×7/)
   bench.bench[0] = 0
   const latest = (s.bag[7] = make(s, 0))

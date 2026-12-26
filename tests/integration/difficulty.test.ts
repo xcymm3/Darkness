@@ -187,7 +187,7 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
   assert.equal(p.reports.length, 0)
   assert.deepEqual(p.clearedDifficulties, [])
   assert.equal(waveLimit(saved), 20)
-  assert.match(new Panel().home(p), /10 \/ 20 波/)
+  assert.match(new Panel().home(p), /第 11 \/ 20 波 · 战备中/)
   assert.match(new Panel().prep(saved), /11 \/ 20 波/)
   saved.done = 19
   assert.ok(validate({ ...p, active: saved }))

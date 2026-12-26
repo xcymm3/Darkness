@@ -1,0 +1,46 @@
+import { feedPreview } from './feeding.ts'
+import { growth, lossXP, progress, rarities, yieldXP } from './growth.ts'
+import { btn, gem } from './icons.ts'
+import { terms } from './pages.ts'
+import { check, fill, type FillGoal } from './prep.ts'
+import { find, label, type Run } from './state.ts'
+
+export function fillPanel(s: Run) {
+  const base = s.feeding && find(s, s.feeding.base)
+  check(base)
+  const option = (goal: FillGoal, name: string) => {
+    const count = fill(s, base, [], goal).length
+    const next = { ...base, ...growth(base, count) }
+    return btn(
+      `<strong>${name}</strong><b>${count} 枚</b><span>Lv.${next.l} · ${progress(next)}</span>`,
+      'selectFeed ' + goal,
+      'feed-target',
+      !count,
+    )
+  }
+  return `<section class="feed-panel">
+    <div class="feed-owner q${base.quality}">${gem(base)}<strong>${label(base)}</strong><span>${progress(base)}</span></div>
+    <div class="feed-goals">${option('next', base.l === 4 ? '下次增幅' : '下一级')}${base.l < 4 ? option('max', '升至 Lv.4') : ''}${option('all', '全部安全材料')}</div>
+    <p>只选仓库里未锁定、无经验的普通一级元素，且词条为普通。材料不足时按实际数量预览，确认后才会吞噬。</p>
+  </section>`
+}
+
+export function feedPanel(s: Run) {
+  const { base, parts, review, result, gain, loss, progress: after } = feedPreview(s, s.feeding?.parts ?? [])
+  const list = parts
+    .map(
+      (g) => `<button class="ingredient q${g.quality}" data-do="withdraw ${g.id}" type="button">
+    ${gem(g)}<span><b>${rarities[g.quality]} · ${label(g)}</b><br>${terms(g)}</span>
+    <strong>+${yieldXP(g)} 经验${lossXP(g) ? ' · 损耗 ' + lossXP(g) : ''}<br>撤回</strong></button>`,
+    )
+    .join('')
+  return {
+    title: review ? '确认使用高价值材料？' : '核对吞噬材料',
+    body: `<section class="feed-panel">
+      <div class="feed-owner q${base.quality}">${gem(base)}<strong>${label(base)}</strong><span>→ Lv.${result.l} · ${after}</span></div>
+      <p class="${review ? 'feed-risk' : ''}">${review ? '高价值材料的技能和词条将永久消失。' : '材料只提供经验。'}${base.l === 1 && result.l > 1 ? '吞噬后选择进化方向。' : ''}</p>
+      <div class="ingredients-list">${list}</div>
+      <div class="feed-total"><span>${parts.length} 枚 · 获得 <b>${gain}</b> 经验${loss ? ' · 损耗 ' + loss + ' 经验' : ''}</span>${btn('确认吞噬', 'merge', 'gold')}</div>
+    </section>`,
+  }
+}

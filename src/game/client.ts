@@ -3,20 +3,11 @@ import { exchangeOffer, exchange, type ExchangeOffer } from './prep.ts'
 import { playReading } from './reading.ts'
 import { rewardCue } from './celebration.ts'
 import { installNudgePreview } from './nudge-preview.ts'
-import { yieldXP, lossXP, rarities } from './growth.ts'
+import { confirmFeed, feedBench, feedOne, fillDraft, withdraw } from './feeding.ts'
+import { feedPanel, fillPanel } from './feed-panel.ts'
 import { SoundBank, type Cue } from './sound.ts'
-import {
-  arrange,
-  autoFill,
-  benchWith,
-  collect,
-  stageGem,
-  dismantle,
-  moveGem,
-  materials,
-  ready,
-} from './inventory.ts'
-import type { Bench, Place } from './inventory.ts'
+import { arrange, collect, dismantle, moveGem } from './inventory.ts'
+import type { Place } from './inventory.ts'
 import { Lesson } from './tutorial.ts'
 import { spotlight } from './guide.ts'
 import { attachInspect, flight } from './inspect.ts'
@@ -49,9 +40,9 @@ import {
 } from './state.ts'
 import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
-import { buy, check, choose, refund, sell, payoutText, nudge, merge, evolve, depart, refill, spin } from './prep.ts'
+import { buy, check, choose, refund, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
 import { gem, btn, symbols, phases } from './icons.ts'
-import { terms, evolutionPage, row, Panel, title, cards } from './pages.ts'
+import { evolutionPage, row, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
 type Options = {
@@ -91,6 +82,7 @@ export class Client extends Panel {
   private reading = false
   private stopReading: (() => void) | undefined
   private clearNudge: () => void
+  private feedQuote: Run['feeding']
   private quote: ExchangeOffer | undefined
   private replacement: number | undefined
   toastTimer = 0
@@ -161,7 +153,12 @@ export class Client extends Panel {
       this.cancelDrag,
       (el) => {
         if (!this.lesson) return false
-        if (el.dataset.gear && (el.closest('.lesson-target') || el.querySelector('.lesson-target'))) return false
+        if (el.dataset.gear && (el.closest('.lesson-target') || el.querySelector('.lesson-target'))) {
+          if (this.lesson.step !== 'inspectGear') return false
+          this.lessonAction(this.lesson.command)
+          return true
+        }
+        if (this.lesson.staging && el.classList.contains('lesson-target')) return false
         if (this.lesson.step === 'inspect' && el.classList.contains('lesson-target'))
           this.lessonAction('inspect ' + el.dataset.id)
         return true
@@ -246,7 +243,7 @@ export class Client extends Panel {
         if (el.closest('.pockets') && k.startsWith('arrow')) {
           const buttons = [...this.app.querySelectorAll<HTMLButtonElement>('.pockets button')]
           const delta = (
-            { arrowleft: -1, arrowright: 1, arrowup: -9, arrowdown: 9 } as Record<string, number>
+            { arrowleft: -1, arrowright: 1, arrowup: -6, arrowdown: 6 } as Record<string, number>
           )[k]!
           e.preventDefault()
           for (let i = buttons.indexOf(el as HTMLButtonElement) + delta; buttons[i]; i += delta)
@@ -361,6 +358,7 @@ export class Client extends Panel {
   box(caption: string, body: string, force = false, cancelLabel = '返回') {
     this.clearNudge()
     this.hideTip()
+    this.feedQuote = undefined
     this.dialog.classList.remove('pause-menu')
     this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn(cancelLabel, 'close', 'cancel')}`
     this.dialog.dataset.force = force ? '1' : '0'
@@ -369,6 +367,7 @@ export class Client extends Panel {
     this.dialog.querySelector<HTMLButtonElement>('.cancel,button[data-do="continue"]')?.focus()
   }
   close() {
+    this.feedQuote = undefined
     this.quote = this.replacement = undefined
     this.hideTip()
     this.dialog.close()
@@ -378,7 +377,7 @@ export class Client extends Panel {
     this.quote = offer
     this.replacement = slot
     const title = slot === undefined ? '选择替换装备' : '确认替换装备'
-    this.box(title, exchangeBody(offer, slot), false, '取消')
+    this.box(title, exchangeBody(offer, slot, this.run), false, '取消')
   }
   savePrefs() {
     try {
@@ -452,7 +451,7 @@ export class Client extends Panel {
           this.app.innerHTML=evolutionPage(s)
           break
         }
-        this.tidy()
+        if (!this.lesson) this.bench = feedBench(s)
         renderStation(this.app, this.prep(s, reveal), !this.lesson && !reveal && this.spinIndex < 0)
         break
       case 'party':
@@ -548,14 +547,15 @@ export class Client extends Panel {
         this.show(phase === 'fight' ? 'battle' : phase)
         fly?.()
         const cue: Partial<Record<typeof step, Cue>> = {
-          merge: 'forge',
+          fire: 'forge',
+          ice: 'forge',
           choose: 'boost',
           buy: 'buy',
           refresh: 'shop',
           equip: 'slots',
           collect: 'bag',
         }
-        if (placing) this.sound.play('bench')
+        if (placing) this.sound.play(step === 'main' ? 'bench' : 'forge')
         else if (cue[step]) this.sound.play(cue[step])
       },
     )
@@ -572,6 +572,7 @@ export class Client extends Panel {
     }
     this.show(s.phase)
     if (s.phase === 'prep') {
+      if (s.feeding?.parts.length && !s.evolution) this.ingredients()
       this.lastPrep = performance.now()
     }
   }
@@ -876,38 +877,46 @@ export class Client extends Panel {
     if (this.run) this.resume()
     else this.endUI()
   }
-  tidy() {
-    const s = this.run
-    this.bench = this.bench.map((id, i) => {
-      const g = find(s, id)
-      if (!g || (i !== 1 && (s.slots.includes(g) || g.lock))) return 0
-      return id
-    }) as Bench
-  }
   ingredients() {
-    const parts = materials(this.bench)
-      .map((id) => find(this.run, id)!)
-      .filter(Boolean)
-    if (!parts.length) return this.show('prep')
-    const gain = parts.reduce((n, g) => n + yieldXP(g), 0)
-    const loss = parts.reduce((n, g) => n + lossXP(g), 0)
-    const list = parts
-      .map(
-        (g) => `<button class="ingredient q${g.quality}" data-do="withdraw ${g.id}">
-      ${gem(g)}<span><b>${rarities[g.quality]} · ${label(g)}</b><br>${terms(g)}</span>
-      <strong>+${yieldXP(g)} 经验<br>撤回</strong></button>`,
-      )
-      .join('')
-    this.box(
-      '已选材料 ×' + parts.length,
-      `<p>实际获得 ${gain} 经验 · 损耗 ${loss} 经验。只保留主体词条。</p>
-        <div class="ingredients-list">${list}</div>` + btn('撤回全部材料', 'emptyFeed'),
+    const draft = this.run.feeding
+    if (!draft?.parts.length) return
+    const { title, body } = feedPanel(this.run)
+    this.box(title, body, false, '取消吞噬')
+    this.feedQuote = structuredClone(draft)
+  }
+  private showDraft() {
+    this.show('prep')
+    this.ingredients()
+  }
+  private putOnBench(id: number, animate = false) {
+    const s = this.run
+    if (s.feeding?.parts.length) return this.ingredients()
+    if (s.feeding?.base === id) return this.action('unset 1')
+    const fly = animate ? flight(this.app, id, 'bench', this.options.speed) : null
+    let result: ReturnType<typeof feedOne>
+    void this.commit(
+      (r) => {
+        result = feedOne(r, id)
+      },
+      () => {
+        this.locking = false
+        this.show('prep')
+        if (result.kind === 'review') return this.ingredients()
+        fly?.()
+        if (result.kind === 'absorbed') {
+          this.sound.play('forge')
+          if (!this.run.evolution) this.toast('吞噬 +' + result.gain + ' 经验')
+        } else this.sound.play('bench')
+      },
     )
   }
-  putOnBench(id: number, index: number) {
-    this.bench = benchWith(this.run, this.bench, index, id)
-    this.sound.play('bench')
-    this.show('prep')
+  private changeLock(id: number) {
+    void this.commit((r) => {
+      const g = find(r, id)
+      check(g && r.phase === 'prep' && !r.evolution && !r.guide)
+      check(!r.feeding?.parts.includes(id), '请先撤回材料')
+      g.lock = !g.lock
+    }, undefined, 'tap')
   }
   flashFull(zone: Place) {
     this.sound.play('full')
@@ -934,14 +943,12 @@ export class Client extends Panel {
     }
     try {
       if (zone === 'trash') return void this.commit((r) => dismantle(r, id), undefined, 'trash')
-      if (zone === 'bench') return this.putOnBench(id, index)
-      const unstage = () => {
-        if (fromBench) this.bench[this.bench.indexOf(id)] = 0
-        if (fromBench || this.run[zone][index]?.id === id) this.sound.play(zone)
-        this.show('prep')
-      }
-      if (this.run[zone][index]?.id === id) return fromBench ? unstage() : undefined
-      void this.commit((r) => moveGem(r, id, zone, index), unstage)
+      if (zone === 'bench') return this.putOnBench(id)
+      if (!fromBench && this.run[zone][index]?.id === id) return
+      void this.commit((r) => {
+        if (r[zone][index]?.id !== id) moveGem(r, id, zone, index)
+        if (fromBench) delete r.feeding
+      }, undefined, zone)
     } catch (e) {
       this.toast((e as Error).message)
     }
@@ -974,6 +981,7 @@ export class Client extends Panel {
         return
       case 'close':
         if (this.dialog.dataset.force === '1') return
+        if (this.feedQuote) return void this.commit((r) => withdraw(r))
         if (this.page === 'battle') return this.menu()
         return this.close()
       case 'ok':
@@ -1005,8 +1013,11 @@ export class Client extends Panel {
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
-    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>中间主体可吞噬任意等级、系别的闲置元素，不继承材料词条。拖至任一侧可继续追加，点「材料」检查或撤回。「填充」只选仓库中未锁定的普通一级、普通词条元素。升二、三、四级分别需 2、6、18 经验，溢出保留。只有二级选择技能和第二条词条。满级每 10 经验再加 5% 伤害。拖入红色垃圾桶松手即销毁，无返还。点击塔罗右侧的铜环抽奖。商店与塔罗共用金币，装备限6件。开局只有一抽金币，守住第一波解锁商店。点击落地奖励入库，右键或长按送到工作台。未领元素本局保留。悬停查看元素和装备，手机按住仓库元素或装备查看，装备详情松手后保留，点按空白处关闭。点击仓库元素上阵，点击出战元素卸下。右键依次放入吞噬主体和材料。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
-    <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。每枚有一条独立词条，普通、稀有、史诗概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
+    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。普通一级、零经验、普通词条的材料会立刻被吞噬。其他材料会先列出损耗与收益，确认后才消耗。材料技能和词条不会转移。锁定与出战元素只可当主体。</p>
+    <p>「填充」仅预选仓库里符合上述直接吞噬条件的材料，确认后才会消耗。升二、三、四级分别需 2、6、18 经验，溢出保留。二级选择技能和第二条词条，满级后每 10 经验再加 5% 伤害。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
+    <p>点击落地奖励入库，点仓库元素上阵，点出战元素卸下。未领元素本局跨波保留。电脑悬停查看、右键送入吞噬台。手机长按松手后可读详情、送入吞噬台或锁定。点击空白处收起。装备也能悬停或长按查看生效条件和收益。</p>
+    <p>商店与塔罗共用金币，装备限 6 件。开局只有一抽金币，正式战役守住第一波解锁商店。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
+    <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。底部宝石代表词条品质。初始一条，二级两条。普通、稀有、史诗词条概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
       case 'developerOptions':
         return this.developerOptions()
@@ -1132,20 +1143,10 @@ export class Client extends Panel {
         return this.draw(i)
       case 'pay':
         return this.draw()
-      case 'stagePrize': {
-        const g = find(s, i)
-        check(g)
-        if (this.bench.includes(i)) {
-          this.bench[this.bench.indexOf(i)] = 0
-          return this.show('prep')
-        }
-        const fly = flight(this.app, i, 'bench', this.options.speed)
-        this.bench = stageGem(s, this.bench, i)
-        this.show('prep')
-        fly()
-        this.sound.play('bench')
-        return
-      }
+      case 'stagePrize':
+        return this.putOnBench(i, true)
+      case 'lockGem':
+        return this.changeLock(i)
       case 'collect': {
         if (!s.bag.includes(null)) return this.flashFull('bag')
         check(!this.bench.includes(i))
@@ -1183,46 +1184,39 @@ export class Client extends Panel {
         return this.show()
       case 'gem': {
         const dest = s.slots.some((g) => g?.id === i) ? 'bag' : 'slots'
-        if (!this.locking && !s[dest].includes(null)) return this.flashFull(dest)
+        if (this.locking && this.page === 'prep') return this.changeLock(i)
+        if (!s[dest].includes(null)) return this.flashFull(dest)
         return void this.commit(
           (r) => {
             const g = find(r, i)
             check(g)
-            if (this.locking && this.page === 'prep') {
-              check(g.lock || !materials(this.bench).includes(i), '请先撤下副材')
-              g.lock = !g.lock
-              return
-            }
             moveGem(r, i, dest, r[dest].indexOf(null))
           },
           undefined,
-          this.locking ? 'tap' : dest,
+          dest,
         )
       }
       case 'sort':
         return void this.commit((r) => arrange(r, arg === 'type' ? 'type' : 'quality'))
       case 'ingredients':
         return this.ingredients()
-      case 'withdraw': {
-        const at = this.bench.indexOf(i)
-        check(at >= 0 && at !== 1)
-        this.bench[at] = 0
-        this.show('prep')
-        return this.ingredients()
-      }
-      case 'emptyFeed':
-        this.bench = [0, this.bench[1], 0]
-        return this.show('prep')
+      case 'withdraw':
+        return void this.commit((r) => withdraw(r, i), () => this.showDraft(), 'tap')
       case 'unset':
-        this.sound.play('tap')
-        this.bench[i] = 0
-        return this.show('prep')
+        if (!s.feeding) return
+        return void this.commit(
+          (r) => {
+            delete r.feeding
+          },
+          undefined,
+          'tap',
+        )
       case 'fill':
-        const previous = this.bench
-        this.bench = autoFill(s, this.bench)
-        if (this.bench.some((id, j) => id !== previous[j])) this.sound.play('bench')
-        if (!ready(s, this.bench)) this.toast('安全材料不足，可手动放入其他材料')
-        return this.show()
+        if (s.feeding?.parts.length) return this.ingredients()
+        return this.box('自动填充', fillPanel(s))
+      case 'selectFeed':
+        check(arg === 'next' || arg === 'max' || arg === 'all')
+        return void this.commit((r) => fillDraft(r, arg), () => this.showDraft(), 'bench')
       case 'evolve':
         return void this.commit(
           (r) => evolve(r, i),
@@ -1230,22 +1224,19 @@ export class Client extends Panel {
           'forge',
         )
       case 'merge': {
-        const b = this.bench[1]
-        check(ready(s, this.bench))
-        let product = 0
+        const quote = this.feedQuote
+        check(quote && this.dialog.open)
+        let gain = 0
         return void this.commit(
           (r) => {
-            product = merge(r, b, materials(this.bench))
+            gain = confirmFeed(r, quote.base, quote.parts)
           },
           () => {
-            this.reset()
-            this.sound.play('forge')
-            const g = find(this.run, product)!
-            if (!this.run.tray.includes(g)) this.bench[1] = product
             this.show('prep')
             if (!this.run.evolution)
-              this.toast('吞噬成功 · ' + label(g) + (this.run.tray.includes(g) ? ' · 已落地' : ''))
+              this.toast(label(find(this.run, quote.base)) + ' · 吞噬 +' + gain + ' 经验')
           },
+          'forge',
         )
       }
       case 'hold':
