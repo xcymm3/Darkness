@@ -43,6 +43,16 @@ import { arrowAngles, bellRadius, prepareElite, pursuit, splitOffsets } from './
 import { threats } from './threats.ts'
 export { threats }
 export type Point = { x: number; y: number }
+export type Coin = Point & {
+  box: boolean
+  elite?: boolean
+  pulled: boolean
+  // Visual anchors only. Pickup, carry and the end-of-wave sweep always use x/y.
+  born?: number
+  source?: Point
+  order?: number
+  pull?: Point & { distance: number; time: number }
+}
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
 const offset = (a: Point, r: number, t: number) => ({
@@ -166,7 +176,7 @@ export class Battle {
   stride = 0
   mobs: Mob[] = []
   duration: number
-  coins: (Point & { elite?: boolean; box: boolean; pulled: boolean })[] = []
+  coins: Coin[] = []
   companions: (Point & {
     slot: number
     form: ShadowForm
@@ -640,7 +650,7 @@ export class Battle {
       for (let i = 0; i < amount; i++) {
         const coin = offset(e, 5 * Math.sqrt(i), i * 2.4)
         bound(coin)
-        this.coins.push({ ...coin, box: true, pulled: false })
+        this.coins.push({ ...coin, box: true, pulled: false, born: this.time, order: i, source: at(e) })
       }
       return
     }
@@ -653,13 +663,13 @@ export class Battle {
       for (let i = 0; i < 3; i++) {
         const coin = offset(e, 9, (tau * i) / 3)
         bound(coin)
-        this.coins.push({ ...coin, box: false, elite: true, pulled: false })
+        this.coins.push({ ...coin, box: false, elite: true, pulled: false, born: this.time, order: i, source: at(e) })
       }
       this.eliteDrops += 3
     }
     const kills = r.kills + r.children
     if (!this.boss && ((kills - 1) * this.coinDrops) % this.population < this.coinDrops) {
-      this.coins.push({ ...at(e), box: false, pulled: false })
+      this.coins.push({ ...at(e), box: false, pulled: false, born: this.time })
     }
     if (kills % 15 === 0 && this.item('G4'))
       this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
@@ -1310,6 +1320,7 @@ export class Battle {
     this.coins = this.coins.filter((coin) => {
       const d = dist(coin, this.player)
       if (d > PICKUP_RADIUS && !coin.pulled) return true
+      if (!coin.pulled && d > 10) coin.pull = { ...at(coin), distance: d, time: this.time }
       coin.pulled = true
       if (d > 10 && this.time < this.duration) {
         step(coin, this.player, Math.min(d, 7))

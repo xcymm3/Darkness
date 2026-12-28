@@ -125,12 +125,16 @@ export const score = {
   hit: [air(0, 0.102, 0.061), thump(0, 435, 0.095, 0.059)],
   kill: [[0, 0.14, 340, 60, 0.122, 'reed'], air(0.014, 0.108, 0.14), thump(0.012, 185, 0.125)],
   harm: [air(0, 0.165, 0.137), [0, 0.22, 232, 56, 0.21, 'reed'], thump(0.027, 158, 0.25, 0.19)],
+  // A dull contact, two close rim resonances and a quiet second contact.
+  // The high partial decays first so a chest opening leaves room for warnings.
   coin: [
-    thump(0, 840, 0.046, 0.027),
-    air(0.002, 0.019, 0.024),
-    bell(0.005, 1064, 0.072, 0.103),
-    bell(0.012, 2558, 0.021, 0.076),
-    bell(0.046, 1586, 0.055, 0.19),
+    thump(0, 691, 0.051, 0.021),
+    air(0, 0.032, 0.014),
+    bell(0.001, 1083, 0.066, 0.172),
+    [0.001, 0.115, 1098, 1095, 0.024],
+    [0.003, 0.069, 2587, 2579, 0.032],
+    thump(0.023, 881, 0.024, 0.012),
+    bell(0.024, 1593, 0.037, 0.091),
   ],
   chest: [thump(0, 263), air(0, 0.1, 0.13), ...chord(880, 1175, 1480)],
   warn: [bell(0, 349, 0.113, 0.31), bell(0.1, 330, 0.095, 0.27)],
@@ -270,8 +274,8 @@ export class SoundBank {
     if (!ctx || !this.bus || this.muted() || ctx.state === 'closed') return
     const rank = priority(cue)
     const time = ctx.currentTime,
-      gap = spacing[cue] ?? 0
-    if (time - (this.last.get(cue) ?? -1) < gap) return
+      elapsed = time - (this.last.get(cue) ?? -1)
+    if (elapsed < (spacing[cue] ?? 0)) return
     if (cue === 'spool' && this.reel) return
     if (rank >= 4) this.music.duck()
     if (!this.effects) return
@@ -302,8 +306,8 @@ export class SoundBank {
       }
       const source = ctx.createBufferSource()
       source.buffer = buffer
-      source.playbackRate.value =
-        rate * (cue === 'coin' && time - (this.last.get(cue) ?? -1) < 0.38 ? 1.12 : 1)
+      // Sample the audio clock for slight variation without drawing from the run's RNG.
+      source.playbackRate.value = rate * (cue === 'coin' && elapsed < 0.38 ? 1 + 0.032 * Math.sin(time * 71) : 1)
       source.loop = cue === 'spool'
       source.connect(this.bus)
       source.onended = () => {

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle, threats } from '../../src/game/battle.ts'
 import { make, start } from '../../src/game/state.ts'
-import { score, synth, SoundBank, type Cue } from '../../src/game/sound.ts'
+import { sampleRate, score, synth, SoundBank, type Cue } from '../../src/game/sound.ts'
 import { createHash } from 'node:crypto'
 
 test('每段音效的信号都不同，无削波、无静音、首尾平滑', () => {
@@ -18,9 +18,17 @@ test('每段音效的信号都不同，无削波、无静音、首尾平滑', ()
   assert.equal(hashes.size, Object.keys(score).length)
 })
 
-test('连续命中限流、转轮只循环一份，静音和退出清理声音', () => {
+test('拾取声在下次可播放前已淡出大部分能量', () => {
+  const samples = synth('coin')
+  const tail = samples.subarray(Math.round(0.12 * sampleRate))
+  assert.ok(samples.length <= 0.19 * sampleRate)
+  assert.ok(tail.every(v => Math.abs(v) < 0.005))
+})
+
+test('连续命中和拾取限流、连拾轻微变调、转轮只循环一份，静音和退出清理声音', () => {
   const before = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext')
   const playing = new Set<object>()
+  const rates: number[] = []
   let muted = false,
     closed = false,
     time = 0
@@ -49,6 +57,7 @@ test('连续命中限流、转轮只循环一份，静音和退出清理声音',
         connect() {},
         disconnect() {},
         start() {
+          rates.push(this.playbackRate.value)
           playing.add(this)
         },
         stop() {
@@ -84,6 +93,13 @@ test('连续命中限流、转轮只循环一份，静音和退出清理声音',
     muted = false
     bank.play('spool')
     assert.equal(playing.size, 1)
+    rates.length = 0
+    for (time of [1, 1.05, 1.11, 1.13, 1.26, 2]) bank.play('coin')
+    assert.equal(rates.length, 4)
+    assert.equal(rates[0], 1)
+    assert.equal(rates[3], 1)
+    assert.notEqual(rates[1], rates[2])
+    assert.ok(rates.every(rate => rate >= 0.96 && rate <= 1.04))
     bank.dispose()
     assert.equal(playing.size, 0)
     assert.ok(closed)

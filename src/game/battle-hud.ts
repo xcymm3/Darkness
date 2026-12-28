@@ -69,6 +69,8 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
   const get = (name: string) => field.querySelector<HTMLElement>('.' + name)!
   const vital = get('vital'), health = get('health'), bank = get('bank'), bonus = get('bonus')
   const wave = get('waveTitle'), timer = get('timer'), cast = get('cast'), healthBar = get('royal-health')
+  const spoils = get('spoils')
+  let receiving = false
   const slots = get('slotsHud')
   const cooldowns = [...slots.children].map((node) => node.querySelector('b'))
   const set = (node: Element, value: string) => {
@@ -79,6 +81,18 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
     set(health, v.health)
     set(bank, v.bank)
     set(bonus, v.bonus)
+    // Use the same batched pickup pulse as the field. Opening funds have no
+    // pulse, and a chest can update the number without restarting the spring.
+    const age = b.collection ? b.time - b.collection.pulse : -1
+    if (age >= 0 && age < .24) {
+      const t = age / .24
+      const lift = 1.55 * Math.sin(2 * Math.PI * (t + .05)) * (1 - t) ** 2
+      spoils.style.setProperty('--receipt', lift.toFixed(3))
+      receiving = true
+    } else if (receiving) {
+      spoils.style.removeProperty('--receipt')
+      receiving = false
+    }
     set(wave, v.wave)
     set(timer, v.timer)
     set(cast, v.detail)

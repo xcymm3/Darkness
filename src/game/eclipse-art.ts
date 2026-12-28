@@ -1,7 +1,7 @@
 // The whole machine uses a 650 × 800 drawing grid. Its eye, belt, drum and
 // controls stay independent so they can move without stretching the carving.
 const star = '<path d="M0-9 2-2 8 0 2 2 0 9-2 2-8 0-2-2Z"/>'
-export const starCoin = `<svg class="insignia" aria-hidden="true" viewBox="-13 -13 26 26" fill="currentColor"><path d="M-11 1Q-12-9-2-11L1-11Q12-10 11 1L11 4Q8 12-1 11L-4 10Q-12 7-11 1ZM-10 5Q-4 14 7 9" stroke="currentColor" stroke-width="1.7" fill="none"/>${star}</svg>`
+export { starCoin } from './coins.ts'
 export const downArrow = `<svg viewBox="0 0 116 53" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path fill="#04050a" d="M0 43 7 4 106 3 116 44 110 52 3 51Z"/><path fill="#385257" d="M0 40 8 6 107 3 115 43 108 49 5 48Z"/><path fill="#111821" stroke="currentColor" stroke-width="3" d="M2 41 7 8 13 4 48 4 51 3 102 4 108 8 114 42 76 41 73 42 4 42Z"/><path d="M2 47 6 37 5 46 35 45ZM9 4 17 1 74 3 21 5ZM69 39 109 39 105 29 115 44ZM38 13 57 22 75 12 57 32Z"/></svg>`
 
 // Cards behind the chassis are exposed along the left bevel.

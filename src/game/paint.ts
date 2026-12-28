@@ -1,6 +1,6 @@
 import { ailments, damageText, hitSparks, royalHalo, shatterGold } from './impact-feedback.ts'
 import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
-import { drawCoin, collectLight } from './coins.ts'
+import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
 import { fill } from './ink.ts'
@@ -201,10 +201,6 @@ export function paint(
   if (b.boss) {
     eclipseSky(g, cam, b.second, reduced ? 0 : now)
   }
-  for (const coin of b.coins) {
-    if (!b.visible(coin)) continue
-    drawCoin(g, coin, p, now, reduced || tier >= 1)
-  }
   if (b.item('B1'))
     for (const e of b.mobs) {
       if (e.k !== 10 || b.visible(e)) continue
@@ -248,6 +244,11 @@ export function paint(
     g.globalAlpha = 1
   }
   royalHalo(g, b, ending, reduced)
+  for (const coin of b.coins) {
+    if (!b.visible(coin)) continue
+    drawCoin(g, coin, p, now, reduced, quiet)
+  }
+  if (b.collection && !reduced && !quiet) collectLight(g, p, (now - b.collection.pulse) / .32)
   // Threats must survive a screen full of friendly spells. Place the floor below
   // actors, then the thin contours and incoming missiles directly below the witch.
   for (const e of b.mobs) if (e.warn) danger(g, e, now)
@@ -309,18 +310,7 @@ export function paint(
     return
   }
   for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced)
-  if (b.collection && now - b.collection.last < 0.54) {
-    const { amount, last, pulse } = b.collection
-    const t = (now - last) / 0.54
-    const x = p.x + (p.x - cam.x > 557 ? -43 : 43)
-    const y = Math.max(cam.y + 48, p.y - 26 - (reduced ? 0 : 10 * t))
-    if (!reduced) collectLight(g, p, (now - pulse) / 0.32)
-    g.save()
-    g.globalAlpha = Math.min(1, 4 * (1 - t))
-    drawCoin(g, { x: x - 14, y: y - 2, pulled: false }, p, 0, true)
-    text(x + 5, y, '+' + amount, bone, 13)
-    g.restore()
-  }
+  if (b.collection) drawReceipt(g, p, cam, b.collection, now, reduced)
   dot(p, 2, b.hurt > now ? '#fe1722' : bone, '#070911', .8)
   if (budget.damageNumbers) damageText(g, b, budget.numberLimit, enemyShots, text, reduced)
 }

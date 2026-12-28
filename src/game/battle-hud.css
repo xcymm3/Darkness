@@ -113,6 +113,17 @@
   font: bold clamp(14px,2.38cqw,54px) / 1 var(--counter);
 }
 .field .spoils .insignia {width:1.35em;height:1.35em}
+.field .bank { min-width:3ch; text-align:center }
+@media (prefers-reduced-motion:no-preference) {
+  .garden:not(.still) .spoils .insignia {
+    transform:translateY(calc(-.12em * var(--receipt))) scale(calc(1 + .15 * var(--receipt)));
+    filter:brightness(calc(1 + .16 * var(--receipt)));
+  }
+  .garden:not(.still) .spoils .bank {
+    transform:translateY(calc(-.075em * var(--receipt))) scale(calc(1 + .08 * var(--receipt)));
+    color:color-mix(in srgb, var(--ivory), #ffbe50 clamp(0%,calc(100% * var(--receipt)),100%));
+  }
+}
 .field .spoils::after {
   content:'';
   position:absolute;
