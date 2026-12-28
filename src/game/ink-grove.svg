@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="940" viewBox="0 0 1672 940" preserveAspectRatio="none">
+  <defs>
+    <!-- Small omissions in the ink, confined to the sky and the moon. -->
+    <pattern id="flecks" width="71" height="43" patternUnits="userSpaceOnUse">
+      <path fill="#0b0a13" d="M5 11l3-2-1 2-2 1zM6 15l1-2 1 2zM23 32l1 3 2-1zM32 30l6-4-2 3zM56 20l2-3-1 5zM49 36l2 1-3 1zM65 8l3-3v2z"/>
+      <path fill="#c1d4ca" d="M17 21l2-3 1 2zM43 8l1-2 2 1zM58 37l6-3-2 2z"/>
+    </pattern>
+    <radialGradient id="night" cx="54%" cy="27%" r="86%">
+      <stop stop-color="#416066"/>
+      <stop offset=".48" stop-color="#203c44"/>
+      <stop offset="1" stop-color="#132831"/>
+    </radialGradient>
+    <path id="sky" d="M0 102l16-9 11 4 17-7 4 3 10-4 36 2 5-6 21 2 9-4 11 4 36-4 6-3 10 4 28-2 19-5 27 4 32-3 5 4 16-6 16 2 11-3 13 3 36-5 28 1 10 5 12-3 18 3 30-5 12 3 31-4 13-28 5-10-2-7 5-12-2-16h612l-7 22 4 5-11 25-11 14-3 9 27 1 7 5 12-3 30 4 24-4 8 3 15-5 26 1 8-3 16 4 28 1 15-3 8 5 32-2 13 3 40-5 5 3 20-2 24 5 12-4 17 1 15-3 55 4 22-4 28 6 20-3 13 3 29-4 22 5 10-3 18 5V167H0Z"/>
+    <path id="pine" d="M0 0l-2 9-4 6 4-2-3 7-5 5 6-2-4 8-6 6 7-2-3 8-9 8 13-5-10 12-7 4 16-4-8 13h31L8 57l13 2-9-7-4-7 10 3-11-12 8 1-7-7-4-8 7 2-6-7-2-6 3 2z"/>
+    <path id="twig" d="M0 0l21-17 13-2 4-8 14-5-11 7-1 4 18-6 16 4 16-6-16 9-15-3-20 7-16 4zM19-12l11-18 9-6-4-10 7 10-8 9-4 9zM58-25l10-9 2-8 1 9 5-3-8 8 4 6zM54-22l7 10 13 3 4 9-6-7-13-3-11-10z"/>
+    <g id="watcher">
+      <path fill="#0b0a13" d="M-40 16l17-8-5-12 7 4 3-2-2-3C-14-21 11-20 20-6l2 4-1 4 4 4-3 1 16 11Z"/>
+      <path fill="#ee343f" d="M-11-1l3-3 4 1 1 4-3 3-4-1zM4-2l4-2 3 2v4L7 4 4 2Z"/>
+    </g>
+    <path id="bristle" d="M0 0L7-4 4-2 10-4 9-6 14-6 18-9 32-9 48-13 40-9 45-9 32-6 30-7 28-5 17-4 22-7 12-4 15-4zM11-9l8-5-6 5zM25-3l6-1-5 2zM35-12l7-3-4 3z"/>
+    <g id="hollow">
+      <path d="M-43-22l19 11 1-12 3 5 8-4-3-4 13 2 7-7 1 8 16-5-7 7 15 4-4 5 9-3-10 34-12-4-15 4-18-6-11 7 1-20z"/>
+      <path d="M-33-9l8 9-3-8 10 4 23-9-15 1 19-6-24 4-1-6z" fill="#0b0a13" opacity=".48"/>
+      <path d="M-19-18l2-1 1 2-2 1zM-13-15l1-4 1 3-1 2zM8-19l4-2-2 2zM24-11l2-2v4l-1 1zM-4-20l1 3 2-3z" fill="#0b0a13"/>
+    </g>
+    <path id="briar" d="M0 0l11-12-4-9 9 4 12-10 1-14 3 9 9-5 6-10 1 9 14-1 16-21-7 20 11 2 8-5-4 7 18 4 10-7-3 8 20 6-16-1-10 8-2 8-2-12-10-4-3 3-5-6-14-2-3 8-4-8-15 2-5 5-4-1-11 11-1 13-5-11z"/>
+  </defs>
+
+  <path fill="#0b0a13" d="M0 0h1672v940H0z"/>
+  <use href="#sky" fill="url(#night)"/>
+  <use href="#sky" fill="url(#flecks)" opacity=".24"/>
+
+  <!-- A pale break in the canopy between the two banks of branches. -->
+  <g transform="translate(902 31)">
+    <path fill="#afc5c1" d="M-44-34l7-8 2 1 17-10 17-3 25 5 13 11 9 9 5 15 2 19-2 9-3-3 1 7-11 20-9 5-5 5-18 6-18-1-2-2-7 1-14-10-9-10-5-15-4-5 2-8-2 5 2-15 4-16-4 1z"/>
+    <path fill="#6d9193" d="M-47-21l10-5-7 10 5-1-7 14 1-8-3 4zM36 17l11-8-2 6 4-5-6 14 1-5-5 3-4 9-8 4zM36-27l10 9-6-1 7 11-12-8 3-3zM-16 40l7 4-5 1 14 3-14-1-6-5zM-41 12l8 8-3 1-4-3z" opacity=".47"/>
+    <circle r="52" fill="url(#flecks)" opacity=".28"/>
+  </g>
+  <g fill="#19333b">
+    <path d="M0 130l102-14 103 8 41-6 101 2 53-12 16 8 139-19 44 9 40-18 42 7 38-14 45 12 54 8 55-9 10 5 26-3 45-22 59 15 38 20 206 1 167 19 142-20 106-1v67H0z"/>
+    <use href="#pine" transform="translate(630 54) scale(.78 .94)"/>
+    <use href="#pine" transform="translate(651 69) scale(.51 .72)"/>
+    <use href="#pine" transform="translate(794 62) scale(.7 .87)"/>
+    <use href="#pine" transform="translate(831 78) scale(-.55 .73)"/>
+    <use href="#pine" transform="translate(963 49) scale(-.7 1.08)"/>
+    <use href="#pine" transform="translate(981 65) scale(.63 .9)"/>
+    <use href="#pine" transform="translate(1191 80) scale(.64 .71)"/>
+  </g>
+
+  <!-- The horizon below the sky windows becomes the uninterrupted ink field. -->
+  <g fill="#0b0a13">
+    <path d="M0 122l21 11 1 9 24 7 34-17 18 5 36-18 19 3 9-4 32 6 35-9 21 2 7-9 17 2 17 10 14-2 33 10 14-2 12 5 25-5 41 7 28-12 34 8 17-5 16 5 27-18 12 1 3 7 23-5 20 3 26-9 9 3 23-11 15 3 45-13 10 6 32 2 9 4 25 1 16 11 21-2 4 7 31 4 9-7 9 4 30-13 20 4 40-21 21 8 21-2 22 10 22 8 32-12 48 11 39-7 52 8 33-11 12 5 34-7 24 8 27-4 35 8 33-3 22 5 37-3 21 7 25-7 48 2 20-6 11 4 29-4 17 5 22-3 28 5 26-7 21 5 17 1 33 4 24-7 12 7 45 1 34 9V179H0Z"/>
+    <path d="M0 94l10-1 9 21 8 7 7-22 10-11 17-1-15 13-9 17-6 25 16-13 6-18 12-5-8 11 1 6 14-8 6-12-4 16-14 10-19 23-39 7 7-25zM77 84l16 1 16 15 17-18 14-2-12 21 26-15 50-8-21 10-18 2-30 23 36-7 19 4 30-13-16 15 29 1-25 9-32-5-28 3-44 24 1-25-8-17z"/>
+    <use href="#twig" transform="translate(302 118) scale(1.2 .87)"/>
+    <path d="M285 77l13 5 15 23 26 31-41-3 2-19-8-21zM397 78l12 9 8 9 8-18 16-2-9 13-3 15 2 11 28-22 12-21 4 6-6 12 38-17-2 13-32 10-23 16-15 29-25 1 2-24-10-17-13-8-23 2 11-9 18-2z"/>
+
+    <!-- Left crooked tree and the reaching bough above the cabinet. -->
+    <path d="M465 155l25-33 12-19 31-33 17-5 22-20-1-13 4-10-3-6-6-2 11-9 2-12h16l-3 13-4 14 12-4 12-20h8l-5 10 14-3 9-9h8l-12 12-13 4-13 9-13 18 24-9 21-3 12-7 8-17h12l-10 18 4 2 21-10-12 12 12 1 22-7 28-17-9 14 21-3 15-15-4 13 17 3 8-5-4 7 15 4 10-3-9 7-21-2 11 10 12 1 20-13-13 13 8 3 15-5-10 8-18-4-18 1-19-16-21 1-15 7-5 10-7-6-19 6 12 6 18 1-12 4-21-3-22-2 7 11-3 9-4-12-9-11-24-1-19 4-22 15-7 9 16 4 6 8-10-3-17 3-28 25-18 44z"/>
+    <path d="M535 96l23-21 18-24-8 22zM546 58l17-21-4-16-8-10 13 7-2-15 15-9-9 15 3 14 13-7-14 19zM674 32l27-14 4-13 3 12 12-3zM762 16l9 9 10 26-8-14-8-3-2-11z"/>
+    <use href="#twig" transform="translate(546 144) rotate(-19) scale(1.1)"/>
+    <use href="#twig" transform="translate(728 111) rotate(-12) scale(1.35 .93)"/>
+    <use href="#twig" transform="translate(864 144) rotate(4) scale(-.73 .73)"/>
+    <!-- Right tree crossing the moon. -->
+    <path d="M1009 147l10-27 24-14 14-20-11-17-19-4-24 6-13 16-15 6-13-5 16-2 9-12 10-7-5-9 10 3 17-7 8-5 26 5 11 14 15-11-15-16-31-4-13-5-17 4-18 1-20 11-17-2-12 8 5-10-15-9-16 5 11-9 17 4 16 7 18-11-11-7 15 2 15-7 27 4-11-10-8-19 10 8 4-8 2 15 17 14 28 1-12-12-15-2-12-9 20 4 11-9 3 9 22 11-4-9 2-11h14l3 22 17 10-6-18 10-18h7l-5 14 9-4 6-10h12l-3 11-19 14 16-2 8-9 20-10-14 17-7 13-17 10-11 13 25 23-15 10-21-13-18 14-5 8 29-10 28 17 9 14-25-12-18 1-15 13-16-3-20 15-7 11z"/>
+    <path d="M978 20l-18-5-16 2-10-7 4-10h-7l-3 13-11 8-13 1-5 17-21 21 18-10 6-3 6 10-2 11 7-11-7-16 5-13 17-7 17 1 11-3 9 12-3-10zM849 20l14-10 7 2 5-9 8 6 12-4-19 13-8-1-5 10-10 6 4-9zM917 108l10-10 5-14-11-9 12 5 4-10-2-7 6 8-5 13 7-4-10 16z"/>
+    <use href="#twig" transform="translate(1091 130) rotate(-9) scale(1.33 1.05)"/>
+    <use href="#twig" transform="translate(1176 137) rotate(-1) scale(1.45 1.15)"/>
+    <use href="#twig" transform="translate(1510 142) rotate(5) scale(-1.54 1.2)"/>
+    <path d="M1284 78l21 18 41 6 21 13-27-6-42-4-15-14-24 8 11-16zM1393 80l23 14 14-13 18 1-14 17 20 8 10-7 17 1 11-8 14-26 13 6-8 19 28-4-14 9-22 3-11 14-4 22-23-1-1-17-24-6-18-4-10-12-24-2-18 7 6-10zM1530 86l34 6 30-10 14 6-15 8-21 3 18 9 22 2 8 8-22-1-18 1 30 20-27-4-34-19-21-2-9-12 12 5 32 3zM1642 87l13 18 15-31 9 1-19 58 9 18-41-10 16-17 4-12z"/>
+  </g>
+  <!-- Small changes in pressure along the edges of the silhouette. -->
+  <g fill="#0b0a13">
+    <use href="#bristle" transform="translate(37 87) rotate(18)"/>
+    <use href="#bristle" transform="translate(176 110) rotate(-17) scale(1.2 .4)"/>
+    <use href="#bristle" transform="translate(402 126) rotate(-8) scale(.88 .56)"/>
+    <use href="#bristle" transform="translate(530 83) rotate(-17)"/>
+    <use href="#bristle" transform="translate(582 56) rotate(-14) scale(.84 .6)"/>
+    <use href="#bristle" transform="translate(680 36) rotate(9) scale(1.1 .5)"/>
+    <use href="#bristle" transform="translate(818 118) rotate(14)"/>
+    <use href="#bristle" transform="translate(1060 79) rotate(-28)"/>
+    <use href="#bristle" transform="translate(1014 62) rotate(-8) scale(.75 .8)"/>
+    <use href="#bristle" transform="translate(1146 108) rotate(5) scale(-.98 .81)"/>
+    <use href="#bristle" transform="translate(1275 78) rotate(19)"/>
+    <use href="#bristle" transform="translate(1463 91) rotate(-2) scale(-1.08 .65)"/>
+    <use href="#bristle" transform="translate(1543 134) rotate(5) scale(-.87 -.7)"/>
+    <path d="M0 108l5 22 8 9 9 1 4 20-19-13-2 3 10 18 3 37H0zM65 130q17-16 38-20l10 5-17 5 3-4zM140 120l9-11 12-10-6 9 5 1-10 3zM198 124l28 6 12-5 29-4-3 20zM360 82l19-10 26-9 9 9-19 7-6-3-3 2-12-3zM1045 26l-14-20-5-8 3 10-6-3 12 21zM971 138l-4-12-3 3 3-8-5-10 12 10 5-9-2 14zM1157 78l5-11 26-10-7 11 20 13-26-5-10 4zM1330 100l-9-14-16-3 11 6-1 2zM1565 96l11-7-2 6 4-4-1 7z"/>
+  </g>
+  <g fill="#29494e">
+    <path d="M0 137l17 17 7-2-7 13 3 9-6 17-4-18-3 31-7 14zM1672 87l-11 17 3 17-10-16-4-14-4 9-6-10-24-3 17 6 2 10 22 27 7 4 3 24 5 10z"/>
+    <use href="#bristle" transform="translate(56 95) scale(1.01 .53)"/>
+    <use href="#bristle" transform="translate(481 87) rotate(-10) scale(.66 .64)"/>
+    <use href="#bristle" transform="translate(1194 89) rotate(1)"/>
+  </g>
+  <use href="#watcher" transform="translate(260 106) rotate(-3)"/>
+  <use href="#watcher" transform="translate(1349 106) scale(.91)"/>
+  <use href="#watcher" transform="translate(1622 114) rotate(7) scale(.85)"/>
+
+  <!-- Bare thorns in the bottom corners and scraps of windblown cloth. -->
+  <g fill="#25464e">
+    <use href="#briar" transform="translate(65 925) scale(1.04 1.13)"/>
+    <use href="#briar" transform="translate(1640 932) scale(-1.27 1.14)"/>
+    <use href="#hollow" transform="translate(72 894) rotate(2) scale(1.19)"/>
+    <use href="#hollow" transform="translate(1583 899) rotate(4) scale(-1.21 1.22)"/>
+    <use href="#bristle" transform="translate(35 882) rotate(-12)"/>
+    <use href="#bristle" transform="translate(148 921) rotate(-14)"/>
+    <use href="#bristle" transform="translate(331 898) rotate(37) scale(-1.4 .84)"/>
+    <use href="#bristle" transform="translate(1062 928)"/>
+    <use href="#bristle" transform="translate(1434 908) rotate(3) scale(-1 1)"/>
+    <use href="#bristle" transform="translate(1668 903) rotate(-7) scale(-1.25 .8)"/>
+    <path d="M0 865l22 8-9-19 11 7-2-29 13 26 8-12-5 21 11 14 9-10-3 17 18-5 19 1 4-9 7 16-17 16-19 14-28-6-23-16 20 4-11-20zM121 922l12-18 8-1 6-8-1 9 20-7-10 14 12-1-17 10zM248 910l24-15-7-8 13 2-5-14 23 12-2-12 16 13 15-31-2 18 26-19-14 23-8 23-22-2-17 5-12-5z"/>
+    <path d="M1672 843l-20 23 1-17-7 14-11-5 9 12-19 18-11 24 31-4 14-9-5 18 19-9-11 17-26 7-44-17 13-6-11-25-26 8-18-16 7-14 6 6 17-10 5 6 13-5-1 11 8 14 13-4 5-11 8 5 33-40zM1510 926l19-13-4-5 17-12-5 10 18-6-13 16-14 4zM1382 920l21-13-15-8 32 1 18-22-6 19 9-3 19 11 10-14 1 14 21-17-25 38-24-14-29 2zM1001 869l25 18 3-31 13 25 9-16 1 20 24-6-16 15-11 20-20-5 5-18zM1044 923l26-25-1 8 25-14-9 18 28 4-38 7z"/>
+  </g>
+  <g fill="#b62638">
+    <use href="#bristle" transform="translate(183 922) rotate(-18) scale(1 .75)"/>
+    <use href="#bristle" transform="translate(232 919) rotate(26) scale(.78 .72)"/>
+    <use href="#bristle" transform="translate(1140 930) rotate(14) scale(1.5 .72)"/>
+    <use href="#bristle" transform="translate(1216 930) rotate(-7) scale(1 .67)"/>
+    <use href="#bristle" transform="translate(1295 916) rotate(-2) scale(1.32 .91)"/>
+    <path d="M143 929l38-16-4 6 18-5 16-15-7 12 37-16-12 9 6 1-22 9 25 5 15-3-6 5 12 7-29-6-28-2-19 6 2-3-17 6 2-4zM257 929l15-7 19-3 5 3 26 2-17 3 22 4-43-4 6-2zM1068 934l49-12-5 4 43-4-6-7 24 6 27-12-7 8 21-4-9 8 38 1 15-9-3 5 26-17-4 9 20-11-2 7 52-11-16 9 26-1-27 12-27 4 9-6-27 1-23 15-28 1-33-4-29 9 4-6-29 1-17 4-13-4z"/>
+    <path d="M214 900l9-8-4 7zM269 916l11-3-4 4zM1266 903l4-6 3 3zM1361 901l12-6-7 7zM82 832l4-5-1 5zM1608 843l-6 4 3-6z"/>
+  </g>
+  <use href="#watcher" transform="translate(72 894) rotate(2) scale(1.16)"/>
+  <use href="#watcher" transform="translate(1583 899) rotate(4) scale(1.19)"/>
+</svg>

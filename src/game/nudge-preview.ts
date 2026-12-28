@@ -1,3 +1,4 @@
+import { cardMark } from './eclipse-art.ts'
 import { gem } from './icons.ts'
 import { nudgeCost, nudgePreview } from './prep.ts'
 import type { Run } from './state.ts'
@@ -15,7 +16,7 @@ export function nudgeArtwork(s: Run, column: number, touch: boolean) {
     .map((t) =>
       t < 0
         ? '<div class="symbol"><span class="card-face mystery"><i></i><b>?</b></span></div>'
-        : `<div class="symbol" data-type="${t}"><span class="card-face"><i></i>${gem(t, 'insignia')}</span></div>`,
+        : `<div class="symbol" data-type="${t}"><span class="card-face"><i></i>${cardMark(t) || gem(t, 'insignia')}</span></div>`,
     )
     .join('')
   const lines =

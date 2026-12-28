@@ -1,0 +1,324 @@
+/* 右页的六列仓格与法阵共用一套笔触。轮廓用遮罩绘制，颜色来自元素品质。 */
+.station .vault {
+  --cell-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 64' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='black' stroke-width='2.1' d='M2 9 6 6 9 2 19 2.6 27 1.5 36 2.2 45 2 54 1.7 59 2.4 69 1.5 81 2.4 83 5 88 8 87.4 16 88.6 24 88 35 88.5 45 88 55 84 58 81 62 71 61.6 64 62.4 53 61.5 44 62.3 31 62 25 61.4 19 62.3 9 62 7 59 2 56 1.7 43 2.3 35 1.5 25 2 21 1.6 14Z'/%3E%3Cpath d='M1 18 0 8 11 0 4 9ZM11 3 21 0 33 2ZM77 64 90 53 86 59ZM85 6 90 8 89 20ZM2 49 4 57 10 64 1 56ZM28 60 50 62 41 63Z'/%3E%3C/svg%3E");
+  --ring-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 112'%3E%3Cg fill='none' stroke='black'%3E%3Cpath stroke-width='3.3' d='M7 40Q12 19 37 9C51 3 65 4 80 11L84 14Q101 24 105 41C110 58 107 73 96 88Q85 103 66 106L61 106C45 109 26 101 17 89Q1 71 5 49Z'/%3E%3Cpath stroke-width='1.2' d='M4 70C-3 47 10 17 31 11M14 33Q26 7 63 7M24 17 42 7 58 3 70 5 86 13 95 21 104 37M95 25Q116 55 93 86M110 60Q108 81 87 95M96 90Q66 118 34 104L20 94M66 104Q40 108 19 84M18 93Q6 82 3 62'/%3E%3C/g%3E%3Cpath d='M2 50 5 34 15 20 7 39ZM9 42 13 27 25 17ZM29 10 48 2 63 3 43 6ZM58 7 74 5 87 15 69 8ZM82 14 98 24 101 37ZM98 30 108 40 110 57ZM104 73 96 93 74 104 90 94ZM76 101 65 109 49 110 41 105ZM42 106 22 100 14 87 29 98ZM6 59 15 88 4 74Z'/%3E%3C/svg%3E");
+  --altar-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 133'%3E%3Cpath fill='none' stroke='black' stroke-width='3.2' d='M15 98C-5 61 16 6 70 5Q104 4 123 30 146 62 128 96M13 110Q24 99 68 99L73 98Q112 98 132 112L135 115C127 129 37 135 11 116Z'/%3E%3Cpath fill='none' stroke='black' stroke-width='1.4' d='M7 84Q2 48 23 27L50 8 72 3 96 7 107 16M15 55Q27 7 78 8M29 19C81 -22 157 32 131 91M101 14Q143 51 122 96M24 97Q15 92 13 72M8 116Q25 128 87 130L110 124 132 120 127 110 107 103M62 106C6 114 61 127 105 115Q118 109 86 106'/%3E%3Cpath d='M17 99 9 93 5 77 13 88ZM21 93 12 81 10 60ZM8 74 8 45 23 29 14 47ZM22 31 33 15 51 11ZM54 6 72 1 92 6 78 6ZM114 24 134 37 138 61 129 38ZM137 62 138 81 127 97ZM126 80 127 93 118 101ZM6 114 30 101 16 114 27 126ZM29 122 48 124 55 132 46 129ZM59 126 90 125 80 132ZM102 125 136 113 141 116 119 122 120 125ZM43 114 63 118 51 120Z'/%3E%3C/svg%3E");
+  --scratch-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 8' preserveAspectRatio='none'%3E%3Cpath d='M0 5 16 1 14 3 37 2 51 3 67 1 89 3 108 2 119 4 130 2 138 3 153 1 166 3 172 2 198 3 227 1 232 3 256 2 265 3 280 1 300 4 274 5 280 6 252 4 237 5 219 4 200 6 209 4 176 5 161 4 154 6 130 5 119 7 101 4 72 5 81 6 58 4 44 6 33 4 15 7 18 5Z'/%3E%3C/svg%3E");
+  --spark: polygon(50% 0, 60% 38%, 100% 50%, 61% 59%, 50% 100%, 39% 60%, 0 50%, 39% 40%);
+  container-type: size;
+  grid-template: 'pack pack' 70% 'altar party' 28% / 36% minmax(0, 1fr);
+  gap: 2% 0;
+}
+
+.station .vault .pack {
+  grid-area: pack;
+  position: relative;
+  grid-template-rows: 16% minmax(0, 1fr);
+}
+.station .vault .pack .trim {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto auto 1fr auto auto;
+  padding: 0 3% 1%;
+  gap: 1.7cqw;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-size: clamp(12px, min(6.2cqw, 5.8cqh), 1.65em);
+  letter-spacing: .08em;
+}
+.station .vault .pack .trim::after,
+.station .vault .pack::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: max(4px, 1.35cqh);
+  background: var(--bone);
+  mask: var(--scratch-art) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.station .vault .pack::after { transform: scaleX(-1) }
+.station .vault .trim strong,
+.station .vault .waiting strong {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+}
+.station .vault .trim strong::before,
+.station .vault .waiting strong::before,
+.station .vault .team .trim::before,
+.station .vault .team .trim::after {
+  content: '';
+  width: .64em;
+  aspect-ratio: .9;
+  clip-path: var(--spark);
+  background: currentColor;
+}
+.station .vault .pack .trim small {
+  grid-column: 3;
+  font-size: max(10px, .55em);
+  color: #a9c0bd;
+  font-variant-numeric: tabular-nums;
+}
+.station .vault .sorters { display: contents }
+.station .vault .sorters button {
+  grid-area: 1 / 2;
+  min-width: 1.6em;
+  padding: 0;
+  height: 100%;
+  font-size: max(10px, .69em);
+  font-family: var(--display);
+  letter-spacing: .04em;
+  border: none;
+  color: var(--bone);
+  background: none;
+  box-shadow: none;
+}
+.station .vault .sorters button svg { width: 1.25em; height: 1.25em }
+.station .vault .sorters button[data-do='sort quality'] { grid-column: 5 }
+.station .vault .sorters button[data-do='sort type'] { grid-column: 6 }
+.station .vault .sorters button[data-do^='sort']::after {
+  content: '';
+  width: .66em;
+  height: .5em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.station .vault .sorters button:is(.crimson, :hover, :focus-visible) {
+  color: var(--blood);
+}
+
+.station .vault .pockets {
+  padding: 2.8cqh 3.5cqw 3.4cqh;
+  gap: min(.85cqh, 1.2cqw) 1.45cqw;
+}
+.station .vault .parchment .socket {
+  padding: 0;
+  color: var(--glow);
+  border: none;
+  background: none;
+  box-shadow: none;
+  outline-offset: 0;
+}
+.station .vault .socket::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0;
+  clip-path: none;
+  background: var(--glow);
+  mask: var(--cell-art) center / 100% 100% no-repeat;
+}
+.station .vault .socket.vacant {
+  --glow: #598987;
+}
+.station .vault .pack .socket.vacant::after {
+  content: '';
+  height: 33%;
+  aspect-ratio: .9;
+  clip-path: var(--spark);
+  background: var(--glow);
+}
+.station .vault .socket .insignia { width: 85%; height: 86% }
+.station .vault .socket b,
+.station .vault .socket u {
+  font-size: max(9px, .65em);
+  line-height: 1;
+  padding: 0 .12em;
+  background: var(--ink);
+}
+.station .vault .socket b { right: 5%; bottom: 6% }
+.station .vault .socket u { color: var(--bone); padding: .2em }
+.station .vault .socket .trait-gems {
+  left: 8%;
+  bottom: 12%;
+  flex-direction: row;
+  gap: .2em;
+}
+.station .vault .trait-gems i { width: max(4px, .34em) }
+.station .vault .socket em { top: 4%; right: 4%; font-size: .8em }
+.station .vault .socket.drop-here {
+  --glow: var(--bone);
+  background: radial-gradient(closest-side, #86e4e055, transparent);
+}
+@media (hover: hover) {
+  .station .vault .socket:not(.vacant):hover .insignia { transform: scale(1.07) }
+}
+
+/* 法阵中的元素名始终留在圆外，词条菱形与等级分别占据两角。 */
+.station .vault .team {
+  grid-area: party;
+  grid-template: 20% minmax(0, 1fr) / 1fr;
+  padding-left: 3.4%;
+}
+.station .vault .team .trim,
+.station .vault .waiting strong {
+  flex-direction: row;
+  justify-content: center;
+  gap: .75em;
+  border: 0;
+  font: 800 min(5.15cqw, 3.95cqh) / 1.12 var(--display);
+  letter-spacing: .08em;
+  color: var(--bone);
+}
+.station .vault .team .trim span:last-child { display: none }
+.station .vault .team .sockets {
+  grid-template: 100% / repeat(3, minmax(0, 1fr));
+  gap: 1.2%;
+  padding: 2% 0 0;
+}
+.station .vault .team .socket:not(.vacant),
+.station .vault .team .socket.vacant {
+  --caption: 1.22em;
+  display: grid;
+  grid-template: minmax(0, 1fr) var(--caption) / 100%;
+  justify-items: center;
+  font-size: max(10px, min(3.35cqw, 2.45cqh));
+  border-radius: 45%;
+  gap: 0;
+  padding: 0;
+}
+.station .vault .team .socket::before {
+  bottom: var(--caption);
+  mask-image: var(--ring-art);
+  mask-size: contain;
+}
+.station .vault .team .skill-name {
+  font-size: 1em;
+  color: var(--bone);
+  letter-spacing: .03em;
+  padding: 0;
+  white-space: nowrap;
+}
+.station .vault .team .socket .insignia { height: 72%; width: 74% }
+.station .vault .team .socket .trait-gems { bottom: calc(var(--caption) + 9%) }
+.station .vault .team .socket b { bottom: calc(1.88em + 6%) }
+
+.station .vault .forgebox {
+  grid-area: altar;
+  position: relative;
+  padding: 0 8% 2% 0;
+  grid-template: 46% 29% 4% 21% / repeat(2, minmax(0, 1fr));
+  gap: 0 5%;
+  font-size: max(10px, min(3.14cqw, 2.22cqh));
+  text-align: center;
+  align-items: stretch;
+}
+.station .vault .forgebox::after {
+  content: '';
+  position: absolute;
+  inset: 5% 0 4% auto;
+  width: max(3px, .85cqw);
+  background: var(--bone);
+  clip-path: polygon(43% 0, 68% 6%, 61% 11%, 90% 16%, 66% 30%, 80% 35%, 59% 56%, 78% 70%, 68% 97%, 42% 100%, 23% 74%, 32% 58%, 18% 48%, 38% 30%, 16% 21%);
+  pointer-events: none;
+}
+.station .vault .forgebox .socket {
+  outline: none;
+  font-size: 1em;
+}
+.station .vault .socket:focus-visible {
+  outline: 2px solid var(--bone);
+}
+.station .vault .forgebox:has(.drop-here) {
+  background: radial-gradient(closest-side, #579d9955, transparent);
+  box-shadow: none;
+}
+.station .vault .forgebox .socket::before {
+  mask-image: var(--altar-art);
+  mask-size: contain;
+}
+.station .vault .forgebox .socket .insignia {
+  height: 63%;
+  width: 64%;
+  translate: 0 -9%;
+}
+.station .vault .forgebox .offering { display: contents }
+.station .vault .forgebox.waiting {
+  grid-template: 20% minmax(0, 1fr) / 1fr;
+}
+.station .vault .waiting .offering strong { grid-area: 1 / 1 }
+.station .vault .waiting .offering small { display: none }
+.station .vault .waiting .socket {
+  --glow: var(--bone);
+  grid-area: 2 / 1;
+  font-family: var(--display);
+  padding-bottom: 6%;
+  color: #a7c5c3;
+  letter-spacing: .15em;
+}
+.station .vault .forgebox:not(.waiting) .offering strong {
+  grid-area: 2 / 1 / 3 / -1;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  column-gap: .4em;
+  color: var(--bone);
+  line-height: 1.15;
+}
+.station .vault .offering i { font-style: normal }
+.station .vault .offering strong span,
+.station .vault .offering small {
+  font-size: max(9px, .88em);
+  color: #b6d2cd;
+}
+.station .vault .offering small {
+  grid-area: 4 / 1 / 5 / -1;
+  align-self: center;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.station .vault .offering [role='meter'] {
+  grid-area: 3 / 1 / 4 / -1;
+  height: 100%;
+  background: linear-gradient(to right, var(--ash) var(--held), var(--bone) var(--held) var(--projected), #2b343d var(--projected));
+}
+.station .vault .forgebox > :is(.sky, .ingredients) {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding: 0;
+  min-width: 0;
+  height: 75%;
+  font-size: 1em;
+  font-family: var(--display);
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--bone);
+  position: relative;
+}
+.station .vault .forgebox > :is(.sky, .ingredients)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  mask: var(--cell-art) center / 100% 100% no-repeat;
+}
+.station .vault .forgebox > :is(.sky, .ingredients):hover { color: var(--blood) }
+
+@container (max-width: 380px) {
+  .station .vault .pack .trim {
+    font-size: max(12px, min(6cqw, 5cqh));
+    padding-inline: 1%;
+    gap: 1cqw;
+  }
+  .station .vault .sorters button { min-width: min(32px, 10cqw) }
+  .station .vault .sorters button[data-do^='sort'] { min-width: 14cqw; font-size: max(11px, .79em) }
+  .station .vault .pockets { padding: 1.2cqh 1.2cqw 2.4cqh; gap: 2px }
+  .station .vault .forgebox { padding-right: 6%; padding-bottom: 0 }
+  .station .vault .forgebox:not(.waiting) {
+    grid-template-rows: minmax(0, 1fr) max(20px, 29%) 4% max(19px, 21%);
+  }
+  .station .vault .forgebox > :is(.sky, .ingredients) { height: 94% }
+  .station .vault .forgebox:not(.waiting) .offering strong { font-size: 10px; line-height: 1.02 }
+  .station .vault .offering small { font-size: 9px; line-height: 1 }
+  .station .vault .team .skill-name { font-size: 1em; letter-spacing: 0 }
+  .station .vault .socket b { right: 1%; bottom: 1% }
+  .station .vault .socket .trait-gems { left: 5%; bottom: 6% }
+}
+@container (max-width: 270px) {
+  .station .vault .pack .trim strong::before { display: none }
+  .station .vault .sorters button[data-do^='sort']::after { display: none }
+  .station .vault .forgebox:not(.waiting) .offering strong b { display: none }
+  .station .vault .team .skill-name { font-size: 9px }
+}

@@ -76,37 +76,6 @@
     min-width: var(--tap);
     padding-inline: .38em;
   }
-  .station .arcade {
-    gap: 3px;
-    grid-template-rows: minmax(0, 1fr) var(--tap) 15%;
-  }
-  .station .pity {
-    gap: 2px;
-  }
-  .station .pity .gear-cell {
-    max-width: 16%;
-    height: 100%;
-  }
-  .station .prize {
-    width: min(19cqw, 84cqh, 46px);
-    bottom: min(var(--h), 14%);
-  }
-  .station .casing {
-    height: 88%;
-    grid-template-rows: 6% 1fr 11% 23%;
-  }
-  .station .spin-buttons {
-    padding: 1% 6% 1%;
-  }
-  .station .window {
-    grid-template-rows: minmax(0, 1fr) var(--tap);
-  }
-  .station .win-lines {
-    height: calc(94% - var(--tap));
-  }
-  .station .nudge {
-    font-size: clamp(10px, 1.37dvmax, 14px);
-  }
   .station .shelf:not(.sealed) {
     grid-template-rows: 9% 1fr 14%;
   }
@@ -140,9 +109,6 @@
   .station .sorters button {
     padding: 0 0.32em;
   }
-  .station .pity .gear-cell {
-    max-height: 9dvmin;
-  }
   .station .pin {
     width: 32px;
     height: 32px;
@@ -155,12 +121,6 @@
   .station {
     --tap: 30px;
     grid-template-rows: 36px 1fr;
-  }
-  .station .arcade {
-    grid-template-rows: minmax(0, 1fr) 28px 15%;
-  }
-  .station .casing {
-    grid-template-rows: 6% 1fr 12% 21%;
   }
 }
 

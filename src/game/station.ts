@@ -1,6 +1,7 @@
+import { marquee, pull, back, downArrow, starCoin, crest, cardMark } from './eclipse-art.ts'
+import { inkGear } from './ink-gear.ts'
 import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
-import { BRAKE_MS, CRUISE_MS, LEAD_MS } from './reading.ts'
 import { costFor, growth, lossXP, yieldXP, progress } from './growth.ts'
 import { gearStatus } from './gear-status.ts'
 import {
@@ -57,16 +58,14 @@ const gearCells: Record<string, number> = {
 export function gearArt(id: string, quoteGold?: number) {
   const n = gearCells[id]!
   const quote = quoteGold === undefined ? '' : ` data-quote-gold="${quoteGold}"`
-  return `<i data-gear="${id}"${quote} class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true"></i>`
+  return `<i data-gear="${id}"${quote} class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true">${inkGear(id)}</i>`
 }
 export const icon = (i: number | Gem) => gem(i, 'insignia')
-const coin = icon(9)
+const coin = starCoin
 const lockMark = (locked: boolean) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 4 8 8-8 8M13 4l8 8-8 8"/></svg>'
-const downArrow =
-  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>'
 const refresh =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>'
 const trash =
@@ -105,33 +104,10 @@ function shelf(s: Run, u: Station) {
  ${btn(refresh + '刷新 ' + coin + cost, 'refresh', 'sky', s.locks.slice(0, 3).every(Boolean) || s.gold < cost)}
  </section>`
 }
-const lamps = (n: number) =>
-  '<div class="lamps">' +
-  seq(n)
-    .map(() => '<i></i>')
-    .join('') +
-  '</div>'
-// Engrave the eye once. Each passing card only needs a reference to the die.
-const eyeDie = `<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
-<symbol id="tarot-eye-die" viewBox="0 0 80 100">
-<g fill="none" stroke="#ca9c64" stroke-width="1.3">
-<rect x="4" y="4" width="72" height="92" rx="4"/>
-<path d="M40 6 72 50 40 94 8 50Z M12 10 68 90M68 10 12 90"/>
-<ellipse cx="40" cy="50" rx="26" ry="35" stroke-dasharray="2 3"/>
-<circle cx="40" cy="50" r="21" fill="#71152b"/></g>
-<path fill="#f8daaa" d="M11 50Q40 21 69 50Q40 79 11 50M40 6l2 8 6 2-6 2-2 8-2-8-6-2 6-2ZM40 74l2 8 6 2-6 2-2 8-2-8-6-2 6-2Z"/>
-<circle cx="40" cy="50" r="12" fill="#100918"/><path fill="#ff3a3e" d="M40 39 44 50 40 61 36 50Z"/>
-</symbol></defs></svg>`
-const eye =
-  '<svg viewBox="0 0 80 100" aria-hidden="true" class="arcana-eye"><use href="#tarot-eye-die"/></svg>'
-const back = `<span class="card-back" aria-hidden="true">${eye}</span>`
-const pull = `<span class="ribbon-tail"></span><span class="grip">${eye}<i></i></span><span class="ruby">◆</span>`
-const marquee = `${eyeDie}<div class="marquee" aria-hidden="true"><span>✧</span> 魔女塔罗 <span>✧</span></div>
-<div class="fan" aria-hidden="true">${eye.repeat(3)}</div>`
 function tarotCard(t: number, n: number, count: number, won: boolean) {
   // Full spins start at the bottom and finish at the top. Nudges only slide four open cards.
   const turn = count <= 4 ? '' : n < 3 ? 'reveal' : n >= count - 3 ? 'conceal' : 'passing'
-  const face = turn === 'passing' ? '' : `<span class="card-face"><i></i>${icon(t)}</span>`
+  const face = turn === 'passing' ? '' : `<span class="card-face"><i></i>${cardMark(t) || icon(t)}</span>`
   return `<div data-type="${t}" aria-label="${reelNames[t]}" class="symbol ${won ? 'won' : turn}">${face}${back}</div>`
 }
 export function boostProgress(s: Run) {
@@ -221,14 +197,13 @@ function machine(s: Run, u: Station, reveal: boolean) {
     ? nudging
       ? '微调牌列…'
       : '洗牌中…'
-    : s.note || reward || (!s.done ? '首抽必中 · 获得初始元素' : '横、竖、斜三连得元素')
+    : s.note || reward || '横、竖、斜三连得元素'
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
-  return `<section class="arcade tarot ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="魔女塔罗">
+  return `<section class="arcade tarot ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="魔女塔罗 · 月蚀牌匣">
  <div class="cabinet">
  ${marquee}
  <div class="casing">
- ${lamps(11)}
- <div class="reel-area" data-result="${s.done}:${s.total}:${board.join(',')}:${hit.join('-')}">${lamps(8)}
+ <div class="reel-area" data-result="${s.done}:${s.total}:${board.join(',')}:${hit.join('-')}">
  <div class="window">
  ${seq(3)
    .map((column) => {
@@ -245,7 +220,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
      const cards = symbols.map((t, n) =>
        tarotCard(t, n, symbols.length, !busy && hit.some((l) => l.includes(n * 3 + column))),
      )
-     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns};--lead:${LEAD_MS}ms;--cruise:${CRUISE_MS[column]}ms;--brake:${BRAKE_MS}ms">${cards.join('')}</div></div>`
+     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${cards.join('')}</div></div>`
    })
    .join('')}
  ${seq(3)
@@ -270,11 +245,12 @@ function machine(s: Run, u: Station, reveal: boolean) {
          })
          .join('')
  }</svg>
- </div>${lamps(8)}</div>
+ </div></div>
  ${btn(pull, 'pay', 'lever', s.gold < fee || busy, '点击铜环抽奖，花费' + fee + '金币')}
  ${btn(tip, 'records', 'readout', busy, tip + '，查看收入与抽奖记录')}
- <div class="spin-buttons">${busy ? '' : '<span class="spin-cost">点击铜环抽奖 · ' + coin + fee + '</span>'}</div>
+ <div class="spin-buttons">${busy ? '' : '<span class="spin-cost">' + coin + fee + '</span>'}</div>
  </div></div>
+ ${crest}
  <div class="pity">${
    s.done
      ? seq(6)
@@ -282,7 +258,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
            const o = s.owned[i]
            const inactive = o && gearStatus(s, o.id).state === 'inactive'
            return btn(
-             o ? gearArt(o.id) : '＋',
+             o ? gearArt(o.id) : '✦',
              o ? 'sell ' + i : 'emptyGear',
              'gear-cell' + (inactive ? ' dormant' : ''),
              busy || !o,
@@ -332,8 +308,8 @@ function altar(s: Run, u: Station) {
   const base = find(s, u.bench[1])
   const target = tile(s, u, 'bench', 1, base)
   if (!base)
-    return `<div class="forgebox parchment waiting">${target}
-      <div class="offering"><strong>吞噬台 · 先放主体</strong><small>将要培养的元素拖到这里</small></div></div>`
+    return `<div class="forgebox parchment waiting" aria-label="吞噬台 · 先放主体">${target}
+      <div class="offering"><strong>吞噬台</strong><small>将要培养的元素拖到这里</small></div></div>`
 
   const parts = materials(u.bench).flatMap((id) => find(s, id) ?? [])
   const gain = parts.reduce((n, g) => n + yieldXP(g), 0)
@@ -349,7 +325,7 @@ function altar(s: Run, u: Station) {
     : btn('填充', 'fill', 'sky', false, '选择自动填充目标')
   return `<div class="forgebox parchment">${target}
     <div class="offering">
-      <strong>${skill(base)} ${level} <span>${projection}</span></strong>
+      <strong><b>${skill(base)}</b><i>${level}</i> <span>${projection}</span></strong>
       <div role="meter" aria-label="当前进度" aria-valuenow="${current}" aria-valuemin="0" aria-valuemax="${needed}" aria-valuetext="${progress(base)}" style="--held:${(100 * current) / needed}%;--projected:${Math.min(100, (100 * (current + gain)) / needed)}%"></div>
       <small>${parts.length ? '待确认 · +' + gain + ' 经验' + (loss ? ' · 损失 ' + loss : '') : hint}</small>
     </div>
@@ -360,7 +336,7 @@ function vault(s: Run, u: Station) {
   return `<section class="vault">
  <div class="pack parchment">
  <div class="trim"><strong>元素仓库</strong><small>${s.bag.filter(Boolean).length}/36</small>
- <div class="sorters">${btn(u.locking ? '结束锁定' : '锁定', 'toggleLock', u.locking ? 'crimson' : 'order') + btn('按品质', 'sort quality', 'order') + btn('按类型', 'sort type', 'order')}</div>
+ <div class="sorters">${btn(lockMark(u.locking), 'toggleLock', u.locking ? 'crimson' : 'order', false, u.locking ? '结束锁定' : '锁定') + btn('品质', 'sort quality', 'order', false, '按品质排序') + btn('类型', 'sort type', 'order', false, '按类型排序')}</div>
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="team parchment"><div class="trim"><span>出战</span><span>元素</span></div>
@@ -375,8 +351,8 @@ export function station(s: Run, u: Station, reveal = false) {
   return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
- <strong>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)}</strong>
- <span class="wave-next"><small>${next === limit ? '最终挑战' : '第 ' + next + ' / ' + limit + ' 波'}</small><b>${name}</b></span>
+ <strong>战备大厅</strong>
+ <span class="wave-next"><small>${next === limit ? '最终挑战' : '第 ' + next + ' / ' + limit + ' 波'}</small><b>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)} · ${name}</b></span>
  <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  ${trash}
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((isBossWave(s.done + 1) || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}

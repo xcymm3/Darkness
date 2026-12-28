@@ -1,0 +1,117 @@
+/* The canopy leaves a strip of sky between the wave and wallet. */
+.garden main.prep:has(.station)::before {
+  background: #0b0a13 url('./ink-grove.svg') center / 100% 100% no-repeat;
+}
+.garden main.prep:has(.station) {
+  --pad: max(3px, 1dvmin);
+  overflow: hidden;
+}
+.garden .station {
+  --bone: #f4e9d6;
+  --ash: #719b99;
+  --blood: #f33740;
+  --ink: #0b0a13;
+  font-family: var(--display);
+  grid-template-rows: 9% minmax(0, 1fr);
+  gap: 4.4%;
+  width: min(98.4%, 227dvmin);
+  height: min(100%, 68dvmax);
+  color: var(--bone);
+}
+.station .columns {
+  grid-template-columns: minmax(0,20fr) minmax(0,40fr) minmax(0,38fr);
+  gap: 1%;
+}
+.station .columns > :is(.shelf, .vault) { height:92%; }
+.station .parchment, .station .trim, .station .ribbon {
+  border: none;
+  box-shadow: none;
+  background: none;
+  color: var(--bone);
+}
+.station .ribbon {
+  gap: 1.25%;
+  padding: 0;
+}
+.station .ribbon::before, .station .ribbon::after { content: none; }
+.station .ribbon strong {
+  border-inline: .055em solid;
+  padding-inline: .6em;
+  letter-spacing: .1em;
+  font-size: 1.54em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.station .wave-next { padding: 0; border: none; gap: .17em; }
+.station .wave-next small { font: 900 1.07em/1.05 var(--display); }
+.station .wave-next b { font: 700 max(10px,.67em)/1.1 var(--display); color:#a1bab8; }
+.station .ribbon .round {
+  background: var(--ink);
+  margin: 0;
+  border: .085em solid;
+  border-radius: 47% 51% 48% 53%;
+  box-shadow: inset 1px -1px var(--bone), 1px -1px #e8e2d389;
+  font-size: 1.3em;
+  height: 85%;
+}
+.station .ribbon .round > svg:not(.insignia) { width: 68%; height: 68%; }
+.station .purse {
+  height: 100%;
+  font: 800 1.52em Georgia, serif;
+  min-width: 0;
+  color: var(--bone);
+  margin: 0;
+  gap:.33em;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.station .purse .insignia {width: 1.15em;height:1.15em}
+.station .ribbon .balance {
+  margin-left: auto;
+  color: var(--bone);
+  font-size: max(.82em, 10px);
+  white-space: nowrap;
+  background: var(--ink);
+}
+.station .trash-bin {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  height: 94%;
+  width: auto;
+  aspect-ratio: .9;
+  color: var(--blood);
+}
+.station .trash-bin svg {width:88%;height:88%}
+.station .trash-bin.drop-here { color: var(--bone); background: var(--blood); }
+.station .ribbon .sun {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  font-size: 1.56em;
+  padding: 0 .72em 0 .95em;
+  min-width: 5.7em;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--bone);
+  letter-spacing:.12em;
+  font-family:var(--display);
+}
+.station .ribbon .sun > svg:not(.insignia) { width: .85em; height:.85em; }
+.station .ribbon .sun::before {
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:2% 0;
+  background: linear-gradient(120deg,#9b101d,#d62232 65%,#ab0c1e);
+  clip-path: polygon(0 82%,7% 59%,4% 60%,13% 31%,5% 39%,12% 22%,8% 22%,28% 6%,21% 14%,54% 3%,50% 8%,85% 0,76% 8%,100% 1%,96% 16%,100% 14%,91% 39%,97% 34%,92% 56%,99% 50%,87% 79%,90% 78%,80% 95%,67% 92%,42% 98%,44% 93%,12% 100%,17% 92%,1% 99%,10% 75%);
+}
+@media (max-height: 530px), (max-width: 530px) {
+  .garden .station { grid-template-rows: max(10%, 32px) minmax(0,1fr);gap: 3.5%;width:100%; }
+  .station .ribbon strong,.station .ribbon .sun,.station .purse { font-size: 1.25em; }
+  .station .ribbon {height:100%}
+  .station .wave-next {gap:.06em}
+  .station .ribbon .round { height:100%; }
+}
