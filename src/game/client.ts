@@ -1,3 +1,4 @@
+import { battleField, bindReadout } from './battle-hud.ts'
 import { exchangeBody } from './exchange.ts'
 import { exchangeOffer, exchange, type ExchangeOffer } from './prep.ts'
 import { playReading } from './reading.ts'
@@ -43,7 +44,7 @@ import {
 import type { Run, Profile, PrologueSetting } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
-import { gem, btn, symbols, phases } from './icons.ts'
+import { btn, symbols, phases } from './icons.ts'
 import { evolutionPage, row, Panel, title, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
@@ -120,6 +121,9 @@ export class Client extends Panel {
     this.root = root
     this.root.classList.add('garden')
     this.art = art
+    const glasshouse = new Image()
+    glasshouse.onload = () => { art.glasshouse = glasshouse }
+    glasshouse.src = new URL('./ink-greenhouse.svg', import.meta.url).href
     for (const key of ['garden', 'hero', 'gear', 'boosts', 'crest'])
       root.style.setProperty('--' + key, 'url("' + art[key]!.src + '")')
     root.innerHTML =
@@ -771,13 +775,10 @@ export class Client extends Panel {
     this.paused = false
     this.inputs = []
     this.times = []
-    this.app.innerHTML = `<section class="field${b.boss ? ' boss-fight' : ''}" id="world">
-   <canvas id="stage"></canvas>
-   <div class="health"></div><div class="waveTitle"></div><div class="timer"></div>
-   <div class="slotsHud ${this.options.hand ? 'west' : ''}">${b.builds.map((o) => '<div data-id="' + (o?.g.id ?? 0) + '">' + (o ? gem(o.g) : '—') + '<b></b></div>').join('')}</div>
-   <div id="stick" hidden><i></i></div>${btn('Ⅱ', 'pause', 'pause', false, '暂停')}</section>`
+    this.app.innerHTML = battleField(b, !!this.options.hand)
     const field = this.app.querySelector<HTMLElement>('#world')!
     this.canvas = field.querySelector('canvas')!
+    this.updateReadout = bindReadout(field, !!this.lesson)
     const stick = field.querySelector<HTMLElement>('#stick')!
     this.app.onpointerdown = (e) => {
       if (e.button !== 0 || this.pointer || this.paused || (e.target as Element).closest('button')) return
@@ -826,28 +827,11 @@ export class Client extends Panel {
       damageNumbers: this.options.damageNumbers,
     })
   }
+  private updateReadout?: (b: Battle) => void
   renderHUD() {
     const b = this.world!
-    const set = (name: string, t: string, n?: number) => {
-      const el = this.app.querySelector<HTMLElement>('.' + name)!
-      if (el.textContent !== t) el.textContent = t
-      if (n != null && el.style.getPropertyValue('--n') !== n + '%') el.style.setProperty('--n', n + '%')
-    }
-    set('health', '♥ ' + Math.ceil(Math.max(0, b.hp)) + ' / ' + MAX_HP, (100 * b.hp) / MAX_HP)
-    const cast = b.boss?.warn?.cast ?? b.fields[0]?.name
-    const bossBar = b.boss ? (100 * b.boss.hp) / b.boss.max : 0
-    if (b.boss) this.app.querySelector('.field')!.classList.toggle('eclipsed', b.second)
+    this.updateReadout?.(b)
     if (this.lesson) {
-      const label = `序章 ${b.wave}/10 · ${waveTitle(b.wave, true)} `
-      set(
-        'waveTitle',
-        label +
-          (b.boss
-            ? Math.ceil((100 * b.boss.hp) / b.boss.max) + '%'
-            : '击败 ' + b.report.kills + ' · ✦ ' + b.run.gold),
-        bossBar,
-      )
-      set('timer', b.boss ? '击败首领' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
       const note = this.app.querySelector<HTMLElement>('.drill-note')
       if (note && b.tick) {
         note.classList.remove('waiting')
@@ -855,26 +839,7 @@ export class Client extends Panel {
         const hint = b.boss ? '红色是攻击预警，移出范围即可躲避' : '靠近发光的金币拾取 · 前三波最低 1 生命'
         if (note.textContent !== hint) note.textContent = hint
       }
-    } else {
-      set(
-        'waveTitle',
-        b.boss
-          ? b.bossName +
-              ' · ' +
-              (cast || (b.second ? '蚀' : '望')) +
-              '　' +
-              Math.ceil((b.boss.hp / b.boss.max) * 100) +
-              '%'
-          : `${b.wave}/${waveLimit(b.run)} · ${waveTitle(b.wave)}　✦ ${b.run.gold}${b.run.carry ? ' ×2·' + b.run.carry : ''}`,
-        bossBar,
-      )
-      set('timer', b.boss ? Math.floor(b.time) + ' s' : '剩 ' + Math.ceil(b.duration - b.time) + ' 秒')
     }
-    this.app.querySelectorAll('.slotsHud b').forEach((el, i) => {
-      const text = b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : ''
-      if (el.textContent !== text) el.textContent = text
-    })
-    this.app.querySelector('.slotsHud')?.classList.toggle('fade', b.player.y - b.cam.y > 260)
   }
   frame(now: number) {
     if (this.page !== 'battle' || !this.world || !this.canvas || this.busy || this.paused) return

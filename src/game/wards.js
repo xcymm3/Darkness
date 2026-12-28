@@ -81,31 +81,32 @@ export function contour(kind, r) {
   path.closePath()
   return path
 }
-// Searing gills and spore sacs. The outer tips light in pairs.
-function spores(g, p) {
-  repeat(
-    g,
-    12,
-    (i) => {
-      const lit = min(i, 12 - i) <= p * 6
-      local(g, 0, 0, 0.11 * (1 - p), () => {
-        paint(g, 'M7 0Q42 -11 59 -9Q66 -7 68 0Q62 12 48 9Q30 3 7 0Z', '#4d0b20', lit ? ruby : '#b51b34', 1.2)
-        paint(g, 'M16 0Q47 -1 55 -7Q54 -2 65 0Q54 1 55 7Q45 1 16 0', lit ? '#ff5428' : '#be1930')
-        dot(g, 56, 0, 4.5, ink)
-        dot(g, 56, 0, lit ? 3 : 1.6, lit ? gold : ruby)
-        if (lit) dot(g, 55, -0.8, 1.2, pale)
-      })
-      local(g, 0, 0, PI / 12, () => {
-        paint(g, 'M13 1Q43 -7 65 0Q44 -3 13 1', '#f42d38')
-        dot(g, 65, 0, 1.4, gold)
-      })
-    },
-    -PI / 2,
-  )
-  glow(g, 0, 0, 52, '#ff401698')
-  repeat(g, 17, (i) => {
-    const v = (p * 1.5 + i * 0.382) % 1
-    dot(g, 23 + v * 43, sin(v * 5) * 4, 1.6 * sin(v * PI), i % 2 ? pale : gold)
+// A thin thorn fence follows the actual blast radius. As the fuse runs
+// down the spikes turn ivory clockwise, leaving the floor readable.
+let stipple
+function spores(g, p, radius) {
+  if (!stipple) {
+    stipple = new Path2D()
+    for (let j = -24; j <= 24; j++) {
+      for (let i = -24; i <= 24; i++) {
+        const x = i + (j % 2) * .5
+        if (x*x+j*j < 24*24) stipple.rect(x, j, .39, .37)
+      }
+    }
+  }
+  g.save()
+  g.scale(radius / 24, radius / 24)
+  g.fillStyle = '#ee172e66'
+  g.fill(stipple)
+  g.restore()
+  repeat(g, 20, (i) => {
+    const lit = i / 20 < p
+    g.translate(radius, 0)
+    paint(g, 'M-8 0 -2 -1.5 5 -4 1 0 4 3 -3 1Z', lit ? pale : ruby)
+  }, -PI / 2)
+  repeat(g, 9, (i) => {
+    const u = (i * .378 + p) % 1
+    jewel(g, 13 + u * (radius - 20), 4 * sin(u * 6 + i), 3, .95, i % 2 ? pale : ruby)
   })
 }
 function eye(g, open) {
@@ -264,11 +265,23 @@ export function ward(g, kind, r, elapsed, delay, phase = 1) {
   g.save()
   g.lineJoin = 'round'
   if (age > 0) g.globalAlpha = 1 - clamp(age / 0.46)
+  if (kind === 'mushroom' && age < 0) {
+    paint(g, mask, '#9e0b2c38', ink, 2.8)
+    spores(g, p, r.mushroom)
+    paint(g, mask, 'rgba(249,15,37,' + .26 * flare + ')', '#ff1731', 1.55)
+    g.beginPath()
+    g.arc(0, 0, r.mushroom - 1.5, -PI / 2, p * tau - PI / 2)
+    g.strokeStyle = flare > .7 ? pale : '#ff4950'
+    g.lineWidth = 1.2
+    g.stroke()
+    g.restore()
+    return
+  }
   paint(g, mask, '#74092199', ink, 4.8)
   g.save()
   g.clip(mask)
   g.globalAlpha = age < 0 ? 0.7 + 0.3 * p : 1 - clamp(age / 0.28)
-  if (kind === 'mushroom') spores(g, p)
+  if (kind === 'mushroom') spores(g, p, r.mushroom)
   else if (kind === 'moon' || kind === 'cut') eclipse(g, p, kind === 'cut')
   else regalia(g, p, kind === 'ring', phase)
   g.globalAlpha = age < 0 ? 1 : 1 - clamp(age / 0.45)
@@ -298,30 +311,15 @@ export function ward(g, kind, r, elapsed, delay, phase = 1) {
   g.restore()
 }
 
-// A narrow, barbed lantern arrow. Its red eye is the collision centre.
+// Ivory collision core and one red quill. Keep it distinct from the witch's wider fire stroke.
 export function arrow(g, age) {
-  const len = min(1, age * 6)
-  glow(g, 0, 0, 16, '#ff243caf')
-  local(g, -5, 0, 0, () => {
-    g.scale(0.04 + len, 1)
-    paint(g, 'M0 -2 L-52 0L0 2Z', blood)
-    paint(g, 'M0 0 L-36 -1 L-16 0 L-22 2Z', gold)
-    for (const side of [-1, 1])
-      local(g, 0, 0, 0, () => {
-        g.scale(1, side)
-        paint(g, 'M1 2 Q-12 3 -23 8 L-19 4 L-33 6 Q-28 0 -11 0Z', ink)
-        paint(g, 'M-5 1Q-13 2 -20 6L-15 3L-26 4Q-20 1 -5 1', ruby)
-        for (let i = 0; i < 3; i++) {
-          const v = (age * 3 + i * 0.31 + side * 0.08 + 1) % 1
-          jewel(g, -18 - 28 * v, side * 2 + v * 6, 2 * (1 - v), 0.8, i % 2 ? gold : ruby)
-        }
-      })
+  local(g, 0, 0, 0, () => {
+    g.scale(.3 + .7 * clamp(age * 6), 1)
+    paint(g, 'M-31 0 -10 -1 -15 -2 2 -1 19 0 7 1 11 2 -13 1Z', blood, ink, .65)
   })
-  paint(g, 'M12 0 Q0 -2 -10 -10 L-8 -4 L-17 0 L-8 4 L-10 10 Q0 2 12 0Z', ink, ink, 2.4)
-  paint(g, 'M11 0 Q0 -2 -9 -9 L-6 -4 L-15 0 L-6 4 L-9 9 Q0 2 11 0Z', ruby, pale, 1)
-  jewel(g, -1, 0, 11, 4.7, ink)
-  jewel(g, 0, 0, 7, 4, blood)
-  jewel(g, 0, 0, 4.8, 2.4, pale)
+  dot(g, 0, 0, 4.8, ink)
+  dot(g, 0, 0, 4.1, '#ff2039')
+  dot(g, 0, 0, 2.25, pale)
 }
 export function spark(g, v, impact) {
   if (v < 0 || v >= 1) return

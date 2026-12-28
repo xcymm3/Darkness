@@ -1,7 +1,8 @@
 import type { Fx } from './battle.ts'
 import { type Brush, arc, fill, glint } from './ink.ts'
 
-const iris = '#c4a1ff',
+const bone = '#fff0d5',
+  iris = '#c4a1ff',
   arcane = '#8e5eff',
   hot = '#fcf8ff',
   lilac = '#e6d5ff',
@@ -103,6 +104,19 @@ function link(
 }
 
 function laser(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: boolean) {
+  if (v.volt === 'laser') {
+    // Hold a straight sightline through the broken ink edges.
+    g.save()
+    g.scale(d, 1 - t * 0.68)
+    fill(g, 'M0 0L.24 -3L.37 -1L.53 -3L.49 -1L1 0L.71 2L.75 1L.39 3L.44 2Z', '#6a949985')
+    fill(g, 'M0 0L.19 -2L.37 -.6L.34 -1.6L.8 -.7L1 0L.65 .6L.68 1.4L.22 1L.26 2Z', bone)
+    g.restore()
+    if (!reduced) bolt(g, d, Math.min(5, d * 0.06), 0.8, phase, bone)
+    g.translate(d, 0)
+    glint(g, 0, 0, 11 * (1 - t * 0.6), bone)
+    if (!reduced) sparks(g, 5, 28, t, bone)
+    return
+  }
   const web = v.volt === 'web',
     triple = v.volt === 'trident',
     c = web ? lilac : iris
@@ -170,8 +184,7 @@ function cannon(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: b
 }
 // The upper seal sits over the victim, independent of caster position.
 function thunder(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: boolean) {
-  const judgment = v.volt === 'judgment',
-    c = judgment ? lilac : iris
+  const judgment = v.volt === 'judgment'
   g.save()
   g.translate(d, 0)
   g.rotate(-Math.PI / 2)
@@ -225,14 +238,22 @@ function thunder(g: Brush, v: Fx, d: number, t: number, phase: number, reduced: 
       fill(g, 'M-30 -131L-19 -137L-12 -133L-3 -144L13 -135L-3 -137L-13 -128Z', hot)
       fill(g, 'M22 -134L12 -95L25 -101L0 -7L31 -110L18 -104L30 -133Z', lilac)
     }
-    fill(g, 'M2 -146L-23 -77L-4 -83L-17 -45L-5 -49L0 0L6 -62L-2 -58L13 -103L-7 -96Z', arcane)
-    fill(g, 'M2 -146L-17 -82L3 -91L-13 -49L1 -55L0 0L5 -60L-7 -55L10 -101L-9 -94Z', hot)
+    // A ragged, descending fork keeps the top of a sky strike distinct from a horizontal laser.
+    g.scale(reduced ? 1 : 0.98 + 0.08 * Math.sin(phase), 1)
+    fill(
+      g,
+      'M9 -155L3 -127L1 -128L-6 -109L9 -92L1 -79L4 -79L-8 -64L-3 -40L-7 -35L0 0L-2 -29L1 -43L-5 -61L7 -74L4 -73L14 -94L-1 -111L7 -128L6 -127Z',
+      bone,
+    )
+    if (!reduced) {
+      fill(g, 'M4 -82L-14 -67L-11 -58L-20 -46L-9 -57L-12 -66L4 -75ZM-1 -43L10 -55L14 -48L11 -59L-2 -48Z', bone)
+      fill(g, 'M-9 -104L-14 -111L-10 -101ZM10 -101L16 -95L12 -103ZM-9 -32L-16 -38L-12 -32Z', bone)
+    }
+    const flash = 1 - t * 0.8
+    g.scale(flash, flash)
+    fill(g, 'M-3 -7L-8 -22L-1 -10L6 -17L4 -7L18 -15L8 -4L23 -6L8 0L15 5L4 3L3 11L-1 4L-9 8L-6 2L-19 -2L-7 -4L-16 -14Z', bone)
   }
   g.restore()
-  if (!reduced && !judgment) {
-    bolt(g, d, sign * 17, 1.5, phase, c)
-    bolt(g, d, -sign * 11, 1, phase + 3, hot)
-  }
 }
 
 export function voltEffect(g: Brush, v: Fx, now: number, reduced: boolean) {

@@ -44,6 +44,35 @@ function plume(g: Brush, length: number, width: number, phase: number) {
   g.restore()
 }
 
+// Tapering lacquer streaks for the straight darts. Only the split tail flexes,
+// keeping the ivory point fixed at the front of the projectile.
+function dart(g: Brush, phase: number, reduced: boolean) {
+  const scarlet = '#f42739'
+  if (!reduced) {
+    g.save()
+    g.translate(-12, 0)
+    g.scale(1 + 0.09 * Math.sin(phase), 1)
+    g.transform(1, Math.sin(phase * 0.78) * 0.038, 0, 1, 0, 0)
+    fill(
+      g,
+      'M8 -3L-6 -2L-2 -4Q-18 -2 -29 -1L-22 -3Q-46 -2 -62 1L-40 0L-45 2L-24 1L-31 3L-8 1L-13 3L8 2Z',
+      scarlet,
+    )
+    fill(g, 'M-45 -3L-34 -4L-39 -4ZM-24 5L-15 3L-21 5ZM-69 2L-55 1L-60 2Z', red)
+    g.restore()
+  }
+  fill(
+    g,
+    'M7 0Q-6 -10 -23 -9L-16 -6Q-26 -7 -37 -4L-24 -4L-33 -1L-16 1L-29 6L-16 4L-24 8Q-6 9 7 0Z',
+    scarlet,
+  )
+  fill(
+    g,
+    'M4 0Q-3 -5 -15 -6L-10 -4L-26 -3L-20 -2L-32 1L-14 0L-19 3L-9 2L-14 5Q-6 5 4 0Z',
+    bone,
+  )
+}
+
 export function fireShot(g: Brush, form: FireForm, time: number, reduced: boolean, spell?: number) {
   const heavy = form === 'burst' || form === 'chain',
     crown = form === 'chain'
@@ -51,6 +80,11 @@ export function fireShot(g: Brush, form: FireForm, time: number, reduced: boolea
   const scale = heavy ? 1.25 : form === 'triple' ? 0.85 : form === 'salvo' ? 0.74 : 1
   g.save()
   g.scale(scale, scale)
+  if (spell !== 2 && (form === 'ember' || form === 'triple')) {
+    dart(g, phase, reduced)
+    g.restore()
+    return
+  }
   if (spell === 2) {
     // Hooked flame at the leading edge, fine curved wake behind it.
     const swing = 0.84 + 0.14 * Math.cos(phase * 0.6)

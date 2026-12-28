@@ -4,6 +4,7 @@ import { drawCoin, collectLight } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
 import { fill } from './ink.ts'
+import { contactShade, greenhouse, scarf } from './greenhouse.ts'
 import { drawSpellEffect, drawSpellShot } from './spell-effects.ts'
 import { windShield } from './wind.ts'
 import { familiar } from './shadow.ts'
@@ -45,36 +46,6 @@ const bone = '#ffefd4'
 const colors = ['#ff996f', '#a8e1df', '#f4e9d2', '#72bfa7', '#6ee9e3', '#cc92fe', '#ef142a', bone]
 const tau = Math.PI * 2
 const facing = ['down', 'left', 'right', 'up'] as const
-// Window-edge boughs are below all attacks, actors and telegraphs.
-let bough: Path2D | undefined
-function border(g: CanvasRenderingContext2D, x: number, y: number, scale: number, night: boolean) {
-  bough ??= new Path2D(
-    'M-4 78L4 61L3 49L11 34L10 30L21 20L34 15L44 18L51 16L57 18L50 14L43 16L36 12L43 8L48 9L51 6L46 8L42 6L33 11L24 13L27 8L26 3L24 9L20 14L11 22L12 11L8 6L10 14L6 23L4 30L-4 36Z M5 45L19 33L27 31L33 26L41 26L33 24L27 29L22 29L23 24L19 31L5 37Z M5 58L11 52L15 45L23 42L14 43L11 48L6 50Z M6 29L1 14L-5 10L0 18L1 33Z',
-  )
-  g.save()
-  g.translate(x, y)
-  g.scale(scale, Math.abs(scale))
-  g.fillStyle = night ? '#501229' : '#103335'
-  g.fill(bough)
-  g.strokeStyle = '#c5b997'
-  g.lineWidth = 0.48
-  g.beginPath()
-  g.moveTo(32, 14)
-  g.lineTo(32, 39)
-  g.stroke()
-  g.fillStyle = '#c5b997'
-  g.beginPath()
-  g.moveTo(32, 31)
-  g.lineTo(33, 37)
-  g.lineTo(36, 38)
-  g.lineTo(33, 39)
-  g.lineTo(32, 44)
-  g.lineTo(31, 39)
-  g.lineTo(28, 38)
-  g.lineTo(31, 37)
-  g.fill()
-  g.restore()
-}
 // Eight columns. The first six rows hold the 48-frame idle, then two rows of walking.
 export function witchFrame(face: number, moving: boolean, distance: number, time: number) {
   const n = moving ? 48 + (Math.floor((distance * 16) / (137 * 0.64)) % 16) : Math.floor(time / 0.04) % 48
@@ -112,14 +83,7 @@ export function paint(
   drawMap(g, art.map!, cam.x, cam.y, night)
   ground(g, cam.x, cam.y, night)
   if (night) eternalNight(g, cam, now, quiet)
-  g.save()
-  g.globalAlpha = Math.min(1, cam.x / 64)
-  border(g, cam.x, cam.y + 27, 1, night)
-  border(g, cam.x, cam.y + 260, 0.83, night)
-  g.globalAlpha = Math.min(1, (640 - cam.x) / 64)
-  border(g, cam.x + 640, cam.y + 31, -0.86, night)
-  border(g, cam.x + 640, cam.y + 214, -1, night)
-  g.restore()
+  greenhouse(g, art.glasshouse, cam.x, cam.y, now, quiet, night)
   function dot(a: Point, r: number, fill: string, line = '', width = 1) {
     g.beginPath()
     g.arc(a.x, a.y, r, 0, tau)
@@ -134,7 +98,7 @@ export function paint(
     }
   }
   function text(x: number, y: number, s: string, color = '#fff', size = 11) {
-    g.font = 'bold ' + size + 'px "Microsoft YaHei",sans-serif'
+    g.font = 'bold ' + size + 'px "Georgia", "Times New Roman", "SimSun", serif'
     g.textAlign = 'center'
     g.lineWidth = 2.5
     g.strokeStyle = '#03090c'
@@ -149,15 +113,9 @@ export function paint(
       v = img.height / 3
     g.drawImage(img, (k % 4) * u, Math.floor(k / 4) * v, u, v, x - w / 2, y - w / 2, w, w)
   }
-  function shadow(x: number, y: number, r: number) {
-    g.beginPath()
-    g.ellipse(x, y, r, r * 0.32, 0, 0, tau)
-    g.fillStyle = '#22434591'
-    g.fill()
-  }
   function mob(e: Mob) {
     const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34][e.k]!
-    shadow(e.x, e.y + w * 0.34, w * 0.34)
+    contactShade(g, e.x, e.y + w * 0.34, w * (e.elite ? 0.57 : 0.38))
     if (e.k === 10) foe(e.chest === 3 ? 10 : 9, e.x, e.y, w)
     else drawFoe(g, e, b, reduced)
     if (e.k === 10)
@@ -223,9 +181,10 @@ export function paint(
     }
     if (e.k !== 8 && e.hp < e.max) {
       g.fillStyle = '#1c3031'
-      g.fillRect(e.x - 12, e.y - w * 0.44, 24, 3)
+      const top = e.y - w * (e.elite ? .73 : .49)
+      g.fillRect(e.x - 12, top, 24, 2.4)
       g.fillStyle = e.elite ? '#ffcc42' : '#e11124'
-      g.fillRect(e.x - 11, e.y - w * 0.44 + 0.5, (22 * e.hp) / e.max, 2)
+      g.fillRect(e.x - 11, top + 0.45, (22 * e.hp) / e.max, 1.5)
     }
   }
   function warning(e: Mob) {
@@ -316,6 +275,7 @@ export function paint(
       warning(e)
     }
   for (const field of b.fields) fieldEdge(g, field, now)
+  scarf(g, p.x, p.y, b.face, b.moving, quiet ? 0 : now)
   for (const a of enemyShots) {
     g.save()
     g.translate(a.x, a.y)
@@ -325,11 +285,13 @@ export function paint(
     g.restore()
   }
   const sprite = witchFrame(b.face, b.moving, b.stride, now)
-  shadow(p.x, p.y, 13)
+  contactShade(g, p.x, p.y, 19)
   if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
   const cropX = { down: 22, up: 22, left: 60, right: 18 }[sprite.key]
   const pixel = (pos: number, origin: number, scale: number) =>
     origin + Math.round((pos - origin) * scale) / scale
+  // Keep the boots registered to the collision point across all four atlases.
+  const zoom = 1.18
   g.imageSmoothingQuality = 'high'
   g.drawImage(
     art[sprite.key]!,
@@ -337,10 +299,10 @@ export function paint(
     sprite.y,
     148,
     240,
-    pixel(p.x - 28 + cropX / 4, cam.x, g.canvas.width / 640),
-    pixel(p.y - 57.5, cam.y, g.canvas.height / 344),
-    37,
-    60,
+    pixel(p.x + (-28 + cropX / 4) * zoom, cam.x, g.canvas.width / 640),
+    pixel(p.y - 57.5 * zoom, cam.y, g.canvas.height / 344),
+    37 * zoom,
+    60 * zoom,
   )
   if (b.win && b.boss) {
     if (!reduced) drawFoe(g, b.boss, b, false, ending)
@@ -356,9 +318,9 @@ export function paint(
     g.save()
     g.globalAlpha = Math.min(1, 4 * (1 - t))
     drawCoin(g, { x: x - 14, y: y - 2, pulled: false }, p, 0, true)
-    text(x + 5, y, '+' + amount, '#ffe699', 12)
+    text(x + 5, y, '+' + amount, bone, 13)
     g.restore()
   }
-  dot(p, 3, b.hurt > now ? '#fe1722' : 'white', '#041216', 1)
+  dot(p, 2, b.hurt > now ? '#fe1722' : bone, '#070911', .8)
   if (budget.damageNumbers) damageText(g, b, budget.numberLimit, enemyShots, text, reduced)
 }

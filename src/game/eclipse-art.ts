@@ -61,7 +61,7 @@ const sigils = [
   `<g fill="#79b2b0">${[0,20,40].map(y=>`<path transform="translate(0 ${y})" d="M5 25Q24 41 47 22C67 6 89 8 94 33Q83 15 58 31Q17 54 5 25Z"/>`).join('')}</g>`,
   '<path fill="#77a9a6" fill-rule="evenodd" d="M12 19 37 36 60 36 84 12 85 50 99 55 85 59 98 70 79 66 88 76 67 72 51 87 32 74 15 78 22 67 1 71 16 61 0 55 14 52ZM22 51Q38 50 45 65Q29 66 22 51ZM56 65Q61 53 78 49Q72 63 56 65Z"/>',
 ]
-const marks = sigils.map((shape, i) => `<symbol id="gem${i}-ink" viewBox="0 0 100 100">${shape}</symbol>`).join('')
+export const marks = sigils.map((shape, i) => `<symbol id="gem${i}-ink" viewBox="0 0 100 100">${shape}</symbol>`).join('')
 export const marquee = `<svg class="chassis" aria-hidden="true" viewBox="0 0 650 800" preserveAspectRatio="none"><defs>${marks}<symbol id="eclipse-back" viewBox="0 0 90 100"><path fill="none" stroke="currentColor" stroke-width="2" d="M45 5 81 50 45 95 9 50Z M6 14 84 86 M84 14 6 86"/><path fill="#09111d" stroke="currentColor" stroke-width="3" d="M6 50Q45 7 84 50Q45 94 6 50Z"/><circle fill="#ed2636" cx="45" cy="50" r="14"/><path d="M45 36Q34 49 45 64Q56 50 45 36Z"/></symbol><linearGradient id="ink-arch" x2="0" y2="1"><stop stop-color="#273d47"/><stop offset="1" stop-color="#141d28"/></linearGradient></defs>${fan}<g fill="#f6ead3">${horn}<g transform="translate(646,0) scale(-1,1)">${horn}</g></g>${body}${scoring}${watch}</svg>`
 
 

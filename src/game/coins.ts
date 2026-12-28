@@ -1,7 +1,7 @@
 import { fill, glint, type Brush } from './ink.ts'
 import type { Point } from './battle.ts'
 
-// One engraved die, used both for the purse glyph and for world-space drops.
+// The small catalog icon retains the original engraved moon.
 const moon = 'M34 11A21 21 0 1 0 53 36Q43 46 31 37Q19 27 34 11Z'
 const star = 'M42 13L45 23 53 26 45 29 42 39 39 29 31 26 39 23Z'
 export const coinIcon = `<circle cx="32" cy="32" r="30" fill="#cf7c25" stroke="#250f15" stroke-width="3"/>
@@ -15,7 +15,7 @@ export function drawCoin(
   reduced: boolean,
 ) {
   const phase = reduced ? 0 : now * 3.9 + coin.x * 0.11 + coin.y * 0.07
-  const w = reduced ? 1 : 0.5 + 0.5 * Math.abs(Math.cos(phase * 0.5))
+  const w = reduced ? 1 : 0.68 + 0.32 * Math.abs(Math.cos(phase * 0.5))
   c.save()
   c.translate(coin.x, coin.y)
   if (coin.pulled && !reduced) {
@@ -25,7 +25,7 @@ export function drawCoin(
     c.moveTo(0, -3)
     c.lineTo(18, 0)
     c.lineTo(0, 3)
-    c.fillStyle = '#f7ab4288'
+    c.fillStyle = '#ffedcd99'
     c.fill()
     c.rotate(-angle)
   } else if (!coin.pulled) {
@@ -37,28 +37,10 @@ export function drawCoin(
   c.translate(0, -2 + Math.sin(phase) * 0.85)
   c.save()
   c.scale(w, 1)
-  c.beginPath()
-  c.arc(0, 0.45, 5.7, 0, 2 * Math.PI)
-  c.fillStyle = '#a9511a'
-  c.fill()
-  c.strokeStyle = '#150c12'
-  c.lineWidth = 1.25
-  c.stroke()
-  c.beginPath()
-  c.arc(0, -0.44, 4.62, 0, 2 * Math.PI)
-  c.fillStyle = '#51221a'
-  c.fill()
-  c.strokeStyle = '#ffc455'
-  c.lineWidth = 1.1
-  c.stroke()
-  c.beginPath()
-  c.arc(0, -0.44, 4.62, 3.44, 5.26)
-  c.strokeStyle = '#fff5ba'
-  c.stroke()
-  c.translate(-4.98, -5.42)
-  c.scale(0.156, 0.156)
-  fill(c, moon, '#ffcb51')
-  fill(c, star, '#fffad9')
+  fill(c, 'M-6 0Q-5-6 0-6Q6-6 6 0Q5 6 0 6Q-6 6-6 0Z', '#0a0a14')
+  fill(c, 'M-5.5 0Q-5-5 0-5Q5-5 5.5 0Q5 5 0 5Q-5 5-5.5 0Z', '#fff0d3')
+  fill(c, 'M-4 0Q-3.7-4 0-3.8Q4-4 4 0Q4 4 0 4Q-4 4-4 0Z', '#171321')
+  glint(c, 0, 0, 3.25)
   c.restore()
   if (!reduced && Math.cos(phase) > 0.91) glint(c, -3.4, -4, 3.3)
   c.restore()
@@ -72,7 +54,7 @@ export function collectLight(c: Brush, p: Point, t: number) {
   c.beginPath()
   c.ellipse(0, 0, radius, radius * 0.56, 0, 0, Math.PI * 2)
   c.lineWidth = 1.3
-  c.strokeStyle = '#ffc555'
+  c.strokeStyle = '#ffe8c4'
   c.stroke()
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 0.4 + t

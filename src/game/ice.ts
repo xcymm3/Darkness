@@ -37,15 +37,46 @@ function globe(g: Brush, s: number, phase: number) {
   g.restore()
 }
 
+// A broken brushstroke follows the tangent of the two orbiting stones. Draw
+// the flecks outside the stroke, away from the snow star at the contact point.
+function moonstone(g: Brush, theta: number, now: number, reduced: boolean) {
+  if (!reduced) {
+    g.save()
+    g.scale(1, 0.98 + 0.04 * Math.cos(7 * now))
+    fill(
+      g,
+      'M-5 -3Q-1 -20 -16 -39L-11 -36L-30 -60Q-17 -50 -7 -35L-11 -43Q2 -25 1 -12L4 -17L3 -4Z',
+      '#4c757b',
+    )
+    fill(
+      g,
+      'M-3 -3Q-2 -25 -19 -46L-10 -34L-14 -42Q-1 -23 1 -5ZM5 -12Q4 -26 -5 -39L1 -32L-3 -41Q7 -29 5 -12ZM-13 -20Q-10 -10 -13 -5L-10 -8ZM-24 -48L-33 -59L-27 -50Z',
+      '#84b6bc',
+    )
+    fill(g, 'M-6 -21L-5 -11L-3 -16ZM6 -25L8 -19L8 -24ZM-16 -38L-21 -40L-22 -44Z', '#cde4dd')
+    for (let i = 0; i < 5; i++) {
+      const age = (now * 1.14 + i / 5) % 1
+      const r = i % 2 ? 12 : -14
+      glint(g, r - 18 * age * age, -5 - 47 * age, 3.4 * Math.sin(age * Math.PI), i % 2 ? snow : '#b3dcdd')
+    }
+    g.restore()
+  }
+  g.rotate(-theta)
+  fill(g, 'M-11 0L-8 -7L-1 -10L6 -9L11 -2L10 4L4 10L-4 10L-9 6Z', snow)
+  fill(g, 'M-10 0L-7 -6L-1 -9L5 -8L10 -2L9 3L4 9L-4 9L-8 5Z', '#67959e')
+  fill(g, 'M-9 0L-7 -6L-1 -9L5 -8L-1 -6L-7 2ZM0 1L9 -2L8 4L3 8Z', '#abd4d3')
+  fill(g, 'M-1 -9L.6 -2L7 -7L2 -.6L10 0L2 .7L8 7L.7 2L0 9L-.8 2L-7 7L-2 .7L-10 0L-2 -.7L-7 -6L-.9 -2Z', snow)
+}
+
 // Leave a gap between the trailing edges so the two orbit directions remain visible.
 function orbit(g: Brush, v: Fx, now: number, reduced: boolean) {
   const outer = v.r > 80,
-    pair = v.ice === 'twins',
     halo = v.ice === 'halo'
   g.rotate(v.theta!)
+  if (v.ice === 'twins') return moonstone(g, v.theta!, now, reduced)
   if (outer) g.scale(1, -1)
   g.translate(-v.r, 0)
-  const length = pair ? 1.66 : halo ? 0.87 : 0.73
+  const length = halo ? 0.87 : 0.73
   if (!reduced) {
     arc(g, v.r, -length, -0.06, '#54bede55', 1.25)
     arc(g, v.r - 4, -length * 0.68, -0.1, '#c8faffcc', 0.85)
@@ -57,12 +88,7 @@ function orbit(g: Brush, v: Fx, now: number, reduced: boolean) {
     }
   }
   g.translate(v.r, 0)
-  if (pair) {
-    fill(g, 'M-6 5Q-9 -18 0 -41L-1 -19L5 -26L7 -6Z', blue)
-    fill(g, 'M-3 -6L-4 -22L1 -15L3 -31L5 -7Z', frost)
-    globe(g, 1.08, -v.theta! + 0.3)
-    glint(g, -8, -9, 4)
-  } else if (halo) {
+  if (halo) {
     if (outer) {
       crystal(g, -1, 0, 24, 10, 0.22, true)
       crystal(g, -4, 0, 15, 7, Math.PI - 0.22)

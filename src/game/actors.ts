@@ -56,19 +56,20 @@ export function mobPose(e: Mob, b: Battle): Pose {
 // All enemies with the same clip and frame share a small surface, including mirrored actors.
 // Recycle a fixed number of surfaces instead of allocating a bitmap per monster per tick.
 const frames = new Map<string, HTMLCanvasElement>()
-const W = 184,
-  H = 152
+// Use extra samples on high-DPI displays without growing the cache budget.
+const W = 92, H = 76
+let density = 2
 function surface(key: string) {
   let tile: HTMLCanvasElement
-  if (frames.size >= 144) {
+  if (frames.size >= 576 / (density * density)) {
     const first = frames.keys().next().value!
     tile = frames.get(first)!
     frames.delete(first)
-    tile.getContext('2d')!.clearRect(0, 0, W, H)
+    tile.getContext('2d')!.clearRect(0, 0, tile.width, tile.height)
   } else {
     tile = document.createElement('canvas')
-    tile.width = W
-    tile.height = H
+    tile.width = W * density
+    tile.height = H * density
   }
   frames.set(key, tile)
   return tile
@@ -94,10 +95,18 @@ function body(g: Brush, k: number, p: Pose) {
 }
 function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
   g.save()
-  g.scale(p.flip, 1)
+  // Enlarge the silhouette about the feet, preserving the attack origin.
+  const scale = (elite ? 1.23 : 1) * (k === 1 ? 1.25 : k === 3 ? 1.12 : 1)
+  g.translate(0, (1 - scale) * 12)
+  g.scale(p.flip * scale, scale)
   if (typeof document === 'undefined') {
     body(g, k, p)
   } else {
+    const desired = g.canvas.width > 1280 ? 3 : 2
+    if (desired !== density) {
+      frames.clear()
+      density = desired
+    }
     const key = k + '/' + p.name + '/' + p.frame
     let tile = frames.get(key)
     if (tile) {
@@ -107,8 +116,8 @@ function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
       tile = surface(key)
       const c = tile.getContext('2d')!
       c.save()
-      c.translate(W / 2, 103)
-      c.scale(2, 2)
+      c.scale(density, density)
+      c.translate(W / 2, 51.5)
       body(c, k, p)
       c.restore()
     }
@@ -119,19 +128,19 @@ function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
         mask = surface(border)
         const c = mask.getContext('2d')!
         c.save()
-        for (let i = 0; i < 10; i++) c.drawImage(tile, 4 * cos((i * PI) / 5), 4 * Math.sin((i * PI) / 5))
+        for (let i = 0; i < 10; i++) c.drawImage(tile, density * .82 * cos((i * PI) / 5), density * .82 * Math.sin((i * PI) / 5))
         c.globalCompositeOperation = 'source-in'
-        c.fillStyle = '#ffcc42'
-        c.fillRect(0, 0, W, H)
+        c.fillStyle = '#ffd675'
+        c.fillRect(0, 0, mask.width, mask.height)
         c.restore()
       }
-      g.drawImage(mask, -W / 4, -51.5, W / 2, H / 2)
+      g.drawImage(mask, -W / 2, -51.5, W, H)
     }
-    g.drawImage(tile, -W / 4, -51.5, W / 2, H / 2)
+    g.drawImage(tile, -W / 2, -51.5, W, H)
     if (flash > 0) {
       g.globalCompositeOperation = 'lighter'
       g.globalAlpha *= flash * 0.7
-      g.drawImage(tile, -W / 4, -51.5, W / 2, H / 2)
+      g.drawImage(tile, -W / 2, -51.5, W, H)
     }
   }
   g.restore()

@@ -260,6 +260,11 @@ export function eliteSigns(g: Brush, e: Mob, now: number) {
   if (!e.elite) return
   g.save()
   g.translate(e.x, e.y)
+  // The crown remains legible even against the pale rim of an attack.
+  g.save()
+  g.translate(0, (e.k === 3 ? -39 : -34) - (e.warn ? 2 : 0))
+  fill(g, 'M-11 -6 -5 -1 -4 -4 -2 -1 0 -8 3 -1 5 -5 6 -1 11 -6 8 4Q0 2-8 4ZM-8 5Q0 4 8 5L7 6Q0 5-7 6Z', '#ffdf93')
+  g.restore()
   if (e.k === 2 && e.ward) {
     const charge = clamp(e.ward / (e.max * 0.25))
     for (const side of [-1, 1]) {
