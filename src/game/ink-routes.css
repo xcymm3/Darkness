@@ -1,0 +1,61 @@
+.route-ink {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  aspect-ratio: 286 / 190;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-ink .ri-hover { animation: ri-hover 2.2s ease-in-out infinite; }
+  .route-ink .ri-flap { animation: ri-flap .81s ease-in-out infinite; }
+  .route-ink .ri-wheel { animation: ri-wheel 9s linear infinite; }
+  .route-ink .ri-glint { animation: ri-glint 1.52s ease-in-out infinite; }
+  .route-ink .ri-shoot { animation: ri-shoot 2.1s ease-in-out infinite; }
+  .route-ink .ri-light { animation: ri-light 1.05s linear infinite; }
+  .route-ink .ri-hunt { animation: ri-hunt 2.1s ease-in-out infinite; }
+  .route-ink .ri-flash { animation: ri-flash 1.15s ease-out infinite; }
+  .route-ink .ri-rain { animation: ri-rain 1.7s ease-in-out infinite; }
+}
+
+@keyframes ri-hover {
+  0%,100% { transform: translateY(-3px); }
+  50% { transform: translateY(5px); }
+}
+@keyframes ri-flap {
+  0%,100% { transform: scaleY(1.1); }
+  56% { transform: scaleY(.58); }
+}
+@keyframes ri-wheel { to { transform: rotate(360deg); } }
+@keyframes ri-glint {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(.89); opacity: .78; }
+}
+@keyframes ri-shoot {
+  0%,100% { transform: scale(1); }
+  32% { transform: scale(1.06,.9); }
+  47% { transform: scale(1.08,.87); opacity: 1; }
+  59% { transform: scale(1.1,.54); opacity: .25; }
+  59.1% { transform: scale(.38,.5); opacity: 0; }
+  70% { transform: scale(.81,1.09); opacity: 1; }
+  86% { transform: scale(.98,1); }
+}
+@keyframes ri-light { to { stroke-dashoffset: -100; } }
+@keyframes ri-hunt {
+  0%,100% { transform: translateX(-3px); }
+  32% { transform: translateX(9px) scale(1,.92); }
+  58% { transform: translateX(14px) scale(.89,.86); }
+  76% { transform: translateX(-10px) scale(1,1.04); }
+}
+@keyframes ri-flash {
+  0%, 19%, 34%, 100% { opacity: 1; }
+  16%, 28% { opacity: .56; }
+  66% { opacity: .82; }
+}
+@keyframes ri-rain {
+  0%,100% { transform: translateY(0); }
+  40% { transform: translateY(12px); opacity: 1; }
+  50% { transform: translateY(17px); opacity: .14; }
+  50.1% { transform: translateY(-17px); opacity: 0; }
+  68% { transform: translateY(-11px); opacity: 1; }
+}

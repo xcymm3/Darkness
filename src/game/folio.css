@@ -1,0 +1,287 @@
+/* All layers use the same landscape frame as the game, including on hosts
+   that rotate the entire view. The safe area is reserved for controls. */
+.garden main:is(.choose,.prep:has(.evolution)) {
+  padding:0;
+  overflow:hidden;
+  background:radial-gradient(ellipse 33% 14% at 8% 3%, #06050bd6, transparent),
+    radial-gradient(ellipse 33% 14% at 92% 3%, #06050bd6, transparent),
+    #0b0911 url('./ink-forest.svg') center/100% 100% no-repeat;
+}
+.garden main:is(.choose,.prep:has(.evolution))::before { content:none }
+.garden .folio {
+  --bone:#faecd4;
+  --pitch:#0b0911;
+  --spark:polygon(50% 0,59% 37%,100% 50%,59% 60%,50% 100%,40% 60%,0 50%,40% 38%);
+  width:100%;
+  height:100%;
+  flex:none;
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  font-family:var(--display);
+  text-align:center;
+  color:var(--bone);
+}
+.watchers, .windfall {
+  pointer-events:none;
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  overflow:hidden;
+}
+.watchers i {
+  position:absolute;
+  width:.5dvmax;
+  aspect-ratio:1;
+  border-radius:50%;
+  color:#f9192b;
+  background:currentColor;
+  box-shadow:1dvmax 0 currentColor;
+  animation:watch 6.5s infinite;
+}
+.watchers i:first-child { left:3.3%; top:12.3% }
+.watchers i:nth-child(2) { left:97.3%; top:11.4%; animation-delay:-1.4s }
+.watchers i:nth-child(3) { left:5.65%; top:96.1%; animation-delay:-3.3s }
+.watchers i:nth-child(4) { left:93.9%; top:96.2%; animation-delay:-1.8s }
+.windfall i {
+  position:absolute;
+  top:-9%;
+  left:85%;
+  width:3.7dvmin;
+  aspect-ratio:2.2;
+  background:#d51a2a;
+  clip-path:polygon(0 100%,16% 64%,27% 32%,52% 18%,81% 15%,100% 0,86% 29%,71% 73%,45% 81%,32% 87%,68% 35%,43% 55%);
+  animation:falling-leaf 6.7s linear infinite -3.1s;
+}
+.windfall i:nth-child(2) { left:29%;animation-delay:-.95s;scale:.6 }
+.windfall i:nth-child(3) { left:9%;animation-delay:-6s;scale:.72 }
+.windfall i:nth-child(4) { left:67%;animation-delay:-4.6s;scale:.83 }
+.windfall i:nth-child(5) { left:97%;animation-delay:-5.9s;scale:1.35 }
+.windfall i:nth-child(6) { left:53%;animation-delay:-2.2s;scale:.78 }
+.windfall i:nth-child(7) { left:20%;animation-delay:-3.7s;scale:1.14 }
+.home .windfall { z-index:0; mask-image:linear-gradient(to right,black 52%,transparent 67% 84%,black 94%) }
+.folio .windfall { opacity:.75 }
+@keyframes falling-leaf {
+  0% { transform:translate(0,0) rotate(43deg) }
+  26% { transform:translate(-6dvmin,29dvmin) rotate(-22deg) rotateX(50deg) }
+  52% { transform:translate(2dvmin,57dvmin) rotate(120deg) rotateX(170deg) }
+  77% { transform:translate(-8dvmin,89dvmin) rotate(207deg) rotateX(205deg) }
+  100% { transform:translate(-5dvmin,118dvmin) rotate(337deg) rotateX(346deg) }
+}
+@keyframes watch { 0%,33%,37%,100% { scale:1 } 35%,36% { scale:1 0 } }
+.folio :is(h1,h2,p) { margin:0; text-shadow:none; color:inherit }
+.folio h1 {
+  position:absolute;
+  inset:14.3% 0 auto;
+  margin-inline:auto;
+  width:max-content;
+  font-size:min(6.4dvmin,5.1dvmax);
+  letter-spacing:.23em;
+  padding-left:.23em;
+  line-height:1.23;
+  text-shadow:0 2px 6px #080711;
+  -webkit-text-stroke:.025em;
+}
+.folio h1::before,.folio h1::after {
+  content:'';
+  display:block;
+  width:.54em;
+  height:.6em;
+  background:currentColor;
+  clip-path:var(--spark);
+  position:absolute;
+  top:26%;
+}
+.folio h1::before { left:-1.02em }
+.folio h1::after { right:-1.02em }
+.folio article {
+  margin:0;
+  padding:0;
+  min-width:0;
+  min-height:0;
+  position:relative;
+  border:none;
+  background:none;
+  color:inherit;
+  isolation:isolate;
+  justify-items:center;
+  align-items:center;
+  display:grid;
+  gap:0;
+  grid-template-columns:100%;
+}
+.folio button,.folio summary {
+  font-family:var(--display);
+  font-weight:900;
+  min-height:0;
+  padding:0;
+  background:none;
+  border:none;
+  border-radius:0;
+  box-shadow:none;
+  color:var(--bone);
+}
+.folio .swipe {
+  position:relative;
+  width:79%;
+  height:100%;
+  min-height:0;
+  letter-spacing:.24em;
+  padding-left:.24em;
+  font-size:clamp(18px,3.87dvmin,5dvmax);
+  color:#fff3d9;
+  line-height:1;
+  margin:0;
+  background:transparent url('./ink-brush.svg') center/100% 100% no-repeat;
+  -webkit-text-stroke:.03em;
+}
+.folio .swipe::after { content:"";position:absolute;inset:-.25em 0 }
+.folio .swipe:enabled:hover, .folio .swipe:focus-visible {
+  filter:brightness(1.16);
+  transform:scale(1.055) rotate(-1deg);
+}
+.folio .swipe:enabled:active { transform:scale(.94) }
+.folio .leaf-rule { width:80%; height:100%; display:block }
+.folio .fineprint {
+  position:absolute;
+  bottom:max(2.9%,var(--safe-bottom));
+  left:10%;
+  width:80%;
+  font:bold max(10px,2.2dvmin)/1.15 var(--display);
+  color:#b9cebf;
+  text-shadow:0 1px 4px #080710,0 0 5px #080710;
+}
+.wave-result,.wave-income,.lineage,.folio .compare {
+  position:absolute;
+  top:max(3.1%,var(--safe-top));
+  left:max(2%,var(--safe-left));
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  color:#b1ceca;
+  font-size:max(11px,2.05dvmin);
+  filter:drop-shadow(0 0 .22em var(--pitch));
+  text-shadow:0 .07em .15em #06060f,0 0 .5em #06060f;
+  z-index:2;
+}
+.folio .wave-income, .folio .compare { right:max(2%,var(--safe-right));left:auto;align-items:flex-end }
+.folio .wave-result button,.folio .wave-income button,.folio summary {
+  font-size:max(15px,2.9dvmin);
+  line-height:max(26px,4.8dvmin);
+  letter-spacing:.08em;
+  cursor:pointer;
+  text-shadow:0 0 5px #060610;
+}
+.folio :is(.wave-result,.wave-income) button:hover,.folio summary:hover { color:#ff4950 }
+.one-of-three {
+  position:absolute;
+  inset:22.3% 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.56em;
+  letter-spacing:.15em;
+  font-size:3.33dvmin;
+  font-weight:900;
+  line-height:1;
+}
+.folio .one-of-three .leaf-rule { width:12.5dvmin; height:2dvmin; transform-origin:right; }
+.one-of-three .leaf-rule:first-child { clip-path:inset(0 0 0 0); transform:scaleX(-1); transform-origin:center }
+.folio .cards {
+  display:grid;
+  position:absolute;
+  inset:29.8% 0 max(10.7%,calc(8% + var(--safe-bottom)));
+  margin:auto;
+  padding:0;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:100%;
+  gap:4.7%;
+  width:min(112dvmin,91%,calc(100% - var(--safe-left) - var(--safe-right)));
+  perspective:170dvmin;
+}
+.cards article {
+  --engrave:var(--bone);
+  --paper:var(--pitch);
+  color:var(--engrave);
+  grid-template-rows:2.7% 42.8% 5.7% 8.8% 3.3% 20.2% 12.5% 4%;
+  animation:turn-page .72s cubic-bezier(.19,.85,.25,1.01) both;
+  transform-origin:center 64%;
+}
+.cards article:nth-child(2) { animation-delay:.14s }
+.cards article:nth-child(3) { animation-delay:.28s }
+.cards article.gilded { --engrave:var(--pitch); --paper:var(--bone) }
+.cards .deck-edge { position:absolute; inset:0; width:100%; height:100%; z-index:-1; color:var(--bone) }
+.cards .gilded .deck-edge { color:var(--pitch); filter:drop-shadow(0 0 .18dvmin var(--bone)) }
+.cards .flare {
+  position:absolute;
+  pointer-events:none;
+  width:100%;
+  height:115%;
+  z-index:-2;
+  color:#ea1a2a;
+  left:0;top:-7.5%;
+  animation:omen .62s .52s cubic-bezier(.2,.64,.25,1.4) both, corona 2s 1.14s ease-in-out alternate infinite;
+}
+.cards .stamp-art { grid-row:2; width:93%; height:100%; transition:transform .29s }
+.cards .tarot-ink { display:block; width:100%; height:100% }
+.cards .boost-tag { grid-row:3; color:inherit; font-size:max(10px,1.98dvmin); letter-spacing:.1em }
+.cards .leaf-rule {grid-row:5}
+.cards .swipe { grid-row:7 }
+.cards article h2 {
+  grid-row:4;
+  font-size:min(4.17dvmin,4.3dvmax);
+  letter-spacing:.11em;
+  padding-left:.11em;
+  line-height:1.05;
+  -webkit-text-stroke:.03em;
+}
+.cards article p {
+  grid-row:6;
+  padding:0 7%;
+  font-size:max(11px,calc(2.34dvmin * min(var(--scale),1.16)));
+  line-height:1.28;
+  text-align:center;
+  text-wrap:balance;
+  font-weight:800;
+}
+.cards article .long { font-size:max(10px,calc(2.08dvmin * min(var(--scale),1.1)));line-height:1.23 }
+@media (prefers-reduced-motion:no-preference) {
+  .tarot-ink .gaze { transform-origin:90px 136px; animation:lids 3.8s ease-in-out infinite }
+  .tarot-ink .pupil { animation:divine 3.8s ease-in-out infinite }
+  .tarot-ink .shards { animation:float-crystal 1.7s ease-in-out alternate infinite }
+  .tarot-ink .hour-sand { animation:trickle .3s linear infinite }
+  .tarot-ink .omen-star { transform-box:fill-box;transform-origin:center;animation:gleam 2.75s ease-in-out infinite }
+}
+@keyframes lids { 0%,42%,49%,100% {transform:scaleY(1)} 45% {transform:scaleY(.05)} }
+@keyframes divine { 0%,36%,100%{transform:none} 48%,65%{transform:translateX(7px)} 76%,84%{transform:translateX(-6px)} }
+@keyframes float-crystal { from{transform:translateY(3px)} to{transform:translateY(-6px)} }
+@keyframes trickle { to {stroke-dashoffset:-15} }
+@keyframes gleam { 0%,37%,100%{transform:none} 56%{transform:scale(.72) rotate(90deg)} 72%{transform:scale(1.07) rotate(180deg)} }
+@keyframes turn-page {
+  0% {opacity:0;transform:translateY(6dvmin) rotateY(-96deg) rotateZ(-4deg)}
+  55% {opacity:1;transform:translateY(-1.8dvmin) rotateY(12deg) rotateZ(.9deg)}
+  100% {opacity:1;transform:none}
+}
+@keyframes corona { to {scale:1 .97} }
+@keyframes omen { from{opacity:0;transform:scale(.66)} to{opacity:1;transform:scale(1)} }
+@media (hover:hover) {
+  .cards article:hover .stamp-art {transform:translateY(-.6dvmin) scale(1.026)}
+}
+@media(max-height:540px),(max-width:540px) {
+  .folio .cards {width:min(144dvmin,94%,calc(100% - var(--safe-left) - var(--safe-right)));gap:3%}
+  .folio .watchers i:nth-child(2) {top:14.2%;left:96.7%}
+  .cards article { grid-template-rows:3% 36% 6.7% 10% 4% 22% 15% 3.3% }
+  .cards article p {padding:0 6%;line-height:1.14;font-size:max(11px,2.68dvmin)}
+  .cards article .long {font-size:max(10px,2.48dvmin);line-height:1.14}
+  .folio .wave-result button,.folio .wave-income button {min-height:31px}
+  .folio .wave-result span,.folio .wave-income span {font-size:max(9px,2.5dvmin)}
+}
+@media (max-height:360px),(max-width:360px) {
+  .cards article {grid-template-rows:3% 33% 7% 10% 4% 24% 16% 3%}
+  .folio .fineprint {font-size:10px}
+  .folio .wave-result,.folio .wave-income {top:max(1%,var(--safe-top))}
+  .folio .wave-income span {max-width:30dvmax}
+}
+@media (prefers-reduced-motion:reduce) {
+  .folio *, .windfall i {animation:none!important;transition:none!important}
+}

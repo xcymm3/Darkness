@@ -1,173 +1,157 @@
-/* Two equal paths, using the short edge even in a rotated mobile webview. */
-.garden .evolution {
-  display: grid;
-  gap: 2dvmin;
-  flex: none;
-  width: min(100%, 153dvmin);
-  max-height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 1.4dvmin 0.6dvmin;
-  font-size: calc(var(--scale) * clamp(12px, 3dvmin, 26px));
-  line-height: 1.36;
-  font-variant-numeric: tabular-nums;
-  color: #f4e4cf;
+.folio.evolution h1 { top:13.4%;font-size:min(5.9dvmin,4.6dvmax) }
+.evolution .lineage {
+  max-width:34%;
+  line-height:1.55;
+  text-align:left;
+  text-wrap:balance;
 }
-.garden .evolution :is(h1, h2, p, dl, dd) {
-  margin: 0;
+.evolution .lineage b { color:var(--glow); font-size:max(13px,2.48dvmin) }
+.evolution .lineage span { color:var(--bone) }
+.evolution .lineage .trait { color:var(--glow) }
+.evolution .compare summary {
+  list-style:none;
+  display:flex;
+  align-items:center;
+  gap:.35em;
 }
-.evolution .evo-heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  column-gap: 1.4em;
-  flex-wrap: wrap;
-  text-align: center;
-  text-shadow: 0 2px 3px #020607;
+.compare summary::before {
+  content:'';
+  width:.84em;
+  height:.84em;
+  background:currentColor;
+  clip-path:polygon(0 35%,26% 35%,26% 85%,37% 85%,37% 0,63% 0,63% 85%,74% 85%,74% 21%,100% 21%,100% 100%,0 100%);
 }
-.garden .evo-heading h1 {
-  color: #ffe8c9;
-  font: 900 1.55em/1.3 var(--display);
-  letter-spacing: 0.09em;
+.compare summary::-webkit-details-marker,.compare[open] summary span:first-child,
+.compare:not([open]) summary span:last-child { display:none }
+.garden main:has(.lesson-layer) .compare { display:none }
+.ancestor {
+  position:absolute;
+  top:22%;
+  width:34%;
+  left:33%;
+  height:18.3%;
+  display:flex;
+  justify-content:center;
+  color:var(--glow);
 }
-.evo-heading > span {
-  color: #d9c9af;
+.ancestor .branch-orbit { position:absolute; width:100%; height:84%; color:var(--bone) }
+.ancestor .card-mark {
+  width:100%;
+  height:76%;
+  position:absolute;
+  animation:awaken .62s ease-out both;
+  filter:drop-shadow(0 0 1.2dvmin var(--lit));
 }
+.ancestor.q0 .card-mark {filter:none}
+.ancestor strong {
+  position:absolute;
+  bottom:0;
+  z-index:1;
+  padding-inline:.35em;
+  background:var(--pitch);
+  line-height:1;
+  font-size: min(3.78dvmin,3.45dvmax);
+  white-space:nowrap;
+}
+.ancestor.q0 strong { color:var(--bone) }
 .evo-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(9px, 3dvmin, 30px);
+  position:absolute;
+  inset:40% 0 max(6%,var(--safe-bottom));
+  margin:auto;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:100%;
+  gap:9%;
+  width:min(126dvmin,93%,calc(100% - var(--safe-left) - var(--safe-right)));
+}
+.branch-arrows {
+  position:absolute;
+  left:20%;
+  width:60%;
+  height:13.5%;
+  top:-4.2%;
+  animation:sketch-path .49s .16s ease-out both;
 }
 .evolution article {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 0.72em;
-  padding: 1.35em 1.55em 1.1em;
-  border: 1px solid var(--glow);
-  border-radius: 0.4em;
-  background: radial-gradient(ellipse at 18% 0, #1b3839, #091719 60%, #030b0e);
-  box-shadow:
-    inset 0 0 0 4px #030b0e,
-    inset 0 0 0 5px #715641,
-    0 0.5em 1em #02050990;
+  grid-template-rows:59% 10.5% 4.3% 12% 14.2%;
+  animation:germinate .5s .32s ease-out both;
 }
-.evolution article::before,
-.evolution article::after {
-  content: '✦';
-  position: absolute;
-  left: 0.08em;
-  top: 0.06em;
-  line-height: 1;
-  color: var(--glow);
-  background: #091719;
+.evolution article + article {animation-delay:.48s}
+.route-scene { width:100%;height:100%;transition:transform .25s }
+.route-scene .route-ink { width:100%;height:100% }
+.evolution article h2 {
+  font-size: min(4.52dvmin,4.22dvmax);
+  letter-spacing:.11em;
+  padding-left:.11em;
+  line-height:1;
+  -webkit-text-stroke:.03em;
 }
-.evolution article::after {
-  inset: auto 0.08em 0.06em auto;
-}
-.evo-skill {
-  display: grid;
-  align-items: center;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.22em 0.86em;
-  min-height: 4.7em;
-}
-.evo-skill .gem {
-  grid-row: span 2;
-  height: 3.6em;
-  width: 3.6em;
-  filter: drop-shadow(0 0 0.5em var(--lit));
-}
-.evo-skill h2 {
-  align-self: end;
-  color: var(--glow);
-  font: 900 1.44em/1.15 var(--display);
-  letter-spacing: 0.06em;
-}
-.evo-skill p {
-  align-self: start;
-  color: #c4d3ca;
-}
-.evolution dl {
-  flex: 1;
-  border-block: 1px solid #7b704861;
-}
-.evolution dl > div {
-  display: grid;
-  grid-template-columns: 1fr 0.96fr 1.54fr;
-  align-items: center;
-  padding: 0.32em 0.38em;
-  gap: 0.26em;
-}
-.evolution dl > div:nth-of-type(odd) {
-  background: #01070880;
-}
-.evolution dd {
-  text-align: right;
-  color: #cad0c8;
-}
-.evolution dd + dd {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.3em;
-  color: #fff1d6;
-}
-.evolution dd + dd::before {
-  content: '→';
-  color: #b18b62;
-}
-.evolution dd.changed {
-  color: #99efd7;
-  font-weight: 800;
-}
+.evolution article .leaf-rule {width:56%}
 .evo-trait {
-  min-height: 2.75em;
-  display: flex;
-  align-items: center;
-  color: #bba889;
+  font-size:min(3.1dvmin,2.38dvmax);
+  line-height:1.08;
+  font-weight:900;
+  text-wrap:balance;
+  margin-bottom:.3em;
 }
-.evo-trait .trait {
-  flex: 1;
-  font-weight: 800;
+.evo-trait .q0 { color:var(--bone) }
+.evolution .swipe { width:56%; min-width:min(100%,110px) }
+.route-stats,.evolution > .fineprint { display:none }
+.evolution:has(.compare[open]) .route-scene { display:none }
+.evolution:has(.compare[open]) .route-stats { display:grid }
+.evolution:has(.compare[open]) .fineprint {
+  display:block;
+  font-size:max(10px,1.85dvmin);
+  bottom:max(1.2%,var(--safe-bottom));
 }
-.evolution button {
-  min-height: clamp(42px, 9.2dvmin, 80px);
+.evolution:has(.compare[open]) .evo-options { bottom:max(6%,calc(var(--safe-bottom) + 4%)) }
+.evolution .route-stats {
+  font-size:max(11px,min(2.22dvmin,1.94dvmax));
+  line-height:1.19;
+  width:100%;
+  gap:.45em;
+  padding: .4em 0;
+  max-height:100%;
+  overflow:auto;
+  scrollbar-width:thin;
+  align-self:end;
+  margin-bottom:.45dvmin;
 }
-.evolution > p {
-  text-align: center;
-  color: #d5ccb8;
-  text-shadow: 0 1px 3px #030b0e;
+.evolution .route-stats p { text-align:center;text-wrap:balance;color:#c2dfd9 }
+.route-stats dl,.route-stats dd { margin:0 }
+.route-stats dl > div {
+  display:grid;
+  grid-template-columns: 29% 30% 41%;
+  align-items:center;
+  padding:.17em 0;
+  border-top:1px solid #47615f;
 }
-@media (max-height: 430px), (max-width: 430px) {
-  .garden .evolution {
-    padding-block: 2px;
-    gap: 1.1dvmin;
-  }
-  .evolution .evo-heading {
-    column-gap: 0.8em;
-  }
-  .garden .evo-heading h1 {
-    font-size: 1.28em;
-  }
-  .evolution article {
-    padding: 0.8em 0.96em;
-    gap: 0.35em;
-  }
-  .evo-skill {
-    min-height: 4.4em;
-    column-gap: 0.55em;
-  }
-  .evo-skill .gem {
-    width: 3em;
-    height: 3em;
-  }
-  .evo-skill h2 {
-    font-size: 1.28em;
-  }
-  .evolution dl > div {
-    padding-block: 0.2em;
-  }
+.route-stats dt { color:#95b6b2;text-align:left }
+.route-stats .changed { color:#ff6264 }
+.route-stats dd + dd { position:relative }
+.route-stats dd + dd::before { content:'→';left:-.3em;position:absolute;color:#98aea9 }
+@keyframes awaken {
+  0% {opacity:0;transform:scale(.4) translateY(2dvmin)}
+  61% {opacity:1;transform:scale(1.09)}
+  100% {opacity:1;transform:none}
+}
+@keyframes sketch-path { from {clip-path:inset(0 50%)} to {clip-path:inset(0)} }
+@keyframes germinate {
+  from {opacity:0;transform:translateY(3.5dvmin)}
+  to {opacity:1;transform:none}
+}
+@media (hover:hover) {
+  .evolution article:hover .route-scene {transform:translateY(-.8dvmin)}
+}
+@media (max-height:540px),(max-width:540px) {
+  .evolution .lineage { line-height:1.24; font-size:10px }
+  .evolution .lineage b { font-size:12px }
+  .evo-options {width:min(143dvmin,94%);gap:6%}
+  .evolution article { grid-template-rows:54% 10.5% 4.3% 13% 18.2% }
+  .evo-trait {font-size:max(11px,min(3.3dvmin,2.35dvmax))}
+  .evolution .compare summary {min-height:34px}
+}
+.garden main:has(.lesson-layer) .evolution article { animation:none }
+@media (prefers-reduced-motion:reduce) {
+  .evolution article, .ancestor .card-mark,.evolution .branch-arrows { animation:none }
 }

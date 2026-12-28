@@ -307,7 +307,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'choose':
       return [
         '选择精打细算',
-        `收到 ${grants(s)[1]} 金教学补助。点「确认选择」。每轮前两次微调免费，仍会涨价。`,
+        `收到 ${grants(s)[1]} 金教学补助。点「精打细算」下方的「选择」。每轮前两次微调免费，仍会涨价。`,
       ]
     case 'refresh':
       return [

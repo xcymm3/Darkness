@@ -26,7 +26,11 @@ import {
 } from './state.ts'
 import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
-import { gem, btn, boostArt, phases } from './icons.ts'
+import { gem, btn, boostArt } from './icons.ts'
+import { cardMark, marks } from './eclipse-art.ts'
+import { nightGarden, moons, watchers, fallenLeaves, rule, deckEdge, flare, orbit, forks } from './folio.ts'
+import { tarotInk } from './ink-tarot.ts'
+import { routeInk } from './ink-routes.ts'
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
 export const title = (name: string, back = 'home', side = '') =>
   `<header>${btn('‹ 返回', back)}<h2>${name}</h2>${side}</header>`
@@ -51,27 +55,35 @@ export function evolutionPage(s: Run) {
   const pending = s.evolution!
   const g = find(s, pending.id)!
   const options = branch(g).paths.map((_, i) => compareEvolution(s, g, i))
-  return `<section class="evolution">
-  <div class="evo-heading"><h1>选择进化方向</h1>
-    <span>${rarities[g.quality]} · ${label(options[0]!.before)} → Lv.${g.l}</span>
-    <span>保留　${terms(g)}</span></div>
-  <div class="evo-options">${options
-    .map(({ after, choice, name, rows }, i) => {
+  const base = options[0]!.before
+  return `<section class="evolution folio">
+    ${watchers}${fallenLeaves}
+    <div class="lineage q${g.quality}">
+      <b>${rarities[g.quality]} · ${label(base)} → Lv.${g.l}</b>
+      <span>保留　${terms(g)}</span>
+    </div>
+    <details class="compare"><summary><span>对比数值</span><span>查看插画</span></summary></details>
+    <h1>元素进化</h1>
+    <div class="ancestor q${g.quality}">
+      <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>${marks}</defs></svg>
+      ${orbit}${cardMark(g.t)}
+      <strong>${aspect(base).name}　Lv.${g.l}</strong>
+    </div>
+    <div class="evo-options">
+    ${forks}
+    ${options.map(({ after, choice, name, rows }, i) => {
       const detail = description(after, after.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
-      const metrics = rows
-        .map(
-          ([heading, from, to]) =>
-            `<div><dt>${heading}</dt><dd>${from}</dd><dd class="${from === to ? '' : 'changed'}">${to}</dd></div>`,
-        )
-        .join('')
-      return `<article class="q${g.quality}">
-        <div class="evo-skill">${gem(after)}<h2>${name}</h2><p>${detail}</p></div>
-        <dl>${metrics}</dl>
-        <div class="evo-trait">新增　${traitLine(choice)}</div>
-        ${btn('选择' + name, 'evolve ' + i, 'gold')}</article>`
-    })
-    .join('')}</div>
-    <p>${options[0]!.equipped ? '按当前阵容' : '按单独上阵、无装备'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
+      const metrics = rows.map(([heading, from, to]) =>
+        `<div><dt>${heading}</dt><dd>${from}</dd><dd class="${from === to ? '' : 'changed'}">${to}</dd></div>`,
+      ).join('')
+      return `<article>
+        <div class="route-scene">${routeInk(g, i === 0 ? 0 : 1)}</div>
+        <div class="route-stats"><p>${detail}</p><dl>${metrics}</dl></div>
+        <h2>${name}</h2>${rule}
+        <div class="evo-trait">${traitLine(choice)}</div>
+        ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，新增' + traitText(choice))}</article>`
+    }).join('')}</div>
+    <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按单独上阵、无装备'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
   </section>`
 }
 export const cards = (s: Run) =>
@@ -110,19 +122,19 @@ export class Panel {
     const s = p.active
     const phase = s && (s.phase === 'fight' ? '从波初继续' : s.phase === 'choose' ? '选择强化'
       : s.evolution ? '选择进化' : s.feeding?.parts.length ? '核对吞噬' : '战备中')
-    const progress = !s ? '炼金温室 · 六档难度' : s.elementVersion
+    const progress = !s ? '炼金温室' : s.elementVersion
       ? stageName(s) + ' · 第 ' + (s.done + 1) + ' / ' + waveLimit(s) + ' 波 · ' + phase
       : '旧局 · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波'
-    return `<section class="home">${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
+    return `<section class="home">${nightGarden}${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
   <div class="menu">
     <div class="kicker">DARKNESS</div>
-    <h1>月影庭园</h1>${phases}
+    <h1>月影庭园</h1>${moons}
     <nav aria-label="主菜单">
       ${s ? btn(s.elementVersion ? '继续游戏' : '结算旧局', 'resume', 'primary') : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
       ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('开发者选项', 'developerOptions')}
     </nav>
-    <small>水晶 ${p.crystal}　·　${progress}</small>
+    <small>水晶 ${p.crystal}<span>${progress}</span></small>
   </div></section>`
   }
   selection(level: number, profile: Profile) {
@@ -169,27 +181,29 @@ export class Panel {
   choose(s: Run) {
     const w = s.waves.at(-1)!
     const transition = s.mode === 'prologue' && s.done === 3
-    return (
-      (this.lesson
-        ? '<header><h2>序章 · 第一波完成</h2></header>'
-        : title(
-            transition ? '序章 · 庭主幻影已击败' : stageName(s) + ' · 第 ' + s.done + ' 波守住了',
-            'menu',
-            btn('收入 +' + w.income, 'income', 'gold'),
-          )) +
-      `<section class="blessings">
-   <h1>塔罗强化</h1>
-   <p>${this.lesson ? '每逢奇数波结束，三选一。选中的强化持续整局。' : transition ? '阵容、装备、强化与金币已保留。第 4 波起自由战备，生命不再锁定。' : '本局强化 ' + (s.cards.length + 1) + ' / ' + waveLimit(s) / 2 + '　·　持续至本局结束'}</p>
-   <div class="cards">${s.options
-     .map(
-       (
-         id,
-       ) => `<article class="${boosts[id]!.gold ? 'gilded' : 'ivory'}"><div class="rune">${boostArt(id)}</div><small class="boost-tag">${boosts[id]!.gold ? '金' : '白'} · ${boosts[id]!.family}</small><h2>${boosts[id]!.name}</h2>
-   <p>${boosts[id]!.desc}</p>${btn('确认选择', 'choose ' + id, 'blue')}</article>`,
-     )
-     .join('')}</div>
-   <small>击杀 ${w.kills}　·　宝箱 ${w.boxes}　·　金币 ${s.gold} · 遗落 ${w.missed ?? 0}</small></section>`
-    )
+    const result = this.lesson ? '序章 · 第一波完成' : transition ? '序章 · 庭主幻影已击败' : stageName(s) + ' · 第 ' + s.done + ' 波守住了'
+    const prompt = this.lesson ? '奇数波结束时选择强化，持续整局' : transition
+      ? '保留阵容、装备、强化与金币 · 第 4 波起自由战备，生命不再锁定'
+      : '本局强化 ' + (s.cards.length + 1) + ' / ' + waveLimit(s) / 2 + '　·　持续至本局结束'
+    return `<section class="blessings folio">
+      ${watchers}${fallenLeaves}
+      <div class="wave-result">${this.lesson ? '' : btn('‹ 返回', 'menu')}<span>${result}</span></div>
+      <div class="wave-income">${this.lesson ? '' : btn('收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span></div>
+      <h1>塔罗强化</h1>
+      <div class="one-of-three">${rule}三选一${rule}</div>
+      <div class="cards">${s.options.map((id) => {
+        const card = boosts[id]!
+        return `<article class="${card.gold ? 'gilded' : 'ivory'}">
+          ${card.gold ? flare : ''}${deckEdge}
+          <div class="stamp-art">${tarotInk(id)}</div>
+          <small class="boost-tag">${card.gold ? '金' : '白'} · ${card.family}</small>
+          <h2>${card.name}</h2>${rule}
+          <p class="${card.desc.length > 26 ? 'long' : ''}">${card.desc}</p>
+          ${btn('选择', 'choose ' + id, 'swipe', false, '选择' + card.name)}
+        </article>`
+      }).join('')}</div>
+      <p class="fineprint">${prompt}</p>
+    </section>`
   }
   prep(s: Run, reveal = false) {
     return station(s, this, reveal)

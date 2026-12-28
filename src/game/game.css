@@ -4,7 +4,10 @@
 @import './exchange.css';
 @import './landscape.css';
 @import './handheld.css';
+@import './ink-title.css';
+@import './folio.css';
 @import './evolution.css';
+@import './ink-routes.css';
 @import './feeding.css';
 @import './ink-prep.css';
 @import './ink-shelf.css';
@@ -257,7 +260,6 @@ section.work,
   min-height: 0;
   flex: 1;
 }
-.cards,
 .nodes {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -275,7 +277,6 @@ article p {
 article > button:last-child {
   margin-top: auto;
 }
-.rune,
 .stamp {
   font-size: 2em;
 }
@@ -338,7 +339,6 @@ main.battle {
   .machine {
     padding: 7px;
   }
-  .cards,
   .nodes {
     gap: 6px;
     padding: 4px;
@@ -357,7 +357,6 @@ main.battle {
   }
 }
 @media (max-width: 570px) and (max-height: 570px) {
-  .cards,
   .nodes {
     grid-template-columns: 1fr;
   }
@@ -372,8 +371,7 @@ main.battle {
     min-height: 74px;
   }
 }
-.nodes,
-.cards {
+.nodes {
   grid-auto-rows: max-content;
 }
 .garden {
@@ -456,8 +454,7 @@ button:focus-visible {
 }
 button.gold,
 .station .crimson,
-.ribbon .sun,
-.blessings button.blue {
+.ribbon .sun {
   color: #fff2dc;
   border-color: #f15649;
   background: linear-gradient(110deg, #920916, #c5101b 55%, #950410);
@@ -694,230 +691,15 @@ main.selection::before {
   .map-card svg { height: 24dvmin; }
   .edict { padding-block: 1dvmin; }
 }
-/* Title art and moon dial */
-main.home::before {
-  background: var(--hero) center/cover no-repeat;
-}
-section.home {
-  display: flex;
-  align-items: safe center;
-  justify-content: flex-end;
-  min-height: 100%;
-  padding-right: 6dvmax;
-}
-.menu {
-  width: 39dvmax;
-  text-align: center;
-  color: var(--paper);
-  text-shadow: 0 2px 6px var(--ink);
-}
-.span {
-  grid-column: 1/-1;
-}
-.menu .kicker {
-  font: 600 clamp(12px, 2.5dvmin, 32px) / 1.3 Georgia, serif;
-  letter-spacing: 0.55em;
-  padding-left: 0.55em;
-  color: #ee3b42;
-}
-.menu h1 {
-  margin: 0;
-  font-size: min(6.6dvmax, 10dvmin);
-  line-height: 1.16;
-  letter-spacing: 0.12em;
-  padding-left: 0.12em;
-}
-.phases {
-  width: 80%;
-  max-height: 5.5dvmin;
-  margin: auto;
-  color: var(--paper);
-}
-.menu .phases {
-  display: block;
-  width: min(28dvmax, 42dvmin);
-  margin: 1.1dvmin auto 3.8dvmin;
-}
-.menu nav {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.home button {
-  appearance: none;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  color: var(--paper);
-  text-shadow: 0 1px 3px #000, 0 0 6px #020a0b, 0 0 10px #020a0b;
-  transition: color 140ms, text-shadow 140ms, transform 140ms;
-}
-.menu button {
-  --tracking: 0.22em;
-  font-size: clamp(16px, calc(3.12dvmin * var(--scale)), 4.4dvmin);
-  letter-spacing: var(--tracking);
-  padding: 0 0 0 var(--tracking);
-  min-height: clamp(40px, 6.9dvmin, 94px);
-  width: min(100%, max(178px, 35dvmin));
-  white-space: nowrap;
-}
-.menu .primary {
-  color: #ff4c50;
-  font-size: clamp(20px, calc(4dvmin * var(--scale)), 5.4dvmin);
-  margin-bottom: 1.3dvmin;
-}
-.home button:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-.home button:is(:focus-visible, :active) {
-  color: #ff7367;
-  text-shadow: 0 0 0.6em #f41630aa;
-}
-@media (hover: hover) {
-  .home button:enabled:hover {
-    filter: none;
-    color: #ff7367;
-    text-shadow: 0 0 0.6em #f41630aa;
-    transform: scale(1.06);
-  }
-}
-.menu small {
-  display: block;
-  margin-top: 4dvmin;
-  color: #99b5b1;
-  font-size: clamp(11px, 1.9dvmin, 20px);
-  letter-spacing: 0.1em;
-}
-@media (max-height: 440px), (max-width: 440px) {
-  .menu .phases {
-    margin: 0.8dvmin auto 2dvmin;
-  }
-  .menu small {
-    margin-top: 2dvmin;
-  }
-  .menu .primary {
-    margin-bottom: 0;
-  }
-  /* Leave room for the sixth action and the progress line on short screens. */
-  .menu nav:has([data-do="resume"]) button {
-    min-height: clamp(32px, (75dvmin - var(--safe-top) - var(--safe-bottom) - 36px) / 6, 40px);
-  }
-}
-/* Three upgrade cards */
-main.choose::before {
-  background:
-    linear-gradient(transparent 5%, #030b0df2 17%, #030b0d80 28%, transparent 48%),
-    var(--garden) center/100% 100% no-repeat;
-}
-main.choose header {
-  background: transparent;
-  border: none;
-  padding: 0 1dvmax;
-  gap: 1em;
-}
-main.choose header h2 {
-  font-size: 1.04em;
-  margin-right: auto;
-  text-shadow:
-    0 2px 3px black,
-    0 0 8px black;
-}
-.blessings {
-  margin: auto;
-  text-align: center;
-  width: min(95dvmax, 142dvmin);
-  padding: 0 0.6em;
-}
-.blessings h1 {
-  font-size: clamp(25px, 5.4dvmin, 61px);
-  margin: 0;
-  line-height: 1.16;
-}
-.blessings h1:before,
-.blessings h1:after,
-dialog h2:before,
-dialog h2:after {
+/* Shared ornaments in the pause menu and owned-card list. */
+.span { grid-column: 1/-1 }
+.phases { width: 80%; max-height: 5.5dvmin; margin: auto; color: var(--paper) }
+dialog h2:before, dialog h2:after {
   content: '✦';
   color: #da1b29;
   font-size: 0.55em;
   vertical-align: middle;
   margin: 0 1.1em;
-}
-.blessings > p {
-  color: var(--haze);
-  letter-spacing: 0.12em;
-  margin: 0.35em auto 0.7em;
-}
-.blessings .cards {
-  gap: clamp(14px, 2.75dvmax, 52px);
-  padding: 1.6dvmin 0 2.7dvmin;
-  grid-auto-rows: 1fr;
-}
-.cards article {
-  position: relative;
-  background: linear-gradient(180deg, #0d2123, #040b0e 50%);
-  align-items: center;
-  gap: 0;
-  padding: 2.4dvmin 1.6dvmax;
-  animation: reveal 0.26s ease-out both;
-}
-.cards article:nth-child(2) {
-  animation-delay: 0.065s;
-}
-.cards article:nth-child(3) {
-  animation-delay: 0.13s;
-}
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.cards article h2 {
-  font-size: 1.65em;
-  letter-spacing: 0.13em;
-  margin: 0.4em 0 0.2em;
-}
-.cards article h2:after {
-  content: '';
-  height: 1px;
-  width: 105%;
-  display: block;
-  background: linear-gradient(90deg, transparent, #a52c29, transparent);
-  margin: 0.34em auto 0;
-}
-.cards article p {
-  color: #d4ddcd;
-  text-align: center;
-  min-height: 3em;
-  line-height: 1.55;
-  margin: 0.25em 0 1em;
-}
-.cards article button {
-  width: 92%;
-  letter-spacing: 0.16em;
-  padding-block: 0.62em;
-  font-size: 1.06em;
-}
-.rune {
-  display: grid;
-  place-items: center;
-  width: min(16dvmax, 21dvmin);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1px solid #406164;
-  background: #02090b;
-  box-shadow:
-    0 0 0 4px #071416,
-    0 0 0 5px #244042;
-  margin: 1.3dvmin 0;
 }
 .boost-art {
   background: var(--boosts) no-repeat;
@@ -928,9 +710,6 @@ dialog h2:after {
   width: 3em;
   flex: none;
 }
-.rune .boost-art {
-  width: 76%;
-}
 .owned-boost {
   text-align: left;
 }
@@ -940,86 +719,6 @@ dialog h2:after {
 .owned-boost b {
   color: var(--paper);
 }
-@media (max-height: 530px), (max-width: 530px) {
-  .blessings {
-    width: 88dvmax;
-  }
-  .blessings h1 {
-    font-size: 5.9dvmin;
-  }
-  .blessings > p {
-    font-size: 0.9em;
-    margin: 3px;
-  }
-  .rune {
-    width: 16dvmin;
-  }
-  .cards article h2 {
-    font-size: 1.2em;
-  }
-  .cards article p {
-    font-size: 0.96em;
-    min-height: 2.6em;
-    margin-bottom: 0.55em;
-    line-height: 1.32;
-  }
-  .cards article button {
-    min-height: 36px;
-    padding-block: 0.4em;
-  }
-  main.choose header {
-    min-height: 40px;
-  }
-  main.choose header button {
-    min-height: 40px;
-  }
-  .blessings .cards {
-    padding-bottom: 1.8dvmin;
-  }
-  .blessings > small {
-    background: #030b0deb;
-    padding: 2px 12px;
-  }
-  main.choose::before {
-    background:
-      linear-gradient(transparent 2%, #030b0df5 14%, #030b0dbd 23%, transparent 48%),
-      var(--garden) center/100% 100% no-repeat;
-  }
-}
-@media (max-width: 570px) and (max-height: 570px) {
-  main.choose header {
-    gap: 4px;
-  }
-  .blessings .cards {
-    grid-auto-rows: auto;
-  }
-  .rune {
-    width: 100px;
-  }
-}
-
-@media (min-width: 571px) and (max-height: 400px), (min-height: 571px) and (max-width: 400px) {
-  .blessings {
-    width: 94dvmax;
-  }
-  .blessings > p {
-    margin: 0;
-  }
-  .blessings article {
-    padding: 1.5dvmin 1.4dvmax;
-  }
-  .blessings .rune {
-    width: 14dvmin;
-    margin: 1dvmin 0;
-  }
-  .blessings article h2 {
-    margin: 0.3em 0 0;
-  }
-  .blessings article p {
-    margin-bottom: 0.4em;
-  }
-}
-
 /* Pause overlay and touch movement */
 #stick {
   background: #3053556b;
@@ -1086,62 +785,16 @@ dialog.pause-menu {
   }
 }
 
-/* The frame, emblem and label also distinguish rarity without relying on colour. */
-.blessings .boost-tag {
-  display: block;
-  letter-spacing: 0.13em;
-  color: #e8ede6;
-  font-weight: 800;
-  margin-top: 0.35em;
-}
-.blessings article.gilded {
-  background: radial-gradient(ellipse at top, #513518, #1e170e 50%, #0c0d0b);
-  box-shadow:
-    inset 0 0 0 2px #edba55,
-    0 0 24px #f7be4c20;
-}
-.blessings .gilded .rune {
-  background: radial-gradient(#61440e, #120d05 74%);
-  border-color: #ffd586;
-  box-shadow:
-    0 0 0 3px #231806,
-    0 0 0 5px #ad8236;
-}
-.gilded .boost-tag,
-.gilded h2,
 .owned-boost.gilded b {
   color: #ffd578;
 }
 .gilded .boost-art {
   filter: drop-shadow(0 0 5px #ffcd594d);
 }
-.blessings .gilded button.blue {
-  background: linear-gradient(110deg, #af702b, #ffe389, #d49635);
-  color: #1f1509;
-  box-shadow: inset 0 0 0 2px #543b16;
-  border-color: #ffdf94;
-}
 .station .counter {
   white-space: normal;
   padding-inline: 0.65em;
 }
-@media (max-height: 530px), (max-width: 530px) {
-  .blessings .boost-tag {
-    font-size: 0.78em;
-    margin-top: 2px;
-  }
-  .blessings .cards article h2 {
-    margin: 0.1em 0 0;
-  }
-  .blessings .cards article p {
-    font-size: 0.91em;
-    line-height: 1.22;
-  }
-  .blessings .cards .rune {
-    width: 13.5dvmin;
-  }
-}
-
 .garden {
   -webkit-touch-callout: none;
 }
@@ -1214,19 +867,6 @@ dialog.pause-menu {
 }
 
 /* Real game components remain visible beside the practice notebook. */
-.build-tag {
-  position: fixed;
-  left: max(14px, var(--safe-left));
-  bottom: max(12px, var(--safe-bottom));
-  color: #f5e6c8;
-  font:
-    600 clamp(11px, 1.8dvmin, 17px) / 1.4 Georgia,
-    serif;
-  letter-spacing: 0.13em;
-  border-left: 2px solid #c4262c;
-  padding: 0.25em 0.8em;
-  background: #03090ad9;
-}
 .drill-note {
   position: absolute;
   bottom: 6%;

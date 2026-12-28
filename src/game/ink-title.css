@@ -1,0 +1,238 @@
+/* The cover atlas has independent cutouts for the portrait, the right-hand
+   briars and the lettered title. Keep the face at its original aspect ratio. */
+.garden main.home {
+  background: #09080f;
+  padding: 0;
+  overflow: hidden;
+}
+.garden main.home::before { content: none }
+section.home {
+  position: relative;
+  flex: 1;
+  color: #faecd5;
+  isolation: isolate;
+  --spark: polygon(50% 0,57% 40%,100% 50%,57% 59%,50% 100%,42% 59%,0 50%,42% 40%);
+}
+.home .portrait, .home .briar {
+  position: absolute;
+  inset: 0;
+  background: var(--hero) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.home .portrait {
+  inset: 0 auto auto min(0px, 55dvmax - 97.7dvmin);
+  width: max(100%,177.68dvmin);
+  aspect-ratio: 1672 / 941;
+  clip-path: polygon(0 0,58.7% 0,58.7% 32%,67% 32%,67% 100%,0 100%);
+}
+.home .briar {
+  clip-path: polygon(71% 0,100% 0,100% 100%,70% 100%,70% 81%,89% 81%,89% 12%,71% 12%);
+}
+.home .briar i {
+  position: absolute;
+  top: 10.8%;
+  left: 92.25%;
+  width: 1.3px;
+  height: 8.2%;
+  background: currentColor;
+  transform-origin: 50% 0;
+  animation: sway-jewel 3.9s ease-in-out infinite alternate;
+}
+.home .briar i + i { left:94.79%; height:16.2%; animation-delay:-2.6s }
+.home .briar i::after, .home .pin-star {
+  content:'';
+  position:absolute;
+  height: 6.7dvmin;
+  aspect-ratio: .6;
+  left:50%;
+  top:100%;
+  translate:-50% -50%;
+  background:currentColor;
+  clip-path:var(--spark);
+}
+.home .pin-star {
+  height:auto;
+  width:4.2%;
+  left:37.86%;
+  top:69.2%;
+  aspect-ratio:.8;
+  animation: wick 3.2s ease-in-out infinite;
+}
+.home .pin-star:nth-child(2) { top:8.1%; left:4.48%; width:2.5%; animation-delay:-1.7s }
+.home .pin-star:nth-child(3) { top:15.85%; left:53.8%; width:1.6%; animation-delay:-.7s }
+.home .blink {
+  position:absolute;
+  background:#09080f;
+  top:78.9%;
+  left:44%;
+  width:1.9%;
+  height:1.7%;
+  animation: peek 5.8s infinite;
+}
+.home .blink:nth-child(5) { top:85.9%; left:54.9%; animation-delay:-3.75s }
+.home .blink:nth-child(6) { top:89.3%; left:47.4%; width:2.4%; animation-delay:-1.55s }
+@keyframes peek { 0%,25%,30%,34%,100% { opacity:0 } 27%,29%,32% { opacity:1 } }
+@keyframes wick { 0%,65%,100%{opacity:0; scale:.6} 80%{opacity:1; scale:1.13; rotate:85deg} }
+@keyframes sway-jewel { from{transform:rotate(-6deg)} to{transform:rotate(7deg)} }
+.home .menu {
+  position:absolute;
+  top: max(11.8%, var(--safe-top));
+  bottom: var(--safe-bottom);
+  left: 74.4%;
+  translate:-50% 0;
+  width: min(45%,90dvmin);
+  text-align:center;
+  font-family:var(--display);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  animation: menu-rise .65s ease-out both;
+}
+.home .kicker {
+  color:#f02736;
+  font:900 2.73dvmin / 1.52 Georgia,serif;
+  letter-spacing:.78em;
+  padding-left:.78em;
+}
+.home .menu h1 {
+  width:min(52dvmin,84%);
+  aspect-ratio:486/135;
+  background:var(--hero) 83.8111% 19.3548% / 344.033% 697.037% no-repeat;
+  margin:.45dvmin 0 0;
+  font-size:0;
+  flex-shrink:0;
+}
+.title-moons { width:19.3dvmin; height:3.9dvmin; margin:1.1dvmin auto 2.3dvmin }
+.title-moons circle { animation: title-beat 3.1s ease-in-out infinite alternate; transform-origin:center }
+.home .menu nav { display:flex; flex-direction:column; align-items:center; width:100% }
+.home button {
+  position:relative;
+  appearance:none;
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  text-shadow:0 1px 4px #07060d;
+  color:inherit;
+  transition: color .16s, transform .22s;
+}
+.home .menu button {
+  padding:0 0 0 .18em;
+  letter-spacing:.18em;
+  width:max-content;
+  min-width:28%;
+  min-height:clamp(34px,6.6dvmin,110px);
+  line-height:1.15;
+  font-size:clamp(16px,calc(3.84dvmin * var(--scale)),4.5dvmin);
+  white-space: nowrap;
+}
+.home .menu .primary {
+  color:#f02635;
+  -webkit-text-stroke:.025em;
+  font-size:clamp(20px,calc(4.92dvmin * var(--scale)),5.6dvmin);
+  min-height:clamp(42px,8dvmin,124px);
+  margin-bottom:.8dvmin;
+}
+.home .menu button::before,.home .menu button::after {
+  position:absolute;
+  content:'';
+  width:.7em;
+  height:.82em;
+  clip-path:var(--spark);
+  background:currentColor;
+  left:-.91em;
+  top:50%;
+  translate:0 -50%;
+  opacity:0;
+}
+.home .menu button::after { left:auto; right:-.91em }
+.home .menu :is(.primary,:focus-visible,:hover,:active)::before,
+.home .menu :is(.primary,:focus-visible,:hover,:active)::after {
+  opacity:1;
+  animation: title-beat 1.65s ease-in-out infinite alternate;
+}
+.home button:is(:focus-visible,:active) { color:#ff424a; outline:none; transform:scale(1.05) }
+@media (hover:hover) {
+  .home .menu button:enabled:hover { color:#ff424a; filter:none; transform:scale(1.055) }
+  .home nav:has(button:not(.primary):hover) .primary { color:inherit }
+  .home nav:has(button:not(.primary):hover) .primary::before,
+  .home nav:has(button:not(.primary):hover) .primary::after { opacity:0 }
+}
+.home .menu small {
+  margin-top:3.1dvmin;
+  letter-spacing:.1em;
+  font-size:clamp(11px,2.5dvmin,36px);
+  color:#77a3a4;
+  text-wrap:balance;
+  text-shadow:0 0 4px #090810,0 0 5px #090810;
+}
+.home .menu small span::before {content:"　·　"}
+.home .menu:has([data-do="resume"]) { top:8% }
+.home .menu:has([data-do="resume"]) small { font-size:clamp(11px,2.14dvmin,32px);margin-top:2dvmin;max-width:70% }
+.home .menu [data-do="dev"] {
+  position:absolute;
+  left:-110%;
+  bottom:8%;
+  font-size:max(12px,2dvmin);
+}
+.home .build-tag {
+  position:absolute;
+  bottom:max(2.9%,var(--safe-bottom));
+  left:max(1.4%,var(--safe-left));
+  color:#faecd5;
+  font:700 clamp(11px,2dvmin,28px)/1.3 Georgia,serif;
+  text-shadow:0 1px 3px #080710,1px 1px 4px #080710;
+  padding:0 .43em;
+  background:#09080fcc;
+  letter-spacing:.07em;
+}
+.garden .home .expand {
+  font-size:0;
+  position:absolute;
+  top:var(--safe-top);
+  right:max(.55%,var(--safe-right));
+  width:max(44px,6.6dvmin);
+  height:max(44px,6.6dvmin);
+  padding:0;
+}
+.home .expand::before {
+  content:'';
+  display:block;
+  width:max(20px,3.5dvmin);
+  aspect-ratio:1;
+  background:currentColor;
+  margin:auto;
+  mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='black' stroke-width='2.8' d='M2 11V2H11M2 2L11 11M21 2H30V11M30 2L21 11M2 21V30H11M2 30L11 21M21 30H30V21M30 30L21 21'/%3E%3C/svg%3E");
+}
+@keyframes title-beat { from{scale:.84} to{scale:1.08} }
+@keyframes menu-rise { from {opacity:0;transform:translateY(2.8dvmin)} to {opacity:1;transform:none} }
+@media (max-height:560px),(max-width:560px) {
+  .home .menu { top:max(10%,var(--safe-top)); }
+  .home .menu h1 { width:46dvmin }
+  .home .menu small {margin-top:1.2dvmin}
+  .home .menu:has([data-do="resume"]) small { margin-top:1dvmin;max-width:98%;line-height:1.21 }
+  .home .menu:has([data-do="resume"]) small span::before { content:none }
+
+  .home .menu:has([data-do="resume"]) small span { display:block;letter-spacing:0;font-size:11px }
+  .home .menu:has([data-do="resume"]) { top:max(8%,var(--safe-top)) }
+  .home .menu:has([data-do="resume"]) h1 {width:39dvmin}
+  .home .menu .title-moons { margin:.5dvmin auto 1.2dvmin }
+  .home .menu button { min-height:clamp(29px,9.6dvmin,42px) }
+  .home .menu:has([data-do="resume"]) button { min-height:clamp(28px,8.8dvmin,40px) }
+  .home .menu .primary { min-height:clamp(32px,10.8dvmin,46px);margin-bottom:.4dvmin }
+}
+@media (max-aspect-ratio: 7/5) and (orientation:landscape), (min-aspect-ratio:5/7) and (orientation:portrait) {
+  .home .portrait { left:calc(52% - 97.7dvmin) }
+  .home .menu h1 {width:74%}
+  .home .menu { width:48%; left:75% }
+  .home .menu:has([data-do="resume"]) small { max-width:86% }
+  .home .menu:has([data-do="resume"]) small span::before { content:none }
+  .home .menu:has([data-do="resume"]) small span { display:block;letter-spacing:0 }
+  .home .briar {opacity:.45}
+  .home .briar i {display:none}
+}
+@media (prefers-reduced-motion:reduce) {
+  .home *, .home *::before, .home *::after { animation:none!important; transition:none!important }
+}
+.home :is(.pin-star,.blink) { opacity:0 }
+.still .home button::after, .still .home button::before { animation:none!important }
