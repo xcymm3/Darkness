@@ -28,7 +28,7 @@ import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt } from './icons.ts'
 import { cardMark, marks } from './eclipse-art.ts'
-import { nightGarden, moons, watchers, fallenLeaves, rule, deckEdge, flare, orbit, forks } from './folio.ts'
+import { nightGarden, moons, watchers, fallenLeaves, rule, deckEdge, flare, orbit } from './folio.ts'
 import { tarotInk } from './ink-tarot.ts'
 import { routeInk } from './ink-routes.ts'
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
@@ -62,7 +62,7 @@ export function evolutionPage(s: Run) {
       <b>${rarities[g.quality]} · ${label(base)} → Lv.${g.l}</b>
       <span>保留　${terms(g)}</span>
     </div>
-    <details class="compare"><summary><span>对比数值</span><span>查看插画</span></summary></details>
+    <details class="compare"><summary><span>对比数值</span><span>查看符印</span></summary></details>
     <h1>元素进化</h1>
     <div class="ancestor q${g.quality}">
       <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>${marks}</defs></svg>
@@ -70,14 +70,13 @@ export function evolutionPage(s: Run) {
       <strong>${aspect(base).name}　Lv.${g.l}</strong>
     </div>
     <div class="evo-options">
-    ${forks}
     ${options.map(({ after, choice, name, rows }, i) => {
       const detail = description(after, after.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
       const metrics = rows.map(([heading, from, to]) =>
         `<div><dt>${heading}</dt><dd>${from}</dd><dd class="${from === to ? '' : 'changed'}">${to}</dd></div>`,
       ).join('')
       return `<article>
-        <div class="route-scene">${routeInk(g, i === 0 ? 0 : 1)}</div>
+        <div class="route-seal">${routeInk(g, i === 0 ? 0 : 1)}</div>
         <div class="route-stats"><p>${detail}</p><dl>${metrics}</dl></div>
         <h2>${name}</h2>${rule}
         <div class="evo-trait">${traitLine(choice)}</div>

@@ -34,10 +34,7 @@ export const flare = `<svg class="flare" aria-hidden="true" viewBox="0 0 250 550
   <path d="${rays}"/><path d="${rays}" transform="translate(250 550) rotate(180)"/>
 </svg>`
 
-export const orbit = `<svg aria-hidden="true" class="branch-orbit" viewBox="-100 -62 200 124" fill="currentColor">
- <path fill="none" stroke="currentColor" stroke-width="2.8" d="M-50 37C-77-4-49-57-5-57M5-57C57-54 73 4 50 37"/>
- <path d="M-99 1L-60-2-53-8-55-2-44 0-56 2-57 11-61 2ZM99 1L60-2 53-8 55-2 44 0 56 2 57 11 61 2ZM-85-47L-49-27-44-29-49-25-38-16-52-24-54-21-54-26ZM85-47L49-27 44-29 49-25 38-16 52-24 54-21 54-26ZM-72 36L-52 22-47 21-54 27ZM72 36L52 22 47 21 54 27ZM-37-58L-31-42-29-41ZM37-58L31-42 29-41ZM-17-62L-14-53-16-51ZM17-62L14-53 16-51Z"/>
-</svg>`
-export const forks = `<svg aria-hidden="true" class="branch-arrows" viewBox="-400 0 800 90" fill="currentColor" preserveAspectRatio="none">
-  ${[1,-1].map(d=>`<g transform="scale(${d} 1)"><path d="M98 10Q160 10 239 7L230 10Q362 5 367 61L373 55 369 64 381 55Q369 69 368 88L346 59 359 64Q347 12 240 14L244 12Q193 16 98 10ZM357 39L366 43 335 25Z"/></g>`).join('')}
+export const orbit = `<svg aria-hidden="true" class="branch-orbit" viewBox="-60 -60 120 120" fill="currentColor">
+ <path fill="none" stroke="currentColor" stroke-width="1.1" d="M-42 0L0-42 42 0 0 42Z"/>
+ <path d="M0-57L4-42 0-35-4-42ZM0 57L4 42 0 35-4 42ZM-57 0L-42 4-35 0-42-4ZM57 0L42 4 35 0 42-4Z"/>
 </svg>`

@@ -26,59 +26,62 @@
 .garden main:has(.lesson-layer) .compare { display:none }
 .ancestor {
   position:absolute;
-  top:22%;
-  width:34%;
-  left:33%;
-  height:18.3%;
+  top:23%;
+  bottom:17%;
+  width:16%;
+  left:42%;
   display:flex;
   justify-content:center;
   color:var(--glow);
 }
-.ancestor .branch-orbit { position:absolute; width:100%; height:84%; color:var(--bone) }
-.ancestor .card-mark {
+.ancestor::before, .ancestor::after {
+  content:'';
+  position:absolute;
+  background:#f6e8ce;
+  width:1.35dvmin;
+  clip-path:polygon(50% 0,60% 10%,54% 81%,100% 86%,55% 90%,50% 100%,45% 90%,0 86%,46% 81%,40% 10%);
+  opacity:.74;
+}
+.ancestor::before { top:1%;height:20%; transform:rotate(180deg) }
+.ancestor::after { bottom:0; height:40% }
+.ancestor .branch-orbit {
+  position:absolute;
+  top:21%;
   width:100%;
-  height:76%;
+  height:24%;
+  color:var(--glow);
+}
+.ancestor .card-mark {
+  height:10.6%;
+  top:27.7%;
+  width:100%;
   position:absolute;
   animation:awaken .62s ease-out both;
-  filter:drop-shadow(0 0 1.2dvmin var(--lit));
 }
-.ancestor.q0 .card-mark {filter:none}
 .ancestor strong {
   position:absolute;
-  bottom:0;
-  z-index:1;
-  padding-inline:.35em;
-  background:var(--pitch);
-  line-height:1;
-  font-size: min(3.78dvmin,3.45dvmax);
-  white-space:nowrap;
+  top:46.5%;
+  line-height:1.24;
+  font-size:min(3.12dvmin,2.42dvmax);
+  text-wrap:balance;
 }
-.ancestor.q0 strong { color:var(--bone) }
+.ancestor.q0 { --glow:var(--bone) }
 .evo-options {
   position:absolute;
-  inset:40% 0 max(6%,var(--safe-bottom));
+  inset:23% 0 max(6%,var(--safe-bottom));
   margin:auto;
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:100%;
-  gap:9%;
-  width:min(126dvmin,93%,calc(100% - var(--safe-left) - var(--safe-right)));
-}
-.branch-arrows {
-  position:absolute;
-  left:20%;
-  width:60%;
-  height:13.5%;
-  top:-4.2%;
-  animation:sketch-path .49s .16s ease-out both;
+  gap:17%;
+  width:min(142dvmin,95%,calc(100% - var(--safe-left) - var(--safe-right)));
 }
 .evolution article {
-  grid-template-rows:59% 10.5% 4.3% 12% 14.2%;
-  animation:germinate .5s .32s ease-out both;
+  grid-template-rows:57% 10% 3.5% 14% 11%;
+  animation:germinate .54s .12s ease-out both;
 }
-.evolution article + article {animation-delay:.48s}
-.route-scene { width:100%;height:100%;transition:transform .25s }
-.route-scene .route-ink { width:100%;height:100% }
+.evolution article + article {animation-delay:.26s}
+.route-seal { width:100%; height:100%; transition:transform .32s }
 .evolution article h2 {
   font-size: min(4.52dvmin,4.22dvmax);
   letter-spacing:.11em;
@@ -97,7 +100,7 @@
 .evo-trait .q0 { color:var(--bone) }
 .evolution .swipe { width:56%; min-width:min(100%,110px) }
 .route-stats,.evolution > .fineprint { display:none }
-.evolution:has(.compare[open]) .route-scene { display:none }
+.evolution:has(.compare[open]) .route-seal { display:none }
 .evolution:has(.compare[open]) .route-stats { display:grid }
 .evolution:has(.compare[open]) .fineprint {
   display:block;
@@ -106,7 +109,7 @@
 }
 .evolution:has(.compare[open]) .evo-options { bottom:max(6%,calc(var(--safe-bottom) + 4%)) }
 .evolution .route-stats {
-  font-size:max(11px,min(2.22dvmin,1.94dvmax));
+  font-size:max(11px,min(2.38dvmin,1.84dvmax));
   line-height:1.19;
   width:100%;
   gap:.45em;
@@ -114,7 +117,7 @@
   max-height:100%;
   overflow:auto;
   scrollbar-width:thin;
-  align-self:end;
+  align-self:center;
   margin-bottom:.45dvmin;
 }
 .evolution .route-stats p { text-align:center;text-wrap:balance;color:#c2dfd9 }
@@ -135,23 +138,22 @@
   61% {opacity:1;transform:scale(1.09)}
   100% {opacity:1;transform:none}
 }
-@keyframes sketch-path { from {clip-path:inset(0 50%)} to {clip-path:inset(0)} }
 @keyframes germinate {
   from {opacity:0;transform:translateY(3.5dvmin)}
   to {opacity:1;transform:none}
 }
 @media (hover:hover) {
-  .evolution article:hover .route-scene {transform:translateY(-.8dvmin)}
+  .evolution article:hover .route-seal {transform:translateY(-.45dvmin) scale(1.046)}
 }
 @media (max-height:540px),(max-width:540px) {
   .evolution .lineage { line-height:1.24; font-size:10px }
   .evolution .lineage b { font-size:12px }
-  .evo-options {width:min(143dvmin,94%);gap:6%}
-  .evolution article { grid-template-rows:54% 10.5% 4.3% 13% 18.2% }
+  .evo-options {width:min(154dvmin,95%,calc(100% - var(--safe-left) - var(--safe-right)));gap:17%}
+  .evolution article { grid-template-rows:55% 10% 4% 14% 14% }
   .evo-trait {font-size:max(11px,min(3.3dvmin,2.35dvmax))}
   .evolution .compare summary {min-height:34px}
 }
 .garden main:has(.lesson-layer) .evolution article { animation:none }
 @media (prefers-reduced-motion:reduce) {
-  .evolution article, .ancestor .card-mark,.evolution .branch-arrows { animation:none }
+  .evolution article, .ancestor .card-mark { animation:none }
 }

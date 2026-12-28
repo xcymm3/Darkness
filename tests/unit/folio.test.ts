@@ -33,7 +33,7 @@ test('20 种强化按实际候选顺序绘制，浅底金卡保留流派、完�
   }
 })
 
-test('48 条路线保留各自的战斗插画、数值、进化方向与新增词条', () => {
+test('48 条路线各有独立符印，数值对比、进化方向与新增词条仍一一对应', () => {
   const scenes = new Set<string>()
   for (let type = 0; type < 6; type++) {
     for (let quality = 0; quality < 4; quality++) {
@@ -45,12 +45,17 @@ test('48 条路线保留各自的战斗插画、数值、进化方向与新增�
       merge(s, base.id, parts.map(g => g.id))
       const html = evolutionPage(s)
       assert.match(html, /对比数值/)
+      assert.match(html, /查看符印/)
+      assert.equal(html.match(/class="route-ink"/g)?.length, 2)
       assert.ok(html.includes(`class="ancestor q${quality}"`))
       const articles = html.split('<article>').slice(1)
       assert.equal(articles.length, 2)
       for (const i of [0, 1] as const) {
         const ink = routeInk(base, i)
-        scenes.add(ink)
+        assert.doesNotMatch(ink, /undefined|NaN/)
+        const seal = ink.split('class="sig-face">')[1]
+        assert.ok(seal?.includes('<path'))
+        scenes.add(seal!)
         const article = articles[i]!
         assert.ok(article.includes(ink) && article.includes('攻击间隔'))
         assert.ok(article.includes(branch(base).paths[i]!.name))
