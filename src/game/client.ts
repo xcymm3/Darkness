@@ -1,3 +1,4 @@
+import { historyPage } from './chronicle.ts'
 import { battleField, bindReadout } from './battle-hud.ts'
 import { exchangeBody } from './exchange.ts'
 import { exchangeOffer, exchange, type ExchangeOffer } from './prep.ts'
@@ -40,10 +41,10 @@ import {
   canLaunch,
 } from './state.ts'
 import type { Run, Profile } from './state.ts'
-import { openStore, retiredGear, SAVE } from './save.ts'
+import { openStore, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
 import { btn, symbols, phases } from './icons.ts'
-import { evolutionPage, row, Panel, title, cards } from './pages.ts'
+import { evolutionPage, row, Panel, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
 type Options = {
@@ -65,6 +66,7 @@ export class Client extends Panel {
   notice: HTMLElement
   art: Atlas
   profile = empty()
+  private historyIndex = 0
   selectedDifficulty = 0
   store!: Store
   busy = false
@@ -230,7 +232,7 @@ export class Client extends Panel {
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (b.dataset.do === 'exchangeConfirm' && e.detail > 1) return
           if (
-            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -257,7 +259,7 @@ export class Client extends Panel {
           if (this.dialog.open) this.action('close')
           else if (this.page === 'battle') this.pause()
           else if (this.page === 'party') this.action('prep')
-          else if (this.page === 'report') this.action('back')
+          else if (this.page === 'report') this.action(this.reportTab === 'summary' ? 'back' : 'summary')
           else if (this.page === 'invitation') this.action('campaign')
           else if (this.page === 'history' || this.page === 'selection') this.show('home')
           else if (this.page !== 'home') this.action('menu')
@@ -317,6 +319,8 @@ export class Client extends Panel {
       this.profile = await this.store.read()
 
       this.report = 0
+      this.bossOnly = false
+      this.reportTab = 'summary'
       this.show(this.profile.ending ? 'report' : 'home')
       if (this.profile.active && !this.profile.active.elementVersion) this.legacyPrompt()
     } catch (err) {
@@ -501,30 +505,10 @@ export class Client extends Panel {
         this.app.innerHTML = this.party(s)
         break
       case 'history':
-        this.app.innerHTML =
-          title('最近十局') +
-          '<section class="paper scroll">' +
-          (this.profile.reports
-            .map((r, i) =>
-              btn(
-                stageName(r) +
-                  ' · ' +
-                  new Date(r.at).toLocaleString() +
-                  '　' +
-                  r.end +
-                  ' · ' +
-                  r.done +
-                  ' 波 · 水晶 +' +
-                  r.reward,
-                'report ' + i,
-                'bar',
-              ),
-            )
-            .join('') || '<p>完成第一局后在这里回看。</p>') +
-          '</section>'
+        this.app.innerHTML = historyPage(this.profile.reports, this.historyIndex)
         break
       case 'report':
-        this.app.innerHTML = this.results(this.result)
+        this.app.innerHTML = this.results(this.result, !this.profile.ending)
         break
       case 'battle':
         this.mountBattle()
@@ -646,6 +630,7 @@ export class Client extends Panel {
     this.world = null
     this.paused = false
     this.report = 0
+    this.reportTab = 'summary'
     this.bossOnly = false
     this.show('report')
   }
@@ -1069,43 +1054,28 @@ export class Client extends Panel {
         this.savePrefs()
         return this.settings()
       case 'history':
+        this.historyIndex = i
         return this.show('history')
       case 'report':
         this.report = i
+        this.reportTab = 'summary'
         this.bossOnly = false
         return this.show('report')
       case 'toggle':
         this.bossOnly = !this.bossOnly
         return this.show()
       case 'slotReport':
-        return this.box(
-          '第 ' + (i + 1) + ' 槽 · ' + (this.bossOnly ? '首领' : '全局'),
-          this.result.waves
-            .map(
-              (w) =>
-                `<p>第 ${w.wave} 波 · ${w.slots[i]} · ${Math.round((this.bossOnly ? w.boss : w.damage)[i]!)}</p>`,
-            )
-            .join('') || '未进入战斗',
-        )
+      case 'summary':
       case 'waves':
-        return this.box(
-          '逐波记录',
-          this.result.waves
-            .map((w) => {
-              const { reward } = waveIncome(w, this.result.mode)
-              return `<p>第 ${w.wave} 波 · ${w.time.toFixed(1)}s　击杀 ${w.kills}　宝箱 ${w.boxes}　金币 ${w.income}${reward ? '（含' + reward + '）' : ''}　遗落 ${w.missed ?? 0}　抽取 ${w.spins}　吞噬 ${w.fusions}　战备 ${Math.round(w.prepMs / 1000)}s</p>`
-            })
-            .join('') || '尚无波次',
-        )
-      case 'loadout': {
-        const r = this.result
-        return this.box(
-          '最终构筑',
-          `<p>${r.waves.at(-1)?.slots.join(' / ') || '—'}</p><p>强化 · ${r.cardNames?.join('、') || '无'}</p><p>装备 · ${r.gear.map((o) => retiredGear.get(o.id) ?? (Object.hasOwn(gears,o.id)?'<span data-gear="' + o.id + '">' + gears[o.id]!.name + '</span>':'旧版装备')).join('、') || '无'}</p>${r.lost ? '<p>溢出损失 ' + r.lost + ' 枚</p>' : ''}`,
-        )
-      }
+      case 'loadout':
+        this.reportTab = cmd === 'slotReport' ? i : cmd
+        return this.show()
       case 'back':
-        if (!this.profile.ending) return this.show('home')
+        if (!this.profile.ending) {
+          this.show('history')
+          this.app.querySelector<HTMLButtonElement>('[data-do="report ' + this.report + '"]')?.focus()
+          return
+        }
         return void this.commit(
           (_, p) => {
             p.ending = false

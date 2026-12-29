@@ -1,4 +1,5 @@
 import { constellation, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
+import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
 import { aspect, branch, modeText, patternText, traitText } from './growth.ts'
 import { compareEvolution } from './evolution.ts'
@@ -17,8 +18,6 @@ import {
   find,
   routes,
   advanced,
-  seq,
-  crystals,
   stageName,
   waveLimit,
   difficulties,
@@ -137,6 +136,7 @@ export class Panel {
   spinIndex = -1
   bossOnly = false
   report = 0
+  reportTab: ReportTab = 'summary'
   reset() {
     this.locking = false
     this.bench = [0, 0, 0]
@@ -259,17 +259,7 @@ export class Panel {
         )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.map(({ id, paid, wave }, i) => `<p data-gear="${id}">${btn(paid ? '出售 ' + refund(paid, s) + '金' : '移除', 'sell ' + i)} ${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
     )
   }
-  results(r: Report) {
-    const v = seq(3).map((i) => r.waves.reduce((n, w) => n + (this.bossOnly ? w.boss : w.damage)[i]!, 0)),
-      total = v.reduce((a, b) => a + b)
-    return (
-      title(stageName(r) + ' · 战报', 'back', btn(this.bossOnly ? '全局伤害' : '首领伤害', 'toggle')) +
-      `<section class="paper scroll"><div class="kicker">✦　月 影 庭 园　✦</div><h1>${r.end}</h1>
-    ${r.end === '阵亡' ? '第 ' + (r.done + 1) + ' 波 · ' + r.waves.at(-1)?.cause : ''}
-    <h3>守住 ${r.done} / ${waveLimit(r)} 波　水晶 +${crystals(r.done)} ${r.first ? '　首次通关 +50' : ''}</h3>
-    <p>${this.bossOnly ? '仅首领本体' : '全局三槽贡献'} · 总计 ${Math.round(total)}</p>
-    ${v.map((n, i) => btn('第 ' + (i + 1) + ' 槽 <meter min="0" max="' + (Math.max(...v) || 1) + '" value="' + n + '"></meter> ' + Math.round(n) + ' · ' + Math.round((100 * n) / (total || 1)) + '%', 'slotReport ' + i, 'bar')).join('')}
-    ${row(btn('波次明细', 'waves'), btn('最终构筑', 'loadout'), btn('回到庭园', 'back', 'gold'))}</section>`
-    )
+  results(r: Report, archived = false) {
+    return resultsPage(r, this.bossOnly, this.reportTab, archived)
   }
 }

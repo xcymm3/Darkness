@@ -172,6 +172,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         'gem-commands',
         'evo-options',
         '铭刻词条',
+        '战斗总览',
         'omen-frame',
         'essence-',
         '魔女塔罗',
