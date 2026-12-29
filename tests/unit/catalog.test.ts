@@ -7,7 +7,7 @@ test("校验目录并冻结独立快照", () => {
   const copy = structuredClone(garden);
   const rules = parseCatalog(copy);
   copy.enemies[0]!.hp = 99;
-  assert.equal(rules.enemies[0]?.hp, 10);
+  assert.equal(rules.enemies[0]?.hp, garden.enemies[0]!.hp);
   assert.ok(Object.isFrozen(rules.waves[0]?.spawn));
   assert.ok(Object.isFrozen(rules.preparation.prices));
 });

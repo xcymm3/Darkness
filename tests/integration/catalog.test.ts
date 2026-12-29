@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import garden from "../../src/catalog/garden.json" with { type: "json" };
+import { families, familyPool } from "../../src/game/monster-tiers.ts";
 import { wavePlan } from "../../src/game/waves.ts";
 import { parseCatalog } from "../../src/catalog/parseCatalog.ts";
 
@@ -15,6 +16,7 @@ function rows(name: string) {
 test("06 十八个普通波投放量、生命总和与配置逐行一致", () => {
   const waves = rows("gold-and-summons").filter(row => row[1]?.includes("/"));
   assert.equal(waves.length, 18);
+  let previousHPPerSecond = 0;
   waves.forEach((row, i) => {
     const wave = i < 9 ? i + 1 : i + 2;
     assert.equal(Number(row[0]), wave);
@@ -23,7 +25,12 @@ test("06 十八个普通波投放量、生命总和与配置逐行一致", () =>
     assert.deepEqual(peaks, row[2]!.split("/").map(Number));
     assert.deepEqual(catalog.enemies.map(e => spawn[e.id]), row[1]!.split("/").map(Number));
     assert.equal(peaks.reduce((a,b) => a+b, 0), Number(row[3]));
-    assert.equal(catalog.enemies.reduce((n,e) => n + spawn[e.id]! * e.hp, 0), Number(row[4]));
+    const roster = catalog.enemies.flatMap((e, k) => familyPool(k, wave, spawn[e.id]!));
+    const total = roster.reduce((n, e) => n + families[e.k]![e.tier].hp, 0);
+    assert.equal(total, Number(row[4]));
+    assert.deepEqual([0, 1, 2].map(t => roster.filter(e => e.tier === t).length), row[8]!.split("/").map(Number));
+    assert.ok(total / duration > previousHPPerSecond, `第 ${wave} 波每秒投放生命应递增`);
+    previousHPPerSecond = total / duration;
   });
 });
 

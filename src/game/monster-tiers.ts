@@ -5,32 +5,38 @@ export type Tier = 0 | 1 | 2
 type Form = { name: string; hp: number; speed: number }
 type Family = readonly [Form, Form, Form]
 
-// Kinds follow the existing battle IDs. Boss (8) and treasure (10) never draw a tier.
-// Only base forms depend on the garden catalog. There is no wave input to these stats.
-function family(k: number, middle: Form, high: Form): Family {
-  const base = k === 9 ? { hp: 8, speed: 80 } : cfg.enemies[k]!
-  return [{ name: enemies[k]!, hp: base.hp, speed: base.speed }, middle, high]
+// HP is set once per form. Wave composition, campaign difficulty and elite
+// modifiers are applied separately and never change an existing creature.
+export const tierHealth = [1, 9, 130] as const
+function family(k: number, middle: string, middleSpeed: number, high: string, highSpeed: number): Family {
+  const base = k === 9 ? { hp: 4, speed: 70 } : cfg.enemies[k]!
+  return [
+    { name: enemies[k]!, hp: base.hp, speed: base.speed },
+    { name: middle, hp: base.hp * tierHealth[1], speed: middleSpeed },
+    { name: high, hp: base.hp * tierHealth[2], speed: highSpeed },
+  ]
 }
 
 export const families: Readonly<Record<number, Family>> = {
-  0: family(0, { name: '棘芽灵', hp: 32, speed: 60 }, { name: '噬月花兽', hp: 104, speed: 69 }),
-  1: family(1, { name: '镰翼蝠', hp: 26, speed: 107 }, { name: '蚀月蝠', hp: 76, speed: 110 }),
-  2: family(2, { name: '铁苔卫', hp: 180, speed: 36 }, { name: '荆冠甲卫', hp: 540, speed: 39 }),
-  3: family(3, { name: '镰角兽', hp: 108, speed: 64 }, { name: '灾角兽', hp: 320, speed: 68 }),
-  4: family(4, { name: '双弦弩偶', hp: 82, speed: 48 }, { name: '星弦弩偶', hp: 238, speed: 52 }),
-  5: family(5, { name: '裂烬菇', hp: 54, speed: 81 }, { name: '日蚀菇', hp: 156, speed: 84 }),
-  6: family(6, { name: '三生荚', hp: 104, speed: 50 }, { name: '四相荚', hp: 290, speed: 54 }),
-  7: family(7, { name: '双铃使', hp: 120, speed: 45 }, { name: '星铃祭司', hp: 355, speed: 48 }),
-  9: family(9, { name: '棘芽', hp: 19, speed: 85 }, { name: '绯花芽', hp: 48, speed: 91 }),
+  0: family(0, '棘芽灵', 60, '噬月花兽', 69),
+  1: family(1, '镰翼蝠', 107, '蚀月蝠', 110),
+  2: family(2, '铁苔卫', 36, '荆冠甲卫', 39),
+  3: family(3, '镰角兽', 64, '灾角兽', 68),
+  4: family(4, '双弦弩偶', 48, '星弦弩偶', 52),
+  5: family(5, '裂烬菇', 81, '日蚀菇', 84),
+  6: family(6, '三生荚', 50, '四相荚', 54),
+  7: family(7, '双铃使', 45, '星铃祭司', 48),
+  9: family(9, '棘芽', 85, '绯花芽', 91),
 }
 export const monsterName = (e: { k: number; tier: Tier }) => families[e.k]?.[e.tier].name ?? enemies[e.k]!
 
-// The spawn quota is apportioned before the usual shuffle. Small families cannot
-// randomly skip an entire tier. An edge retry carries its original ticket.
+// Replace base forms over waves 6–10. A few high forms enter after the
+// first boss. Spread the second transition across the entire second act.
+const highPercent = [5, 8, 12, 18, 28, 50, 68, 84, 100] as const // waves 11–19
 export function tierCounts(wave: number, count: number): [number, number, number] {
-  const next = (start: number) => Math.round((count * Math.max(0, Math.min(5, wave - start))) / 5)
-  const advanced = next(5)
-  const high = next(12)
+  const advanced = Math.round(count * Math.max(0, Math.min(5, wave - 5)) / 5)
+  const percent = wave <= 10 ? 0 : highPercent[wave - 11] ?? 100
+  const high = Math.round(count * percent / 100)
   return [count - advanced, advanced - high, high]
 }
 

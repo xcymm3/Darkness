@@ -118,7 +118,7 @@ export function bossMaxHP(s: Stage, wave: number) {
   if (!finale && s.mode === 'prologue') return wave === 3 ? 600 : 14500
   if (!finale && s.mode !== 'campaign') return cfg.boss.hp
   const rule = challenge(s.difficulty ?? 0)
-  const budget = finale ? 120000 : 36000
+  const budget = finale ? 320000 : 42000
   return Math.round(budget * rule.bossMultiplier * rule.healthMultiplier)
 }
 export type Report = {

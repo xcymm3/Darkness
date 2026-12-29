@@ -8,6 +8,7 @@ import {
   monsterName,
   mushroomRadius,
   tierCounts,
+  tierHealth,
   type Tier,
 } from '../../src/game/monster-tiers.ts'
 import { bellRadius } from '../../src/game/elites.ts'
@@ -40,14 +41,29 @@ function arena(wave = 1) {
   }
 }
 
-test('两次五步换代按种类配额洗牌，首只、候场和重试均保留阶级', () => {
+test('首波裸装六系允许走走停停，保留血量并能击杀近半怪群', () => {
+  for (let t = 0; t < 6; t++) {
+    const run = start(317, 'intro', 'campaign', 0)
+    const gem = run.slots[0] = make(run, t, { quality: 0 })
+    gem.aff = []
+    const b = new Battle(run)
+    while (!b.over) {
+      const theta = Math.floor(b.tick / 60) * Math.PI / 2
+      const moving = b.tick % 60 < 48 ? 1 : 0
+      b.advance(moving * Math.cos(theta), moving * Math.sin(theta))
+    }
+    assert.ok(b.win && b.hp >= 20, `首波元素 ${t} 剩余生命 ${b.hp}`)
+    assert.ok(b.report.kills >= 10, `首波元素 ${t} 击杀 ${b.report.kills}`)
+  }
+})
+
+test('两幕分批换代按种类配额洗牌，首只、候场和重试均保留阶级', () => {
   assert.deepEqual(tierCounts(5, 10), [10, 0, 0])
   assert.deepEqual(tierCounts(6, 10), [8, 2, 0])
   assert.deepEqual(tierCounts(9, 10), [2, 8, 0])
-  assert.deepEqual(tierCounts(12, 10), [0, 10, 0])
-  assert.deepEqual(tierCounts(13, 10), [0, 8, 2])
-  assert.deepEqual(tierCounts(16, 10), [0, 2, 8])
-  assert.deepEqual(tierCounts(17, 10), [0, 0, 10])
+  assert.deepEqual(tierCounts(10, 10), [0, 10, 0])
+  const high = [5, 8, 12, 18, 28, 50, 68, 84, 100]
+  assert.deepEqual(tierCounts(20, 10), [0, 0, 10])
   for (let wave = 1; wave <= 19; wave++) {
     if (isBossWave(wave)) continue
     const b = stage(wave)
@@ -58,7 +74,9 @@ test('两次五步换代按种类配额洗牌，首只、候场和重试均保�
     cfg.enemies.forEach(({ id }, k) => {
       const group = roster.filter((e) => e.k === k)
       const n = plan.spawn[id]!
-      const newer = Math.min(n, Math.max(0, Math.round((n * (wave - (wave < 11 ? 5 : 12))) / 5)))
+      const newer = wave < 11
+        ? Math.round(n * Math.max(0, wave - 5) / 5)
+        : Math.round(n * high[wave - 11]! / 100)
       assert.deepEqual(
         ranks.map((tier) => group.filter((e) => e.tier === tier).length),
         wave < 11 ? [n - newer, newer, 0] : [0, n - newer, newer],
@@ -77,12 +95,14 @@ test('两次五步换代按种类配额洗牌，首只、候场和重试均保�
 })
 
 test('27 个形态跨波保持固定生命与速度，阶级名称互不重复', () => {
+  assert.deepEqual(tierHealth, [1, 9, 130])
   const names = new Set<string>()
   const stages = [1, 6, 9, 11, 14, 19].map((w) => arena(w))
   for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 9]) {
     let last = 0
     for (const rank of ranks) {
       const def = families[k]![rank]
+      assert.equal(def.hp, families[k]![0].hp * tierHealth[rank])
       assert.ok(def.hp > last)
       last = def.hp
       names.add(def.name)

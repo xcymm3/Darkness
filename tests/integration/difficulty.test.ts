@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { play } from '../../scripts/play.ts'
+import { prepare } from '../../scripts/shopping.ts'
 import { Battle, starHit, threats } from '../../src/game/battle.ts'
 import { collect } from '../../src/game/inventory.ts'
 import { Client } from '../../src/game/client.ts'
@@ -132,9 +133,9 @@ test('精英独立抽取，双倍生命只影响小怪。首领、宝箱与各�
     const health = CAMPAIGN_HEALTH * multiplier
     const boss = battle(level, 10).boss!
     assert.equal(boss.elite, false)
-    assert.equal(boss.max, [36000, 36000, 72000, 93600, 93600, 187200][level])
+    assert.equal(boss.max, [42000, 42000, 84000, 109200, 109200, 218400][level])
     const queen = battle(level, 20)
-    assert.equal(queen.boss!.max, [120000, 120000, 240000, 312000, 312000, 624000][level])
+    assert.equal(queen.boss!.max, [320000, 320000, 640000, 832000, 832000, 1664000][level])
     assert.equal(queen.bossName, '星葬女皇')
     assert.equal(waveLimit(queen.run), 20)
     const chest = b.spawn(10, point)
@@ -172,8 +173,8 @@ test('第二幕正常刷新、掉落和限时，星裁与空冕按预警形状�
     assert.equal(b.duration, 35)
     const pool = [...b.schedule, ...b.mobs].filter(e => e.k < 8)
     assert.ok(pool.every(e => e.tier >= 1))
-    assert.equal(pool.some(e => e.tier === 2), wave >= 13)
-    assert.equal(pool.some(e => e.tier === 1), wave < 17)
+    assert.ok(pool.some(e => e.tier === 2))
+    assert.equal(pool.some(e => e.tier === 1), wave < 19)
     assert.equal(b.boss, null)
     assert.equal(b.mobs.filter(e => e.drop).length + b.schedule.filter(e => e.k < 8).length, 300)
     assert.ok(b.spawn(0, b.player).drop)
@@ -229,8 +230,12 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
 })
 
 test('难度 5 从初始抽奖连续打完二十波，双首领、十次强化与水晶正确结算', () => {
-  // Reproducible winning build under the independent element and trait rolls.
-  const r = play(1, false, 'campaign', 5)
+  // A rare winning run under the normal shop and draw rules. This is a
+  // completion fixture, not a random sample for estimating the clear rate.
+  const r = play(8181, false, 'campaign', 5, {
+    reactionFrames: 8,
+    prepare: (s) => prepare(s, false, 45),
+  })
   assert.equal(r.end, '胜利')
   assert.equal(r.difficulty, 5)
   assert.equal(r.done, 20)

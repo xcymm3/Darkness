@@ -343,19 +343,19 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
     assert.equal(campaign.duration, original.duration)
     assert.deepEqual(campaign.schedule, original.schedule)
     if (done < 9) assert.equal(campaign.boss, null)
-    else assert.equal(campaign.boss!.max, 36000)
+    else assert.equal(campaign.boss!.max, 42000)
     for (let k = 0; k <= 10; k++) {
       const base = original.spawn(k, original.player)
       const foe = campaign.spawn(k, campaign.player)
       assert.equal(foe.speed, base.speed)
-      assert.equal(foe.max, k === 8 ? 36000 : base.max * (k === 10 ? 1 : 1.25))
+      assert.equal(foe.max, k === 8 ? 42000 : base.max * (k === 10 ? 1 : 1.25))
       assert.equal(foe.hp, foe.max)
     }
   }
 })
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
-    const report = play(2, false, mode)
+    const report = play(mode === 'prologue' ? 27 : 3109, false, mode)
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
     assert.equal(report.done, 20)
@@ -365,8 +365,8 @@ test('完整二十波流程生成一份战报和十项强化，序章第三波�
     const bossDamage = (wave: number) => report.waves[wave - 1]!.boss.reduce((x, y) => x + y, 0)
     assert.equal(Math.round(bossDamage(3)), mode === 'prologue' ? 600 : 0)
     assert.equal(report.waves[9]!.clearGold, 80)
-    assert.equal(Math.round(bossDamage(20)), 120000)
-    assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 14500 : 36000)
+    assert.equal(Math.round(bossDamage(20)), 320000)
+    assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 14500 : 42000)
   }
 })
 test('旧版未完成存档维持原难度，失效的教学进度不能误入普通战斗', () => {

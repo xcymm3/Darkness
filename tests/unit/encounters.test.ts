@@ -174,7 +174,7 @@ test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接�
   for (const wave of [10, 20]) {
     const { b, hit } = stage(wave)
     assert.equal(b.duration, Infinity)
-    if (wave === 20) assert.equal(b.boss!.max, 624000)
+    if (wave === 20) assert.equal(b.boss!.max, 1664000)
     hit(1e7)
     b.advance(0, 0)
     assert.ok(b.over && b.win && !b.second)

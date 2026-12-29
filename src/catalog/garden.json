@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "rulesVersion": "garden-3",
+  "rulesVersion": "garden-4",
   "view": [
     640,
     344
@@ -12,43 +12,43 @@
   "enemies": [
     {
       "id": "sprout",
-      "hp": 10,
-      "speed": 54
-    },
-    {
-      "id": "bat",
-      "hp": 10,
-      "speed": 105
-    },
-    {
-      "id": "guard",
-      "hp": 58,
+      "hp": 5,
       "speed": 34
     },
     {
+      "id": "bat",
+      "hp": 6,
+      "speed": 76
+    },
+    {
+      "id": "guard",
+      "hp": 32,
+      "speed": 31
+    },
+    {
       "id": "horn",
-      "hp": 36,
-      "speed": 62
+      "hp": 21,
+      "speed": 52
     },
     {
       "id": "archer",
-      "hp": 28,
-      "speed": 46
+      "hp": 15,
+      "speed": 40
     },
     {
       "id": "ember",
-      "hp": 18,
-      "speed": 78
+      "hp": 10,
+      "speed": 68
     },
     {
       "id": "pod",
-      "hp": 38,
-      "speed": 48
+      "hp": 20,
+      "speed": 43
     },
     {
       "id": "bell",
-      "hp": 40,
-      "speed": 44
+      "hp": 22,
+      "speed": 39
     }
   ],
   "waves": [
