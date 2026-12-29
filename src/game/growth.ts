@@ -6,10 +6,15 @@ export function qualityRoll(n: number) {
   return qualityRates.findIndex((rate) => (n -= rate) < 0)
 }
 export const traitRoll = (n: number) => (n < 75 ? 0 : n < 95 ? 1 : 2)
-export const costFor = (level: number) => [0, 2, 6, 18, 10][level]!
-export const stacks = (g: Gem) => (g.l === 4 ? Math.floor(g.xp / 10) : 0)
-export const yieldXP = (g: Gem) => [0, 1, 2, 6, 18][g.l]! + Math.floor((g.xp * 2) / 3)
-export const lossXP = (g: Gem) => [0, 1, 3, 9, 27][g.l]! + g.xp - yieldXP(g)
+// The early milestones still cost 2, 6 and 18. From Lv.4 the next
+// imprint costs 20 XP. Keep this tail linear, including for large feeds.
+const lateCost = 20
+export const costFor = (level: number) => (level >= 4 ? lateCost : [0, 2, 6, 18][level]!)
+const totalXP = (g: Gem) => (g.l < 4 ? [0, 1, 3, 9][g.l]! : 27 + (g.l - 4) * lateCost) + g.xp
+// Lv.1 always gives one. A developed material returns two thirds of
+// its invested XP including the leftover, rounded down once.
+export const yieldXP = (g: Gem) => (g.l === 1 ? 1 : Math.floor((totalXP(g) * 2) / 3))
+export const lossXP = (g: Gem) => totalXP(g) - yieldXP(g)
 export function growth(g: Gem, gain = 0) {
   let l = g.l,
     xp = g.xp + gain
@@ -17,13 +22,16 @@ export function growth(g: Gem, gain = 0) {
     xp -= costFor(l)
     l++
   }
+  if (l >= 4) {
+    l += Math.floor(xp / lateCost)
+    xp %= lateCost
+  }
   return { l, xp }
 }
 export function progress(g: Gem) {
-  return g.l === 4
-    ? '增幅 +' + stacks(g) * 5 + '% · ' + (g.xp % 10) + '/10'
-    : '经验 ' + g.xp + '/' + costFor(g.l)
+  return '经验 ' + g.xp + '/' + costFor(g.l)
 }
+export const learnedLevel = (g: Gem) => g.aff.length + (g.legacySkipped ?? 0)
 
 // The sign of the form index selects the original / advanced animation.
 // 0 is the basic attack, 1..4 are the four existing attack families.
@@ -117,6 +125,28 @@ export const traitPool = [
   [5, 6, 7, 8, 9],
   [10, 11, 12],
 ]
+// Prefer unowned kinds. Once fewer than three remain, fill the other
+// slots with stackable bonuses only. Unique effects such as guaranteed
+// criticals cannot be repeated, and each offer has three distinct cards.
+const repeatable = [0, 1, 3, 4, 8, 9]
+const kinds = traitPool.flat()
+export function imprintExclusions(known: Set<number>, offered: number[]) {
+  const fresh = kinds.some((k) => !known.has(k) && !offered.includes(k))
+  return kinds.filter((k) => offered.includes(k) || (fresh ? known.has(k) : !repeatable.includes(k)))
+}
+export function validImprints(aff: Trait[], choices: Trait[]) {
+  const known = new Set<number>()
+  for (const a of aff) {
+    if (known.has(a.kind) && (known.size < kinds.length - 2 || !repeatable.includes(a.kind))) return false
+    known.add(a.kind)
+  }
+  const offered: number[] = []
+  for (const a of choices) {
+    if (imprintExclusions(known, offered).includes(a.kind)) return false
+    offered.push(a.kind)
+  }
+  return true
+}
 const descriptions = [
   '自身伤害 +8%',
   '自身攻速 +8%',

@@ -1,4 +1,4 @@
-import { growth, syncForm, costFor, yieldXP } from './growth.ts'
+import { growth, imprintExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
 import {
   trait,
   boosts,
@@ -379,9 +379,9 @@ export function needsReview(g: Gem) {
 }
 export function fill(s: Run, base: Gem, selected: number[], goal: FillGoal = 'next') {
   const ids = [...selected]
-  let needed = costFor(base.l) - (base.xp % costFor(base.l))
+  let needed = costFor(base.l) - base.xp
   if (goal === 'max') {
-    if (base.l === 4) return ids
+    if (base.l >= 4) return ids
     for (let level = base.l + 1; level < 4; level++) needed += costFor(level)
   } else if (goal === 'all') needed = Infinity
   needed -= ids.reduce((n, id) => n + yieldXP(find(s, id)!), 0)
@@ -404,15 +404,22 @@ export function canMerge(s: Run, base: Gem, parts: Gem[]) {
     parts.every((g) => eligible(s, base, g))
   )
 }
-// Roll once at the milestone, never from the preview or a restored save.
-function offerThirdTrait(s: Run, g: Gem) {
-  const exclude = g.aff.map((a) => a.kind)
+// XP and the target level are committed once. Only roll the next missing
+// choice after the previous one is picked. Rendering and restoring never roll.
+function offerImprint(s: Run, g: Gem) {
+  const level = learnedLevel(g) + 1
+  if (level > g.l) {
+    delete s.evolution
+    return
+  }
+  const known = new Set(g.aff.map((a) => a.kind))
+  const offered: number[] = []
   const draw = () => {
-    const a = trait(s, exclude, 'thirdTrait')
-    exclude.push(a.kind)
+    const a = trait(s, imprintExclusions(known, offered), 'thirdTrait')
+    offered.push(a.kind)
     return a
   }
-  s.evolution = { id: g.id, choices: [draw(), draw(), draw()] }
+  s.evolution = { id: g.id, level, choices: [draw(), draw(), draw()] }
 }
 export function merge(s: Run, id: number, ids: number[]) {
   const base = find(s, id)
@@ -426,7 +433,10 @@ export function merge(s: Run, id: number, ids: number[]) {
     base,
     parts.reduce((n, g) => n + yieldXP(g), 0),
   )
-  if (base.l === 1 && next.l >= 2) {
+  const previous = base.l
+  Object.assign(base, next)
+  if (base.l > previous) delete base.legacyHalf
+  if (previous === 1 && next.l >= 2) {
     const exclude = [base.aff[0]!.kind]
     const first = trait(s, exclude, 'merge')
     const second = trait(s, [...exclude, first.kind], 'merge')
@@ -439,10 +449,7 @@ export function merge(s: Run, id: number, ids: number[]) {
           ]
         : [first, second],
     }
-  } else if (base.l === 2 && next.l >= 3) {
-    offerThirdTrait(s, base)
-  }
-  Object.assign(base, next)
+  } else if (next.l > previous) offerImprint(s, base)
   s.bag = s.bag.map((g) => (g && parts.includes(g) ? null : g))
   s.tray = s.tray.filter((g) => !parts.includes(g))
   s.fresh = s.fresh.filter((id) => !ids.includes(id))
@@ -456,20 +463,16 @@ export function evolve(s: Run, index: number) {
     s.phase === 'prep' && pending && Number.isInteger(index) && index >= 0 && index < pending.choices.length,
   )
   const g = find(s, pending.id)
+  check(g && g.l > learnedLevel(g))
   if (pending.choices.length === 3) {
-    check(g && g.l >= 3 && g.evolution >= 0 && g.aff.length === 2)
-    g.aff.push(pending.choices[index]!)
-    delete s.evolution
-    return
+    check(g.evolution >= 0 && pending.level === learnedLevel(g) + 1)
+  } else {
+    check(g.evolution === -1 && g.aff.length === 1)
+    g.evolution = index
+    syncForm(g)
   }
-  check(g && g.l >= 2 && g.evolution === -1 && g.aff.length === 1)
-  g.evolution = index
   g.aff.push(pending.choices[index]!)
-  syncForm(g)
-  // A single feeding may cross both milestones. The new choices must
-  // exclude the trait just selected alongside the Lv.2 route.
-  if (g.l >= 3) offerThirdTrait(s, g)
-  else delete s.evolution
+  offerImprint(s, g)
 }
 export function equip(s: Run, id: number, slot: number) {
   const e = find(s, id)

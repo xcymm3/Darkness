@@ -1,5 +1,5 @@
 import { reconcileFeed } from './feeding.ts'
-import { aspect, costFor, validTrait } from './growth.ts'
+import { aspect, costFor, growth, learnedLevel, validImprints, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
 import { goldRuleRewards, stockOffers } from './prep.ts'
 import {
@@ -51,25 +51,53 @@ function storedTrait(a: Trait) {
   return !!a && Number.isInteger(a.q) && validTrait(a)
 }
 
-function validGrowth(g: Gem, pending: number) {
-  // XP is already committed while the player chooses the missing milestone.
-  const evolved = g.l > 1 && pending !== 2
-  const third = g.l >= 3 && !pending && !g.legacyPair
+// V2 granted only a route, V3 also granted a third trait. Preserve completed
+// builds (including in-flight fights) rather than forcing pre-battle re-rolls.
+// Old Lv.4 overflow bought +5% per 10 XP. Convert pairs to new levels and
+// keep a lone half-step until the next level absorbs it.
+function migrateGrowth(g: Gem, version: Run['elementVersion'], choosing: boolean) {
+  if (version === 4) return
+  const old = g as Gem & { legacyPair?: true }
   if (
-    !Number.isInteger(g.t) ||
-    !elements[g.t] ||
     ![1, 2, 3, 4].includes(g.l) ||
-    ![0, 1, 2, 3].includes(g.quality) ||
     !Number.isSafeInteger(g.xp) ||
     g.xp < 0 ||
     (g.l < 4 && g.xp >= costFor(g.l)) ||
+    (old.legacyPair !== undefined && (old.legacyPair !== true || g.l < 3 || choosing))
+  )
+    throw Error('元素成长记录异常，已保留存档。')
+  if (g.l === 4) {
+    Object.assign(g, growth(g))
+    if (g.xp >= 10) g.legacyHalf = true
+  }
+  if (g.l >= 3 && !choosing) {
+    const skipped = g.l - (version === 2 || old.legacyPair ? 2 : 3)
+    if (skipped) g.legacySkipped = skipped
+  }
+  delete old.legacyPair
+}
+
+function validGrowth(g: Gem, milestone: number) {
+  const evolved = g.l > 1 && milestone !== 2
+  if (
+    !Number.isInteger(g.t) ||
+    !elements[g.t] ||
+    !Number.isSafeInteger(g.l) ||
+    g.l < 1 ||
+    ![0, 1, 2, 3].includes(g.quality) ||
+    !Number.isSafeInteger(g.xp) ||
+    g.xp < 0 ||
+    g.xp >= costFor(g.l) ||
     typeof g.lock !== 'boolean' ||
-    (g.legacyPair !== undefined && (g.legacyPair !== true || g.l < 3 || pending !== 0)) ||
+    (g.legacySkipped !== undefined &&
+      (!Number.isSafeInteger(g.legacySkipped) || g.legacySkipped < 1 || g.legacySkipped > g.l - 2)) ||
+    (g.legacyHalf !== undefined && (g.legacyHalf !== true || g.l < 4 || g.xp < 10)) ||
     !(evolved ? [0, 1] : [-1]).includes(g.evolution) ||
     !Array.isArray(g.aff) ||
-    g.aff.length !== 1 + Number(evolved) + Number(third) ||
+    g.aff.length < (evolved ? 2 : 1) ||
+    (milestone ? milestone > g.l || learnedLevel(g) !== milestone - 1 : learnedLevel(g) !== g.l) ||
     ![...g.aff].every(storedTrait) ||
-    new Set(g.aff.map((a) => a.kind)).size !== g.aff.length ||
+    !validImprints(g.aff, []) ||
     !Array.isArray(g.stats) ||
     g.stats.length !== 4 ||
     !g.stats.every(Number.isFinite) ||
@@ -97,30 +125,27 @@ function validateElements(s: Run) {
       ![...pending.choices].every(storedTrait))
   )
     throw Error('进化选项异常，已保留存档。')
+  if (pending && pending.choices.length === 3) {
+    if (s.elementVersion === 3) pending.level = 3
+    if (pending.level === undefined || !Number.isSafeInteger(pending.level) || pending.level < 3)
+      throw Error('进化选项异常，已保留存档。')
+  } else if (pending?.level !== undefined) throw Error('进化选项异常，已保留存档。')
   let owner: Gem | undefined
   for (const g of [...s.slots, ...s.bag, ...s.tray]) {
     if (g === null) continue
     if (!g || !Number.isSafeInteger(g.id) || g.id < 1 || g.id > s.serial || seen.has(g.id))
       throw Error('元素编号异常，原数据已保留。')
     seen.add(g.id)
-    const milestone = pending?.id === g.id ? pending.choices.length : 0
-    // Already completed Lv.3/4 gems keep their original build and combat
-    // checkpoint. A v2 run still choosing its route receives both choices.
-    if (s.elementVersion === 2 && g.l >= 3 && !milestone) g.legacyPair = true
+    const milestone = pending?.id === g.id ? pending.level ?? 2 : 0
+    migrateGrowth(g, s.elementVersion, !!milestone)
     if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
   }
   if ((!seen.size && !opening) || (s.phase === 'fight' && !s.slots.some(Boolean)))
     throw Error('元素记录异常，原数据已保留。')
-  if (
-    pending &&
-    (!owner ||
-      owner.l < pending.choices.length ||
-      new Set([...owner.aff, ...pending.choices].map((a) => a.kind)).size !==
-        owner.aff.length + pending.choices.length)
-  )
+  if (pending && (!owner || !validImprints(owner.aff, pending.choices)))
     throw Error('进化选项异常，已保留存档。')
-  s.elementVersion = 3
+  s.elementVersion = 4
 }
 
 export function validate(p: Profile) {
@@ -176,7 +201,7 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     // Old active runs are read only. Settlement is an explicit player choice.
     if (s.elementVersion === undefined) return p
-    if (s.elementVersion !== 2 && s.elementVersion !== 3) throw Error('未知元素版本，已保留存档。')
+    if (![2, 3, 4].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
     if (
       !['prep', 'fight', 'choose'].includes(s.phase) ||
       s.owned.length > 6 ||

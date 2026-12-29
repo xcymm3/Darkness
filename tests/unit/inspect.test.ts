@@ -187,3 +187,16 @@ test('未出战时按空位或第三位试算，带入装备和全体词条，�
     assert.deepEqual(s, before)
   }
 })
+
+test('多词条角标使用余量提示，悬浮窗把重复词条折叠为层数', () => {
+  const s = start(323)
+  const g = make(s, 4, { quality: 1 })
+  g.l = 12
+  g.aff = Array.from({ length: 12 }, (_, i) => ({ kind: i % 3, q: 0, bind: -1 }))
+  s.slots[0] = g
+  const html = facts(s, { id: String(g.id), zone: 'slots' })
+  assert.equal(html.match(/class="read-trait /g)?.length, 3)
+  assert.equal(html.match(/>×4</g)?.length, 3)
+  assert.match(traitGems(g), />\+10</)
+  assert.equal(traitGems(g).match(/data-trait=/g)?.length, 2)
+})

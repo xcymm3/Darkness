@@ -20,16 +20,17 @@ export function fillPanel(s: Run) {
   }
   return `<section class="feed-panel">
     <div class="feed-owner q${base.quality}">${gem(base)}<strong>${label(base)}</strong><span>${progress(base)}</span></div>
-    <div class="feed-goals">${option('next', base.l === 4 ? '下次增幅' : '下一级')}${base.l < 4 ? option('max', '升至 Lv.4') : ''}${option('all', '全部安全材料')}</div>
+    <div class="feed-goals">${option('next', '下一级')}${base.l < 4 ? option('max', '升至 Lv.4') : ''}${option('all', '全部安全材料')}</div>
     <p>只选仓库里未锁定、无经验的普通一级元素，且词条为普通。材料不足时按实际数量预览，确认后才会吞噬。</p>
   </section>`
 }
 
 export function feedPanel(s: Run) {
   const { base, parts, review, result, gain, loss, progress: after } = feedPreview(s, s.feeding?.parts ?? [])
+  const choices = Math.max(0, result.l - Math.max(2, base.l))
   const upgrades = [
     base.l < 2 && result.l >= 2 ? 'Lv.2 选择进化方向与第二条词条。' : '',
-    base.l < 3 && result.l >= 3 ? 'Lv.3 从三条新词条中选一条，保留原进化方向。' : '',
+    choices ? '保留进化方向，新增 ' + choices + ' 次词条三选一。' : '',
   ].join('')
   const list = parts
     .map(

@@ -1,4 +1,4 @@
-import { aspect, qualityRoll, traitPool, traitRoll, syncForm, stacks } from './growth.ts'
+import { aspect, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
 export { rarities } from './growth.ts'
 import config from '../catalog/garden.json' with { type: 'json' }
 import content from '../catalog/items.json' with { type: 'json' }
@@ -45,7 +45,8 @@ export type Gem = {
   quality: number
   xp: number
   evolution: number
-  legacyPair?: true // Lv.3 or 4 already completed before the third trait was introduced.
+  legacySkipped?: number // Already completed levels that did not award traits in older runs.
+  legacyHalf?: true // Preserve an earned pre-migration 5% buff until the next full level.
   advanced?: boolean
   id: number
   t: number
@@ -191,9 +192,9 @@ export type Payline = {
   coins: number
 }
 export type Run = {
-  elementVersion: 2 | 3
+  elementVersion: 2 | 3 | 4
   feeding?: { base: number; parts: number[] }
-  evolution?: { id: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
+  evolution?: { id: number; level?: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
   difficulty: number
   mode: Mode
   guide?: { version?: 2; cursor: number; bench: [number, number, number, ...number[]] }
@@ -274,7 +275,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
   if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0)) throw Error('难度无效')
   return {
     mode,
-    elementVersion: 3,
+    elementVersion: 4,
     difficulty,
     ...(mode === 'prologue' ? { guide: { version: 2 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -310,7 +311,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
 export const own = (s: Run, id: string) => s.owned.filter((o) => o.id === id).length
 export const has = (s: Run, id: string) => s.cards.includes(id)
 // Legacy animation fixtures may provide a route without a progression descriptor.
-export const advanced = (g: Pick<Gem, 'advanced' | 'l'>) => g.advanced ?? g.l === 4
+export const advanced = (g: Pick<Gem, 'advanced' | 'l'>) => g.advanced ?? g.l >= 4
 export const skill = (g: Gem) =>
   g.advanced !== undefined
     ? aspect(g).name
@@ -442,8 +443,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
   p.ending = true
 }
 export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
-  // Two existing traits and the preceding cards can exhaust the three epic
-  // kinds. Reroll only unavailable tiers, preserving the remaining odds.
+  // Reroll unavailable rarities, preserving the odds among the remaining ones.
   if (exclude.length && !traitPool.some((p) => p.some((k) => !exclude.includes(k))))
     throw Error('没有可选词条')
   let q, pool
@@ -484,7 +484,8 @@ export function familiarBonus(s: Run) {
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
-export const levelPower = (level: number) => [0, 1, 2.15, 3.5, 8][level]!
+// Each 20 XP past Lv.4 adds 10% of the Lv.4 base, never compounded.
+export const levelPower = (level: number) => (level >= 4 ? (80 + (level - 4) * 8) / 10 : [0, 1, 2.15, 3.5][level]!)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
@@ -520,11 +521,10 @@ export function build(s: Run, g: Gem) {
     g,
     base:
       atk *
-      (1 + stacks(g) * 0.05) *
       (mode === 'heavy' ? 1.75 : mode === 'hunt' ? 1.65 : 1) *
       (count(10) ? 2.8 : 1) *
       (g.t === 5 && gear('F6') ? 1 + familiarBonus(s).percent / 100 : 1) *
-      levelPower(g.l) *
+      (levelPower(g.l) + (g.legacyHalf ? 0.4 : 0)) *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
     interval:

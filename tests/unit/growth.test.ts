@@ -18,7 +18,6 @@ import {
   lossXP,
   yieldXP,
   progress,
-  stacks,
   syncForm,
   traitPool,
 } from '../../src/game/growth.ts'
@@ -68,13 +67,12 @@ test('所有 24 种初始形态和 48 个进化分支可在战斗造成伤害，
           for (const n of [6, 18]) {
             s.tray = seq(n).map(() => make(s, t))
             merge(s, g.id, s.tray.map((part) => part.id))
-            if (n === 6) {
-              assert.equal(s.evolution!.choices.length, 3)
-              evolve(s, (t + quality + evolution) % 3)
-            }
+            assert.equal(s.evolution!.choices.length, 3)
+            assert.equal(s.evolution!.level, g.l)
+            evolve(s, (t + quality + evolution) % 3)
             assert.equal(g.l, n === 6 ? 3 : 4)
             assert.equal(g.evolution, evolution)
-            assert.equal(g.aff.length, 3)
+            assert.equal(g.aff.length, g.l)
             assert.equal(s.evolution, undefined)
             assert.equal(skill(g), name)
           }
@@ -144,7 +142,7 @@ test('跨级吞噬允许部分投入、批量混用，超额经验和进化选�
   bad.slots[0]!.aff[0]!.q = 99
   assert.throws(() => validate({ ...empty(), active: bad }))
 })
-test('经验损耗、自动填充与满级增幅不产生二次进化', () => {
+test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且保留进化方向', () => {
   const s = start(15)
   const base = (s.slots[0] = make(s, 2, { quality: 2 }))
   for (const [i, l] of [1, 2, 3, 4].entries()) {
@@ -162,7 +160,7 @@ test('经验损耗、自动填充与满级增幅不产生二次进化', () => {
     assert.equal(selected.length, n)
     assert.ok(selected.every((id) => id > 4))
     merge(s, base.id, selected)
-    if (n === 2 || n === 6) evolve(s, 0)
+    evolve(s, 0)
   }
   const before = build(s, base)
   s.tray = seq(21).map(() => make(s, 0))
@@ -171,11 +169,15 @@ test('经验损耗、自动填充与满级增幅不产生二次进化', () => {
     base.id,
     s.tray.map((g) => g.id),
   )
-  assert.equal(stacks(base), 2)
-  assert.match(progress(base), /10%.*1\/10/)
-  assert.equal(s.evolution, undefined)
+  assert.equal(base.l, 5)
+  assert.match(progress(base), /经验 1\/20/)
+  assert.equal(s.evolution!.choices.length, 3)
   assert.ok(Math.abs(build(s, base).base / before.base - 1.1) < 1e-6)
-  assert.equal(base.aff.length, 3)
+  evolve(s, 1)
+  assert.equal(s.evolution, undefined)
+  assert.equal(base.evolution, 0)
+  assert.equal(base.aff.length, 5)
+  assert.equal(yieldXP(base) + lossXP(base), 48)
 })
 test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个品质', () => {
   for (const evolution of [-1, 1]) {

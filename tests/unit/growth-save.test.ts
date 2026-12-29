@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { crystals, empty, end, make, skill, start, seq, type Run } from '../../src/game/state.ts'
+import { build, crystals, empty, end, make, skill, start, seq, type Gem, type Run, type Trait } from '../../src/game/state.ts'
+import { costFor, growth, lossXP, yieldXP } from '../../src/game/growth.ts'
 import { depart, evolve, merge, spin } from '../../src/game/prep.ts'
 import { openStore, validate, verifyWrite } from '../../src/game/save.ts'
 
@@ -120,12 +121,15 @@ test('旧档已成型的三级元素保留双词条，仍在选择路线的跨�
   completed.elementVersion = 2
   completed.slots[0]!.l = 3
   const restored = validate(structuredClone({ ...empty(), active: completed })).active!
-  assert.equal(restored.elementVersion, 3)
+  assert.equal(restored.elementVersion, 4)
   assert.deepEqual(restored.slots[0]!.aff, completed.slots[0]!.aff)
   assert.deepEqual(restored.rng, completed.rng)
   feed(restored, 18)
   assert.equal(restored.slots[0]!.l, 4)
+  assert.equal(restored.evolution!.level, 4)
+  evolve(restored, 1)
   assert.equal(restored.evolution, undefined)
+  assert.equal(restored.slots[0]!.aff.length, 3)
   assert.deepEqual(validate(structuredClone({ ...empty(), active: restored })).active, restored)
 })
 
@@ -134,6 +138,7 @@ test('新档拒绝元素编号回退、跨容器重号、未声明形态或与�
   evolve(active, 1)
   feed(active, 24)
   evolve(active, 2)
+  evolve(active, 1)
   const snapshot = validate(structuredClone({ ...empty(), active }))
   // The surviving ID is 1, but IDs 2 and 3 were already consumed.
   const rewound = structuredClone(snapshot)
@@ -177,6 +182,104 @@ test('新档拒绝元素编号回退、跨容器重号、未声明形态或与�
     assert.throws(() => validate(copy), /元素/)
   }
   assert.deepEqual(validate(snapshot).active, active)
+})
+
+test('一次跨到 40 级，每级都能存档续选，池耗尽后仅补充可叠加词条且不更换技能', () => {
+  let run: Run = start(710)
+  run.slots[0] = make(run, 0, { quality: 0 })
+  const xp = 26 + 36 * 20 + 13
+  feed(run, xp)
+  assert.equal(run.slots[0]!.l, 40)
+  assert.equal(run.slots[0]!.xp, 13)
+  assert.equal(run.evolution!.choices.length, 2)
+  evolve(run, 1)
+  for (let level = 3; level <= 40; level++) {
+    const g: Gem = run.slots[0]!
+    const options: Trait[] = run.evolution!.choices
+    assert.equal(options.length, 3)
+    assert.equal(run.evolution!.level, level)
+    assert.equal(g.aff.length, level - 1)
+    assert.equal(skill(g), '追踪火弹')
+    assert.equal(new Set(options.map((a) => a.kind)).size, 3)
+    const known = new Set(g.aff.map((a) => a.kind))
+    for (const a of options) {
+      if (known.has(a.kind)) {
+        assert.ok(known.size >= 11)
+        assert.ok([0, 1, 3, 4, 8, 9].includes(a.kind))
+      }
+    }
+    const restored: Run = validate(structuredClone({ ...empty(), active: run })).active!
+    assert.deepEqual(restored, run)
+    assert.throws(() => depart(restored))
+    assert.throws(() => merge(restored, g.id, [g.id]))
+    evolve(restored, 0)
+    run = restored
+  }
+  const top = run.slots[0]!
+  assert.equal(top.aff.length, 40)
+  assert.equal(new Set(top.aff.map((a) => a.kind)).size, 13)
+  assert.equal(run.evolution, undefined)
+  assert.equal(costFor(top.l), 20)
+  assert.equal(yieldXP(top) + lossXP(top), xp + 1)
+  assert.ok(Number.isFinite(build(run, top).base))
+  assert.ok(build(run, top).interval > 0)
+  assert.deepEqual(growth(top, 20_000_007), { l: 1_000_041, xp: 0 })
+  depart(run)
+  validate({ ...empty(), active: run })
+})
+
+test('已有四级增幅按原攻击力迁移，含不足一级的半档，不重抽旧技能或词条', () => {
+  const old = pendingRun()
+  evolve(old, 1)
+  feed(old, 6)
+  evolve(old, 0)
+  old.elementVersion = 3
+  old.slots[0]!.l = 4
+  const before = build(old, old.slots[0]!).base
+  for (const xp of [0, 9, 10, 19, 20, 37, 128]) {
+    old.slots[0]!.xp = xp
+    old.phase = 'fight'
+    const saved = validate(structuredClone({ ...empty(), active: old })).active!
+    const gem = saved.slots[0]!
+    assert.equal(gem.l, 4 + Math.floor(xp / 20))
+    assert.equal(gem.xp, xp % 20)
+    assert.deepEqual(gem.aff, old.slots[0]!.aff)
+    assert.equal(saved.evolution, undefined)
+    assert.deepEqual(saved.rng, old.rng)
+    assert.ok(Math.abs(build(saved, gem).base / before - (1 + 0.05 * Math.floor(xp / 10))) < 1e-10)
+    assert.deepEqual(validate(structuredClone({ ...empty(), active: saved })).active, saved)
+    saved.phase = 'prep'
+    feed(saved, 20 - gem.xp)
+    assert.equal(gem.legacyHalf, undefined)
+    assert.equal(saved.evolution!.level, gem.l)
+    validate(structuredClone({ ...empty(), active: saved }))
+    evolve(saved, 2)
+    assert.equal(saved.evolution, undefined)
+    assert.equal(gem.aff.length, 4)
+    validate({ ...empty(), active: saved })
+  }
+})
+
+test('旧版已投入四级、停在三级铭刻时保留候选，接续四级选择，拒绝篡改选择进度', () => {
+  const old = pendingRun()
+  evolve(old, 0)
+  feed(old, 24)
+  old.elementVersion = 3
+  delete old.evolution!.level
+  const saved = validate(structuredClone({ ...empty(), active: old })).active!
+  assert.equal(saved.evolution!.level, 3)
+  assert.deepEqual(saved.evolution!.choices, old.evolution!.choices)
+  assert.deepEqual(saved.rng, old.rng)
+  evolve(saved, 2)
+  assert.equal(saved.evolution!.level, 4)
+  for (const level of [2, 3, 5, 3.5, NaN, Infinity]) {
+    const invalid = structuredClone(saved)
+    invalid.evolution!.level = level
+    assert.throws(() => validate({ ...empty(), active: invalid }), /进化|成长/)
+  }
+  evolve(saved, 1)
+  assert.equal(saved.evolution, undefined)
+  assert.equal(saved.slots[0]!.aff.length, 4)
 })
 
 test('旧对局不能被直接覆盖，确认后按已完成波次发放一次，并保留战役进度', () => {

@@ -176,7 +176,7 @@ function prizes(s: Run, u: Station, reveal: boolean) {
     .map(({ g, i }) => {
       const { x, h, tilt } = landingSpot(g.id)
       const q = qualityOf(g)
-      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${gemName(g)}${g.lock ? ' 已锁定' : ''}，点击入库，可拖入吞噬台" class="prize q${q} ${reveal && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g)}${traitGems(g)}${g.lock ? lockMark(true) : ''}${g.l > 1 ? '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>' : ''}</button>`
+      return `<button type="button" data-do="collect ${g.id}" data-prize="${g.id}" data-id="${g.id}" aria-label="${gemName(g)}${g.lock ? ' 已锁定' : ''}，点击入库，可拖入吞噬台" class="prize q${q} ${reveal && s.fresh.includes(g.id) ? 'fall' : ''}" style="--x:${x}%;--h:${h}%;--tilt:${tilt}deg;--n:${Math.min(i, 15)}">${icon(g)}${traitGems(g)}${g.lock ? lockMark(true) : ''}${g.l > 1 ? levelMark(g.l) : ''}</button>`
     })
     .join('')
   return `<div class="floor" aria-label="掉落元素">${drops}${list.length ? '<small>× ' + list.length + '</small>' : ''}</div>`
@@ -272,6 +272,10 @@ function machine(s: Run, u: Station, reveal: boolean) {
  </section>`
 }
 
+// Preserve the first four ranks' old marks. Decimal numerals fit higher levels in small sockets.
+function levelMark(level: number) {
+  return '<b>' + (['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][level] ?? level) + '</b>'
+}
 function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const bench = place === 'bench',
     slot = place === 'slots'
@@ -290,7 +294,7 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
     ? [
         icon(g),
         traitGems(g),
-        '<b>' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][g.l] + '</b>',
+        levelMark(g.l),
         g.lock ? lockMark(true) : '',
         fresh ? '<em>✦</em>' : '',
         selected >= 0 ? '<u>' + (selected === 1 ? '主' : '材') + '</u>' : '',

@@ -208,7 +208,7 @@ test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出�
   assert.match(screen, /class="socket q0[^>]+data-zone="bench" data-index="1"/)
 })
 
-test('地面主体只展示一个目标，区分已获经验、待确认损失与满级增幅', () => {
+test('地面主体只展示一个目标，区分已获经验、待确认损失与四级后的进度', () => {
   const s = start(281)
   const g = make(s, 1, { quality: 2 })
   const feed = make(s, 0, { quality: 0 })
@@ -237,11 +237,11 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   assert.match(pending, /--held:50%;--projected:100%/)
   assert.match(pending, /待确认 · \+2 经验 · 损失 1/)
   assert.doesNotMatch(pending, /data-do="fill"/)
-  g.l = 4
+  g.l = 5
   g.evolution = 0
-  g.xp = 24
+  g.xp = 8
   s.feeding!.parts = []
-  assert.match(screen(), /增幅 \+10% · 4\/10/)
+  assert.match(screen(), /经验 8\/20/)
   assert.match(screen(), /--held:40%;--projected:40%/)
 })
 

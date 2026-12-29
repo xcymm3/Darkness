@@ -98,9 +98,16 @@ function gearEffects(desc: string) {
 }
 
 function passives(g: Gem) {
-  return g.aff.map(a => {
+  const rows = new Map<number, { a: Gem['aff'][number]; copies: number }>()
+  for (const a of g.aff) {
+    const entry = rows.get(a.kind)
+    if (entry) entry.copies++
+    else rows.set(a.kind, { a, copies: 1 })
+  }
+  return [...rows.values()].map(({ a, copies }) => {
     const effect = highlight(traitText(a))
-    return `<div class="read-trait q${a.q}">${traitMark(a)}<span>${rarities[a.q]}</span><p>${effect}</p></div>`
+    const count = copies > 1 ? `<strong class="read-count">×${copies}</strong>` : ''
+    return `<div class="read-trait q${a.q}">${traitMark(a)}<span>${rarities[a.q]}</span><p>${effect}</p>${count}</div>`
   }).join('')
 }
 
@@ -391,9 +398,22 @@ export function attachInspect(
   window.addEventListener(
     'pointercancel',
     (e) => {
-      if (e.isPrimary) hide()
+      if (e.isPrimary && !(pinned && e.target instanceof Node && tip.contains(e.target))) hide()
     },
     opts,
+  )
+  // Mouse cards stay click-through so a scrollable tooltip never blocks
+  // pressing its source gem. Forward the wheel while over that source.
+  root.addEventListener(
+    'wheel',
+    (e) => {
+      if (!source || pinned || !tip.hasAttribute('data-scroll') || e.ctrlKey) return
+      if (!(e.target instanceof Node) || !source.contains(e.target)) return
+      e.preventDefault()
+      const scale = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? tip.clientHeight : 1
+      tip.scrollTop += e.deltaY * scale
+    },
+    { ...opts, passive: false },
   )
   // Capturing blur here also catches a previously focused button losing focus
   // on the first touch, which would clear the newly scheduled hold timer.

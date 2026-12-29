@@ -36,5 +36,10 @@ export function traitMark(a: Trait): string {
 }
 
 export function traitGems(g: Gem) {
-  return `<span class="trait-gems" aria-hidden="true">${g.aff.map(traitMark).join('')}</span>`
+  // Keep this corner legible even for endlessly levelled gems. All details
+  // (including stacked copies) remain in the inspection card.
+  const count = g.aff.length
+  const marks = count > 3 ? g.aff.slice(0, 2) : g.aff
+  const more = count > 3 ? `<span class="trait-more">+${count - 2}</span>` : ''
+  return `<span class="trait-gems" aria-hidden="true">${marks.map(traitMark).join('')}${more}</span>`
 }

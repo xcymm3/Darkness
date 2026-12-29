@@ -195,6 +195,22 @@
 .read-stats b { font-size: 1.06em; font-weight: 600; letter-spacing: .025em }
 .read-stats .read-icon { color: #dccba9; margin-right: .24em }
 .read-stats .read-live { color: #96e0c9; letter-spacing: 0 }
+.read-count { margin-left: auto; color: var(--glow); white-space: nowrap }
+.trait-more {
+  color: #faebcf;
+  font: 700 clamp(8px, 1.48dvmin, 16px) / 1 var(--display);
+  white-space: nowrap;
+}
+.station .socket .trait-gems:has(.trait-more) svg.trait-mark {
+  width: clamp(6px, min(.98dvmax, 1.55dvmin), 18px);
+}
+.inspect[data-scroll] { scrollbar-width: thin; scrollbar-color: #b9a178 #1b1520 }
+.inspect.pinned[data-scroll] .gem-commands {
+  position: sticky;
+  bottom: 0;
+  background: #13111d;
+  padding-block: .3em;
+}
 .read-passives { display: grid; gap: .4em }
 .read-trait, .read-odds {
   display: flex;
@@ -246,7 +262,7 @@
   touch-action: pan-x pan-y;
   -webkit-touch-callout: none;
 }
-.inspect.pinned[data-scroll] {
+.inspect[data-scroll] {
   overflow-x: hidden;
   overflow-y: auto;
 }

@@ -1,7 +1,7 @@
 import { constellation, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
-import { aspect, branch, modeText, patternText, traitText } from './growth.ts'
+import { aspect, branch, learnedLevel, modeText, patternText, traitText } from './growth.ts'
 import { compareEvolution } from './evolution.ts'
 import { fullscreenButton } from './viewport.ts'
 import { VERSION } from './version.ts'
@@ -53,21 +53,31 @@ export function description(g: Gem, fallback: string) {
   return [attack, modeText[mode]].filter(Boolean).join(' · ')
 }
 function inscribe(g: Gem, choices: Trait[]) {
+  const previous = learnedLevel(g)
+  const level = previous + 1
+  const later = g.l - level
+  const retained = g.aff.length <= 3
+    ? g.aff.map((a) => traitMark(a) + traitNames[a.kind]).join('　')
+    : g.aff.length + ' 条词条'
+  const note = (a: Trait) => {
+    const n = g.aff.filter((t) => t.kind === a.kind).length
+    return n ? ' · 叠加至 ' + (n + 1) + ' 层' : ''
+  }
   return `<section class="imprint folio">
     ${watchers}${fallenLeaves}
     <h1>铭刻词条</h1>
-    <div class="lineage q${g.quality}"><b>${rarities[g.quality]} · ${aspect(g).name} Lv.2 → Lv.${g.l}</b>
-      <span>保留　${g.aff.map(a => traitMark(a) + traitNames[a.kind]).join('　')}</span>
+    <div class="lineage q${g.quality}"><b>${rarities[g.quality]} · ${aspect(g).name} Lv.${previous} → Lv.${level}</b>
+      <span>保留　${retained}</span>
     </div>
-    <div class="power-step">${rule}保留技能　等级攻击倍率 ${levelPower(2)} → ${levelPower(g.l)} 倍${rule}</div>
+    <div class="power-step">${rule}保留技能　等级攻击倍率 ${levelPower(previous)} → ${levelPower(level)} 倍${rule}</div>
     <div class="seals">${choices.map((a, i) => `<article class="q${a.q}">
       <div class="carving">${constellation}${traitMark(a)}</div>
-      <small>${rarities[a.q]}词条</small>
+      <small>${rarities[a.q]}词条${note(a)}</small>
       <h2>${traitNames[a.kind]}</h2>${rule}
       <p>${gild(traitText(a))}</p>
-      ${btn('铭刻', 'evolve ' + i, 'swipe', false, '铭刻' + traitNames[a.kind] + '，' + traitText(a))}
+      ${btn('铭刻', 'evolve ' + i, 'swipe', false, '铭刻' + traitNames[a.kind] + '，' + traitText(a) + note(a))}
     </article>`).join('')}</div>
-    <p class="fineprint">从三条新词条中选择一条，保留已有的两条词条</p>
+    <p class="fineprint">铭刻一条词条，保留已有词条${later ? ' · 本次选择后还有 ' + later + ' 次铭刻' : ''}</p>
   </section>`
 }
 export function evolutionPage(s: Run) {
@@ -103,7 +113,7 @@ export function evolutionPage(s: Run) {
         <div class="evo-trait">${traitLine(choice)}</div>
         ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，' + effect + '，新增' + traitText(choice))}</article>`
     }).join('')}</div>
-    ${g.l >= 3 ? '<p class="next-imprint">选好技能后，再选第三条词条</p>' : ''}
+    ${g.l >= 3 ? '<p class="next-imprint">选好技能后，' + (g.l === 3 ? '再选第三条词条' : '再逐级铭刻 ' + (g.l - 2) + ' 条词条') + '</p>' : ''}
     <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按首个空位、满阵试放第 3 位'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
   </section>`
 }

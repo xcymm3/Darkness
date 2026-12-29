@@ -101,6 +101,25 @@ test('三级铭刻页只展示共同的数值成长和三条可选词条，读�
   for (const a of g.aff) assert.ok(equipped.includes('data-trait="' + a.kind + '"'))
 })
 
+test('跨级铭刻只显示当前一级的前后倍率并提示剩余次数，超过词条池时提示叠加', () => {
+  const s = start(95)
+  const g = s.slots[0] = make(s, 0, { quality: 0 })
+  s.tray = Array.from({ length: 26 + 10 * 20 }, () => make(s, 3))
+  merge(s, g.id, s.tray.map((a) => a.id))
+  assert.match(evolutionPage(s), /再逐级铭刻 12 条词条/)
+  evolve(s, 0)
+  for (let l = 3; l <= 14; l++) {
+    const html = evolutionPage(s)
+    assert.ok(html.includes(`三重火弹 Lv.${l - 1} → Lv.${l}`))
+    if (l < 14) assert.ok(html.includes(`还有 ${14 - l} 次铭刻`))
+    if (l === 5) assert.ok(html.includes('8 → 8.8 倍'))
+    if (l === 14) assert.equal(html.match(/叠加至 2 层<\/small>/g)?.length, 3)
+    assert.doesNotMatch(html, /undefined|NaN/)
+    evolve(s, 0)
+  }
+  assert.equal(s.evolution, undefined)
+})
+
 test('六系的牌面与所有技能图标使用同一系的动效层，非元素图标不播放', () => {
   const s = start(240)
   for (let t = 0; t < 6; t++) {

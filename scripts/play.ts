@@ -103,6 +103,8 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
     const targets = s.slots.filter((g) => g !== null).sort((a, b) => b.quality - a.quality || b.l - a.l)
     for (const g of s.bag) {
       if (!g || !targets.length) continue
+      // First unlock all routes, then raise each to the early Lv.4
+      // breakpoint before investing the rest in the main carry.
       const base = targets.find((x) => x.l === 1) ?? targets.find((x) => x.l < 4) ?? targets[0]!
       merge(s, base.id, [g.id])
       while (s.evolution) evolve(s, 0)
