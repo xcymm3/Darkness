@@ -2,6 +2,9 @@ import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.t
 import { casting, impacts, signature } from './sound.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
+import {
+  type Tier, antler, antlerHit, dominantTier, families, familyPool, monsterName, mushroomRadius, secondArrowDelay,
+} from './monster-tiers.ts'
 import { Encounter, type Field, resolveFields, leaveEmbers, moonHit } from './encounters.ts'
 import {
   advanced,
@@ -28,7 +31,6 @@ import {
   crownStacks,
   cfg,
   end,
-  enemies,
   gears,
   own,
   rand,
@@ -80,14 +82,6 @@ function swept(p: Point, a: Point, b: Point) {
   return Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t)
 }
 export type Warning = Point & { cast?: string; phase?: number; end: number; start: number; theta: number; kind: string; length: number }
-// Keep the ninth wave's population budget. Continue the mean HP slope of waves 7–9
-// through nine more timed waves. Bosses have independent budgets.
-function waveHealth(n: number) {
-  const table = cfg.waves[n - 1]!
-  return cfg.enemies.reduce((sum, e) => sum + table.spawn[e.id]! * e.hp, 0)
-}
-const lateSlope = (waveHealth(9) - waveHealth(7)) / (2 * waveHealth(9))
-export const lateHealth = (wave: number) => 1 + Math.max(0, Math.min(9, wave - 10)) * lateSlope
 
 export function starHit(w: Warning, p: Point) {
   const r = dist(w, p)
@@ -96,7 +90,10 @@ export function starHit(w: Warning, p: Point) {
   const x = Math.abs(r * Math.cos(a)), y = Math.abs(r * Math.sin(a))
   return Math.min(x, y) <= threats.starWidth && Math.max(x, y) <= threats.starReach
 }
+type Follow = Point & { kind: '连射' | '挑击'; start: number; end: number; theta: number; returnLength?: number }
 export type Mob = Point & {
+  tier: Tier
+  follow?: Follow
   elite: boolean
   ward?: number
   surgeUntil?: number
@@ -146,6 +143,7 @@ export type Fx = Point &
     text?: string
     popup?: { id: number; damage: number; crit: boolean; boss: boolean }
     gilded?: boolean
+    tier?: Tier
   }
 export type Missile = Point &
   Art & {
@@ -193,7 +191,7 @@ export class Battle {
   // The live client drains these after its fixed steps. Simulations need no audio context.
   cues?: Set<import('./sound.ts').Cue>
   shots: Missile[] = []
-  schedule: { time: number; k: number; phase: number; expires: number }[] = []
+  schedule: { time: number; k: number; tier: Tier; phase: number; expires: number }[] = []
   events: { time: number; fn: () => void }[] = []
   uid = 0
   cool = [0, 0, 0]
@@ -288,20 +286,20 @@ export class Battle {
     const pool = shuffle(
       this.run,
       'mob',
-      cfg.enemies.flatMap((e, k) => Array<number>(table.spawn[String(e.id)]!).fill(k)),
+      cfg.enemies.flatMap((e, k) => familyPool(k, this.wave, table.spawn[e.id]!)),
     )
     const breaks = [0, 14, 26, 42, 56].map((t) => (t * this.duration) / 60)
     table.peaks.forEach((n, phase) =>
       seq(n).forEach((i) => {
         const time = breaks[phase]! + (i * (breaks[phase + 1]! - breaks[phase]!)) / n
-        this.schedule.push({ time, k: pool.pop()!, phase, expires: time + 2 })
+        this.schedule.push({ time, ...pool.pop()!, phase, expires: time + 2 })
       }),
     )
     const spawns = table.chests
     for (let i = 0; i < spawns; i++) {
       const time = (this.duration * (i + 0.32 + rand(this.run, 'chest') * 0.003)) / spawns
       for (let j = 0; j < (has(this.run, 'E2') ? 2 : 1); j++)
-        this.schedule.push({ time, k: 10, phase: 0, expires: time + 2 })
+        this.schedule.push({ time, k: 10, tier: 0, phase: 0, expires: time + 2 })
     }
     this.schedule.sort((a, b) => a.time - b.time)
     this.populate()
@@ -321,26 +319,27 @@ export class Battle {
   closest(p: Point, list = this.targets()) {
     return list.sort((a, b) => dist(p, a) - dist(p, b) || a.id - b.id)
   }
-  spawn(k: number, p: Point, drop = k < 8 && !isBossWave(this.wave)) {
+  spawn(k: number, p: Point, drop = k < 8 && !isBossWave(this.wave), rank: Tier = dominantTier(this.wave)) {
     const rule = challenge(this.run.difficulty)
     const chance = eliteChance(this.run, this.wave)
     const elite = (k < 8 || k === 9) && chance > 0 && rand(this.run, 'elite', 1000) < chance * 10
-    const def = cfg.enemies[k]
-    const baseHp = def?.hp ?? (k === 9 ? 8 : 16 + (this.wave - 1) * 4)
+    const tier = k < 8 || k === 9 ? rank : 0
+    const def = families[k]?.[tier]
     const campaign = this.run.mode === 'campaign' ? CAMPAIGN_HEALTH * rule.healthMultiplier : 1
-    // Treasure keeps its own durability. All playable modes share the second act's HP curve.
+    // Only treasure has wave-dependent durability. Enemy ranks have fixed data.
     const hp = k === 8
       ? bossMaxHP(this.run, this.wave)
-      : k === 10 ? baseHp : baseHp * campaign * lateHealth(this.wave) * (elite ? 2 : 1)
+      : k === 10 ? 16 + (this.wave - 1) * 4 : def!.hp * campaign * (elite ? 2 : 1)
     const roll = k === 10 ? rand(this.run, 'chest') : 0
     const e: Mob = {
       ...at(p),
       k,
+      tier,
       elite,
       hp,
       max: hp,
       id: ++this.uid,
-      speed: def?.speed ?? (k === 8 ? cfg.boss.speed : k === 9 ? 80 : 0),
+      speed: def?.speed ?? (k === 8 ? cfg.boss.speed : 0),
       drop,
       ready: 0,
       wait: k === 9 ? this.time + 0.5 : 0,
@@ -368,7 +367,7 @@ export class Battle {
   capacity() {
     return this.mobs.filter((e) => e.hp > 0 && e.k !== 8 && e.k !== 10).length < 150
   }
-  place(k: number) {
+  place(k: number, tier: Tier = dominantTier(this.wave)) {
     if (k !== 10 && !this.capacity()) return false
     // Pick a random legal edge per arrival. No scripted flanks, walls or lanes.
     const sides: number[] = []
@@ -394,7 +393,7 @@ export class Battle {
           : dist(this.player, p) < 150
       )
         continue
-      this.spawn(k, p)
+      this.spawn(k, p, undefined, tier)
       return true
     }
     return false
@@ -409,7 +408,7 @@ export class Battle {
     while (this.schedule.length && this.schedule[0]!.time <= this.time) {
       const a = this.schedule.shift()!
       if (this.time >= (this.duration * 56) / 60 || this.time > a.expires) continue
-      if (!this.place(a.k)) {
+      if (!this.place(a.k, a.tier)) {
         a.time += 0.25
         this.schedule.push(a)
         this.schedule.sort((x, y) => x.time - y.time)
@@ -455,12 +454,63 @@ export class Battle {
     if (e.k === 8 || this.visible(e)) this.cues?.add(e.k === 8 ? 'royalWarn' : e.elite ? 'eliteWarn' : 'warn')
     e.warn = { ...at(p), phase: this.second ? 2 : 1, kind, start: this.time, end: this.time + delay, length, theta }
   }
+  private shootArrows(e: Mob, origin: Point & { theta: number }) {
+    const angles = arrowAngles(origin.theta, e.elite, e.tier)
+    this.cues?.add('bow')
+    this.fx(origin, 6, 'loose', 20, 0.22, { theta: origin.theta, tier: e.tier })
+    for (const theta of angles)
+      this.shots.push({
+        ...at(origin),
+        theta,
+        until: this.time + 3,
+        t: 6,
+        hostile: 'arrow',
+        source: monsterName(e),
+        harm: angles.length > 1 ? threats.fanDamage : threats.boltDamage,
+        speed: threats.boltSpeed,
+        target: null,
+        apply: () => {},
+      })
+  }
+
+  // Owned by the caster rather than a detached timer. A kill interrupts the
+  // follow-up and a freeze pauses both the warning and the release pose.
+  private followThrough(e: Mob, follow: Follow) {
+    const now = this.time
+    if (e.freeze > now) {
+      follow.start += 1 / 60
+      follow.end += 1 / 60
+      if (e.release) e.release.time += 1 / 60
+      return
+    }
+    if (now + 1e-7 < follow.end) return
+    delete e.follow
+    if (follow.kind === '连射') {
+      this.shootArrows(e, follow)
+      if (e.release) e.release.time = now - secondArrowDelay
+      return
+    }
+    if (e.release) e.release.time = now - antler.delay
+    if (antlerHit(follow, e.tier, this.player))
+      this.hurtBy(8, monsterName(e) + ' · 挑击', this.player.x - follow.x)
+    this.cues?.add('lunge')
+    this.fx(follow, 6, 'antler', antler.reach, 0.26, { theta: follow.theta, tier: e.tier })
+    if (follow.returnLength && this.visible(e)) {
+      this.warn(e, '折返', 0.9, follow.returnLength, follow.theta + Math.PI)
+    } else {
+      e.wait = now + 0.24
+      e.ready = e.wait + 5
+    }
+  }
+
   enemy(e: Mob) {
     const now = this.time,
       p = this.player,
       d = dist(e, p),
       k = e.k
-    if (e.hp <= 0 || e.wait > now || e.freeze > now) return
+    if (e.hp <= 0) return
+    if (e.follow) return this.followThrough(e, e.follow)
+    if (e.wait > now || e.freeze > now) return
     if (k === 10) {
       if (now >= e.expire) e.hp = 0
       return
@@ -485,13 +535,18 @@ export class Battle {
       a.remaining -= len
       if (!a.struck && swept(p, from, e) <= (k === 8 ? threats.bossCharge : threats.charge)) {
         a.struck = true
-        this.hurtBy(k === 8 ? 12 : 10, k === 8 ? '月蚀庭主 · 穿庭' : '棘角兽', Math.cos(a.theta))
+        this.hurtBy(k === 8 ? 12 : 10, k === 8 ? '月蚀庭主 · 穿庭' : monsterName(e), Math.cos(a.theta))
       }
       if (a.remaining < 0.0001 || dist(from, e) < len - 0.001) {
         e.release = { kind: a.kind, time: now, theta: a.theta, phase: this.second ? 2 : 1 }
         this.fx(e, 6, 'brake', 0, 0.32, { pulse: k, theta: a.theta })
         e.dash = null
         const covered = a.length - a.remaining - len + dist(from, e)
+        if (k === 3 && e.tier > 0) {
+          e.follow = { ...at(e), kind: '挑击', theta: a.theta, start: now, end: now + antler.delay }
+          if (e.elite && a.kind === '冲锋' && covered >= 20) e.follow.returnLength = covered
+          return
+        }
         if (k === 8 && !a.returning && a.kind !== '穿庭·返') this.encounter.afterDash(this, e, a.theta)
         if (a.returning && covered >= 20) this.warn(e, '折返', 0.9, covered, a.theta + Math.PI)
         else if (k === 3 && e.elite && a.kind === '冲锋' && covered >= 20 && this.visible(e))
@@ -513,28 +568,17 @@ export class Battle {
         e.dash = { kind: w.kind, length: w.length, theta: w.theta, remaining: w.length, returning: w.kind === '穿庭·返', struck: false }
       } else if (k === 4) {
         this.aimingArchers.delete(e)
-        this.cues?.add('bow')
-        this.fx(w, 6, 'loose', 20, 0.22, { theta: w.theta })
-        for (const theta of arrowAngles(w.theta, e.elite))
-          this.shots.push({
-            ...at(w),
-            theta,
-            until: now + 3,
-            t: 6,
-            hostile: 'arrow',
-            source: '灯弓偶',
-            harm: e.elite ? threats.fanDamage : threats.boltDamage,
-            speed: threats.boltSpeed,
-            target: null,
-            apply: () => {},
-          })
+        this.shootArrows(e, w)
+        if (e.tier === 1 && !e.elite)
+          e.follow = { ...at(w), kind: '连射', theta: w.theta, start: now, end: now + secondArrowDelay }
         e.ready = now + (this.run.difficulty >= 4 ? threats.lateArcherCooldown : threats.archerCooldown)
       } else if (k === 5) {
-        if (dist(w, p) <= threats.mushroom) this.hurtBy(12, '烬灯菇', p.x - w.x)
+        const radius = mushroomRadius(e.tier)
+        if (dist(w, p) <= radius) this.hurtBy(12, monsterName(e), p.x - w.x)
         this.cues?.add('quake')
         this.cues?.add('kill')
-        this.fx(w, 6, 'bloom', threats.mushroom, 0.46)
-        if (e.elite) leaveEmbers(this, w)
+        this.fx(w, 6, 'bloom', radius, 0.46, { tier: e.tier })
+        if (e.elite) leaveEmbers(this, w, monsterName(e))
         e.hp = 0
       } else if (w.cast) {
         // The matching fields own both the warning geometry and the hit.
@@ -638,6 +682,7 @@ export class Battle {
       this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
       this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, {
         pulse: e.k,
+        tier: e.tier,
         theta: e.facing,
         gilded: !!e.elite,
       })
@@ -679,7 +724,15 @@ export class Battle {
     }
     if (kills % 15 === 0 && this.item('G4'))
       this.hp = Math.min(MAX_HP, this.hp + (this.hp < MAX_HP / 2 ? 6 : 3))
-    if (e.k === 6) for (const dx of splitOffsets(e.elite)) if (this.capacity()) this.spawn(9, { x: e.x + dx, y: e.y })
+    if (e.k === 6) {
+      const offsets = splitOffsets(e.elite, e.tier)
+      const spread = offsets.at(-1)!
+      const x = clamp(e.x, 10 + spread, worldW - 10 - spread)
+      for (const dx of offsets) {
+        if (!this.capacity()) break
+        this.spawn(9, { x: x + dx, y: e.y }, false, e.tier)
+      }
+    }
     e.spores.forEach((fn) => fn())
   }
   dot(e: Mob, c: Cast, t: number, spread = true) {
@@ -824,7 +877,7 @@ export class Battle {
     // Estimate an intercept once. Neither the target nor a later turn can move this landing point.
     const speed = 440
     const distance = dist(p, e),
-      moving = e.freeze <= this.time && !e.warn && e.wait <= this.time
+      moving = e.freeze <= this.time && !e.warn && !e.follow && e.wait <= this.time
     const approach = moving ? e.speed * (1 - this.slowAmount(e)) : 0
     const point = offset(
       e,
@@ -1322,8 +1375,10 @@ export class Battle {
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration
     this.over = this.win || this.hp <= 0
-    if (this.hp <= 0 && !this.win)
-      this.report.cause = special ? this.source : touching?.k === 8 ? this.bossName : enemies[touching?.k ?? 0]!
+    if (this.hp <= 0 && !this.win) {
+      if (special) this.report.cause = this.source
+      else if (touching) this.report.cause = touching.k === 8 ? this.bossName : monsterName(touching)
+    }
     if (this.tick % 60 === 0 && this.hp > 0) this.hp = Math.min(MAX_HP, this.hp + 1)
   }
   pickup() {

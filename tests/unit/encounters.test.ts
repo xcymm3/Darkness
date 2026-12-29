@@ -66,19 +66,24 @@ test('地图四角都能从合法屏外随机投放，不把怪物挤到玩家�
     }
 })
 
-test('风击退已预警的自爆怪后，爆炸和余火仍以预警中心判定', () => {
-  const { b } = stage(9)
-  const e = b.spawn(5, b.player)
-  e.elite = true
-  const x = b.player.x
-  b.warn(e, '自爆', 1.1)
-  e.x += 14
-  b.player.x += threats.mushroom + 4
-  b.time = 1.1
-  b.enemy(e)
-  assert.equal(b.incoming, 0)
-  assert.equal(b.fields[0]?.x, x)
-  assert.equal(b.visuals.find((v) => v.style === 'bloom')?.x, x)
+test('风击退三阶自爆怪后，爆炸和余火仍以各自的预警中心判定', () => {
+  for (const tier of [0, 1, 2] as const) {
+    const { b } = stage(9)
+    const e = b.spawn(5, b.player, true, tier)
+    e.elite = true
+    const x = b.player.x
+    const radius = threats.mushroom + tier * 10
+    b.warn(e, '自爆', 1.1)
+    e.x += 14
+    b.player.x += radius + 4
+    b.time = 1.1
+    b.enemy(e)
+    assert.equal(b.incoming, 0)
+    assert.equal(b.fields[0]?.x, x)
+    const blast = b.visuals.find((v) => v.style === 'bloom')
+    assert.equal(blast?.x, x)
+    assert.equal(blast?.r, radius)
+  }
 })
 
 test('普通难度与高难度弓手均先瞄准，难度 4 起缩短冷却，单箭伤害不涨', () => {

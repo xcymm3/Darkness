@@ -252,11 +252,27 @@ export function fieldEdge(g: Brush, field: Field, now: number) {
 }
 
 export function eliteSigns(g: Brush, e: Mob, now: number) {
-  if (e.k === 4 && e.warn?.kind === '瞄准') {
-    const t = clamp((now - e.warn.start) / (e.warn.end - e.warn.start))
+  const aim = e.warn?.kind === '瞄准' ? e.warn : e.follow?.kind === '连射' ? e.follow : null
+  if (e.k === 4 && aim) {
+    const t = clamp((now - aim.start) / (aim.end - aim.start))
     g.save()
-    g.translate(e.warn.x, e.warn.y)
-    rays(g, arrowAngles(e.warn.theta, e.elite), e.elite ? 66 : 48, t, e.elite ? gold : white)
+    g.translate(aim.x, aim.y)
+    const angles = arrowAngles(aim.theta, e.elite, e.tier)
+    rays(g, angles, angles.length > 1 ? 66 : 48, t, e.elite ? gold : white)
+    // Both shots travel down one lane. A second notch remains until release.
+    if (e.tier === 1 && !e.elite && aim === e.warn) {
+      g.rotate(aim.theta)
+      g.translate(17 + t * 34, 0)
+      outline(g, 'M-4 -3L5 0L-4 3L-2 0Z', white, dark, 0.9)
+    }
+    g.restore()
+  }
+  if (e.k === 1 && (e.surgeUntil ?? 0) > now && e.freeze <= now) {
+    g.save()
+    g.translate(e.x, e.y)
+    g.scale(e.facing, 1)
+    fill(g, 'M-7 -4L-39 -9L-20 -3L-47 -2L-6 1L-26 7Z', e.elite ? '#ffb04b99' : '#ed2143a6')
+    fill(g, 'M-8 -1L-40 -2L-16 1Z', white)
     g.restore()
   }
   if (!e.elite) return
@@ -276,11 +292,6 @@ export function eliteSigns(g: Brush, e: Mob, now: number) {
       arc(g, 22, -0.77, -0.77 + charge * 1.38, white, 2)
       g.restore()
     }
-  }
-  if (e.k === 1 && (e.surgeUntil ?? 0) > now) {
-    g.scale(e.facing, 1)
-    fill(g, 'M-7 -4L-39 -9L-20 -3L-47 -2L-6 1L-26 7Z', '#ffb04b99')
-    fill(g, 'M-8 -1L-40 -2L-16 1Z', white)
   }
   g.restore()
 }

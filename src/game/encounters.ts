@@ -1,5 +1,6 @@
 import type { Battle, Mob, Point, Warning } from './battle.ts'
 import { center, onMap } from './arena.ts'
+import { mushroomRadius } from './monster-tiers.ts'
 import { threats } from './threats.ts'
 
 export type Field = Point & {
@@ -75,7 +76,7 @@ function reachable(b: Battle, next: Field) {
             e.hp > 0 &&
             e.warn?.kind === '自爆' &&
             e.warn.end <= next.end &&
-            distance(e.warn, point(e.warn.end - b.time)) < threats.mushroom + 5,
+            distance(e.warn, point(e.warn.end - b.time)) < mushroomRadius(e.tier) + 5,
         )
       )
         continue
@@ -112,14 +113,14 @@ function mark(
   b.cues?.add(b.boss ? 'royalWarn' : 'warn')
 }
 
-export function leaveEmbers(b: Battle, e: Point) {
+export function leaveEmbers(b: Battle, e: Point, name = '烬灯菇') {
   // A small, short-lived centre, entirely inside the announced blast.
   if (b.fields.filter((f) => f.shape === 'embers').length >= 4) return
   if (b.fields.some((f) => f.shape !== 'embers' || distance(f, e) < 75)) return
   b.fields.push({
     ...at(e),
     shape: 'embers',
-    name: '烬灯菇 · 余火',
+    name: name + ' · 余火',
     start: b.time,
     end: b.time + 2,
     nextPulse: b.time + 0.65,

@@ -175,12 +175,12 @@ export function paint(
   if (b.item('B1')) treasureCompass(g, b, quiet)
   // Threats must survive a screen full of friendly spells. Place the floor below
   // actors, then the thin contours and incoming missiles directly below the witch.
-  for (const e of b.mobs) if (e.warn) danger(g, e, now)
+  for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now)
   for (const field of b.fields) drawField(g, field, now, reduced)
   for (const e of b.mobs)
     if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) {
       mob(e)
-      if (e.elite || e.k === 4) eliteSigns(g, e, now)
+      if (e.elite || e.k === 4 || (e.surgeUntil ?? 0) > now) eliteSigns(g, e, now)
     }
   if (!reduced && opacity) {
     g.globalAlpha = opacity
@@ -194,7 +194,7 @@ export function paint(
     for (const pet of b.companions) familiar(g, pet, now, quiet)
     g.restore()
   }
-  for (const e of b.mobs) if (e.warn) danger(g, e, now, true)
+  for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now, true)
   for (const field of b.fields) fieldEdge(g, field, now)
   const age = now - b.flinchAt
   const pose = reduced ? undefined : recoil(age, b.flinchSide)

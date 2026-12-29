@@ -1,8 +1,9 @@
 import type { Battle, Fx, Mob } from './battle.ts'
 import { threats } from './threats.ts'
 import type { Brush } from './ink.ts'
-import * as sprout from './duskSprout.js'
-import * as mobs from './moonMobs.js'
+import { antler, mushroomRadius, secondArrowDelay, type Tier } from './monster-tiers.ts'
+import { antlerWarning, antlerStrike } from './antler-ink.ts'
+import { drawTier } from './tiers/draw.js'
 import * as lord from './moonLord.js'
 import * as queen from './starEmpress.js'
 import { brace, hornlight, wake, brake } from './charge.js'
@@ -11,11 +12,12 @@ import { ward, spark, arrow, contour } from './wards.js'
 const { min, max, floor, cos, PI } = Math
 const sat = (n: number) => min(1, max(0, n))
 const direction = (a: number) => (cos(a) < 0 ? -1 : 1)
-const names = ['sprout', 'bat', 'guard', 'horn', 'archer', 'ember', 'pod', 'bell', '', 'bud']
-const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'snap', 'haste', '', 'pounce']
-const sizes = [0.135, 0.155, 0.17, 0.193, 0.205, 0.19, 0.185, 0.184, 0, 0.137]
-const lengths: Record<string, Record<string, number>> = { sprout: sprout.clips }
-for (const row of mobs.roster) lengths[String(row[0])] = mobs.clips(row)
+// Timings are tick counts from the approved 25 fps loops. Slots 8 and 10 are
+// bosses and chests, which never use the small-enemy rigs.
+const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'contact', 'haste', '', 'contact']
+const rests = [50, 40, 44, 44, 46, 42, 42, 46, 0, 36]
+const moves = [14, 14, 30, 14, 27, 18, 26, 34, 0, 15]
+const sizes = [0.13, 0.144, 0.165, 0.175, 0.177, 0.183, 0.174, 0.16, 0, 0.128]
 type Pose = { name: string; frame: number; flip: number; phase: number }
 function pose(name: string, frame: number, flip: number, phase = 1): Pose {
   return { name, frame: max(0, floor(frame)), flip, phase }
@@ -23,45 +25,72 @@ function pose(name: string, frame: number, flip: number, phase = 1): Pose {
 function distance(e: Mob, b: Battle) {
   return Math.hypot(e.x - b.player.x, e.y - b.player.y)
 }
+// Only small-enemy poses use percent frames. Keep the exact release beats
+// at 36% / 51% for arrows, 35% / 65% for the charge, and 55% for detonation.
+function rigPose(name: string, progress: number, flip: number) {
+  return pose(name, sat(progress) * 100 + 1e-6, flip)
+}
 export function mobPose(e: Mob, b: Battle): Pose {
   const now = b.time,
     k = e.k,
     w = e.warn,
     dash = e.dash,
-    prev = e.release
-  const facing = e.facing,
-    age = now - e.born
+    prev = e.release,
+    next = e.follow
+  const facing = e.facing
   if (w) {
     const t = sat((now - w.start) / (w.end - w.start))
-    return pose(skills[k]!, t * (k === 3 ? 22.5 : k === 4 ? 19 : 27.5), direction(w.theta))
+    const release = k === 3 ? 0.35 : k === 4 ? 0.36 : 0.55
+    return rigPose(skills[k]!, min(release - 0.001, t * release), direction(w.theta))
   }
-  if (dash) return pose('charge', 22.5 + ((dash.length - dash.remaining) * 25) / 320, direction(dash.theta))
-  const since = prev ? now - prev.time : Infinity
-  if (prev && k === 3 && since < 0.6) return pose('charge', 38 + 25 * since, direction(prev.theta))
-  if (prev && k === 4 && since < 0.55) return pose('shoot', 20 + 36 * since, direction(prev.theta))
-  if (k === 9 && e.wait > now) return pose('emerge', age * 26, facing)
-  const counts = lengths[names[k]!]!,
-    attack = skills[k]!
+  if (dash) {
+    const end = e.tier ? 0.62 : 0.65
+    return rigPose('charge', end - (end - 0.35) * (dash.remaining / dash.length), direction(dash.theta))
+  }
+  if (next) {
+    const t = min(0.999, sat((now - next.start) / (next.end - next.start)))
+    return next.kind === '连射'
+      ? rigPose('shoot', 0.36 + 0.15 * t, direction(next.theta))
+      : rigPose('charge', 0.62 + 0.03 * t, direction(next.theta))
+  }
+  if (prev) {
+    const elapsed = now - prev.time
+    if (k === 3 && elapsed < 0.6) {
+      const hold = e.tier ? antler.delay : 0
+      return rigPose('charge', 0.65 + 0.35 * sat((elapsed - hold) / (0.6 - hold)), direction(prev.theta))
+    }
+    if (k === 4 && elapsed < 0.75) {
+      const twice = e.tier === 1 && !e.elite
+      const start = twice ? 0.51 : 0.36
+      const hold = twice ? secondArrowDelay : 0
+      return rigPose('shoot', start + (1 - start) * sat((elapsed - hold) / (0.75 - hold)), direction(prev.theta))
+    }
+  }
+  if (k === 9 && e.wait > now) return rigPose('emerge', (now - e.born) / (e.wait - e.born), facing)
   const duration = k === 7 ? 1.65 : 0.63
   if (now - e.attackAt < duration && e.freeze <= now)
-    return pose(attack, ((now - e.attackAt) * counts[attack]!) / duration, facing)
+    return rigPose(skills[k]!, (now - e.attackAt) / duration, facing)
   const d = distance(e, b)
   const idle = e.freeze > now || e.wait > now || d < 1 || (k === 4 && d <= threats.archerRange && b.visible(e))
   const name = idle ? 'idle' : k === 0 ? 'run' : 'move'
-  // Four staggered groups keep a crowd from redrawing every frame of the same loop.
-  const tick = e.freeze > now ? 0 : floor(now * 25) + floor(((e.id % 4) * counts[name]!) / 4)
-  return pose(name, tick % counts[name]!, facing)
+  const period = (idle ? rests : moves)[k]!
+  // Two staggered groups per skin, so mixed waves do not double the draw work.
+  const tick = e.freeze > now ? 0 : floor(now * 25) + floor(((e.id % 2) * period) / 2)
+  return rigPose(name, (tick % period) / period, facing)
 }
 
 // All enemies with the same clip and frame share a small surface, including mirrored actors.
 // Recycle a fixed number of surfaces instead of allocating a bitmap per monster per tick.
 const frames = new Map<string, HTMLCanvasElement>()
 // Use extra samples on high-DPI displays without growing the cache budget.
-const W = 92, H = 76
+// Reserve a small gutter around the complete action envelope, including
+// raised petals and the falling armour. Keep the pool under 16 MiB.
+const W = 76, H = 56, baseline = 32
+const pixels = 4 * 1024 * 1024
 let density = 2
 function surface(key: string) {
   let tile: HTMLCanvasElement
-  if (frames.size >= 576 / (density * density)) {
+  if (frames.size >= floor(pixels / (W * H * density * density))) {
     const first = frames.keys().next().value!
     tile = frames.get(first)!
     frames.delete(first)
@@ -74,40 +103,30 @@ function surface(key: string) {
   frames.set(key, tile)
   return tile
 }
-function body(g: Brush, k: number, p: Pose) {
-  const id = names[k]!,
-    f = min(p.frame, lengths[id]![p.name]! - 1),
-    scale = sizes[k]!
+function body(g: Brush, k: number, tier: Tier, p: Pose, eliteVariant: boolean) {
+  const scale = sizes[k]!
   g.save()
-  g.translate(0, k === 9 ? 8 : k === 3 ? 13 : k === 1 ? 16 : 14)
+  g.translate(0, k === 9 ? 8 : k === 1 ? 19 : 14)
   g.scale(scale, scale)
-  if (k === 0) {
-    // Pin the bite's feet to the simulation position while keeping the forward snap.
-    g.translate(-(p.name === 'bite' ? 220 + 0.6 * sprout.pose('bite', f).x : 276), -278)
-    sprout.draw(g, p.name, f)
-  } else if (['charge', 'shoot', 'detonate'].includes(p.name)) {
-    mobs.drawAttackBody(g, id, f)
-  } else {
-    g.translate(-202, -235)
-    mobs.draw(g, id, p.name, f, lengths[id]![p.name], true)
-  }
+  drawTier(g, k, tier, p.name, p.frame / 100, eliteVariant)
   g.restore()
 }
-function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
+function small(g: Brush, k: number, tier: Tier, p: Pose, elite = false, flash = 0) {
+  const eliteVariant = (k === 4 || k === 6) && elite
   g.save()
   // Enlarge the silhouette about the feet, preserving the attack origin.
   const scale = (elite ? 1.23 : 1) * (k === 1 ? 1.25 : k === 3 ? 1.12 : 1)
   g.translate(0, (1 - scale) * 12)
   g.scale(p.flip * scale, scale)
   if (typeof document === 'undefined') {
-    body(g, k, p)
+    body(g, k, tier, p, eliteVariant)
   } else {
     const desired = g.canvas.width > 1280 ? 3 : 2
     if (desired !== density) {
       frames.clear()
       density = desired
     }
-    const key = k + '/' + p.name + '/' + p.frame
+    const key = `${k}/${tier}/${p.name}/${p.frame}${eliteVariant ? '/elite' : ''}`
     let tile = frames.get(key)
     if (tile) {
       frames.delete(key)
@@ -117,8 +136,8 @@ function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
       const c = tile.getContext('2d')!
       c.save()
       c.scale(density, density)
-      c.translate(W / 2, 51.5)
-      body(c, k, p)
+      c.translate(W / 2, baseline)
+      body(c, k, tier, p, eliteVariant)
       c.restore()
     }
     if (elite) {
@@ -134,13 +153,13 @@ function small(g: Brush, k: number, p: Pose, elite = false, flash = 0) {
         c.fillRect(0, 0, mask.width, mask.height)
         c.restore()
       }
-      g.drawImage(mask, -W / 2, -51.5, W, H)
+      g.drawImage(mask, -W / 2, -baseline, W, H)
     }
-    g.drawImage(tile, -W / 2, -51.5, W, H)
+    g.drawImage(tile, -W / 2, -baseline, W, H)
     if (flash > 0) {
       g.globalCompositeOperation = 'lighter'
       g.globalAlpha *= flash * 0.7
-      g.drawImage(tile, -W / 2, -51.5, W, H)
+      g.drawImage(tile, -W / 2, -baseline, W, H)
     }
   }
   g.restore()
@@ -249,14 +268,16 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
     const light = reduced ? 0 : sat((e.flash - b.time) / 0.065)
     if (e.k === 4 && p.name === 'shoot') {
       // Keep the bow at the muzzle while aiming above and below the player.
-      const angle = w?.theta ?? e.release?.theta ?? 0
-      const draw = sat(min(p.frame / 10, (39 - p.frame) / 12))
+      const angle = w?.theta ?? e.follow?.theta ?? e.release?.theta ?? 0
+      const draw = sat(min(p.frame / 22, (94 - p.frame) / 30))
+      const size = e.elite ? 1.23 : 1
       g.save()
-      g.rotate((angle - (p.flip < 0 ? PI : 0)) * draw)
-      g.translate(-15 * p.flip * draw, 9 * draw)
-      small(g, e.k, p, e.elite, light)
+      // Reduce the turn to ±90° on either side, including a target above-left.
+      g.rotate(Math.atan2(Math.sin(angle) * p.flip, cos(angle) * p.flip) * draw)
+      g.translate(-9 * p.flip * size * draw, (20 * size - 12) * draw)
+      small(g, e.k, e.tier, p, e.elite, light)
       g.restore()
-    } else small(g, e.k, p, e.elite, light)
+    } else small(g, e.k, e.tier, p, e.elite, light)
   }
   if (w) {
     const t = sat((b.time - w.start) / (w.end - w.start))
@@ -270,6 +291,9 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
       g.rotate(w.theta)
       brace(g, t, boss, w.kind === '折返')
     } else if (e.k === 4) spark(g, min(0.999, t), false)
+  } else if (e.follow?.kind === '连射') {
+    const { start, end } = e.follow
+    spark(g, min(0.999, sat((b.time - start) / (end - start))), false)
   }
   g.restore()
 }
@@ -292,6 +316,15 @@ function mark(kind: string) {
   }
 }
 export function danger(g: Brush, e: Mob, now: number, edgeOnly = false) {
+  if (e.follow?.kind === '挑击') {
+    const { x, y, theta, start, end } = e.follow
+    g.save()
+    g.translate(x, y)
+    g.rotate(theta)
+    antlerWarning(g, e.tier, sat((now - start) / (end - start)), edgeOnly)
+    g.restore()
+    return
+  }
   const w = e.warn
   if (!w || w.cast) return
   const kind = mark(w.kind)
@@ -299,14 +332,15 @@ export function danger(g: Brush, e: Mob, now: number, edgeOnly = false) {
   g.save()
   g.translate(w.x, w.y)
   if (kind === 'cut' || kind === 'star') g.rotate(w.theta)
+  const geometry = kind === 'mushroom' ? { ...threats, mushroom: mushroomRadius(e.tier) } : threats
   if (edgeOnly) {
     g.lineWidth = 1
     g.strokeStyle = '#ff8076ad'
-    g.stroke(contour(kind, threats))
+    g.stroke(contour(kind, geometry))
   } else {
     const delay = w.end - w.start
     // Freeze can delay detonation beyond its original deadline.
-    ward(g, kind, threats, min(now - w.start, delay - 0.00001), delay, w.phase)
+    ward(g, kind, geometry, min(now - w.start, delay - 0.00001), delay, w.phase)
   }
   g.restore()
 }
@@ -317,7 +351,8 @@ export function impact(g: Brush, v: Fx, now: number, reduced: boolean) {
   g.translate(v.x, v.y)
   if (kind) {
     if (kind === 'cut' || kind === 'star') g.rotate(v.theta ?? 0)
-    ward(g, kind, threats, 1 + age, 1, v.pulse)
+    const geometry = kind === 'mushroom' ? { ...threats, mushroom: v.r } : threats
+    ward(g, kind, geometry, 1 + age, 1, v.pulse)
     if (kind === 'mushroom' && !reduced) spark(g, age / 0.42, true)
   } else if (v.style === 'death' && v.pulse !== 10) {
     if (!reduced || v.pulse === 6) {
@@ -325,8 +360,11 @@ export function impact(g: Brush, v: Fx, now: number, reduced: boolean) {
         name = k === 6 ? 'split' : 'death'
       const t = sat(age / (v.end - v.start))
       g.globalAlpha *= min(1, (1 - t) * 4)
-      small(g, k, pose(name, lengths[names[k]!]![name]! * t, v.theta ?? 1))
+      small(g, k, v.tier ?? 0, rigPose(name, t, v.theta ?? 1), v.gilded)
     }
+  } else if (v.style === 'antler') {
+    g.rotate(v.theta ?? 0)
+    antlerStrike(g, v.tier ?? 1, sat(age / (v.end - v.start)), reduced)
   } else if (v.style === 'brake') {
     g.rotate(v.theta ?? 0)
     if (!reduced) brake(g, age / 0.3, v.pulse === 8)

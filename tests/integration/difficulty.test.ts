@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { play } from '../../scripts/play.ts'
-import { Battle, lateHealth, starHit, threats } from '../../src/game/battle.ts'
+import { Battle, starHit, threats } from '../../src/game/battle.ts'
 import { collect } from '../../src/game/inventory.ts'
 import { Client } from '../../src/game/client.ts'
 import { Panel } from '../../src/game/pages.ts'
@@ -170,7 +170,10 @@ test('第二幕正常刷新、掉落和限时，星裁与空冕按预警形状�
   for (let wave = 11; wave < 20; wave++) {
     const b = battle(5, wave)
     assert.equal(b.duration, 35)
-    assert.ok(lateHealth(wave) > lateHealth(wave - 1))
+    const pool = [...b.schedule, ...b.mobs].filter(e => e.k < 8)
+    assert.ok(pool.every(e => e.tier >= 1))
+    assert.equal(pool.some(e => e.tier === 2), wave >= 13)
+    assert.equal(pool.some(e => e.tier === 1), wave < 17)
     assert.equal(b.boss, null)
     assert.equal(b.mobs.filter(e => e.drop).length + b.schedule.filter(e => e.k < 8).length, 300)
     assert.ok(b.spawn(0, b.player).drop)
