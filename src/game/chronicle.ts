@@ -1,4 +1,4 @@
-import { gears, boosts, stageName, waveLimit, seq, retiredBoosts, type Report } from './state.ts'
+import { gears, boosts, stageName, waveLimit, retiredBoosts, type Report } from './state.ts'
 import { schools } from './growth.ts'
 import { livingIcon } from './living-icons.ts'
 import { btn } from './icons.ts'
@@ -23,8 +23,7 @@ function date(at: number) {
 }
 const safe = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
-// Legacy reports only carry the skill name and instance number. The icon
-// identifies the last occupant, while damage always includes earlier ones.
+// The stored skill survives swaps, feeding and a later evolution of the same gem.
 const spells = new Map<string, { t: number; key: string }>()
 schools.forEach((school, t) => school.forEach(({base, paths}, q) => {
   ;[base, ...paths].forEach(({name}, i) => {
@@ -39,17 +38,36 @@ function spell(slot = '空槽') {
   return `<span class="chronicle-spell${item ? '' : ' unknown'}">${icon}</span>`
 }
 
-function slotBreakdown(r: Report, boss: boolean, i: number) {
-  const values = r.waves.map(w => (boss ? w.boss : w.damage)[i]!)
-  const peak = Math.max(1, ...values)
+export function damageBySkill(r: Report, boss = false) {
+  type Part = { wave: number; slot: string; value: number }
+  const groups = new Map<string, { name: string; damage: number; parts: Part[] }>()
+  for (const w of r.waves) {
+    const damage = boss ? w.boss : w.damage
+    w.slots.forEach((slot, i) => {
+      const value = damage[i] ?? 0
+      if (value <= 0 || !Number.isFinite(value)) return
+      const name = slot.replace(/ #\d+$/, '')
+      const row = groups.get(name) ?? { name, damage: 0, parts: [] as Part[] }
+      row.damage += value
+      row.parts.push({ wave: w.wave, slot, value })
+      groups.set(name, row)
+    })
+  }
+  return [...groups.values()].sort((a,b) => b.damage - a.damage)
+}
+
+function skillBreakdown(r: Report, boss: boolean, i: number) {
+  const item = damageBySkill(r, boss)[i]
+  if (!item) return overview(r, boss)
+  const peak = Math.max(1, ...item.parts.map(p => p.value))
   return `<div class="book-chapter">
-    <h2>${btn('‹ 三槽贡献', 'summary')} <strong>第 ${i+1} 槽</strong> ${boss ? '首领' : '全局'}　${format(sum(values))}</h2>
-    <div class="book-scroll" tabindex="0">${r.waves.map((w, j) =>
+    <h2>${btn('‹ 元素贡献', 'summary')} <strong>${safe(item.name)}</strong> ${boss ? '首领' : '全局'}　${format(item.damage)}</h2>
+    <div class="book-scroll" tabindex="0">${item.parts.map(({ wave, slot, value }) =>
       `<div class="book-line book-slot">
-        <small>第 ${w.wave} 波</small>${spell(w.slots[i])}<span>${safe(w.slots[i] ?? '空槽')}</span>
-        <i class="book-gauge">${fill(values[j]!, peak)}</i>
-        <strong>${format(values[j]!)}</strong>
-      </div>`).join('') || '未进入战斗'}</div></div>`
+        <small>第 ${wave} 波</small>${spell(slot)}<span>${safe(slot)}</span>
+        <i class="book-gauge">${fill(value, peak)}</i>
+        <strong>${format(value)}</strong>
+      </div>`).join('')}</div></div>`
 }
 
 function waveList(r: Report) {
@@ -60,7 +78,7 @@ function waveList(r: Report) {
       return `<div class="book-line book-wave">
         <strong>第 ${w.wave} 波</strong>
         <span>${mark('time')}作战 ${w.time.toFixed(1)}s</span>
-        <span>${mark('kills')}击杀 ${w.kills}</span>
+        <span>${mark('kills')}击杀 ${w.kills + (w.children ?? 0)}</span>
         <span>${mark('boxes')}宝箱 ${w.boxes}</span>
         <span>${mark('gold')}金币 +${w.income}</span>
         <span>战备 ${Math.round(w.prepMs / 1000)}s</span><span>抽取 ${w.spins}</span>
@@ -93,10 +111,10 @@ function loadout(r: Report) {
 const fill = (value: number, total: number) => `<i style="width:${total ? 100 * value / total : 0}%"></i>`
 
 function overview(r: Report, boss: boolean) {
-  const damage = seq(3).map(i => sum(r.waves.map(w => (boss ? w.boss : w.damage)[i]!)))
-  const total = sum(damage)
+  const damage = damageBySkill(r, boss)
+  const total = sum(damage.map(row => row.damage))
   const stat = (key: 'time' | 'kills' | 'boxes' | 'income', name: string) => {
-    const value = sum(r.waves.map(w => w[key]))
+    const value = sum(r.waves.map(w => w[key] + (key === 'kills' ? (w.children ?? 0) : 0)))
     return `<div>${mark(key === 'income' ? 'gold' : key)}${name}<strong>${key === 'time' ? duration(value) : format(value)}</strong></div>`
   }
   return `<div class="book-chapter book-overview">
@@ -104,15 +122,14 @@ function overview(r: Report, boss: boolean) {
     <h2>${boss ? '首领伤害' : '全局伤害'} <strong>${format(total)}</strong>
       ${btn('⇄　' + (boss ? '全局伤害' : '首领伤害'), 'toggle')}
     </h2>
-    ${damage.map((n, i) => {
-      const slot = r.waves.at(-1)?.slots[i]
+    <div class="book-scroll book-ranking">${damage.slice(0, 5).map(({ damage: n, name: slot }, i) => {
       const percent = total ? (100 * n / total).toFixed(1) : '0.0'
       return btn(`${spell(slot)}
-        <span class="book-name"><small>第 ${i+1} 槽</small>${safe(slot ?? '空槽')}<strong>${format(n)}</strong></span>
+        <span class="book-name"><small>${pad(i+1)}</small>${safe(slot)}<strong>${format(n)}</strong></span>
         <i class="book-gauge">${fill(n, total)}</i>
         <span class="book-percent">${percent}%</span>›`, 'slotReport ' + i, 'book-damage')
-    }).join('')}
-    <small>${boss ? '仅统计首领本体' : '三槽含换装前伤害'} · 图标为末波阵容 · 点按查看逐波贡献</small>
+    }).join('') || '<p>暂无伤害记录</p>'}</div>
+    <small>伤害前五 · 同名技能合计，包含已换下的元素 · 点按查看逐波贡献</small>
   </div>`
 }
 
@@ -121,7 +138,7 @@ export function resultsPage(r: Report, boss: boolean, tab: ReportTab, archived: 
   const cause = r.end === '阵亡' ? `<small>第 ${r.done+1} 波 · ${safe(r.waves.at(-1)?.cause || '阵亡')}</small>` : ''
   const nav = (key: ReportTab, icon: 'damage' | 'waves' | 'gear', label: string) =>
     btn(mark(icon) + label, String(key), (typeof tab === 'number' ? 'summary' : tab) === key ? 'selected' : '')
-  const chapter = typeof tab === 'number' ? slotBreakdown(r, boss, tab)
+  const chapter = typeof tab === 'number' ? skillBreakdown(r, boss, tab)
     : tab === 'waves' ? waveList(r) : tab === 'loadout' ? loadout(r) : overview(r, boss)
   return `${backdrop}<section class="chronicle">
     <div class="book-cover">
@@ -132,6 +149,7 @@ export function resultsPage(r: Report, boss: boolean, tab: ReportTab, archived: 
       ${cause}
       <strong>${mark('crystal')}水晶 +${r.reward}</strong>
       ${r.first ? '<small>含首次通关 +50</small>' : ''}
+      <div class="book-extras">${r.unlocked?.length ? btn('成就 +' + r.unlocked.length, 'rewards') : ''}</div>
     </div>
     <div class="book-right">
       <nav>${nav('summary','damage','战斗总览')}${nav('waves','waves','波次明细')}${nav('loadout','gear','最终构筑')}</nav>

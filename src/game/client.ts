@@ -1,6 +1,6 @@
 import { Arrival } from './arrival.ts'
 import { preferences } from './preferences.ts'
-import { starMap } from './star-map.ts'
+import { achievementList, awardsPage, starMap } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree } from './talents.ts'
 import { calamityBonus, venom } from './growth.ts'
 import { historyPage } from './chronicle.ts'
@@ -273,7 +273,7 @@ export class Client extends Panel {
           else if (this.page === 'party') this.action('prep')
           else if (this.page === 'report') this.action(this.reportTab === 'summary' ? 'back' : 'summary')
           else if (this.page === 'invitation') this.action('campaign')
-          else if (['history', 'selection', 'talents'].includes(this.page)) this.show('home')
+          else if (['history', 'selection', 'talents', 'awards'].includes(this.page)) this.show('home')
           else if (this.page !== 'home') this.action('menu')
           return
         }
@@ -473,6 +473,9 @@ export class Client extends Panel {
       case 'talents':
         this.app.innerHTML = starMap(this.profile, this.branch, this.node)
         break
+      case 'awards':
+        this.app.innerHTML = awardsPage(this.profile)
+        break
       case 'home':
         this.app.innerHTML = this.home(this.profile)
         break
@@ -620,12 +623,17 @@ export class Client extends Panel {
     )
   }
   endUI() {
+    this.lesson = null
     this.world = null
     this.paused = false
     this.report = 0
     this.reportTab = 'summary'
     this.bossOnly = false
     this.show('report')
+    if (this.result.unlocked?.length) {
+      this.sound.play('achievement')
+      this.action('rewards')
+    }
   }
   draw(column = -1) {
     const previousBoard = this.run.board.slice()
@@ -1080,6 +1088,13 @@ export class Client extends Panel {
         }
         this.savePrefs()
         return this.settings()
+      case 'rewards':
+        if (this.page === 'report' && this.result.unlocked?.length)
+          this.box('本局成就 · ' + this.result.unlocked.length, achievementList(this.result.unlocked, true))
+        return
+      case 'awards':
+        this.sound.play('page')
+        return this.show('awards')
       case 'talents':
       case 'branch':
         if (cmd === 'branch' && tree[i]) this.branch = i

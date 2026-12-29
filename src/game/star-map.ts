@@ -1,3 +1,4 @@
+import { achievements } from './achievements.ts'
 import { chronicleIcon } from './chronicle-art.ts'
 import { watchers, fallenLeaves, rule } from './folio.ts'
 import { btn } from './icons.ts'
@@ -51,5 +52,21 @@ export function starMap(p: Profile, branch: number, index: number) {
       </article>
     </div>
     <footer><span>守住更多波次，结算获得更多水晶。天赋在下次正式战役生效。</span>${btn('重置 · 返还 ' + spent(p), 'respec', '', !!p.active || !spent(p))}</footer>
+  </section>`
+}
+
+export function achievementList(ids: string[] = [], onlyNew = false) {
+  return `<div class="feat-list">${achievements.map(([id, name, text], i) => {
+    const open = ids.includes(id)
+    if (!open && onlyNew) return ''
+    return `<article class="${open ? 'won' : ''}">${chronicleIcon((['star','waves','kills','time','damage','crystal','kills','boxes','damage','gear','gold','star'] as const)[i]!)}
+      <div><h3>${name}</h3><span>${text}</span></div><small>${open ? '已解锁' : '未达成'}</small></article>`
+  }).join('')}</div>`
+}
+export function awardsPage(p: Profile) {
+  return watchers + fallenLeaves + `<section class="atlas-wrap trophy">
+    <header>${btn('‹ 庭园', 'home')}<h1>庭园成就</h1><b>${p.achievements?.length ?? 0} / ${achievements.length}</b></header>
+    ${achievementList(p.achievements)}
+    <footer>每局结算时点亮成就，仅供收藏。</footer>
   </section>`
 }

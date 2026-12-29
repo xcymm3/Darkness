@@ -246,6 +246,7 @@ export function validate(p: Profile) {
     !Array.isArray(p.reports) ||
     !p.grants ||
     (p.talents !== undefined && !validTree(p.talents)) ||
+    (p.achievements !== undefined && (!Array.isArray(p.achievements) || !p.achievements.every(id => typeof id === 'string'))) ||
     !Number.isSafeInteger(p.crystal)
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')

@@ -169,7 +169,7 @@ export class Panel {
       ${s ? btn(s.elementVersion ? '继续游戏' : '结算旧局', 'resume', 'primary') : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
       <div class="garden-links">
-        ${btn('天赋星图', 'talents')}
+        ${btn('天赋星图', 'talents') + btn('成就', 'awards')}
         ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
       </div>
     </nav>

@@ -1,3 +1,4 @@
+import { unlockAchievements } from './achievements.ts'
 import { improvedRoll, talentStats, type Talents } from './talents.ts'
 import { aspect, calamityBonus, rolledTrait, imprintExclusions, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
 export { rarities } from './growth.ts'
@@ -125,6 +126,7 @@ export function bossMaxHP(s: Stage, wave: number) {
   return Math.round(budget * rule.bossMultiplier * rule.healthMultiplier)
 }
 export type Report = {
+  unlocked?: string[]
   limit?: 10 | 20
   difficulty?: number
   mode?: Mode
@@ -143,6 +145,7 @@ export type Report = {
 }
 export type Profile = {
   talents?: Talents
+  achievements?: string[]
   version: 2
   rev: number
   receipt: string
@@ -448,6 +451,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
     ...p.reports,
   ].slice(0, 10)
   recordClear(p, p.reports[0]!)
+  unlockAchievements(p, p.reports[0]!)
   p.active = null
   p.ending = true
 }

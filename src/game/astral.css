@@ -126,6 +126,16 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
 .station .vault .team .expanded .socket .trait-gems { bottom:2%; right:2% }
 .station .vault .team .expanded .socket .trait-mark { width:min(3cqw,2.4cqh) }
 .field .slotsHud:has(> :nth-child(4)) > div { width:clamp(30px,5.75cqw,132px) }
+.book-overview .book-ranking { display:flex;flex-direction:column;gap:.35dvmin;flex:1 1 auto;padding:.4dvmin 0 }
+.chronicle .book-ranking .book-damage { padding:.16em .4em; flex:1 0 auto; min-height:7.8dvmin; --bar:#cbd6cb }
+.chronicle .book-ranking .book-damage:nth-of-type(1) { --bar:#ff6170 }
+.chronicle .book-ranking .book-damage:nth-of-type(2) { --bar:#74d7ca }
+.chronicle .book-ranking .book-damage:nth-of-type(3) { --bar:#c4a2f3 }
+.chronicle .book-ranking .chronicle-spell { width:min(2.35em,7dvmin);height:min(2.35em,7dvmin) }
+.book-party:has(:nth-child(4)) .chronicle-spell { width:1.25em; height:1.25em; margin-right:-.2em }
+.book-extras { display:flex;gap:.55em }
+.chronicle .book-extras button { font-size:.92em; border-bottom:1px solid #98d7c6; color:#98d7c6; padding:.25em; min-height:32px }
+
 /* Driven by presentation time so Escape and background pauses also freeze the reveal. */
 .field.summoning::after {
   content:''; pointer-events:none; position:absolute; z-index:1; inset:0; opacity:var(--veil);

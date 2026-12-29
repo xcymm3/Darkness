@@ -19,22 +19,22 @@ function record(): Report {
   }
 }
 
-test('战报按槽累计，切换首领后逐波明细沿用该统计范围', () => {
+test('战报按技能累计，切换首领后逐波明细沿用该统计范围', () => {
   const r = record()
   const all = resultsPage(r, false, 'summary', false)
   assert.match(all, /第 2 波 · 暮芽灵/)
   assert.match(all, /守住 1 \/ 20 波/)
   assert.match(all, /01:00/)
-  assert.match(all, /40\.0%/)
-  assert.match(all, /60\.0%/)
+  assert.match(all, /70\.0%/)
+  assert.match(all, /30\.0%/)
   assert.match(all, /回到庭园/)
   const boss = resultsPage(r, true, 'summary', true)
   assert.match(boss, /首领伤害 <strong>18<\/strong>/)
   assert.match(boss, /返回战报/)
   const slot = resultsPage(r, true, 0, true)
-  assert.match(slot, /火弹 #1[\s\S]*六重冰球 #7/)
+  assert.match(slot, /六重冰球 #7/)
   assert.match(slot, /<strong>18<\/strong>/)
-  assert.doesNotMatch(slot, /火弹 #2|<strong>30<\/strong>/)
+  assert.doesNotMatch(slot, /火弹 #1|火弹 #2|<strong>30<\/strong>/)
 })
 
 test('回看保留旧装备和历史名称，无战斗记录时不显示无效数值', () => {
