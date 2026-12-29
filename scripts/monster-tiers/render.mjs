@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { encode } from './gif.mjs'
 import { clips } from '../../src/game/duskSprout.js'
 import { skeleton, drawSprout, trails, effects } from './sprout.mjs'
 import { sheet, species } from './board.mjs'
@@ -82,48 +82,6 @@ function registration(p, k) {
   return Math.floor(Math.min(...edges))
 }
 
-function encode(dir, id, n, finalDelay = 4) {
-  const file = join(out, id + '.gif')
-  execFileSync('ffmpeg', [
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-y',
-    '-framerate',
-    '25',
-    '-i',
-    join(dir, '%03d.png'),
-    '-frames:v',
-    String(n),
-    '-filter_complex',
-    '[0:v]split[s][a];[s]palettegen=stats_mode=full:max_colors=256:reserve_transparent=1[p];[a][p]paletteuse=dither=none:diff_mode=rectangle',
-    '-loop',
-    '0',
-    '-final_delay',
-    String(finalDelay),
-    file,
-  ])
-  const details = JSON.parse(
-    execFileSync('ffprobe', [
-      '-v',
-      'error',
-      '-show_entries',
-      'stream=width,height,duration:frame=pts_time',
-      '-of',
-      'json',
-      file,
-    ]),
-  )
-  const pixels = details.streams[0]
-  assert.equal(pixels.width, 1536)
-  assert.equal(pixels.height, 424)
-  assert.equal(details.frames.length, n)
-  for (const [i, f] of details.frames.entries()) assert(Math.abs(Number(f.pts_time) - i / 25) < 0.001)
-  assert(Math.abs(Number(pixels.duration) - (n - 1) / 25 - finalDelay / 100) < 0.001)
-  assert(readFileSync(file).includes(Buffer.from('NETSCAPE2.0\x03\x01\x00\x00', 'ascii')))
-  console.log(id, n, 'frames at 25 fps,', Number(pixels.duration), 'seconds')
-}
-
 const reel = join(tmp, 'reel')
 let serial = 0
 mkdirSync(reel, { recursive: true })
@@ -158,7 +116,7 @@ for (const [action, count] of Object.entries(clips)) {
         .equals(readFileSync(indexed(dir, 0))),
     )
   }
-  if (option !== '--check') encode(dir, action, count, loop ? 4 : action === 'death' ? 56 : 32)
+  if (option !== '--check') encode(out, dir, action, count, loop ? 4 : action === 'death' ? 56 : 32)
 }
 if (option !== '--check') {
   add('idle', 0, clips.idle - 1)
@@ -169,5 +127,5 @@ if (option !== '--check') {
   add('bite', 0, clips.bite - 1)
   add('idle', 0, 10)
   add('death', 0, clips.death - 1)
-  encode(reel, 'sprout-comparison', serial, 54)
+  encode(out, reel, 'sprout-comparison', serial, 54)
 }

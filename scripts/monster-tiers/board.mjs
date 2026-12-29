@@ -144,14 +144,14 @@ function paintGround(g) {
   }
 }
 
-function backdrop(id, res) {
+export function backdrop(id, res, names = species[id].names) {
   const key = id + res
   if (cache.has(key)) return cache.get(key)
   const paper = createCanvas(W * res, H * res),
     g = paper.getContext('2d')
   g.scale(res, res)
   paintGround(g)
-  for (let k = 0; k < 3; k++) inscription(g, column * (k + 0.5), k, species[id].names[k])
+  for (let k = 0; k < 3; k++) inscription(g, column * (k + 0.5), k, names[k])
   cache.set(key, paper)
   return paper
 }
