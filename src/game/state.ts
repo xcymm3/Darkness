@@ -1,4 +1,4 @@
-import { aspect, rolledTrait, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
+import { aspect, calamityBonus, rolledTrait, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
 export { rarities } from './growth.ts'
 import config from '../catalog/garden.json' with { type: 'json' }
 import content from '../catalog/items.json' with { type: 'json' }
@@ -544,7 +544,8 @@ export function build(s: Run, g: Gem) {
     mode,
     // 狂怒 is a bonus per 1% HP lost. Combat multiplies by the missing fraction.
     wounded: value(5) * 100, full: value(6), execute: value(7), high: value(16),
-    status, statusChance, statusPower, received, leech: value(18), echoChance: value(21),
+    status, statusChance, statusPower, calamity: guaranteed ? calamityBonus : 0,
+    received, leech: value(18), echoChance: value(21),
     crit: hasTrait(11) ? 1 : Math.min(1, chance / 100 + value(2) + 0.15 * gear('G3')),
     mult: mult / 100 + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') - value(11),
   }

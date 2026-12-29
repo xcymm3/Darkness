@@ -2,6 +2,8 @@ import type { Gem, Trait } from './state.ts'
 
 export const rarities = ['普通', '稀有', '史诗', '传奇']
 export const qualityRates = [87, 9, 3, 1]
+export const calamityBonus = 0.4
+export const venom = { hits: 5, perLayer: 0.08 } as const
 export function qualityRoll(n: number) {
   return qualityRates.findIndex((rate) => (n -= rate) < 0)
 }
@@ -212,7 +214,7 @@ export function traitText(a: Trait) {
     case 17: return `伤害 +${v}%，受到伤害 +${p}%`
     case 18: return `实际伤害的 ${v}% 转为生命，每秒至多 1 点`
     case 19: return '异常触发概率翻倍'
-    case 20: return '必定触发异常，仍有冷却'
+    case 20: return `必定触发异常，同系触发间隔内直击伤害 +${calamityBonus * 100}%`
     case 21: return `每轮有 ${v}% 概率额外施放一次`
     case 22: return `全体同系出战元素伤害 +${v}%`
     default: throw Error('未知词条')

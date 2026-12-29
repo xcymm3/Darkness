@@ -24,7 +24,19 @@ test('毒瓶的首发半径、伤害跳数和标记持续时间按品质与分�
       const enemy = b.spawn(2, { x: b.player.x + 100, y: b.player.y })
       enemy.speed = 0
       b.advance(0, 0, true)
-      const landing = b.shots[0]!.landing!
+      const shot = b.shots[0]!
+      if (quality === 0 && evolution === 1) {
+        assert.equal(shot.poison, 'venom')
+        assert.equal(shot.target, enemy)
+        assert.equal(shot.landing, undefined)
+        shot.apply(enemy)
+        const attached = b.visuals.find((v) => v.style === 'zone')!
+        assert.equal(attached.to, enemy)
+        assert.equal(attached.pulse, 5)
+        assert.equal(attached.end - attached.start, 1)
+        continue
+      }
+      const landing = shot.landing!
       const before = b.events.length
       landing.burst(landing.point)
       assert.equal(b.events.length - before, ticks, skill(g))

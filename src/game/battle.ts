@@ -1,5 +1,6 @@
 import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
+import { venom } from './growth.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Nightfall } from './omens.ts'
@@ -65,6 +66,9 @@ const offset = (a: Point, r: number, t: number) => ({
   y: a.y + r * Math.sin(t),
 })
 const at = (p: Point) => ({ x: p.x, y: p.y })
+// Candidates arrive nearest first. Keep the closer one on a tie.
+const highestHealth = (list: Mob[]) =>
+  list.reduce<Mob | undefined>((best, e) => !best || e.hp > best.hp ? e : best, undefined)
 const tau = Math.PI * 2
 const clamp = (v: number, l: number, h: number) => Math.min(h, Math.max(l, v))
 function bound(p: Point) {
@@ -781,7 +785,8 @@ export class Battle {
   private applyStatus(e: Mob, c: Cast, spread = false) {
     const t = c.b.g.t, { status, statusChance } = c.b
     const now = this.time, key = 'status' + t
-    if (e.k === 10 || (e.counts[key] ?? 0) > now + 1e-6) return
+    if (e.k === 10) return
+    if ((e.counts[key] ?? 0) > now + 1e-6) return 'cooldown'
     if (!spread && rand(this.run, 'proc', 10000) >= Math.round(statusChance * 10000)) return
     const duration = t === 2 && e.elite ? status.duration / 2 : status.duration
     const after = t === 1 || t === 2 || t === 4
@@ -864,7 +869,8 @@ export class Battle {
       if (chilled && this.item('F2')) scale *= 1.5
       this.fx(e, 1, shatter ? 'shatter' : 'chip', shatter ? 36 : 16, 0.32)
     }
-    this.applyStatus(e, c)
+    // Only the direct hit that met an existing cooldown can earn Calamity.
+    if (this.applyStatus(e, c) === 'cooldown') scale *= 1 + c.b.calamity
     if (t === 2 && this.item('F3') && rand(this.run, 'battle') < 30) {
       const next = this.closest(e, this.near(e, 110).filter((f) => f !== e))[0]
       if (next) {
@@ -883,6 +889,19 @@ export class Battle {
       ...art,
     })
     for (const e of this.near(p, r)) this.damage(e, c.n * m, c, { secondary: g.t === 5 })
+  }
+  private attachVenom(e: Mob, c: Cast) {
+    this.fx(e, 3, 'zone', e.k === 8 ? 53 : e.elite ? 28 : 22, 1, {
+      spell: spellIndex(c.b.g), poison: 'venom', to: e, pulse: venom.hits,
+    })
+    const strike = () => {
+      if (e.hp <= 0) return
+      // Read before applying this hit, so newly inflicted layers boost the next strike.
+      const layers = e.poison && e.poison.until > this.time + 1e-6 ? e.poison.layers.length : 0
+      this.hit(e, c, 1 + layers * venom.perLayer)
+    }
+    strike()
+    for (let i = 1; i < venom.hits; i++) this.later(i / venom.hits, strike)
   }
   pool(p: Point, c: Cast, r: number, n: number) {
     const center = at(p),
@@ -907,7 +926,7 @@ export class Battle {
       ...at(p),
       ...art,
       t: type,
-      speed: type === 4 ? 580 : 320,
+      speed: type === 4 ? 580 : type === 3 ? 440 : 320,
       theta: angle(p, e),
       until: type === 4 ? Infinity : this.time + 3,
       target: type === 4 || tracking ? e : null,
@@ -942,7 +961,10 @@ export class Battle {
     if (a.until <= this.time) return false
     const p = at(a)
     if (a.target) {
-      if (a.target.hp <= 0 || !this.visible(a.target)) a.target = this.closest(a)[0] ?? null
+      if (a.target.hp <= 0 || !this.visible(a.target)) {
+        const candidates = this.closest(a)
+        a.target = (a.poison === 'venom' ? highestHealth(candidates) : candidates[0]) ?? null
+      }
       if (!a.target) return false
       a.theta = angle(a, a.target)
     }
@@ -1163,6 +1185,10 @@ export class Battle {
           this.hit(aim(i), c)
         }
     } else if (t === 3) {
+      if (poisonForm(g) === 'venom') {
+        this.shoot(p, highestHealth(list) ?? target, t, (e) => this.attachVenom(e, c), { spell, poison: 'venom' }, true)
+        return
+      }
       // Only the initial epic and legendary impacts gain a third tick.
       // Leave the expanding pool, secondary infections and legacy forms untouched.
       const plague = g.advanced !== undefined && g.quality >= 2

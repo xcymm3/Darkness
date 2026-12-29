@@ -15,7 +15,19 @@ function skull(g: Brush, s: number) {
   g.restore()
 }
 export function vial(g: Brush, a: Missile, reduced: boolean) {
-  const land = a.landing!
+  const land = a.landing
+  if (!land) {
+    if (a.poison !== 'venom') return
+    g.rotate(a.theta)
+    if (!reduced) {
+      fill(g, 'M-41 1L-7 -3L0 3ZM-28 -6L-10 -3L-7 0Z', '#89f68273')
+      glint(g, -18, 0, 3, lime)
+    }
+    outline(g, 'M14 0L-3 -5L-1 -2L-13 -5L-9 0L-13 5L-1 2L-3 5Z', ink, lime, 1.3)
+    fill(g, 'M14 0L-5 -1L-9 0L-5 1ZM-1 -3L8 0L1 -1Z', ivory)
+    fill(g, 'M-11 0L-6 -3L-3 0L-6 3Z', gold)
+    return
+  }
   const u = 1 - Math.min(1, Math.hypot(a.x - land.point.x, a.y - land.point.y) / Math.max(1, land.distance))
   const tall = a.poison === 'venom' || a.poison === 'rupture'
   const wild = a.poison === 'plague' || a.poison === 'pestilence'
@@ -39,12 +51,41 @@ export function vial(g: Brush, a: Missile, reduced: boolean) {
   } else if (wild) skull(g, 0.54)
   else glint(g, -3, -2, 3, ivory)
 }
+
+// The fangs close on each hit. Keep the middle and lower edge clear for the
+// target, its poison stacks and nearby danger telegraphs.
+function venomFangs(g: Brush, radius: number, t: number, hits: number, reduced: boolean) {
+  const beat = (t * hits + 1e-6) % 1
+  const bite = reduced ? 0 : (1 - beat) ** 3
+  const scale = Math.min(1.4, radius / 22)
+  g.globalAlpha *= Math.min(1, (1 - t) * hits)
+  for (const side of [-1, 1]) {
+    g.save()
+    g.translate(side * (radius + 4 - 6 * bite), 0)
+    g.scale(side * scale, scale * (1 + bite * 0.15))
+    outline(g, 'M-7 -15Q1 -14 6 -6L8 -9Q8 4 -6 14Q1 3 -2 -4L-5 -3L-2 -8Z', ink, lime, 1.4)
+    fill(g, 'M-5 -13Q2 -10 4 -5L1 -6Q4 0 -4 11Q2 0 -5 -13Z', green)
+    fill(g, 'M-4 -11Q4 -4 -4 10Q0 1 -4 -11Z', ivory)
+    fill(g, 'M2 -4L5 -1L2 3L0 -1Z', gold)
+    if (!reduced) glint(g, 8 + 5 * beat, -2 - 8 * beat, 4 * (1 - beat), ivory)
+    g.restore()
+  }
+}
+
 export function poisonEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   const t = (now - v.start) / (v.end - v.start),
     phase = reduced ? 0 : now * 3
   const kind = v.poison,
     wide = kind === 'acid' || kind === 'blight',
     toxic = kind === 'venom' || kind === 'rupture'
+  if (kind === 'venom' && v.style === 'zone' && v.to) {
+    if ('hp' in v.to && Number(v.to.hp) <= 0) return
+    g.save()
+    g.translate(v.to.x, v.to.y)
+    venomFangs(g, v.r, t, v.pulse ?? 1, reduced)
+    g.restore()
+    return
+  }
   g.save()
   g.translate(v.x, v.y)
   if (v.style === 'infect' && v.to) {

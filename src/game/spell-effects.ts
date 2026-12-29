@@ -22,7 +22,7 @@ export function drawSpellEffect(g: Brush, v: Fx, now: number, quiet = false) {
 export function drawSpellShot(g: Brush, a: Missile, now: number, quiet = false) {
   g.save()
   g.translate(a.x, a.y)
-  if (a.t === 3 && a.landing) vial(g, a, quiet)
+  if (a.t === 3 && (a.landing || a.poison === 'venom')) vial(g, a, quiet)
   else if (a.t === 4) windShot(g, a, quiet)
   else if (a.t === 5) shadowShot(g, a, quiet)
   else {
