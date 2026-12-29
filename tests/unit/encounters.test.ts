@@ -131,19 +131,24 @@ function rotation(wave: number, hp: number, difficulty = 5) {
   const e = b.boss!
   if (hp < 1) hit(e.max * (1 - hp))
   const skills = new Set<string>(),
-    harm = new Set<number>()
+    harm = new Set<number>(),
+    arrows = new Set<number>()
   for (let i = 0; i < 60 * 32; i++) {
     b.advance(Math.cos(i / 37) * 0.7, Math.sin(i / 37) * 0.7, true)
     if (e.warn) skills.add(e.warn.cast ?? e.warn.kind)
     for (const f of b.fields) skills.add(f.name)
-    for (const a of b.shots) if (a.hostile) harm.add(a.harm!)
+    for (const a of b.shots) {
+      if (a.hostile === 'arrow') arrows.add(a.harm!)
+      else if (a.hostile) harm.add(a.harm!)
+    }
   }
-  return { skills, harm }
+  return { skills, harm, arrows }
 }
 
 test('庭主难度 2 解锁强化轮换，半血追加折返月刃和残月领域', () => {
   for (const d of [0, 1]) {
-    const { skills, harm } = rotation(10, 1, d)
+    const { skills, harm, arrows } = rotation(10, 1, d)
+    assert.deepEqual(arrows, new Set([threats.boltDamage]))
     assert.deepEqual(skills, new Set(['穿庭', '落月']))
     assert.equal(harm.size, 0)
   }
@@ -161,7 +166,8 @@ test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接�
     [0.46, ['旋转星裁', '双重空冕', '星葬仪式']],
     [0.2, ['永夜终曲', '陨星']],
   ] as const) {
-    const { skills, harm } = rotation(20, hp)
+    const { skills, harm, arrows } = rotation(20, hp)
+    assert.deepEqual(arrows, hp > 0.22 ? new Set([threats.fanDamage]) : new Set())
     assert.deepEqual(harm, new Set([6]))
     assert.deepEqual(skills, new Set(names))
   }
@@ -172,6 +178,43 @@ test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接�
     hit(1e7)
     b.advance(0, 0)
     assert.ok(b.over && b.win && !b.second)
+  }
+})
+
+test('庭主第二次落月重新锁定当前位置，预警出现后不再追踪', () => {
+  const { b } = stage(10, 0)
+  const boss = b.boss!
+  for (let i = 0; i < 900 && boss.warn?.kind !== '落月'; i++) b.advance(0, 0, true)
+  const first = boss.warn!
+  assert.equal(first.kind, '落月')
+  for (let i = 0; i < 90 && !b.fields.length; i++) b.advance(0, 1, true)
+  const next = b.fields[0]!
+  assert.equal(next.name, '落月')
+  assert.ok(next.start >= first.end && next.end - next.start >= 0.95)
+  assert.ok(dist(first, next) > 80)
+  assert.equal(dist(b.player, next), 0)
+  const origin = { x: next.x, y: next.y }
+  for (let i = 0; i < 35; i++) b.advance(-1, 0, true)
+  assert.ok(dist(b.player, next) > next.r)
+  assert.equal(dist(next, origin), 0)
+})
+
+test('星屑和二阶段月刃各发两轮，有独立的预警和不同的安全缺口', () => {
+  for (const wave of [10, 20]) {
+    const { b, hit } = stage(wave, 2)
+    if (wave === 10) hit(b.boss!.max * 0.51)
+    const name = wave === 10 ? '月刃扩散' : '星屑'
+    const rings = new Set<(typeof b.fields)[number]>()
+    for (let i = 0; i < 1800 && rings.size < 2; i++) {
+      b.advance(0, 0, true)
+      for (const f of b.fields) if (f.name === name) rings.add(f)
+    }
+    assert.equal(rings.size, 2)
+    const [first, second] = [...rings]
+    assert.ok(second!.start - first!.start >= 0.89 && second!.start < first!.end)
+    assert.ok(second!.end - second!.start >= 0.87)
+    assert.notEqual(first!.theta, second!.theta)
+    assert.deepEqual([first!.spokes.length, second!.spokes.length], [wave === 10 ? 13 : 9, 11])
   }
 })
 

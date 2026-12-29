@@ -3,6 +3,7 @@ import { casting, impacts, signature } from './sound.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Nightfall } from './omens.ts'
+import { channelRitual, type Ritual } from './boss-ritual.ts'
 import {
   type Tier, antler, antlerHit, dominantTier, families, familyPool, monsterName, mushroomRadius, secondArrowDelay,
 } from './monster-tiers.ts'
@@ -108,6 +109,7 @@ export type Mob = Point & {
   drop: boolean
   ready: number
   wait: number
+  arrivingUntil?: number
   slow: number
   until: number
   freeze: number
@@ -228,8 +230,8 @@ export class Battle {
   boss: Mob | null = null
   second = false
   transformedAt = -Infinity
-  calledAt = -Infinity
-  summon = Infinity
+  ritual: Ritual | undefined
+  lastRitual?: Ritual
   guard = 0
   contact = 0
   hurt = 0
@@ -309,7 +311,7 @@ export class Battle {
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
     if (isBossWave(this.wave) || bossDrill) {
       this.boss = this.spawn(8, { x: center.x + 200, y: center.y })
-      this.boss.ready = 2
+      this.boss.ready = bossDrill ? 2 : 1.25
       return
     }
     if (this.wave === 18)
@@ -430,12 +432,8 @@ export class Battle {
     return false
   }
   populate() {
-    if (this.second && this.time >= this.summon) {
-      const n = this.mobs.filter((e) => (e.k === 0 || e.k === 1) && e.hp > 0).length
-      for (let i = 0; i < Math.min(3, 6 - n); i++)
-        if (this.place(this.wave === 20 && i === 0 ? 1 : 0)) this.calledAt = this.time
-      this.summon = this.time + cfg.boss.summonSeconds
-    }
+    // Boss rooms have no ambient spawner. Only a completed cast can create guards.
+    if (this.boss) return
     while (this.schedule.length && this.schedule[0]!.time <= this.time) {
       const a = this.schedule.shift()!
       if (this.time >= (this.duration * 56) / 60 || this.time > a.expires) continue
@@ -540,6 +538,7 @@ export class Battle {
       d = dist(e, p),
       k = e.k
     if (e.hp <= 0) return
+    if (k === 8 && this.ritual) return channelRitual(this, this.ritual)
     if (e.follow) return this.followThrough(e, e.follow)
     if (e.wait > now || e.freeze > now) return
     if (k === 10) {
@@ -584,7 +583,7 @@ export class Battle {
           this.warn(e, '折返', 0.9, covered, a.theta + Math.PI)
         else {
           e.wait = now + (k === 8 ? 0 : 0.6)
-          e.ready = e.wait + (k === 8 ? 2.5 : 5)
+          e.ready = e.wait + (k !== 8 ? 5 : this.practice ? 2.5 : this.second ? 1.08 : 1.35)
         }
       }
       return
@@ -613,12 +612,12 @@ export class Battle {
         e.hp = 0
       } else if (w.cast) {
         // The matching fields own both the warning geometry and the hit.
-        e.ready = Math.max(e.ready, now + 1.5)
+        e.ready = Math.max(e.ready, now + 1.05)
       } else if (w.kind === '空冕' || w.kind === '星裁') {
         if (starHit(w, p)) this.hurtBy(15, this.bossName + ' · ' + w.kind)
         this.cues?.add('quake')
         this.fx(w, 6, w.kind, threats.starReach, 0.46, { theta: w.theta, pulse: e.release.phase })
-        e.ready = now + (this.second ? 1.1 : 1.8)
+        e.ready = now + (this.second ? 1.05 : 1.25)
       } else {
         if (moonHit(w, p)) this.hurtBy(15, '月蚀庭主 · ' + w.kind)
         this.cues?.add('quake')
@@ -630,7 +629,7 @@ export class Battle {
           0.46,
           { theta: w.theta },
         )
-        e.ready = now + 2.5
+        e.ready = now + (this.practice ? 2.5 : 1.45)
       }
       return
     }
@@ -641,7 +640,8 @@ export class Battle {
     if (e.ready <= now && this.visible(e)) {
       if (k === 3 && d >= 80 && d <= 190) return this.warn(e, '冲锋', 0.9, 200)
       if (k === 5 && d <= 58) return this.warn(e, '自爆', 1.1)
-      if (k === 8) return this.encounter.open(this, e)
+      if (k === 8 && (this.practice || now >= this.transformedAt + 1.25))
+        return this.encounter.open(this, e)
     }
     // Rejoin the visible arena after a long kite. Never start a cast from off-screen.
     if (k === 8 && !this.visible(e)) {
@@ -751,10 +751,9 @@ export class Battle {
     })
     if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
       this.second = true
-      this.summon = this.time
       this.encounter.transition()
       this.cues?.add('eclipse')
-      this.transformedAt = e.warn || e.dash ? Infinity : this.time
+      this.transformedAt = e.warn || e.dash || this.ritual ? Infinity : this.time
     }
     // A nested explosion may finish the original target. Only the hit that
     // removed its last HP is allowed to run the death and drop logic.
@@ -1442,7 +1441,7 @@ export class Battle {
     this.incoming = 0
     this.visuals = this.visuals.filter((v) => v.end > this.time)
     for (const e of this.mobs) this.enemy(e)
-    if (this.boss && !this.boss.warn && !this.boss.dash && this.transformedAt === Infinity)
+    if (this.boss && !this.boss.warn && !this.boss.dash && !this.ritual && this.transformedAt === Infinity)
       this.transformedAt = this.time
     if (this.fields.length) resolveFields(this)
     if (this.wave >= 10) this.omens.advance(this)
@@ -1456,7 +1455,8 @@ export class Battle {
     this.mobs = this.mobs.filter((e) => e.hp > 0)
     this.pickup()
     const touching = this.mobs.find(
-      (e) => e.k !== 10 && !(e.k === 9 && e.wait > this.time) && dist(e, p) <= (e.k === 8 ? 36 : 19),
+      (e) => e.k !== 10 && !(e.k === 9 && e.wait > this.time) &&
+        (e.arrivingUntil ?? 0) <= this.time && dist(e, p) <= (e.k === 8 ? 36 : 19),
     )
     this.contact = touching ? this.contact + 1 : 0
     const contact = this.contact && this.contact % 6 === 0 ? 2 : 0
@@ -1490,6 +1490,7 @@ export class Battle {
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration
     this.over = this.win || this.hp <= 0
+    if (this.over) this.ritual = undefined
     if (this.hp <= 0 && !this.win) {
       if (special) this.report.cause = this.source
       else if (touching) this.report.cause = touching.k === 8 ? this.bossName : monsterName(touching)

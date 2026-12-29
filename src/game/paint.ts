@@ -1,6 +1,7 @@
 import { ailments, damageText, hitSparks, royalHalo, shatterGold } from './impact-feedback.ts'
 import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
 import { omenFloor, omenFront } from './omen-ink.ts'
+import { ritualFloor, ritualEdge } from './ritual-ink.ts'
 import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
@@ -176,6 +177,7 @@ export function paint(
   if (b.item('B1')) treasureCompass(g, b, quiet)
   // Threats must survive a screen full of friendly spells. Place the floor below
   // actors, then the thin contours and incoming missiles directly below the witch.
+  if (b.boss) ritualFloor(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now)
   for (const field of b.fields) drawField(g, field, now, reduced)
   omenFloor(g, b, quiet)
@@ -196,6 +198,7 @@ export function paint(
     for (const pet of b.companions) familiar(g, pet, now, quiet)
     g.restore()
   }
+  if (b.ritual) ritualEdge(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now, true)
   for (const field of b.fields) fieldEdge(g, field, now)
   omenFront(g, b, quiet)

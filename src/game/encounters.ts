@@ -2,6 +2,8 @@ import type { Battle, Mob, Point, Warning } from './battle.ts'
 import { center, onMap } from './arena.ts'
 import { mushroomRadius } from './monster-tiers.ts'
 import { threats } from './threats.ts'
+import { beginRitual } from './boss-ritual.ts'
+import { cfg, isBossWave } from './state.ts'
 
 export type Field = Point & {
   shape: 'disk' | 'ring' | 'crescent' | 'cross' | 'fan' | 'embers'
@@ -181,10 +183,14 @@ function volley(b: Battle, origin: Point, name: string, angleOffset: number, cou
 export class Encounter {
   private turn = 0
   private finale = false
+  private calls = 0
+  private spells = Infinity
   private omenIndex = 0
 
   transition() {
     this.turn = 0
+    // If the phase changed during a ritual, attack once before the next call.
+    this.spells = this.spells === 0 ? 1 : Infinity
   }
 
   omen(b: Battle) {
@@ -193,7 +199,7 @@ export class Encounter {
   }
 
   afterDash(b: Battle, e: Mob, theta: number) {
-    if (b.run.difficulty < 2 || !b.second || !b.visible(e)) return
+    if (b.wave !== 10 || b.run.difficulty < 2 || !b.second || !b.visible(e)) return
     const spokes = [-1, 1].flatMap((side) =>
       [-0.29, 0, 0.29].map((offset) => theta + (side * Math.PI) / 2 + offset),
     )
@@ -201,12 +207,28 @@ export class Encounter {
   }
 
   open(b: Battle, e: Mob) {
-    const turn = this.turn++
     const second = b.second
+    const finale = b.wave === 20 && e.hp <= e.max * 0.22
+    // A ritual occupies a real action slot. A full court skips the cast,
+    // rather than accumulating overdue spawns while a boss is off screen.
+    if (isBossWave(b.wave) && !finale && this.spells >= cfg.boss.ritualTurns[second ? 1 : 0]!) {
+      this.spells = 0
+      if (beginRitual(b, this.calls)) {
+        this.calls++
+        return
+      }
+    }
+    this.spells++
+    const turn = this.turn++
     if (b.wave === 20) return this.queen(b, e, turn)
     if (b.run.difficulty < 2 || b.run.mode !== 'campaign') {
       if (turn % 2 === 0) b.warn(e, second ? '穿庭·返' : '穿庭', 1, 240)
-      else b.warn(e, second ? '缺月' : '落月', second ? 1.4 : 1.2)
+      else {
+        b.warn(e, second ? '缺月' : '落月', second ? 1.4 : 1.2)
+        // Reacquire after the first telegraph so standing in the crescent's
+        // inner refuge forever is unsafe. The tutorial keeps its single hit.
+        if (b.wave === 10) b.later(second ? 1.42 : 1.22, () => mark(b, b.player, 'disk', '落月', 0.96, 46))
+      }
       return
     }
     switch (turn % 4) {
@@ -214,7 +236,7 @@ export class Encounter {
         b.warn(e, second ? '穿庭·返' : '穿庭', 1, 240)
         break
       case 1:
-        this.animate(b, e, '落月', '连环落月', 1.1, 4.2)
+        this.animate(b, e, '落月', '连环落月', 1.1, 3.15)
         for (const delay of [0, 0.52, 1.04]) {
           const fall = () => mark(b, b.player, 'disk', '连环落月', 1.1, 51)
           if (!delay) fall()
@@ -222,8 +244,9 @@ export class Encounter {
         }
         break
       case 2:
-        this.animate(b, e, '缺月', '月刃扩散', 1, 3.5)
+        this.animate(b, e, '缺月', '月刃扩散', 1, 2.35)
         volley(b, e, '月刃扩散', 0.47, second ? 14 : 10, 1)
+        if (second) b.later(0.9, () => volley(b, e, '月刃扩散', -0.32, 12, 0.9))
         break
       default:
         if (!second) b.warn(e, '落月', 1.2)
@@ -257,11 +280,11 @@ export class Encounter {
     }
     if (this.finale) {
       if (turn % 2 === 0) {
-        this.animate(b, e, '星裁', '永夜终曲', 1.05, 3.3)
+        this.animate(b, e, '星裁', '永夜终曲', 1.05, 2.85)
         mark(b, b.player, 'cross', '永夜终曲', 1.05, 156, { theta: turn % 4 ? Math.PI / 4 : 0 })
         b.later(1.08, () => mark(b, b.player, 'disk', '陨星', 0.96, 48))
       } else {
-        this.animate(b, e, '空冕', '永夜终曲', 0.95, 3.1)
+        this.animate(b, e, '空冕', '永夜终曲', 0.95, 2.6)
         volley(b, e, '永夜终曲', -0.32, 14, 0.95)
         b.later(0.85, () => volley(b, e, '永夜终曲', 0.32, 14, 0.85))
       }
@@ -272,12 +295,14 @@ export class Encounter {
         case 0:
           return b.warn(e, '星裁', 1.35, 0, Math.floor(turn / 4) % 2 ? Math.PI / 4 : 0)
         case 1:
-          this.animate(b, e, '星裁', '星屑', 1.1, 3.5)
-          return volley(b, e, '星屑', 0.5, 10, 1.1)
+          this.animate(b, e, '星裁', '星屑', 1.1, 2.8)
+          volley(b, e, '星屑', 0.5, 10, 1.1)
+          b.later(1.06, () => volley(b, e, '星屑', -0.36, 12, 0.88))
+          return
         case 2:
           return b.warn(e, '空冕', 1.35)
         default:
-          this.animate(b, e, '星裁', '陨星', 1.16, 4)
+          this.animate(b, e, '星裁', '陨星', 1.16, 2.8)
           for (const a of [0, 1, 2]) {
             const t = angle(b.player, center) + (a * tau) / 3
             const point = a
@@ -291,7 +316,7 @@ export class Encounter {
     const p = at(b.player)
     switch (turn % 3) {
       case 0:
-        this.animate(b, e, '星裁', '旋转星裁', 1.12, 4.6)
+        this.animate(b, e, '星裁', '旋转星裁', 1.12, 3.65)
         mark(b, p, 'cross', '旋转星裁', 1.12, 156)
         for (const i of [1, 2])
           b.later(i * 0.87 + 0.27, () =>
@@ -299,12 +324,12 @@ export class Encounter {
           )
         break
       case 1:
-        this.animate(b, e, '空冕', '双重空冕', 1.12, 3.8)
+        this.animate(b, e, '空冕', '双重空冕', 1.12, 3.05)
         mark(b, p, 'ring', '双重空冕', 1.12, 135, { inner: 67 })
         b.later(1.15, () => mark(b, p, 'ring', '双重空冕', 1.02, 77, { inner: 16 }))
         break
       case 2:
-        this.animate(b, e, '星裁', '星葬仪式', 1.1, 4.8)
+        this.animate(b, e, '星裁', '星葬仪式', 1.1, 3.45)
         volley(b, e, '星葬仪式', 0.42, 13, 1.1)
         for (const i of [1, 2])
           b.later(i * 0.86, () => volley(b, e, '星葬仪式', i === 1 ? -0.4 : 0.18, 13, 0.94))

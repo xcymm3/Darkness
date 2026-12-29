@@ -245,7 +245,7 @@
   "boss": {
     "hp": 6800,
     "speed": 50,
-    "summonSeconds": 14
+    "ritualTurns": [3, 2]
   },
   "preparation": {
     "firstCost": 10,

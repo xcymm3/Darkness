@@ -26,7 +26,8 @@ const damage: Record<Omen, number> = {
   星落: 6,
 }
 
-// Give each pattern its own introduction before the late-wave variations.
+// Leave the first ritual clear of omens. Later cues wait for an active
+// channel to resolve so the sealing prompt is never displaced mid-cast.
 // In wave 18 the existing queen rehearsals occupy 7–8.5, 17–18.5 and 27–28.5.
 // The queen's last stand takes priority over new attacks even in a very long fight.
 const sequences: Record<number, Omen[]> = {
@@ -47,9 +48,9 @@ export function omenPlan(wave: number, duration: number): Cue[] {
   return kinds.map((kind, i) => {
     const at =
       wave === 10
-        ? 1.5
+        ? 5.5
         : wave === 20
-          ? 1.25 + 7 * i
+          ? 5 + 7 * i
           : wave === 18
             ? [0.65, 9, 13, 18.85, 28.8][i]!
             : ((i + 0.14) * duration) / kinds.length
@@ -188,7 +189,7 @@ export class Nightfall {
   advance(b: Battle) {
     const now = b.time
     const next = this.plan[this.cursor]
-    if (next && now + 1e-6 >= next.at) {
+    if (next && !b.ritual && now + 1e-6 >= next.at) {
       this.cursor++
       if (b.wave !== 20 || !b.boss || b.boss.hp > b.boss.max * 0.22) this.summon(b, next.kind)
     }

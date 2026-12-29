@@ -100,11 +100,10 @@ test('27 个形态跨波保持固定生命与速度，阶级名称互不重复',
 test('庭主和女皇召唤各自阶段的随从，不掉金、不让首领参与换代', () => {
   for (const wave of [10, 20]) {
     const { b } = arena(wave)
-    b.second = true
-    b.summon = 0
-    b.populate()
+    // The first ritual must actually resolve before reinforcements appear.
+    for (let i = 0; i < 60 * 3.2; i++) b.advance(0, 0, true)
     const adds = b.mobs.filter((e) => e !== b.boss)
-    assert.equal(adds.length, 3)
+    assert.equal(adds.length, wave === 10 ? 3 : 4)
     assert.ok(adds.every((e) => e.tier === (wave === 10 ? 1 : 2) && !e.drop))
     assert.equal(b.boss!.tier, 0)
   }

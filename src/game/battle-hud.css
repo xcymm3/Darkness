@@ -116,6 +116,14 @@
   box-shadow:0 0 0 .07em #090a13;
 }
 .field.boss-fight .cast { top: calc(100% + .5em) }
+.field .cast.sealing {
+  color: #a9f9d5;
+  background: linear-gradient(90deg, transparent, #102028f5 9% 91%, transparent);
+  padding-inline: 1.5em;
+  border-radius: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .field.boss-fight.eclipsed .royal-health { filter:brightness(1.42) }
 .field.boss-fight.eclipsed .lunar circle {fill:#fb233c}
 .field .spoils {

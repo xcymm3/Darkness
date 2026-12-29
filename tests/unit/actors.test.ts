@@ -87,7 +87,12 @@ test('两场首领战覆盖降临、转阶段、召唤、连续施法与死亡',
       e = b.boss!,
       seen = new Set<string>()
     for (let i = 0; i < 2100; i++) {
-      if (i === 750) b.damage(e, 0.51 * e.max, cast(b))
+      // Keep one phase's surviving guards from filling the next phase's
+      // summon limit while the player's automatic attacks are disabled.
+      if (i === 750) {
+        for (const guard of b.mobs) if (guard !== e) b.damage(guard, 1e6, cast(b))
+        b.damage(e, 0.51 * e.max, cast(b))
+      }
       b.advance(Math.cos(i / 90), Math.sin(i / 90), true)
       const p = bossPose(e, b)
       const id = p.phase + p.name

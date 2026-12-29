@@ -215,6 +215,16 @@ export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
       single ? 1 : 2,
     )
   }
+  // The grip opens as the gates resolve, then the arms settle. Phase one
+  // uses its own costume's casting gesture without the spell's floor effects.
+  const rite = b.ritual ?? b.lastRitual
+  if (rite && now >= rite.start && now < rite.end + 0.38 && (b.ritual || rite.phase === stage)) {
+    // Crossing half HP while channeling queues the reveal until release.
+    const action = rite.phase === 2 ? 'summon' : empress ? 'ring' : 'moon'
+    const impact = rite.phase === 2 ? (empress ? 34 / 76 : 24 / 59) : (empress ? 34 / 60 : 31 / 53)
+    const t = sat((now - rite.start) / (rite.end - rite.start))
+    return clip(action, impact * t + (1 - impact) * sat((now - rite.end) / 0.38), rite.phase)
+  }
   if (phaseTime >= 0.96 && phaseTime < 1.25)
     return clip('enter', 0.58 + (0.42 * (phaseTime - 0.96)) / 0.29, 2)
   if (!b.second && now < 1.1) return clip('enter', now / 1.1, 1)
@@ -225,8 +235,6 @@ export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
     const name = spell(last.kind, last.theta, last.phase)
     return pose(name, strike(name, last.phase) + t * 24, 1, last.phase)
   }
-  const summonAt = b.calledAt >= b.transformedAt - 0.1 ? max(b.calledAt, b.transformedAt + 1.25) : b.calledAt
-  if (b.second && now >= summonAt && now - summonAt < 0.85) return clip('summon', (now - summonAt) / 0.85)
   if (now - e.recoilAt < 0.24) return clip('hurt', (now - e.recoilAt) / 0.24)
   const move = distance(e, b) > 1 && e.wait <= now
   const period = move ? (empress ? 1.92 : 1.6) : empress ? 3.2 : 3
@@ -264,6 +272,11 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
   }
   if (boss) royal(g, b, bossPose(e, b, ending))
   else {
+    if (e.arrivingUntil && e.arrivingUntil > b.time && !reduced) {
+      const t = sat((b.time - e.born) / (e.arrivingUntil - e.born))
+      g.globalAlpha *= 0.46 + 0.54 * sat(t * 3)
+      g.translate(0, 8 * (1 - t) ** 2 - 3 * Math.sin(t * PI))
+    }
     const p = mobPose(e, b)
     const light = reduced ? 0 : sat((e.flash - b.time) / 0.065)
     if (e.k === 4 && p.name === 'shoot') {

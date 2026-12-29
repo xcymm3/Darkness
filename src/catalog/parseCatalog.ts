@@ -99,7 +99,7 @@ export function parseCatalog(input: unknown) {
     requireValue(chests <= 2, key + '.chests', '自然宝箱每波最多两次')
     return Object.freeze({ spawn: Object.freeze(spawn), peaks, duration, coinDrops, chests, population })
   })
-  const boss = record(root.boss, 'boss', ['hp', 'speed', 'summonSeconds'])
+  const boss = record(root.boss, 'boss', ['hp', 'speed', 'ritualTurns'])
   const prep = record(root.preparation, 'preparation', [
     'firstCost',
     'costStep',
@@ -124,7 +124,7 @@ export function parseCatalog(input: unknown) {
     boss: Object.freeze({
       hp: integer(boss.hp, 'boss.hp'),
       speed: integer(boss.speed, 'boss.speed'),
-      summonSeconds: integer(boss.summonSeconds, 'boss.summonSeconds'),
+      ritualTurns: vector(boss.ritualTurns, 'boss.ritualTurns', 2),
     }),
     preparation: Object.freeze({
       firstCost: integer(prep.firstCost, 'preparation.firstCost'),

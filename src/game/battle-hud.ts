@@ -51,8 +51,13 @@ export function clockText(seconds: number) {
 export function battleReadout(b: Battle, lesson: boolean) {
   const boss = b.boss
   const percent = boss ? Math.max(0, (100 * boss.hp) / boss.max) : 0
-  const cast = boss?.warn?.cast ?? b.fields[0]?.name
+  const cast = boss?.warn?.cast ?? boss?.warn?.kind ?? b.fields[0]?.name
   const title = b.omens.title
+  const ritual = b.ritual
+  const call = ritual
+    ? ritual.name + ' · 踏入法阵封印 ' +
+      ritual.gates.filter((gate) => gate.sealedAt !== undefined).length + '/' + ritual.gates.length
+    : ''
   return {
     health: Math.ceil(Math.max(0,b.hp)) + ' / ' + MAX_HP,
     siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + b.siphon.amount : '',
@@ -61,9 +66,9 @@ export function battleReadout(b: Battle, lesson: boolean) {
     timer: boss && lesson ? '击败首领' : clockText(boss ? b.time : Math.ceil(b.duration - b.time)),
     bank: String(b.run.gold),
     bonus: b.run.carry ? '×2 · ' + b.run.carry : '',
-    detail: title ? '永夜异象 · ' + title
+    detail: call || (title ? '永夜异象 · ' + title
       : boss ? cast || (lesson ? '移出红色预警' : b.second ? '蚀' : '望')
-      : lesson ? waveTitle(b.wave,true) + ' · 击败 ' + b.report.kills : '',
+      : lesson ? waveTitle(b.wave,true) + ' · 击败 ' + b.report.kills : ''),
     percent,
   }
 }
@@ -101,7 +106,8 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
     set(wave, v.wave)
     set(timer, v.timer)
     set(cast, v.detail)
-    cast.classList.toggle('nightfall', !!b.omens.title)
+    cast.classList.toggle('nightfall', !b.ritual && !!b.omens.title)
+    cast.classList.toggle('sealing', !!b.ritual)
     if (vital.style.getPropertyValue('--life') !== v.life + '%') vital.style.setProperty('--life', v.life + '%')
     vital.classList.toggle('critical', v.life <= 30)
     vital.classList.toggle('full', v.life === 100)
