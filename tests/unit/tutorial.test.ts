@@ -355,7 +355,7 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
 })
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
-    const report = play(mode === 'prologue' ? 27 : 3109, false, mode)
+    const report = play(mode === 'prologue' ? 27 : 2472, false, mode)
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
     assert.equal(report.done, 20)

@@ -18,10 +18,10 @@ function setup(ids: string[], seed = 11) {
 test('商店保留装备档位和刷新递增，按调整后的价格计算净消费', () => {
   assert.deepEqual(rules.prices, [20, 40, 65, 100])
   const tiers = [
-    ['G1', 'G2'],
-    ['B1', 'G3', 'G4'],
-    ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'T2', 'B3', 'G5'],
-    ['T1', 'T3', 'B7', 'G6'],
+    ['G1', 'G2', 'C1', 'H1', 'B8', 'A1'],
+    ['B1', 'G3', 'G4', 'P1', 'B9', 'A2'],
+    ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'T2', 'B3', 'G5', 'C2', 'H2', 'A3'],
+    ['T1', 'T3', 'B7', 'G6', 'P2', 'C3', 'H3'],
   ]
   assert.equal(Object.keys(gears).length, tiers.flat().length)
   for (const [tier, ids] of tiers.entries())
@@ -262,10 +262,10 @@ test('黄金王冠按当前持币每15金加一层，拾取即时刷新，满50�
   assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+100%　暴伤 \+500%/)
 })
 
-test('三件经济装在售，旧档只退一次下架装备，替换对应货架并保留其余锁定和售罄', () => {
+test('五件经济装在售，旧档只退一次下架装备，替换对应货架并保留其余锁定和售罄', () => {
   assert.deepEqual(
     Object.keys(gears).filter((id) => id.startsWith('B')),
-    ['B1', 'B3', 'B7'],
+    ['B1', 'B3', 'B7', 'B8', 'B9'],
   )
   const s = setup(['B3'])
   s.gold = 20

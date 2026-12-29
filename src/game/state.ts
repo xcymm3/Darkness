@@ -22,12 +22,13 @@ export const boosts = Object.fromEntries(
   ]),
 )
 export const gears = Object.fromEntries(
-  content.gear.map(([id, name, cost, desc]) => [
+  content.gear.map(([id, name, cost, desc, family]) => [
     id!,
     {
       name: name!,
       price: Number(cost),
       tier: rules.prices.findIndex((limit) => Number(cost) <= limit),
+      family: family!,
       unique: true,
       desc: desc!,
     },
@@ -507,12 +508,30 @@ export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 export const BASE_HP = 30
-export const maxHealth = (s: Run) => BASE_HP + talentStats(s).hp
+export const maxHealth = (s: Run) => BASE_HP + talentStats(s).hp + 10 * own(s, 'H1')
+export const armorPercent = (s: Run) => Math.min(40, (maxHealth(s) - BASE_HP) * 2)
+export const maskPercent = (crit: number) => Math.floor(Math.round(crit * 10000) / 1000) * 8
+export const lowBalanceReward = (gold: number) => gold < 50 ? 18 : 0
+
+// Only unlocked sockets participate. Keep single-school and vacancy scaling bounded
+// as the party grows, while the prism stays active beyond the third school.
+export function formation(s: Run) {
+  const team = s.slots.filter((x): x is Gem => !!x)
+  const colors = new Set(team.map((x) => x.t)).size
+  const pure = team.length >= 2 && colors === 1
+  const evolved = team.filter((x) => x.l >= 2).length
+  return {
+    team, colors, pure, evolved,
+    knot: pure ? Math.min(4, team.length) * 12 : 0,
+    seal: pure ? Math.min(3, evolved) * 15 : 0,
+    vacantThirds: Math.min(2, (3 * (s.slots.length - team.length)) / s.slots.length),
+  }
+}
 // Each 20 XP past Lv.4 adds 10% of the Lv.4 base, never compounded.
 export const levelPower = (level: number) => (level >= 4 ? (80 + (level - 4) * 8) / 10 : [0, 1, 2.15, 3.5][level]!)
 export function build(s: Run, g: Gem) {
-  const team = s.slots.filter((x): x is Gem => !!x)
-  const colors = new Set(team.map((x) => x.t)).size
+  const { team, colors, knot, seal, vacantThirds } = formation(s)
+  const talents = talentStats(s)
   // Rolled values use display units. Convert percentage points once at build time.
   const value = (kind: number) => g.aff.reduce((n, a) => n + (a.kind === kind ? a.v ?? 0 : 0), 0) / 100
   const penalty = (kind: number) => (g.aff.find((a) => a.kind === kind)?.p ?? 0) / 100
@@ -528,19 +547,22 @@ export function build(s: Run, g: Gem) {
   const triple = colors >= 3 ? gear('T1') : 0
   const pair = colors === 2 && s.slots[0] ? gear('T2') : 0
   const support = g.t !== s.slots[0]?.t ? pair : 0
-  const vacant = Math.min(2, 3 * (s.slots.length - team.length) / s.slots.length) * gear('G6')
+  const vacant = vacantThirds * gear('G6')
   const [atk, gap, chance, mult] = g.stats
+  const crit = hasTrait(11) ? 1 : Math.min(1,
+    chance / 100 + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1') + 0.2 * gear('C3'))
   const speed =
-    talentStats(s).speed + value(1) + value(9) * colors + 0.2 * triple + 0.6 * support +
+    talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.6 * support + seal / 100 * gear('P2') +
     0.2 * vacant + 0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
   const boost =
-    talentStats(s).damage + value(0) + value(8) * same.length + value(17) + aura +
-    0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02
+    talents.damage + value(0) + value(8) * same.length + value(17) + aura +
+    0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02 + knot / 100 * gear('P1') +
+    maskPercent(crit) / 100 * gear('C3') + (gear('H3') ? armorPercent(s) / 100 : 0)
   // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
   const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12))
-  const statusPower = 1 + value(15)
+  const statusPower = 1 + value(15) + 0.25 * gear('A2')
   const guaranteed = hasTrait(20)
-  const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4)) * (hasTrait(19) ? 2 : 1))
+  const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4) + 0.1 * gear('A1')) * (hasTrait(19) ? 2 : 1))
   const burn = 1 + gear('F1')
   const shock = Math.min(1, 0.5 * statusPower)
   const status = {
@@ -549,7 +571,7 @@ export function build(s: Run, g: Gem) {
       0.05 * statusPower * burn, Math.min(0.8, 0.5 * statusPower), shock,
       0.25 * statusPower, 30 * statusPower, 0.2 * statusPower,
     ][g.t]!,
-    cooldown: 1,
+    cooldown: gear('A3') ? 0.6 : 1,
     cap: g.t === 0 ? 3 * burn : 0,
   }
   return {
@@ -568,9 +590,10 @@ export function build(s: Run, g: Gem) {
     // 狂怒 is a bonus per 1% HP lost. Combat multiplies by the missing fraction.
     wounded: value(5) * 100, full: value(6), execute: value(7), high: value(16),
     status, statusChance, statusPower, calamity: guaranteed ? calamityBonus : 0,
-    received, leech: value(18), echoChance: value(21),
-    crit: hasTrait(11) ? 1 : Math.min(1, chance / 100 + value(2) + 0.15 * gear('G3')),
-    mult: mult / 100 + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') - value(11),
+    received: received * (1 - 0.2 * gear('H3')),
+    leech: value(18) + 0.0015 * gear('H2'), echoChance: value(21),
+    crit,
+    mult: mult / 100 + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11),
   }
 }
 export type Build = ReturnType<typeof build>

@@ -61,10 +61,24 @@ const gearCells: Record<string, number> = {
   G4: 30,
   G5: 23,
   G6: 22,
+  P1: 31,
+  P2: 17,
+  C1: 2,
+  C2: 18,
+  C3: 1,
+  H1: 13,
+  H2: 11,
+  H3: 33,
+  B8: 26,
+  B9: 28,
+  A1: 15,
+  A2: 10,
+  A3: 29,
 }
-export function gearArt(id: string, quoteGold?: number) {
+export function gearArt(id: string, quoteGold?: number, sold?: string) {
   const n = gearCells[id]!
-  const quote = quoteGold === undefined ? '' : ` data-quote-gold="${quoteGold}"`
+  const quote = (quoteGold === undefined ? '' : ` data-quote-gold="${quoteGold}"`) +
+    (sold === undefined ? '' : ` data-quote-sold="${sold}"`)
   return `<i data-gear="${id}"${quote} class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true">${inkGear(id)}</i>`
 }
 export const icon = (i: number | Gem) => gem(i, 'insignia')
@@ -103,7 +117,7 @@ function shelf(s: Run, u: Station) {
        fee = price(s, id),
        rebate = cashback(s, fee)
      return `<div class="offer rank${o.tier}" data-gear="${id}">
- ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + coin + fee + (rebate ? '<small>返' + rebate + '</small>' : '') + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + fee + (s.owned.length === 6 ? '金币，选择替换装备' : '金币，点击购买'))}
+ ${btn(gearArt(id) + '<strong><small>' + o.family + '</small>' + o.name + '</strong><span class="fee">' + coin + fee + (rebate ? '<small>返' + rebate + '</small>' : '') + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + o.family + '，' + fee + (s.owned.length === 6 ? '金币，选择替换装备' : '金币，点击购买'))}
  ${btn(lockMark(s.locks[i]!), 'hold ' + i, 'pin' + (s.locks[i] ? ' held' : ''), false, (s.locks[i] ? '解锁' : '锁定') + o.name)}
  </div>`
    })
@@ -134,9 +148,11 @@ export function waveIncome(w: WaveStats, mode?: Mode) {
     elite = Math.min(mob, w.eliteGold ?? 0),
     box = w.boxGold ?? 0,
     bonus = w.bonusGold ?? 0,
+    bag = w.items?.B8 ?? 0,
+    contract = w.items?.B9 ?? 0,
     interest = w.interest ?? 0
   // Earlier prologue reports folded the grant into total income without a separate field.
-  const unassigned = Math.max(0, w.income - mob - box - bonus - interest - oldGear)
+  const unassigned = Math.max(0, w.income - mob - box - bonus - interest - oldGear - bag - contract)
   const clear = w.clearGold ?? (tutorial ? unassigned : 0)
   const reason = tutorial ? '教学补助' : isBossWave(w.wave) ? '击败庭主' : '守波奖励'
   const reward = clear ? reason + ' +' + clear + ' 金' : ''
@@ -146,6 +162,8 @@ export function waveIncome(w: WaveStats, mode?: Mode) {
     elite && '精英奖励 +' + elite,
     box && '宝箱 +' + box,
     bonus && '遗落加倍 +' + bonus,
+    bag && gears.B8!.name + ' +' + bag,
+    contract && gears.B9!.name + ' +' + contract,
     oldGear && '旧装备 +' + oldGear,
     interest && '利息 +' + interest,
     unassigned > clear && '其他 +' + (unassigned - clear),

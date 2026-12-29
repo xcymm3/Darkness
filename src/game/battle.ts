@@ -34,6 +34,7 @@ import {
   crownStacks,
   BASE_HP,
   maxHealth,
+  lowBalanceReward,
   cfg,
   end,
   gears,
@@ -1504,6 +1505,10 @@ export class Battle {
       else {
         r.mobGold++
         if (coin.elite) r.eliteGold = (r.eliteGold ?? 0) + 1
+        // Count real monster pickups once. Chest gold, carry and equipment
+        // rewards never feed back into the bag or consume a second carry.
+        if (this.item('B8') && !this.boss && r.mobGold % 5 === 0)
+          r.items.B8 = Math.min(12, r.mobGold / 5)
       }
       if (s.carry > 0) {
         s.carry--
@@ -1528,7 +1533,7 @@ export class Battle {
   }
   income() {
     const r = this.report
-    return r.mobGold + r.boxGold + r.bonusGold
+    return r.mobGold + r.boxGold + r.bonusGold + (r.items.B8 ?? 0)
   }
   finish(profile: Profile, abandon = false) {
     const s = this.run,
@@ -1559,9 +1564,11 @@ export class Battle {
     // its own shopping money below, and only the intermediate boss leads to a shop.
     const carried = s.gold - r.income
     r.interest = !this.boss && this.item('B3') ? Math.min(40, Math.floor(carried / 5)) : 0
+    const contract = !this.boss && this.item('B9') ? lowBalanceReward(carried) : 0
+    if (contract) r.items.B9 = contract
     r.clearGold = this.practice ? 0 : this.boss ? MID_BOSS_REWARD : WAVE_REWARD
-    s.gold += r.interest + r.clearGold
-    r.income += r.interest + r.clearGold
+    s.gold += r.interest + r.clearGold + contract
+    r.income += r.interest + r.clearGold + contract
     const nextIsBoss = isBossWave(s.done + 1) || (this.practice && s.done === 2)
     s.carry = nextIsBoss ? 0 : r.missed
     if (s.guide) {

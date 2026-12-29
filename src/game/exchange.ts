@@ -1,17 +1,17 @@
 import { gears, GOLD_REWARD_COST, type Run } from './state.ts'
-import { gearStatus, statusLine } from './gear-status.ts'
+import { gearStatus, projectedGear, statusLine } from './gear-status.ts'
 import { exchangePreview, type ExchangeOffer } from './prep.ts'
 import { gearArt } from './station.ts'
 import { btn } from './icons.ts'
 
-function equipment(id: string, action: string, amount: string, s?: Run, balance?: number) {
+function equipment(id: string, action: string, amount: string, s?: Run, balance?: number, sold?: string) {
   const item = gears[id]!
   const status = s
-    ? statusLine(gearStatus(s, id, balance), action === '出售' ? '将失去 · ' : '将获得 · ')
+    ? statusLine(gearStatus(s, id, balance, sold), action === '出售' ? '将失去 · ' : '将获得 · ')
     : ''
   return `<div class="exchange-gear">
-    ${gearArt(id, balance)}
-    <div><strong><span>${action}</span>${item.name}</strong><b>${amount}</b></div>
+    ${gearArt(id, balance, sold)}
+    <div><strong><span>${action} · ${item.family}</span>${item.name}</strong><b>${amount}</b></div>
     <p>${item.desc}</p>
     ${status}
   </div>`
@@ -44,12 +44,13 @@ function choose(offer: ExchangeOffer, incoming: string) {
 function confirm(offer: ExchangeOffer, incoming: string, slot: number, s?: Run) {
   const { item, required, short, net, balance } = exchangePreview(offer, slot)
   const outgoing = equipment(item.id, '出售', `实付 ${item.paid} 金 · 售出 +${item.credit} 金`, s)
+  const projected = s && !short ? projectedGear(s, offer.id, balance, item.id) : undefined
   const retained =
-    s && !short
+    s && projected
       ? s.owned
           .flatMap(({ id }) => {
-            if (id === item.id || (id !== 'B7' && id !== 'B3')) return []
-            const after = gearStatus(s, id, balance)
+            if (id === item.id) return []
+            const after = gearStatus(projected, id)
             if (gearStatus(s, id).detail === after.detail) return []
             return [`<span>${gears[id]!.name} · ${after.detail.replace('当前', '换后')}</span>`]
           })
@@ -84,6 +85,7 @@ export function exchangeBody(offer: ExchangeOffer, slot?: number, s?: Run) {
     '原价 ' + original + ' 金' + (offer.cost < original ? ' · 折后 ' + offer.cost + ' 金' : ''),
     quote && !quote.short ? s : undefined,
     quote && !quote.short ? quote.balance : undefined,
+    quote?.item.id,
   )
   return `<section class="exchange">${slot === undefined ? choose(offer, incoming) : confirm(offer, incoming, slot, s)}</section>`
 }

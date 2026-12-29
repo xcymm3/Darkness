@@ -5,7 +5,7 @@ import { start, empty, make } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
 
 test('固定路径打满二十波，十次强化和含开局的二十次战备，首通只计一次', () => {
-  const r = play(1205)
+  const r = play(3109)
   assert.equal(r.end, '胜利')
   assert.equal(r.reward, 130)
   assert.equal(r.waves.length, 20)

@@ -142,17 +142,16 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     const item = gears[id]!,
       owned = s?.owned.find((o) => o.id === id)
     const balance = data.quoteGold === undefined ? undefined : Number(data.quoteGold)
-    const effect = s ? statusLine(gearStatus(s, id, balance), owned ? '' : '购入后 · ') : ''
+    const effect = s ? statusLine(gearStatus(s, id, balance, data.quoteSold), owned ? '' : '购入后 · ') : ''
     const cost = s ? price(s, id) : item.price
     const rebate = s && !owned ? cashback(s, cost) : 0
     const offer = rebate
       ? `首购需 ${cost} 金 · 立即返 ${rebate} 金 · 实付 ${cost - rebate} 金`
       : '售价 ' + cost + ' 金'
-    const family = id.startsWith('F') ? elements[Number(id[1]) - 1] + '系'
-      : id.startsWith('T') ? '阵容' : id.startsWith('B') ? '经济' : '通用'
+    const family = item.family + (id.startsWith('F') ? ' · ' + elements[Number(id[1]) - 1] + '系' : '')
     const cash = owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : offer
     return `<div class="read-card read-gear">
-      ${heading(gearArt(id), item.name, family + '装备 · 唯一' + (owned ? ' · 已装备' : ''))}
+      ${heading(gearArt(id), item.name, family + ' · 唯一' + (owned ? ' · 已装备' : ''))}
       <div class="read-effect">${gearEffects(item.desc)}</div>
       ${effect}
       <div class="read-coins">${starCoin}${cash}</div>

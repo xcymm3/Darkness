@@ -79,9 +79,9 @@
 }
 .station .shelf .offer .product {
   display: grid;
-  grid-template-columns: 53% minmax(0, 1fr);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 6% 2%;
+  grid-template-columns: 49% minmax(0, 1fr);
+  grid-template-rows: 54% minmax(0, 1fr);
+  gap: 4% 2%;
   padding: 0;
   justify-items: center;
 }
@@ -99,6 +99,15 @@
 .station .shelf .product strong {
   letter-spacing: 0.025em;
   align-self: end;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+.station .shelf .product strong small {
+  display: block;
+  color: #9ed3c9;
+  font-size: max(9px, .74em);
+  margin-bottom: .16em;
+  font-weight: 600;
 }
 .station .shelf .product .fee {
   align-self: start;
@@ -110,6 +119,18 @@
 .station .shelf .product .fee small {
   color: #9ed3c9;
   font-size: max(9px, 0.68em);
+}
+@container (max-width: 108px) {
+  .station .shelf .offer .product {
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+  .station .shelf .product strong {
+    letter-spacing: 0;
+  }
+  .station .shelf .product .fee {
+    row-gap: 0;
+    line-height: 1;
+  }
 }
 .station .shelf .product.poor .fee,
 .station .shelf .pin.held {
@@ -198,13 +219,11 @@
   text-wrap: balance;
 }
 
-/* 非战备界面继续使用原图集。 */
-.gear-art > .gear-ink {
-  display: none;
-}
-.station .gear-art:has(> .gear-ink) {
+/* 商品、换装报价与角色页使用相同墨绘，图集作为旧客户端的后备。 */
+.gear-art:has(> .gear-ink) {
   background-image: none;
 }
+.gear-art > .gear-ink,
 .station .gear-art > svg.gear-ink:not(.insignia) {
   display: block;
   width: 100%;
