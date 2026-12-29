@@ -44,7 +44,8 @@ const specifications: Specification[][] = [
 ]
 
 // The level and XP were committed when the materials were consumed. Only
-// Lv.1 opens this choice, even when a single feeding has already crossed Lv.3.
+// Lv.2 previews the selected route up to the actual level already reached,
+// without guessing which of the following Lv.3 traits will be chosen.
 // Replace the slot before building stats so a new party trait or familiar
 // actually contributes to the preview. Bench gems are shown in isolation.
 export function compareEvolution(s: Run, g: Gem, index: number) {
@@ -73,8 +74,49 @@ export function compareEvolution(s: Run, g: Gem, index: number) {
     rows.push(['暴击率', display(current.crit * 100) + '%', display(next.crit * 100) + '%'])
   if (current.mult !== next.mult)
     rows.push(['暴击伤害', display(current.mult * 100) + '%', display(next.mult * 100) + '%'])
-  return { before, after, equipped, choice, name: branch(g).paths[index]!.name, rows }
+  return { before, after, equipped, choice, name: branch(g).paths[index]!.name, rows, effect: effects[g.t]![g.quality]![index]! }
 }
 function display(value: number) {
   return String(Number(value.toFixed(2)))
 }
+
+// Always-visible mechanical changes. The comparison table above covers exact
+// totals, including the paired trait, equipped party and permanent gear.
+const effects = [
+  [
+    ['同时发射 3 枚火弹，分击附近目标', '火弹追踪并重新索敌，伤害 +65%'],
+    ['爆炸击杀的每个目标都会再次引爆', '每轮连发 2 枚火球，命中各爆炸一次'],
+    ['落点从 5 处增至 9 处，余火追加伤害', '每轮仍落下 5 颗火球，攻击间隔缩短 35%'],
+    ['每轮陨日从 1 颗增至 2 颗，各留下余烬', '余烬变为 3 道扩散火环，最远波及 136'],
+  ],
+  [
+    ['环绕冰球从 2 枚增至 6 枚', '改为掷出冰刃，飞出和返回各攻击一次'],
+    ['对已冻结目标的倍率从 1.65 倍升至 4 倍', '每轮连续释放 2 次冰霜新星'],
+    ['范围从 120 扩至 152，外圈冰击更强', '保留三段降雪，攻击间隔缩短 35%'],
+    ['冰域每击伤害 +75%，范围不变', '每轮连续释放 2 次永冻领域'],
+  ],
+  [
+    ['每轮激光从 1 击增至 3 击，可重复命中', '改为射程 250 的光束，贯穿沿途所有敌人'],
+    ['每击杀一个目标，返还 1 次弹射', '最多连锁 6 个目标，攻击间隔缩短 35%'],
+    ['每轮落雷从 5 道增至 10 道', '改为连续 5 道贯穿光束，每道重新瞄准'],
+    ['每轮优先轰击高生命目标，落雷增至 18 道', '保留 9 道落雷，每击伤害 +75%'],
+  ],
+  [
+    ['每轮从 1 瓶增至 3 瓶，各留下毒池', '毒素可在同一目标身上反复叠加'],
+    ['毒池半径从 52 逐渐扩张至 87', '每轮连续投放 2 片腐蚀毒池'],
+    ['保留死亡传染，攻击间隔缩短 35%', '改为叠加毒素，叠满 5 层引爆'],
+    ['每轮连续散播 2 次瘟疫', '保留死亡毒池，每击伤害 +75%'],
+  ],
+  [
+    ['每轮追踪风刃从 1 枚增至 3 枚', '移动留下风阵，蓄满追加 6 枚追踪风刃'],
+    ['每轮从 1 道龙卷增至 2 道', '龙卷数量不变，攻击间隔缩短 35%'],
+    ['保留击退，护盾可拦截敌方弹幕', '保留范围击退，伤害 +75%'],
+    ['保留 3 道追踪旋风，攻击间隔缩短 35%', '保留 3 道追踪旋风，每击伤害 +75%'],
+  ],
+  [
+    ['召唤 3 只黑猫齐射，每只造成 55% 伤害', '黑猫数量不变，攻击间隔缩短 35%'],
+    ['扑击追加冲击波，击杀后立即再扑击', '每轮魔狼连续扑击 2 次'],
+    ['暗羽爆开后最多分裂出 4 枚飞羽', '保留范围羽击，攻击间隔缩短 35%'],
+    ['重斩追加目标最大生命 8% 的伤害，首领有上限', '每轮连续挥剑 2 次，优先追击高生命目标'],
+  ],
+]

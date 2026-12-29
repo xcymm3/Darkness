@@ -105,7 +105,7 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
       if (!g || !targets.length) continue
       const base = targets.find((x) => x.l === 1) ?? targets.find((x) => x.l < 4) ?? targets[0]!
       merge(s, base.id, [g.id])
-      if (s.evolution) evolve(s, 0)
+      while (s.evolution) evolve(s, 0)
     }
     for (let i = 0; !policy && i < s.stock.length; i++) {
       const id = s.stock[i]
@@ -138,7 +138,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       const g = make(s, t, { quality: 0 })
       g.l = 3
       g.evolution = 0
-      g.aff = [0, 1].map((kind) => ({ kind, q: 0, bind: -1 }))
+      g.aff = [0, 1, 2].map((kind) => ({ kind, q: 0, bind: -1 }))
       syncForm(g)
       return g
     })

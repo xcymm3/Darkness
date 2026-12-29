@@ -65,9 +65,17 @@ test('所有 24 种初始形态和 48 个进化分支可在战斗造成伤害，
           evolve(s, evolution)
           assert.equal(g.aff[1], a)
           const name = skill(g)
-          for (const l of [3, 4]) {
-            g.l = l
-            syncForm(g)
+          for (const n of [6, 18]) {
+            s.tray = seq(n).map(() => make(s, t))
+            merge(s, g.id, s.tray.map((part) => part.id))
+            if (n === 6) {
+              assert.equal(s.evolution!.choices.length, 3)
+              evolve(s, (t + quality + evolution) % 3)
+            }
+            assert.equal(g.l, n === 6 ? 3 : 4)
+            assert.equal(g.evolution, evolution)
+            assert.equal(g.aff.length, 3)
+            assert.equal(s.evolution, undefined)
             assert.equal(skill(g), name)
           }
         }
@@ -120,9 +128,15 @@ test('跨级吞噬允许部分投入、批量混用，超额经验和进化选�
   assert.throws(() => evolve(stored, 2))
   const choice = stored.evolution!.choices[1]
   evolve(stored, 1)
-  assert.throws(() => evolve(stored, 0))
   const g = stored.slots[0]!
   assert.deepEqual(g.aff, [original, choice])
+  assert.equal(stored.evolution!.choices.length, 3)
+  const third = stored.evolution!.choices[2]
+  assert.throws(() => depart(stored))
+  assert.throws(() => evolve(stored, 3))
+  evolve(stored, 2)
+  assert.deepEqual(g.aff, [original, choice, third])
+  assert.throws(() => evolve(stored, 0))
   assert.equal(skill(g), '追踪火弹')
   assert.ok(g.lock)
   assert.equal(validate({ ...empty(), active: stored }).active!.evolution, undefined)
@@ -148,7 +162,7 @@ test('经验损耗、自动填充与满级增幅不产生二次进化', () => {
     assert.equal(selected.length, n)
     assert.ok(selected.every((id) => id > 4))
     merge(s, base.id, selected)
-    if (n === 2) evolve(s, 0)
+    if (n === 2 || n === 6) evolve(s, 0)
   }
   const before = build(s, base)
   s.tray = seq(21).map(() => make(s, 0))
@@ -161,7 +175,7 @@ test('经验损耗、自动填充与满级增幅不产生二次进化', () => {
   assert.match(progress(base), /10%.*1\/10/)
   assert.equal(s.evolution, undefined)
   assert.ok(Math.abs(build(s, base).base / before.base - 1.1) < 1e-6)
-  assert.equal(base.aff.length, 2)
+  assert.equal(base.aff.length, 3)
 })
 test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个品质', () => {
   for (const evolution of [-1, 1]) {

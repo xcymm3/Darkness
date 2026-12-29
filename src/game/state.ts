@@ -45,6 +45,7 @@ export type Gem = {
   quality: number
   xp: number
   evolution: number
+  legacyPair?: true // Lv.3 or 4 already completed before the third trait was introduced.
   advanced?: boolean
   id: number
   t: number
@@ -186,9 +187,9 @@ export type Payline = {
   coins: number
 }
 export type Run = {
-  elementVersion: 2
+  elementVersion: 2 | 3
   feeding?: { base: number; parts: number[] }
-  evolution?: { id: number; choices: [Trait, Trait] }
+  evolution?: { id: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
   difficulty: number
   mode: Mode
   guide?: { version?: 2; cursor: number; bench: [number, number, number, ...number[]] }
@@ -244,6 +245,7 @@ export function rand(s: Run, key: string, n = 100) {
             'prize',
             'quality',
             'elite',
+            'thirdTrait',
           ].indexOf(key),
       )
   if (!x) x = 12345
@@ -268,7 +270,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
   if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0)) throw Error('难度无效')
   return {
     mode,
-    elementVersion: 2,
+    elementVersion: 3,
     difficulty,
     ...(mode === 'prologue' ? { guide: { version: 2 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -435,8 +437,15 @@ export function end(p: Profile, result: Report['end'], at: number) {
   p.ending = true
 }
 export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
-  const q = traitRoll(rand(s, key))
-  const pool = traitPool[q]!.filter((k) => !exclude.includes(k))
+  // Two existing traits and the preceding cards can exhaust the three epic
+  // kinds. Reroll only unavailable tiers, preserving the remaining odds.
+  if (exclude.length && !traitPool.some((p) => p.some((k) => !exclude.includes(k))))
+    throw Error('没有可选词条')
+  let q, pool
+  do {
+    q = traitRoll(rand(s, key))
+    pool = traitPool[q]!.filter((k) => !exclude.includes(k))
+  } while (!pool.length)
   const kind = pool[rand(s, key, pool.length)]!
   return { bind: kind === 4 ? -2 : -1, q, kind }
 }
@@ -470,6 +479,7 @@ export function familiarBonus(s: Run) {
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
+export const levelPower = (level: number) => [0, 1, 2.15, 3.5, 8][level]!
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
@@ -509,7 +519,7 @@ export function build(s: Run, g: Gem) {
       (mode === 'heavy' ? 1.75 : mode === 'hunt' ? 1.65 : 1) *
       (count(10) ? 2.8 : 1) *
       (g.t === 5 && gear('F6') ? 1 + familiarBonus(s).percent / 100 : 1) *
-      [0, 1, 2.15, 3.5, 8][g.l]! *
+      levelPower(g.l) *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
     interval:

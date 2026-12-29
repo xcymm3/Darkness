@@ -352,7 +352,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'result':
       return [
         '核对进化结果',
-        '主体留在出战位，保留原词条并新增攻速。三级、四级只提升数值，满级后每 10 点经验再增伤 5%。',
+        '主体留在出战位，保留原词条并新增攻速。三级从三个新词条中选一个，四级提升数值，满级后每 10 点经验再增伤 5%。',
       ]
     default:
       return ['', '']

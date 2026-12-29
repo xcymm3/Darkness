@@ -1,0 +1,62 @@
+.imprint .lineage {max-width:34%;line-height:1.5;text-align:left}
+.imprint .lineage b {font-size:max(12px,2.42dvmin);color:var(--glow)}
+.imprint .lineage .trait-mark {margin-right:.22em}
+.imprint .power-step {
+  position:absolute;
+  top:23%;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.6em;
+  color:#ffcb8f;
+  font-size:max(12px,2.77dvmin)
+}
+.imprint .power-step .leaf-rule { width:10dvmin;height:1.4dvmin }
+.imprint .seals {
+  position:absolute;
+  inset:31% 0 max(11%,calc(8% + var(--safe-bottom)));
+  width:min(148dvmin,94%,calc(100% - var(--safe-left) - var(--safe-right)));
+  margin:auto;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:100%;
+  gap:3%;
+}
+.imprint .seals article {
+  grid-template-rows:44% 7% 11% 3% 19% 14%;
+  animation:germinate .5s ease-out both;
+}
+.imprint .seals article:nth-child(2) {animation-delay:.12s}
+.imprint .seals article:nth-child(3) {animation-delay:.24s}
+.imprint .carving {
+  width:auto;
+  height:100%;
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  position:relative;
+  color:var(--glow);
+  background:radial-gradient(closest-side,var(--lit),transparent 96%);
+  transition:transform .3s ease;
+}
+.imprint .carving .constellation {position:absolute;inset:0;width:100%;height:100%}
+.imprint .carving .trait-mark {width:40%;height:40%;filter:drop-shadow(0 0 1dvmin var(--lit))}
+.imprint small {font-size:max(11px,2.33dvmin);color:var(--glow);letter-spacing:.14em}
+.imprint article h2 {font-size:min(4.6dvmin,4.12dvmax);padding-left:.1em;letter-spacing:.1em}
+.imprint article .leaf-rule {color:var(--glow);width:67%}
+.imprint article p {font-size:max(12px,min(3dvmin,2.24dvmax));line-height:1.2;text-align:center;text-wrap:balance}
+.imprint article p b {color:var(--glow)}
+.imprint article .swipe {width:75%}
+@media (prefers-reduced-motion:no-preference) {
+  .imprint .constellation circle {animation:starlight 16s linear infinite}
+  .imprint .seals article:hover .carving {transform:translateY(-.5dvmin) scale(1.06)}
+}
+@keyframes starlight {to{stroke-dashoffset:-96}}
+@media (max-height:440px),(max-width:440px) {
+  .imprint .lineage {font-size:10px}
+  .imprint .seals article {grid-template-rows:38% 9% 12% 3% 21% 17%}
+}
+@media (prefers-reduced-motion:reduce) {
+  .imprint .seals article {animation:none}
+}

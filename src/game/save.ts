@@ -51,8 +51,10 @@ function storedTrait(a: Trait) {
   return !!a && Number.isInteger(a.q) && validTrait(a)
 }
 
-function validGrowth(g: Gem, pending: boolean) {
-  const evolved = g.l > 1 && !pending
+function validGrowth(g: Gem, pending: number) {
+  // XP is already committed while the player chooses the missing milestone.
+  const evolved = g.l > 1 && pending !== 2
+  const third = g.l >= 3 && !pending && !g.legacyPair
   if (
     !Number.isInteger(g.t) ||
     !elements[g.t] ||
@@ -62,9 +64,10 @@ function validGrowth(g: Gem, pending: boolean) {
     g.xp < 0 ||
     (g.l < 4 && g.xp >= costFor(g.l)) ||
     typeof g.lock !== 'boolean' ||
+    (g.legacyPair !== undefined && (g.legacyPair !== true || g.l < 3 || pending !== 0)) ||
     !(evolved ? [0, 1] : [-1]).includes(g.evolution) ||
     !Array.isArray(g.aff) ||
-    g.aff.length !== 1 + Number(evolved) ||
+    g.aff.length !== 1 + Number(evolved) + Number(third) ||
     ![...g.aff].every(storedTrait) ||
     new Set(g.aff.map((a) => a.kind)).size !== g.aff.length ||
     !Array.isArray(g.stats) ||
@@ -84,29 +87,40 @@ function validateElements(s: Run) {
     throw Error('元素编号异常，原数据已保留。')
   const seen = new Set<number>()
   const pending = s.evolution
+  if (
+    pending !== undefined &&
+    (!pending ||
+      s.phase !== 'prep' ||
+      !Array.isArray(pending.choices) ||
+      ![2, 3].includes(pending.choices.length) ||
+      (pending.choices.length === 3 && (s.guide || s.elementVersion === 2)) ||
+      ![...pending.choices].every(storedTrait))
+  )
+    throw Error('进化选项异常，已保留存档。')
   let owner: Gem | undefined
   for (const g of [...s.slots, ...s.bag, ...s.tray]) {
     if (g === null) continue
     if (!g || !Number.isSafeInteger(g.id) || g.id < 1 || g.id > s.serial || seen.has(g.id))
       throw Error('元素编号异常，原数据已保留。')
     seen.add(g.id)
-    if (!validGrowth(g, pending?.id === g.id)) throw Error('元素成长记录异常，已保留存档。')
-    if (pending?.id === g.id) owner = g
+    const milestone = pending?.id === g.id ? pending.choices.length : 0
+    // Already completed Lv.3/4 gems keep their original build and combat
+    // checkpoint. A v2 run still choosing its route receives both choices.
+    if (s.elementVersion === 2 && g.l >= 3 && !milestone) g.legacyPair = true
+    if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
+    if (milestone) owner = g
   }
   if ((!seen.size && !opening) || (s.phase === 'fight' && !s.slots.some(Boolean)))
     throw Error('元素记录异常，原数据已保留。')
   if (
-    pending !== undefined &&
-    (!pending ||
-      s.phase !== 'prep' ||
-      !owner ||
-      owner.l < 2 ||
-      !Array.isArray(pending.choices) ||
-      pending.choices.length !== 2 ||
-      ![...pending.choices].every(storedTrait) ||
-      new Set([...owner.aff, ...pending.choices].map((a) => a.kind)).size !== 3)
+    pending &&
+    (!owner ||
+      owner.l < pending.choices.length ||
+      new Set([...owner.aff, ...pending.choices].map((a) => a.kind)).size !==
+        owner.aff.length + pending.choices.length)
   )
     throw Error('进化选项异常，已保留存档。')
+  s.elementVersion = 3
 }
 
 export function validate(p: Profile) {
@@ -155,7 +169,7 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     // Old active runs are read only. Settlement is an explicit player choice.
     if (s.elementVersion === undefined) return p
-    if (s.elementVersion !== 2) throw Error('未知元素版本，已保留存档。')
+    if (s.elementVersion !== 2 && s.elementVersion !== 3) throw Error('未知元素版本，已保留存档。')
     if (
       !['prep', 'fight', 'choose'].includes(s.phase) ||
       s.owned.length > 6 ||

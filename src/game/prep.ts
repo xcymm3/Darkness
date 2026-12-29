@@ -404,6 +404,16 @@ export function canMerge(s: Run, base: Gem, parts: Gem[]) {
     parts.every((g) => eligible(s, base, g))
   )
 }
+// Roll once at the milestone, never from the preview or a restored save.
+function offerThirdTrait(s: Run, g: Gem) {
+  const exclude = g.aff.map((a) => a.kind)
+  const draw = () => {
+    const a = trait(s, exclude, 'thirdTrait')
+    exclude.push(a.kind)
+    return a
+  }
+  s.evolution = { id: g.id, choices: [draw(), draw(), draw()] }
+}
 export function merge(s: Run, id: number, ids: number[]) {
   const base = find(s, id)
   const parts = ids.map((id) => {
@@ -429,6 +439,8 @@ export function merge(s: Run, id: number, ids: number[]) {
           ]
         : [first, second],
     }
+  } else if (base.l === 2 && next.l >= 3) {
+    offerThirdTrait(s, base)
   }
   Object.assign(base, next)
   s.bag = s.bag.map((g) => (g && parts.includes(g) ? null : g))
@@ -440,13 +452,24 @@ export function merge(s: Run, id: number, ids: number[]) {
 }
 export function evolve(s: Run, index: number) {
   const pending = s.evolution
-  check(s.phase === 'prep' && pending && (index === 0 || index === 1))
+  check(
+    s.phase === 'prep' && pending && Number.isInteger(index) && index >= 0 && index < pending.choices.length,
+  )
   const g = find(s, pending.id)
+  if (pending.choices.length === 3) {
+    check(g && g.l >= 3 && g.evolution >= 0 && g.aff.length === 2)
+    g.aff.push(pending.choices[index]!)
+    delete s.evolution
+    return
+  }
   check(g && g.l >= 2 && g.evolution === -1 && g.aff.length === 1)
   g.evolution = index
-  g.aff.push(pending.choices[index])
+  g.aff.push(pending.choices[index]!)
   syncForm(g)
-  delete s.evolution
+  // A single feeding may cross both milestones. The new choices must
+  // exclude the trait just selected alongside the Lv.2 route.
+  if (g.l >= 3) offerThirdTrait(s, g)
+  else delete s.evolution
 }
 export function equip(s: Run, id: number, slot: number) {
   const e = find(s, id)

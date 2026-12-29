@@ -43,7 +43,7 @@
   opacity:.74;
 }
 .ancestor::before { top:1%;height:20%; transform:rotate(180deg) }
-.ancestor::after { bottom:0; height:40% }
+.ancestor::after { bottom:0; height:25% }
 .ancestor .branch-orbit {
   position:absolute;
   top:21%;
@@ -65,6 +65,29 @@
   font-size:min(3.12dvmin,2.42dvmax);
   text-wrap:balance;
 }
+.ancestor strong span {
+  display:block;
+  color:#a2c0be;
+  margin-top:.64em;
+  font-size:max(10px,.77em);
+}
+.evolution .route-effect {
+  width:96%;
+  text-align:center;
+  color:#cee0d8;
+  font-size:max(11px,min(2.8dvmin,2.16dvmax));
+  line-height:1.24;
+  text-wrap:balance;
+}
+.route-effect b {color:#ffb876}
+.next-imprint {
+  position:absolute;
+  bottom:max(2%,var(--safe-bottom));
+  width:100%;
+  color:#ffbc7b;
+  font-size:max(11px,2.45dvmin)
+}
+.evolution:has(.compare[open]) .next-imprint {display:none}
 .ancestor.q0 { --glow:var(--bone) }
 .evo-options {
   position:absolute;
@@ -77,7 +100,7 @@
   width:min(142dvmin,95%,calc(100% - var(--safe-left) - var(--safe-right)));
 }
 .evolution article {
-  grid-template-rows:57% 10% 3.5% 14% 11%;
+  grid-template-rows:43% 10% 12.5% 3% 14% 12%;
   animation:germinate .54s .12s ease-out both;
 }
 .evolution article + article {animation-delay:.26s}
@@ -149,7 +172,7 @@
   .evolution .lineage { line-height:1.24; font-size:10px }
   .evolution .lineage b { font-size:12px }
   .evo-options {width:min(154dvmin,95%,calc(100% - var(--safe-left) - var(--safe-right)));gap:17%}
-  .evolution article { grid-template-rows:55% 10% 4% 14% 14% }
+  .evolution article { grid-template-rows:38% 10% 15% 3% 16% 14% }
   .evo-trait {font-size:max(11px,min(3.3dvmin,2.35dvmax))}
   .evolution .compare summary {min-height:34px}
 }

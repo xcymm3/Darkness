@@ -126,7 +126,10 @@ test('落地主体直升三级可恢复，旧存档补空槽，跨容器重复�
   assert.equal(s.tray[0]?.l, 3)
   const restored = validate({ ...empty(), active: structuredClone(s) }).active!
   assert.equal(restored.phase, 'prep')
+  assert.throws(() => collect(restored, id))
+  evolve(restored, 2)
   collect(restored, id)
+  assert.equal(restored.bag[0]!.aff.length, 3)
   assert.equal(restored.bag[0]!.route, -1)
   restored.tray.push(restored.bag[0]!)
   assert.throws(() => validate({ ...empty(), active: restored }))

@@ -118,7 +118,7 @@ test('出战和锁定材料无法手动或自动喂入，安全填充不碰地�
   assert.equal(s.tray.length, 1)
 })
 
-test('三种目标均仅预选，跨级后仍选一次进化，满级按下一个增幅填充', () => {
+test('三种目标均仅预选，跨级后依次选择进化和词条，满级按下一个增幅填充', () => {
   const s = setup(36),
     base = s.slots[0]!
   feedOne(s, base.id)
@@ -139,10 +139,16 @@ test('三种目标均仅预选，跨级后仍选一次进化，满级按下一�
   fillDraft(s, 'max')
   const resumed = reload(s)
   assert.match(new Panel().home({ ...empty(), active: resumed }), /核对吞噬/)
+  assert.match(feedPanel(resumed).body, /Lv\.2.*进化.*Lv\.3.*新词条/)
   assert.equal(confirmFeed(resumed, base.id, resumed.feeding!.parts), 26)
   assert.equal(resumed.slots[0]!.l, 4)
   evolve(resumed, 0)
+  assert.equal(resumed.evolution!.choices.length, 3)
+  assert.throws(() => feedOne(resumed, resumed.bag[26]!.id))
+  assert.deepEqual(reload(resumed).feeding, { base: base.id, parts: [] })
+  evolve(resumed, 2)
   const maxed = resumed.slots[0]!
+  assert.equal(maxed.aff.length, 3)
   assert.doesNotMatch(fillPanel(resumed), /升至 Lv.4/)
   assert.equal(fill(resumed, maxed, [], 'max').length, 0)
   feedOne(resumed, resumed.bag[26]!.id)

@@ -2,10 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../../src/game/battle.ts'
 import { boosts, make, start } from '../../src/game/state.ts'
-import { choose, merge } from '../../src/game/prep.ts'
+import { choose, evolve, merge } from '../../src/game/prep.ts'
 import { branch, traitText } from '../../src/game/growth.ts'
 import { evolutionPage, Panel } from '../../src/game/pages.ts'
 import { tarotInk } from '../../src/game/ink-tarot.ts'
+import { compareEvolution } from '../../src/game/evolution.ts'
+import { cardMark } from '../../src/game/eclipse-art.ts'
+import { gem } from '../../src/game/icons.ts'
 import { routeInk } from '../../src/game/ink-routes.ts'
 
 test('20 种强化按实际候选顺序绘制，浅底金卡保留流派、完整效果和选择指令', () => {
@@ -26,7 +29,9 @@ test('20 种强化按实际候选顺序绘制，浅底金卡保留流派、完�
     const card = html.slice(html.indexOf('<article'), html.indexOf('</article>'))
     assert.ok(card.includes(tarotInk(id)))
     assert.ok(card.includes(entry.name) && card.includes(entry.family) && card.includes(entry.desc))
+    assert.ok(card.includes('class="omen-frame"') && card.includes('class="suit"'))
     assert.equal(card.includes('class="flare"'), entry.gold)
+    assert.ok(card.split('<p class=')[1]!.split('</p>')[0]!.replace(/<[^>]*>/g, '').endsWith(entry.desc))
     assert.deepEqual(s, old)
     choose(old, id)
     assert.deepEqual(old.cards, [id])
@@ -58,6 +63,10 @@ test('48 条路线各有独立符印，数值对比、进化方向与新增词�
         scenes.add(seal!)
         const article = articles[i]!
         assert.ok(article.includes(ink) && article.includes('攻击间隔'))
+        const summary = article.split('<p class="route-effect">')[1]!.split('</p>')[0]!.replace(/<[^>]*>/g, '')
+        assert.equal(summary, compareEvolution(s, base, i).effect)
+        assert.doesNotMatch(summary, /undefined|NaN/)
+        assert.ok(summary.length >= 10)
         assert.ok(article.includes(branch(base).paths[i]!.name))
         assert.ok(article.includes(traitText(s.evolution!.choices[i]!)))
         assert.ok(article.includes(`data-do="evolve ${i}"`))
@@ -65,4 +74,45 @@ test('48 条路线各有独立符印，数值对比、进化方向与新增词�
     }
   }
   assert.equal(scenes.size, 48)
+})
+
+test('三级铭刻页只展示共同的数值成长和三条可选词条，读取页面不消耗随机数', () => {
+  const s = start(91)
+  const g = s.slots[0] = make(s, 0, { quality: 2 })
+  const parts = Array.from({ length: 8 }, () => make(s, 1))
+  s.bag.splice(0, parts.length, ...parts)
+  merge(s, g.id, parts.map(part => part.id))
+  assert.match(evolutionPage(s), /再选第三条词条/)
+  evolve(s, 0)
+  const before = structuredClone(s)
+  const html = evolutionPage(s)
+  assert.match(html, /流星火雨 Lv.2 → Lv.3/)
+  assert.match(html, /2.15 → 3.5 倍/)
+  assert.doesNotMatch(html, /骤雨|undefined|NaN/)
+  assert.equal(html.match(/data-do="evolve /g)?.length, 3)
+  for (const [index, option] of s.evolution!.choices.entries()) {
+    assert.ok(html.includes('data-do="evolve ' + index + '"'))
+    assert.ok(html.includes(traitText(option)))
+    assert.ok(html.includes('data-trait="' + option.kind + '"'))
+  }
+  assert.deepEqual(s, before)
+  evolve(s, 2)
+  const equipped = new Panel().prep(s).split('class="team')[1]!
+  for (const a of g.aff) assert.ok(equipped.includes('data-trait="' + a.kind + '"'))
+})
+
+test('六系的牌面与所有技能图标使用同一系的动效层，非元素图标不播放', () => {
+  const s = start(240)
+  for (let t = 0; t < 6; t++) {
+    const motion = 'essence-' + t
+    assert.ok(cardMark(t).includes(motion))
+    for (let quality = 0; quality < 4; quality++) {
+      const g = make(s, t, { quality })
+      for (const evolution of [-1, 0, 1]) {
+        g.evolution = evolution
+        assert.ok(gem(g).includes(motion))
+      }
+    }
+  }
+  for (const t of [6, 7, 8, 9, 10]) assert.doesNotMatch(gem(t), /essence-/)
 })

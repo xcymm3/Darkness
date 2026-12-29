@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { crystals, empty, end, make, skill, start, type Run } from '../../src/game/state.ts'
-import { evolve, merge } from '../../src/game/prep.ts'
+import { crystals, empty, end, make, skill, start, seq, type Run } from '../../src/game/state.ts'
+import { depart, evolve, merge, spin } from '../../src/game/prep.ts'
 import { openStore, validate, verifyWrite } from '../../src/game/save.ts'
 
 function pendingRun() {
@@ -50,10 +50,90 @@ test('同一枚主体的词条和分支随存档保留，拒绝残缺、错位�
   assert.equal(make(restored, 4).id, 4)
 })
 
+function feed(run: Run, amount: number) {
+  run.tray = seq(amount).map(() => make(run, 4))
+  merge(run, run.slots[0]!.id, run.tray.map((g) => g.id))
+}
+
+test('三级三选一排除已有和重复词条，读档不能重抽、越过选择或改变技能方向', () => {
+  const active = pendingRun()
+  evolve(active, 1)
+  feed(active, 6)
+  const owner = active.slots[0]!
+  const choices = active.evolution!.choices
+  assert.equal(choices.length, 3)
+  assert.equal(new Set([...owner.aff, ...choices].map((a) => a.kind)).size, 5)
+  assert.throws(() => depart(active))
+  assert.throws(() => spin(active))
+  for (const index of [-1, 0.5, NaN, 3]) assert.throws(() => evolve(active, index))
+  for (const index of [0, 1, 2]) {
+    const restored = validate(structuredClone({ ...empty(), active })).active!
+    assert.deepEqual(restored, active)
+    evolve(restored, index)
+    assert.deepEqual(restored.slots[0], { ...owner, aff: [...owner.aff, choices[index]] })
+    assert.equal(restored.evolution, undefined)
+    assert.deepEqual(restored.rng, active.rng)
+    depart(restored)
+    validate({ ...empty(), active: restored })
+  }
+  for (const corrupt of [
+    (s: Run) => { delete s.evolution },
+    (s: Run) => { s.evolution!.choices.pop() },
+    (s: Run) => { s.evolution!.choices[2] = owner.aff[1]! },
+    (s: Run) => { s.evolution!.choices[2] = choices[0] },
+    (s: Run) => { s.slots[0]!.l = 2 },
+    (s: Run) => { s.slots[0]!.aff.push(choices[0]) },
+  ]) {
+    const bad = structuredClone(active)
+    corrupt(bad)
+    assert.throws(() => validate({ ...empty(), active: bad }), /进化|成长/)
+  }
+})
+
+test('史诗池耗尽后重抽可用档位，三选一不推进其他升级和掉落随机序列', () => {
+  const active = pendingRun()
+  evolve(active, 0)
+  active.slots[0]!.aff = [10, 11].map((kind) => ({ kind, q: 2, bind: -1 }))
+  active.tray = seq(6).map(() => make(active, 5))
+  // With this state the first two cards roll epic, but only one epic remains.
+  active.rng.thirdTrait = 222
+  const before = { ...active.rng }
+  merge(active, 1, active.tray.map((g) => g.id))
+  assert.deepEqual(active.rng, { ...before, thirdTrait: active.rng.thirdTrait })
+  assert.notEqual(active.rng.thirdTrait, before.thirdTrait)
+  assert.equal(active.evolution!.choices[0].kind, 12)
+  assert.ok(active.evolution!.choices.slice(1).every((a) => a.q < 2))
+  validate({ ...empty(), active })
+})
+
+test('旧档已成型的三级元素保留双词条，仍在选择路线的跨级元素补选第三条', () => {
+  const old = pendingRun()
+  old.elementVersion = 2
+  old.slots[0]!.l = 3
+  const interrupted = validate(structuredClone({ ...empty(), active: old })).active!
+  evolve(interrupted, 1)
+  assert.equal(interrupted.evolution!.choices.length, 3)
+  evolve(interrupted, 0)
+  assert.equal(interrupted.slots[0]!.aff.length, 3)
+  const completed = pendingRun()
+  evolve(completed, 1)
+  completed.elementVersion = 2
+  completed.slots[0]!.l = 3
+  const restored = validate(structuredClone({ ...empty(), active: completed })).active!
+  assert.equal(restored.elementVersion, 3)
+  assert.deepEqual(restored.slots[0]!.aff, completed.slots[0]!.aff)
+  assert.deepEqual(restored.rng, completed.rng)
+  feed(restored, 18)
+  assert.equal(restored.slots[0]!.l, 4)
+  assert.equal(restored.evolution, undefined)
+  assert.deepEqual(validate(structuredClone({ ...empty(), active: restored })).active, restored)
+})
+
 test('新档拒绝元素编号回退、跨容器重号、未声明形态或与品质分支冲突的形态', () => {
   const active = pendingRun()
   evolve(active, 1)
-  active.slots[0]!.l = 4
+  feed(active, 24)
+  evolve(active, 2)
   const snapshot = validate(structuredClone({ ...empty(), active }))
   // The surviving ID is 1, but IDs 2 and 3 were already consumed.
   const rewound = structuredClone(snapshot)

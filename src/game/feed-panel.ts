@@ -27,6 +27,10 @@ export function fillPanel(s: Run) {
 
 export function feedPanel(s: Run) {
   const { base, parts, review, result, gain, loss, progress: after } = feedPreview(s, s.feeding?.parts ?? [])
+  const upgrades = [
+    base.l < 2 && result.l >= 2 ? 'Lv.2 选择进化方向与第二条词条。' : '',
+    base.l < 3 && result.l >= 3 ? 'Lv.3 从三条新词条中选一条，保留原进化方向。' : '',
+  ].join('')
   const list = parts
     .map(
       (g) => `<button class="ingredient q${g.quality}" data-do="withdraw ${g.id}" type="button">
@@ -38,7 +42,7 @@ export function feedPanel(s: Run) {
     title: review ? '确认使用高价值材料？' : '核对吞噬材料',
     body: `<section class="feed-panel">
       <div class="feed-owner q${base.quality}">${gem(base)}<strong>${label(base)}</strong><span>→ Lv.${result.l} · ${after}</span></div>
-      <p class="${review ? 'feed-risk' : ''}">${review ? '高价值材料的技能和词条将永久消失。' : '材料只提供经验。'}${base.l === 1 && result.l > 1 ? '吞噬后选择进化方向。' : ''}</p>
+      <p class="${review ? 'feed-risk' : ''}">${review ? '高价值材料的技能和词条将永久消失。' : '材料只提供经验。'}${upgrades}</p>
       <div class="ingredients-list">${list}</div>
       <div class="feed-total"><span>${parts.length} 枚 · 获得 <b>${gain}</b> 经验${loss ? ' · 损耗 ' + loss + ' 经验' : ''}</span>${btn('确认吞噬', 'merge', 'gold')}</div>
     </section>`,

@@ -289,3 +289,8 @@
   .read-trait { gap: .26em }
 }
 .garden .inspect:has(.read-deck) { width: min(16em, 40dvmax) }
+
+/* Keep Lv.3's third mark inside a six-column bag on compact displays. */
+.station .socket .trait-gems:has(svg:nth-child(3)) svg.trait-mark {
+  width:clamp(7px,min(1.08dvmax,1.93dvmin),20px)
+}

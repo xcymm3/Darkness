@@ -1,3 +1,4 @@
+import { constellation, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
 import { traitMark } from './trait-marks.ts'
 import { aspect, branch, modeText, patternText, traitText } from './growth.ts'
 import { compareEvolution } from './evolution.ts'
@@ -8,6 +9,7 @@ import type { Bench } from './inventory.ts'
 import { station, gearArt } from './station.ts'
 import {
   build,
+  levelPower,
   gears,
   boosts,
   label,
@@ -28,8 +30,8 @@ import {
 import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt } from './icons.ts'
-import { cardMark, marks } from './eclipse-art.ts'
-import { nightGarden, moons, watchers, fallenLeaves, rule, deckEdge, flare, orbit } from './folio.ts'
+import { cardMark, marks, starCoin } from './eclipse-art.ts'
+import { nightGarden, moons, watchers, fallenLeaves, rule, flare, orbit } from './folio.ts'
 import { tarotInk } from './ink-tarot.ts'
 import { routeInk } from './ink-routes.ts'
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
@@ -52,9 +54,28 @@ export function description(g: Gem, fallback: string) {
         : routes[g.t * 4 + g.route]![advanced(g) ? 3 : 2])
   return [attack, modeText[mode]].filter(Boolean).join(' · ')
 }
+function inscribe(g: Gem, choices: Trait[]) {
+  return `<section class="imprint folio">
+    ${watchers}${fallenLeaves}
+    <h1>铭刻词条</h1>
+    <div class="lineage q${g.quality}"><b>${rarities[g.quality]} · ${aspect(g).name} Lv.2 → Lv.${g.l}</b>
+      <span>保留　${g.aff.map(a => traitMark(a) + traitNames[a.kind]).join('　')}</span>
+    </div>
+    <div class="power-step">${rule}保留技能　等级攻击倍率 ${levelPower(2)} → ${levelPower(g.l)} 倍${rule}</div>
+    <div class="seals">${choices.map((a, i) => `<article class="q${a.q}">
+      <div class="carving">${constellation}${traitMark(a)}</div>
+      <small>${rarities[a.q]}词条</small>
+      <h2>${traitNames[a.kind]}</h2>${rule}
+      <p>${gild(traitText(a))}</p>
+      ${btn('铭刻', 'evolve ' + i, 'swipe', false, '铭刻' + traitNames[a.kind] + '，' + traitText(a))}
+    </article>`).join('')}</div>
+    <p class="fineprint">从三条新词条中选择一条，保留已有的两条词条</p>
+  </section>`
+}
 export function evolutionPage(s: Run) {
   const pending = s.evolution!
   const g = find(s, pending.id)!
+  if (pending.choices.length === 3) return inscribe(g, pending.choices)
   const options = branch(g).paths.map((_, i) => compareEvolution(s, g, i))
   const base = options[0]!.before
   return `<section class="evolution folio">
@@ -68,10 +89,10 @@ export function evolutionPage(s: Run) {
     <div class="ancestor q${g.quality}">
       <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>${marks}</defs></svg>
       ${orbit}${cardMark(g.t)}
-      <strong>${aspect(base).name}　Lv.${g.l}</strong>
+      <strong>${aspect(base).name}<span>${g.l > 2 ? '跨级总倍率' : '等级攻击倍率'}</span>${levelPower(1)} → ${levelPower(g.l)} 倍</strong>
     </div>
     <div class="evo-options">
-    ${options.map(({ after, choice, name, rows }, i) => {
+    ${options.map(({ after, choice, name, rows, effect }, i) => {
       const detail = description(after, after.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
       const metrics = rows.map(([heading, from, to]) =>
         `<div><dt>${heading}</dt><dd>${from}</dd><dd class="${from === to ? '' : 'changed'}">${to}</dd></div>`,
@@ -79,10 +100,12 @@ export function evolutionPage(s: Run) {
       return `<article>
         <div class="route-seal">${routeInk(g, i === 0 ? 0 : 1)}</div>
         <div class="route-stats"><p>${detail}</p><dl>${metrics}</dl></div>
-        <h2>${name}</h2>${rule}
+        <h2>${name}</h2>
+        <p class="route-effect">${gild(effect)}</p>${rule}
         <div class="evo-trait">${traitLine(choice)}</div>
-        ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，新增' + traitText(choice))}</article>`
+        ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，' + effect + '，新增' + traitText(choice))}</article>`
     }).join('')}</div>
+    ${g.l >= 3 ? '<p class="next-imprint">选好技能后，再选第三条词条</p>' : ''}
     <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按单独上阵、无装备'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
   </section>`
 }
@@ -121,7 +144,7 @@ export class Panel {
   home(p: Profile) {
     const s = p.active
     const phase = s && (s.phase === 'fight' ? '从波初继续' : s.phase === 'choose' ? '选择强化'
-      : s.evolution ? '选择进化' : s.feeding?.parts.length ? '核对吞噬' : '战备中')
+      : s.evolution ? (s.evolution.choices.length === 3 ? '铭刻词条' : '选择进化') : s.feeding?.parts.length ? '核对吞噬' : '战备中')
     const progress = !s ? '炼金温室' : s.elementVersion
       ? stageName(s) + ' · 第 ' + (s.done + 1) + ' / ' + waveLimit(s) + ' 波 · ' + phase
       : '旧局 · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波'
@@ -201,18 +224,19 @@ export class Panel {
     return `<section class="blessings folio">
       ${watchers}${fallenLeaves}
       <div class="wave-result">${this.lesson ? '' : btn('‹ 返回', 'menu')}<span>${result}</span></div>
-      <div class="wave-income">${this.lesson ? '' : btn('收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span></div>
+      <div class="wave-income">${this.lesson ? '' : btn(starCoin + '收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span></div>
       <h1>塔罗强化</h1>
       <div class="one-of-three">${rule}三选一${rule}</div>
       <div class="cards">${s.options.map((id) => {
         const card = boosts[id]!
-        return `<article class="${card.gold ? 'gilded' : 'ivory'}">
-          ${card.gold ? flare : ''}${deckEdge}
+        const fate = id.startsWith('W')
+        return `<article class="${card.gold ? 'gilded' : 'ivory'} ${fate ? 'fate' : 'wealth'}">
+          ${card.gold ? flare : ''}${omenFrame}${suitRibbon(fate)}
           <div class="stamp-art">${tarotInk(id)}</div>
-          <small class="boost-tag">${card.gold ? '金' : '白'} · ${card.family}</small>
+          <small class="boost-tag">${card.gold ? '金色' : '白色'} · ${card.family}</small>
           <h2>${card.name}</h2>${rule}
-          <p class="${card.desc.length > 26 ? 'long' : ''}">${card.desc}</p>
-          ${btn('选择', 'choose ' + id, 'swipe', false, '选择' + card.name)}
+          <p class="${card.desc.length > 26 ? 'long' : ''}">${gild(card.desc)}</p>
+          ${btn('选择', 'choose ' + id, 'swipe', false, '选择' + card.name + '，' + card.desc)}
         </article>`
       }).join('')}</div>
       <p class="fineprint">${prompt}</p>

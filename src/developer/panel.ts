@@ -105,6 +105,7 @@ export const tools: Tools = {
             if (l > 1) {
               g.evolution = route
               g.aff.push(trait(s, [g.aff[0]!.kind]))
+              if (l >= 3) g.aff.push(trait(s, g.aff.map((a) => a.kind), 'thirdTrait'))
               syncForm(g)
             }
             g.stats = [atk, gap, crit, mult]
