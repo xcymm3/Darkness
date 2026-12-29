@@ -1,5 +1,8 @@
-// Short mono cues generated once on demand, shared by the Web and Craft clients.
 import { Music, type TrackUrl } from './music.ts'
+import { effectsEnd, samples } from './effect-samples.ts'
+
+// Keep actions responsive while the shared sound file loads, or if it fails.
+// These offline cues are discarded as soon as the recorded samples are ready.
 type Layer = [
   start: number,
   duration: number,
@@ -14,6 +17,13 @@ const air = (at: number, v: number, len: number): Layer => [at, len, 0, 0, v, 'a
 const chord = (...notes: number[]) => notes.map((f, i) => bell(i * 0.082, f, 0.13, 0.4))
 export const score = {
   tap: [thump(0, 760, 0.09, 0.047)],
+  page: [air(0, 0.09, 0.14), thump(0.034, 311, 0.058)],
+  pause: [thump(0, 395), thump(0.073, 299, 0.107)],
+  resume: [thump(0, 299), thump(0.073, 395, 0.107)],
+  skill: [air(0, 0.075, 0.36), ...chord(440, 554, 880)],
+  achievement: [thump(0, 225), ...chord(392, 587, 784, 988)],
+  rank: [air(0, 0.075, 0.19), bell(0.084, 596, 0.08)],
+  settle: [air(0, 0.104, 0.18), thump(0.088, 185), bell(0.15, 660, 0.08)],
   pull: [thump(0, 384), air(0, 0.102, 0.12), [0.025, 0.22, 155, 415, 0.076, 'reed'], thump(0.14, 288, 0.135)],
   spool: [
     thump(0, 392, 0.079, 0.049),
@@ -147,6 +157,9 @@ export const score = {
     bell(0.32, 220, 0.14, 0.7),
     thump(0.27, 125, 0.25, 0.6),
   ],
+  bossQuick: [thump(0, 167, 0.22, 0.4), bell(0.118, 238, 0.14, 0.61)],
+  empressIntro: [air(0, 0.077, 0.8), ...chord(392, 587, 880), bell(0.42, 196, 0.146, 1.2)],
+  empressQuick: [air(0, 0.09, 0.42), bell(0.078, 784), bell(0.22, 294, 0.14, 0.59)],
   eclipse: [
     air(0, 0.13, 0.63),
     [0, 0.6, 105, 283, 0.12, 'reed'],
@@ -201,7 +214,8 @@ for (const k of ['hit', 'kill', 'tap', 'coin', ...impacts] as const) layers.set(
 for (const k of [...casting, 'bow', 'lunge'] as const) layers.set(k, 1)
 for (const k of ['critical', 'omen', ...signature, 'eliteBreak'] as const) layers.set(k, 2)
 for (const k of ['eliteWarn', 'quake', 'warn'] as const) layers.set(k, 3)
-for (const k of ['eclipse', 'royalWarn', 'boss', 'shatter'] as const) layers.set(k, 4)
+const arrivals = ['boss', 'bossQuick', 'empressIntro', 'empressQuick'] as const
+for (const k of ['eclipse', 'royalWarn', ...arrivals, 'shatter'] as const) layers.set(k, 4)
 layers.set('harm', 5)
 export const priority = (cue: Cue) => layers.get(cue) ?? 3
 const spacing: Partial<Record<Cue, number>> = {
@@ -229,6 +243,10 @@ export class SoundBank {
   private master?: DynamicsCompressorNode
   private effects = 0.82
   private lastImpact = -1
+  private resolve: TrackUrl
+  private recording: AudioBuffer | undefined
+  private loading: AbortController | undefined
+  private retryAt = 0
   readonly music: Music
   private buffers = new Map<Cue, AudioBuffer>()
   private active = new Map<AudioBufferSourceNode, number>()
@@ -237,11 +255,41 @@ export class SoundBank {
   private muted: () => boolean
   constructor(muted: () => boolean, resolve?: TrackUrl) {
     this.muted = muted
-    this.music = new Music(resolve ?? ((k) => new URL('./moon/' + k + '.mp3', document.baseURI).href))
+    this.resolve = resolve ?? ((k) => new URL('./moon/' + k + '.mp3', document.baseURI).href)
+    this.music = new Music(this.resolve)
+  }
+  // One download and one decode for all effects. Never replay an event after
+  // its frame has passed, even if the first request arrived mid-animation.
+  private async loadEffects() {
+    const ctx = this.ctx
+    if (!ctx || !this.effects || this.muted() || this.recording || this.loading) return
+    if (ctx.currentTime < this.retryAt || ctx.state === 'closed') return
+    const gate = (this.loading = new AbortController())
+    try {
+      const response = await fetch(this.resolve('dusk-effects'), { signal: gate.signal })
+      if (!response.ok) throw Error('effects')
+      const bytes = await response.arrayBuffer()
+      if (gate.signal.aborted) return
+      const buffer = await ctx.decodeAudioData(bytes)
+      if (gate.signal.aborted) return
+      if (buffer.duration * 1000 < effectsEnd) throw Error('incomplete effects')
+      this.recording = buffer
+      this.buffers.clear()
+    } catch {
+      if (!gate.signal.aborted) this.retryAt = ctx.currentTime + 15
+    } finally {
+      if (this.loading === gate) this.loading = undefined
+    }
+  }
+  arrival(wave: number, reduced: boolean) {
+    if (wave === 20) this.play(reduced ? 'empressQuick' : 'empressIntro')
+    else this.play(reduced ? 'bossQuick' : 'boss')
   }
   mix(effects: number, music: number, paused = false) {
     this.effects = effects / 100
     if (this.bus && this.ctx) this.bus.gain.setTargetAtTime(this.effects, this.ctx.currentTime, 0.025)
+    if (this.effects) void this.loadEffects()
+    else this.stopEffects()
     this.music.levelTo(music / 100, paused)
   }
   flush(cues: Set<Cue>) {
@@ -265,6 +313,7 @@ export class SoundBank {
       }
       if (this.master) this.music.attach(this.ctx, this.master)
       if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {})
+      void this.loadEffects()
     } catch {
       /* Embedded browsers can disable audio entirely. */
     }
@@ -277,8 +326,11 @@ export class SoundBank {
       elapsed = time - (this.last.get(cue) ?? -1)
     if (elapsed < (spacing[cue] ?? 0)) return
     if (cue === 'spool' && this.reel) return
-    if (rank >= 4) this.music.duck()
     if (!this.effects) return
+    if (rank >= 4) {
+      const intro = arrivals.some((k) => k === cue)
+      this.music.duck(intro ? (samples[cue][1] / 1000) * 0.62 : 0.18)
+    }
     const contact = cue === 'hit' || impacts.some((k) => k === cue)
     if (contact && time - this.lastImpact < 0.072) return
     if (rank < 3 && time - Math.max(this.last.get('harm') ?? -1, this.last.get('royalWarn') ?? -1) < 0.095)
@@ -297,24 +349,32 @@ export class SoundBank {
         voice.stop()
         this.active.delete(voice)
       }
-      let buffer = this.buffers.get(cue)
+      let buffer = this.recording ?? this.buffers.get(cue)
       if (!buffer) {
-        const samples = synth(cue)
-        buffer = ctx.createBuffer(1, samples.length, sampleRate)
-        buffer.getChannelData(0).set(samples)
+        const pcm = synth(cue)
+        buffer = ctx.createBuffer(1, pcm.length, sampleRate)
+        buffer.getChannelData(0).set(pcm)
         this.buffers.set(cue, buffer)
       }
       const source = ctx.createBufferSource()
       source.buffer = buffer
       // Sample the audio clock for slight variation without drawing from the run's RNG.
-      source.playbackRate.value = rate * (cue === 'coin' && elapsed < 0.38 ? 1 + 0.032 * Math.sin(time * 71) : 1)
+      const vary = elapsed < 0.38 && (cue === 'coin' || contact || rank === 1)
+      source.playbackRate.value = rate * (vary ? 1 + 0.032 * Math.sin(time * 71) : 1)
       source.loop = cue === 'spool'
       source.connect(this.bus)
       source.onended = () => {
         this.active.delete(source)
         source.disconnect()
       }
-      source.start()
+      if (this.recording) {
+        const [start, duration] = samples[cue]
+        if (source.loop) {
+          source.loopStart = start / 1000
+          source.loopEnd = (start + duration) / 1000
+          source.start(0, source.loopStart)
+        } else source.start(0, start / 1000, duration / 1000)
+      } else source.start()
       this.last.set(cue, time)
       if (contact) this.lastImpact = time
       this.active.set(source, rank)
@@ -327,18 +387,24 @@ export class SoundBank {
     this.reel?.stop()
     this.reel = null
   }
-  hush() {
+  private stopEffects() {
+    this.loading?.abort()
+    this.loading = undefined
     this.reel = null
-    this.music.hush()
     this.lastImpact = -1
     for (const voice of this.active.keys()) voice.stop()
     this.active.clear()
     this.last.clear()
   }
+  hush() {
+    this.stopEffects()
+    this.music.hush()
+  }
   dispose() {
     this.hush()
     this.music.dispose()
     void this.ctx?.close().catch(() => {})
+    this.recording = undefined
     this.buffers.clear()
   }
 }

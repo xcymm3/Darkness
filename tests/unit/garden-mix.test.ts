@@ -7,8 +7,10 @@ import { casting, impacts, priority, signature } from '../../src/game/sound.ts'
 import { Music, sceneTheme, themes } from '../../src/game/music.ts'
 import { groupHits } from '../../src/game/impact-feedback.ts'
 
-test('五段配乐由页面和实际首领选择，Craft 与 Web 指向同一文件', () => {
+test('六段配乐由页面和实际首领选择，Craft 与 Web 指向同一文件', () => {
   assert.equal(sceneTheme('home'), 'menu')
+  assert.equal(sceneTheme('report'), 'afterglow')
+  assert.equal(sceneTheme('history'), 'afterglow')
   for (const page of ['prep', 'party', 'choose']) assert.equal(sceneTheme(page), 'tarot')
   assert.equal(sceneTheme('battle', 19), 'garden')
   assert.equal(sceneTheme('battle', 3, true), 'eclipse')

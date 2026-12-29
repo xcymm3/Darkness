@@ -1,8 +1,9 @@
-export const themes = ['menu', 'tarot', 'garden', 'eclipse', 'empress'] as const
+export const themes = ['menu', 'tarot', 'garden', 'eclipse', 'empress', 'afterglow'] as const
 export type Theme = (typeof themes)[number]
 export type TrackUrl = (key: string) => string
 export function sceneTheme(page: string, wave = 0, boss = false): Theme {
   if (page === 'battle') return boss ? (wave === 20 ? 'empress' : 'eclipse') : 'garden'
+  if (page === 'report' || page === 'history') return 'afterglow'
   return ['prep', 'party', 'choose'].includes(page) ? 'tarot' : 'menu'
 }
 
@@ -28,6 +29,9 @@ export class Music {
   }
   scene(next: Theme) {
     if (next === this.wanted) return
+    // Every new entrance is timed to the opening bars. A pause or a hidden tab
+    // keeps its place because it doesn't change the requested scene.
+    if (next === 'eclipse' || next === 'empress') this.phase.delete(next)
     this.wanted = next
     this.failedAt = 0
     this.loading?.abort()
@@ -45,6 +49,8 @@ export class Music {
     this.play()
   }
   levelTo(value: number, paused: boolean) {
+    // The page refresh that mounts a boss must preserve its scheduled duck.
+    if (this.level === value && this.quiet === paused) return
     this.level = value
     this.quiet = paused
     const bus = this.out
@@ -58,13 +64,13 @@ export class Music {
   private target() {
     return this.level * (this.quiet ? 0.25 : 1)
   }
-  duck() {
-    if (!this.out) return
+  duck(hold = 0.18) {
+    if (!this.out || this.stopped || !this.level) return
     const t = this.out.context.currentTime,
       gain = this.out.gain
     gain.cancelScheduledValues(t)
     gain.setTargetAtTime(this.target() * 0.36, t, 0.016)
-    gain.setTargetAtTime(this.target(), t + 0.18, 0.18)
+    gain.setTargetAtTime(this.target(), t + hold, 0.18)
   }
   private stopVoice(duration: number) {
     const channel = this.active

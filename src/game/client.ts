@@ -708,6 +708,7 @@ export class Client extends Panel {
     this.release()
     if (this.page !== 'battle' || this.paused || !this.world || this.world.over) return
     this.paused = true
+    this.sound.play('pause')
     this.adjustSound()
     this.menu()
   }
@@ -1006,6 +1007,7 @@ export class Client extends Panel {
         return this.close()
       case 'ok':
       case 'continue':
+        if (this.paused) this.sound.play('resume')
         this.close()
         this.paused = false
         this.adjustSound()
