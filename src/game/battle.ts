@@ -2,6 +2,7 @@ import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.t
 import { casting, impacts, signature } from './sound.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
+import { Nightfall } from './omens.ts'
 import {
   type Tier, antler, antlerHit, dominantTier, families, familyPool, monsterName, mushroomRadius, secondArrowDelay,
 } from './monster-tiers.ts'
@@ -221,6 +222,7 @@ export class Battle {
   private readonly aimingArchers = new Set<Mob>()
   private nextArcherAt = 0
   private readonly encounter = new Encounter()
+  readonly omens: Nightfall
   fields: Field[] = []
   eliteDrops = 0
   get bossName() {
@@ -233,6 +235,7 @@ export class Battle {
     const bossDrill = this.practice && this.wave === 3
     const table = wavePlan(this.wave, this.practice)
     this.duration = isBossWave(this.wave) || bossDrill ? Infinity : table.duration
+    this.omens = new Nightfall(this.wave, this.duration, run.seed)
     this.coinDrops = table.coinDrops
     this.population = table.population
     run.slots.forEach((g, slot) => {
@@ -1331,6 +1334,7 @@ export class Battle {
     if (this.boss && !this.boss.warn && !this.boss.dash && this.transformedAt === Infinity)
       this.transformedAt = this.time
     if (this.fields.length) resolveFields(this)
+    if (this.wave >= 10) this.omens.advance(this)
     this.attack()
     const shots = this.shots
     this.shots = []

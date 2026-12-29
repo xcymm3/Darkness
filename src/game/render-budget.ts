@@ -39,8 +39,9 @@ export class FrameBudget {
 export function renderBudget(b: Battle, options: RenderOptions = {}) {
   const tier = options.tier ?? 0
   const enemyShots = b.shots.filter((a) => a.t === 6)
-  const threatened = enemyShots.length > 0 || b.fields.length > 0 || b.mobs.some((e) => e.warn || e.dash || e.follow)
-  const load = b.visuals.length + b.shots.length + 0.3 * b.mobs.length
+  const ominous = b.omens.shots.length + b.omens.seals.length
+  const threatened = ominous > 0 || enemyShots.length > 0 || b.fields.length > 0 || b.mobs.some((e) => e.warn || e.dash || e.follow)
+  const load = b.visuals.length + b.shots.length + ominous + 0.3 * b.mobs.length
   const crowded = load >= 54
   const limit = options.skillOpacity ?? 100
   const ceiling = Number.isFinite(limit) ? Math.max(0, Math.min(1, limit / 100)) : 1

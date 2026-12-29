@@ -206,3 +206,19 @@ test('远程攻击推动受击姿势，特殊保护与动画冷却分别结算',
   assert.equal(b.flinchAt, first)
   assert.deepEqual(b.player, center)
 })
+
+test('永夜异象在首领战和普通战短暂提示名称，结束后恢复原显示', () => {
+  for (const wave of [10, 13]) {
+    const s = start(121)
+    s.done = wave - 1
+    const b = new Battle(s)
+    const detail = battleReadout(b, false).detail
+    const first = b.omens.plan[0]!
+    b.time = first.at
+    b.omens.advance(b)
+    assert.equal(battleReadout(b, false).detail, '永夜异象 · ' + first.kind)
+    b.time += 1.5
+    b.omens.advance(b)
+    assert.equal(battleReadout(b, false).detail, detail)
+  }
+})

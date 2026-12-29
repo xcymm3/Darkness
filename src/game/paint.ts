@@ -1,5 +1,6 @@
 import { ailments, damageText, hitSparks, royalHalo, shatterGold } from './impact-feedback.ts'
 import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
+import { omenFloor, omenFront } from './omen-ink.ts'
 import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
@@ -177,6 +178,7 @@ export function paint(
   // actors, then the thin contours and incoming missiles directly below the witch.
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now)
   for (const field of b.fields) drawField(g, field, now, reduced)
+  omenFloor(g, b, quiet)
   for (const e of b.mobs)
     if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) {
       mob(e)
@@ -196,6 +198,7 @@ export function paint(
   }
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now, true)
   for (const field of b.fields) fieldEdge(g, field, now)
+  omenFront(g, b, quiet)
   const age = now - b.flinchAt
   const pose = reduced ? undefined : recoil(age, b.flinchSide)
   if (pose) {
@@ -244,5 +247,8 @@ export function paint(
   for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced)
   if (b.collection) drawReceipt(g, p, cam, b.collection, now, reduced)
   footStar(g, p, b.hurt > now)
-  if (budget.damageNumbers) damageText(g, b, budget.numberLimit, enemyShots, text, reduced)
+  if (budget.damageNumbers) {
+    const hazards = b.omens.shots.length ? [...enemyShots, ...b.omens.shots] : enemyShots
+    damageText(g, b, budget.numberLimit, hazards, text, reduced)
+  }
 }

@@ -174,6 +174,23 @@
   background: radial-gradient(circle, #0b0a13ef 55%, transparent 61%);
 }
 .field .slotsHud .card-mark { position:absolute;width:60%;height:60%;inset:20% }
+.field .cast.nightfall {
+  color:#ffbdb2;
+  background:linear-gradient(90deg, #0a090f00, #290e1ce6 14% 86%, #0a090f00);
+  padding:.38em 2.1em;
+  border-radius:0;
+  letter-spacing:.1em;
+  font-weight:700;
+}
+.field .cast.nightfall::before, .field .cast.nightfall::after {
+  content:'';
+  display:inline-block;
+  width:.66em;
+  height:.9em;
+  margin:0 .62em;
+  background:#ff484d;
+  clip-path:polygon(50% 0,65% 32%,100% 50%,65% 68%,50% 100%,35% 68%,0 50%,35% 32%);
+}
 .field .slotsHud .empty-slot {opacity:.39;color:#a0ccc8}
 .field .slotsHud .empty-slot::before {
   content:'';
