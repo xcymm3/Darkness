@@ -1,3 +1,4 @@
+import { center, worldW, worldH } from './arena.ts'
 import type { Field } from './encounters.ts'
 import type { Mob, Point } from './battle.ts'
 import { threats } from './threats.ts'
@@ -22,8 +23,8 @@ const constellations = [
 export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean) {
   g.save()
   g.lineWidth = 0.7
-  for (let y = 0; y < 688; y += 344) {
-    for (let x = 0; x < 1280; x += 426) {
+  for (let y = 0; y < worldH; y += 344) {
+    for (let x = 0; x < worldW; x += 426) {
       if (x > cam.x + 650 || x + 460 < cam.x || y > cam.y + 344 || y + 344 < cam.y) continue
       for (let i = 0; i < constellations.length; i++) {
         const k = (x / 426 + 2 * (y / 344) + i) % 4
@@ -48,9 +49,9 @@ export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean
     }
   }
   // Shattered lunar dial at the original spawn point, etched into the paving.
-  if (Math.abs(cam.x - 320) < 470 && Math.abs(cam.y - 172) < 280) {
+  if (Math.abs(cam.x + 320 - center.x) < 470 && Math.abs(cam.y + 172 - center.y) < 280) {
     g.save()
-    g.translate(640, 344)
+    g.translate(center.x, center.y)
     g.scale(1, 0.74)
     for (let i = 0; i < 8; i++) {
       g.rotate(tau / 8)
@@ -64,11 +65,11 @@ export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean
     g.restore()
   }
   if (!reduced)
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 38; i++) {
       const a = (i * 0.613 + now * (0.08 + (i % 3) * 0.021)) % 1
       g.globalAlpha = Math.sin(a * Math.PI) * 0.52
       g.fillStyle = i % 3 ? '#bc324c' : '#c5b1d7'
-      g.fillRect(cam.x + ((i * 233 + 28 * a) % 640), cam.y + 344 * (1 - a), 1, 1.8)
+      g.fillRect((i * 233 + 28 * a) % worldW, worldH * (1 - a), 1, 1.8)
     }
   g.restore()
 }

@@ -92,6 +92,24 @@
     <use xlink:href="#light" fill="url(#wash)"/>
     <use xlink:href="#light" fill="url(#grain)" opacity=".12"/>
   </g>
+  <!-- Broken panes reflected on the wider floor, aligned with the roof light. -->
+  <g transform="translate(320 462) skewX(-39) scale(1.05 .83)">
+    <use xlink:href="#panes" fill="url(#wash)" opacity=".31"/>
+    <use xlink:href="#panes" fill="url(#print)" opacity=".21"/>
+    <use xlink:href="#vent" transform="translate(62 23) scale(1 1.28)" fill="url(#wash)" opacity=".43"/>
+    <use xlink:href="#vent" transform="translate(62 23) scale(1 1.28)" fill="url(#print)" opacity=".21"/>
+    <use xlink:href="#vent" transform="translate(131 56) scale(.74 .66)" fill="url(#wash)" opacity=".32"/>
+  </g>
+  <g fill="#35585e" opacity=".56">
+    <use xlink:href="#leafFan" transform="translate(267 564) rotate(12) scale(.71 .45)"/>
+    <use xlink:href="#leaf" transform="translate(243 548) rotate(211) scale(.55 .8)"/>
+    <use xlink:href="#leaf" transform="translate(327 588) rotate(7) scale(.4 .63)"/>
+    <use xlink:href="#leaf" transform="translate(401 574) rotate(-8) scale(.49 .58)"/>
+    <use xlink:href="#leafFan" transform="translate(1300 749) rotate(-12) scale(.84 .62)"/>
+    <use xlink:href="#leafFan" transform="translate(1370 760) rotate(14) scale(.55 .46)"/>
+    <use xlink:href="#climber" transform="translate(1340 747) rotate(17) scale(.89)"/>
+    <path d="M1204 759L1261 755 1282 746 1261 751ZM1290 769L1360 765 1342 762ZM1448 767L1392 761 1390 765Z"/>
+  </g>
   <!-- North transept. -->
   <g fill="#35585e">
     <use xlink:href="#window" transform="translate(-5 2) scale(1 1.03)"/>

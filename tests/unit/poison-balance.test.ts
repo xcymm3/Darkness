@@ -21,7 +21,7 @@ test('毒瓶的首发半径、伤害跳数和标记持续时间按品质与分�
       const b = new Battle(s)
       b.schedule = []
       b.mobs = []
-      const enemy = b.spawn(2, { x: 740, y: 344 })
+      const enemy = b.spawn(2, { x: b.player.x + 100, y: b.player.y })
       enemy.speed = 0
       b.advance(0, 0, true)
       const landing = b.shots[0]!.landing!
@@ -48,7 +48,7 @@ test('高阶毒池第一跳按可见边界命中，旧版毒瓶保留原判定',
     b.schedule = []
     b.mobs = []
     const fixed = (offset: number) => {
-      const enemy = b.spawn(2, { x: 740 + offset, y: 344 })
+      const enemy = b.spawn(2, { x: b.player.x + 100 + offset, y: b.player.y })
       enemy.speed = 0
       return enemy
     }

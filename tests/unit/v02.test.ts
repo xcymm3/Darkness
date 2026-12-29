@@ -21,7 +21,7 @@ test('黑猫可独立攻击角色身后的目标，风刃无法击退首领', ()
   const b = new Battle(s)
   b.schedule = []
   b.mobs = []
-  const mob = b.spawn(0, { x: 560, y: 344 })
+  const mob = b.spawn(0, { x: b.player.x - 80, y: b.player.y })
   b.advance(0, 0)
   assert.equal(b.companions.length, 1)
   for (let i = 0; i < 24; i++) b.advance(0, 0)
@@ -62,7 +62,7 @@ test('火球持续刷新燃烧仍会跳伤，初始只命中单个目标', () =>
   b.schedule = []
   b.mobs = []
   for (const d of [40, 45]) {
-    const m = b.spawn(0, { x: 640 + d, y: 344 })
+    const m = b.spawn(0, { x: b.player.x + d, y: b.player.y })
     m.hp = m.max = 500
     m.speed = 0
   }

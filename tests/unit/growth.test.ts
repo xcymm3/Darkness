@@ -79,7 +79,7 @@ test('所有 24 种初始形态和 48 个进化分支可在战斗造成伤害，
         for (const i of seq(12)) {
           const a = (i * Math.PI) / 6
           const r = i % 2 ? 76 : 40
-          const e = battle.spawn(0, { x: 640 + r * Math.cos(a), y: 344 + r * Math.sin(a) })
+          const e = battle.spawn(0, { x: battle.player.x + r * Math.cos(a), y: battle.player.y + r * Math.sin(a) })
           e.hp = e.max = 10000
           e.speed = 0
         }
@@ -171,7 +171,7 @@ test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个�
     syncForm(g)
     const b = new Battle(s)
     b.mobs = []
-    const e = b.spawn(0, { x: 740, y: 344 })
+    const e = b.spawn(0, { x: b.player.x + 100, y: b.player.y })
     b.attack()
     const a = b.shots[0]!
     e.y -= 30
@@ -191,7 +191,7 @@ test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个�
       if ([5, 6, 7, 12].includes(kind)) {
         const battle = new Battle(s)
         battle.hp = kind === 5 ? 15 : 30
-        const e = battle.spawn(0, { x: 680, y: 344 })
+        const e = battle.spawn(0, { x: battle.player.x + 40, y: battle.player.y })
         e.hp = 100
         e.max = kind === 7 ? 500 : 100
         battle.damage(e, 10, { b, n: 10, slot: 0, round: 3 })
@@ -287,12 +287,12 @@ function exercise(t: number, quality: number, choice: number, distance: number) 
   const b = new Battle(s)
   b.schedule = []
   b.mobs = []
-  const e = b.spawn(0, { x: 640 + distance, y: 344 })
+  const e = b.spawn(0, { x: b.player.x + distance, y: b.player.y })
   e.hp = e.max = 1000000
   e.speed = 0
   for (let i = 0; i < 300; i++) {
-    e.x = 640 + distance
-    e.y = 344
+    e.x = b.player.x + distance
+    e.y = b.player.y
     b.advance(0, 0, true)
   }
   return { name: skill(g), amount: b.report.damage[0]!, rounds: b.rounds[0]! }

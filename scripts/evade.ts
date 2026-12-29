@@ -1,5 +1,6 @@
 // Choose a direction at fixed intervals, using the boss position, visible
 // enemies and announced hazards. The battle decides damage and collisions.
+import { center, onMap } from '../src/game/arena.ts'
 import { starHit, type Battle, type Point } from '../src/game/battle.ts'
 import { fieldHit, moonHit } from '../src/game/encounters.ts'
 const directions = Array.from({ length: 16 }, (_, i) => ({
@@ -25,9 +26,9 @@ export function steer(b: Battle, reactionFrames = 8) {
     const path = (t: number) => ({ x: p.x + t * dx, y: p.y + t * dy })
     const dest = path(0.34)
     const d = Math.hypot(dest.x - boss.x, dest.y - boss.y)
-    let score = Math.abs(d - 86) + 0.05 * Math.hypot(dest.x - 640, dest.y - 344)
+    let score = Math.abs(d - 86) + 0.05 * Math.hypot(dest.x - center.x, dest.y - center.y)
     if (last) score -= 17 * (dir.x * last.x + dir.y * last.y)
-    if (dest.x < 18 || dest.x > 1262 || dest.y < 18 || dest.y > 670) score += 180
+    if (!onMap(dest, 18)) score += 180
     for (const e of b.mobs) {
       if (!b.visible(e)) continue
       const danger = e === boss ? 49 : 27

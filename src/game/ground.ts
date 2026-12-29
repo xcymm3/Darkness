@@ -1,3 +1,4 @@
+import { worldW, worldH, viewW, viewH } from './arena.ts'
 export { ground } from './greenhouse.ts'
 
 // Tint once at the source's native resolution. Keep a single surface per
@@ -32,18 +33,18 @@ export function drawMap(
   const source = cached?.night === night ? cached.canvas : map
   g.drawImage(
     source,
-    (x / 1280) * map.width,
-    (y / 688) * map.height,
-    map.width / 2,
-    map.height / 2,
+    (x / worldW) * map.width,
+    (y / worldH) * map.height,
+    (viewW / worldW) * map.width,
+    (viewH / worldH) * map.height,
     x,
     y,
-    640,
-    344,
+    viewW,
+    viewH,
   )
   if (source === map) {
     g.fillStyle = tint
-    g.fillRect(x, y, 640, 344)
+    g.fillRect(x, y, viewW, viewH)
   }
 }
 

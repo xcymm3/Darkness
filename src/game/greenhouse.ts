@@ -1,15 +1,16 @@
+import { center, viewH, viewW, worldH, worldW } from './arena.ts'
 import { fill, glint, type Brush } from './ink.ts'
 
-// Low-contrast landmarks stay in world space. The glazing is a foreground
-// frame behind the actors, so it never covers a projectile or a warning.
+// The whole garden, including the windows and pendants, shares one origin.
+// The actors and warnings are always drawn above it.
 const grass = 'M-14 0Q-14-3-17-4Q-13-4-11 0ZM-8-1Q-10-6-13-7Q-8-6-6-1ZM-3 0Q-3-7-8-10Q-2-8-1-3ZM1-1Q1-9 7-12Q4-8 3-1ZM6 0Q7-6 13-7L10-5L10-4L8-1ZM11-1Q14-4 16-2L14 0Z'
 const blades = 'M-19-1L-14-2L-15 0ZM-11-1Q-11-4-16-5Q-10-5-8-1ZM-6-1Q-7-7-12-8Q-6-8-3-2ZM-1 0Q-1-7 5-7Q2-5 1 0ZM4 0Q8-8 12-7Q6-4 6 0ZM9-1L15-3L13-1Z'
 const tufts: [number, number, number][] = []
-for (let j = 0; j < 7; j++)
-  for (let i = 0; i < 12; i++) {
+for (let j = 0; j * 107 < worldH; j++)
+  for (let i = 0; i * 110 < worldW; i++) {
     const n = i * 107 + j * 73
     const x = i * 110 + 8 + (n * 13) % 88, y = j * 107 + 12 + (n * 17) % 80
-    if (Math.hypot(x - 640, y - 335) > 124 && (n % 4 || i % 2))
+    if (Math.hypot(x - center.x, y - center.y + 9) > 124 && (n % 4 || i % 2))
       tufts.push([x, y, (0.44 + (n % 37) / 80) * (n % 3 ? 1 : -1)])
   }
 const crescent = 'M-2-8C12-7 12 8-2 8Q6 0-2-8Z'
@@ -25,7 +26,7 @@ export function ground(g: Brush, x: number, y: number, night = false) {
     g.restore()
   }
   g.save()
-  g.translate(640,333)
+  g.translate(center.x,center.y - 11)
   g.scale(1.04,.875)
   const rim = night ? '#52233c' : '#243b40'
   fill(g,sealRing,rim)
@@ -62,22 +63,24 @@ export function ground(g: Brush, x: number, y: number, night = false) {
   g.restore()
 }
 
-// Use one cached raster for the detailed glass panes at the stage resolution,
-// including Craft. Resize only when the actual backing store changes.
+// Rasterize the glass at the stage pixel density, once per backing size.
+// Only blit the visible rectangle, leaving the camera transform intact.
 const panes = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
-function glazing(g: Brush, art: HTMLImageElement) {
-  const { width, height } = g.canvas
-  if (typeof document === 'undefined') return g.drawImage(art, 0,0,640,344)
+function glazing(g: Brush, art: HTMLImageElement, x: number, y: number) {
+  const width = Math.round(g.canvas.width * worldW / viewW)
+  const height = Math.round(g.canvas.height * worldH / viewH)
+  if (typeof document === 'undefined') return g.drawImage(art,0,0,worldW,worldH)
   const layer = panes.get(art) ?? document.createElement('canvas')
   if (width !== layer.width || height !== layer.height || !panes.has(art)) {
     layer.width = width
     layer.height = height
     const ctx = layer.getContext('2d')
-    if (!ctx) return g.drawImage(art,0,0,640,344)
+    if (!ctx) return g.drawImage(art,0,0,worldW,worldH)
     ctx.drawImage(art,0,0,width,height)
     panes.set(art,layer)
   }
-  g.drawImage(layer,0,0,640,344)
+  g.drawImage(layer, x * width / worldW, y * height / worldH,
+    viewW * width / worldW, viewH * height / worldH, x, y, viewW, viewH)
 }
 
 const silk = 'M0 0Q8-6 16 0Q20 2 23 1L17 4Q9 9 0 0Z'
@@ -91,16 +94,17 @@ function leaf(g: Brush, x: number, y: number, a: number, w: number) {
   g.restore()
 }
 const cords = [[71,29,36],[600,50,32],[623,59,43]] as const
-const petals = [[21,111,-.45,.79],[556,254,-.76,.76],[156,319,.4,.88],[504,44,.26,.39]] as const
+const petals = [[21,111,-.45,.79],[556,254,-.76,.76],[156,319,.4,.88],[504,44,.26,.39],[184,116,-.64,.44],[465,246,.69,.45]] as const
 export function greenhouse(g: Brush, image: HTMLImageElement | undefined, x: number, y: number, seconds: number, quiet: boolean, night: boolean) {
   const t = quiet ? 0 : seconds
   g.save()
-  g.translate(x,y)
   if (image) {
     g.globalAlpha = night ? .45 : 1
-    glazing(g,image)
+    glazing(g,image,x,y)
     g.globalAlpha = 1
   }
+  // Hanging stars and loose leaves use the glass artwork's 640 × 344 coordinates.
+  g.scale(worldW / viewW, worldH / viewH)
   for (const [cx,cy,h] of cords) {
     g.save()
     g.translate(cx,cy)
@@ -116,6 +120,8 @@ export function greenhouse(g: Brush, image: HTMLImageElement | undefined, x: num
   }
   leaf(g,201,31,.8+.17*Math.sin(t*2),.7)
   for (const [a,b,k,s] of petals) {
+    // Keep the small leaves on the playable floor distinct from hot enemy bolts.
+    g.globalAlpha = s < .5 ? .62 : 1
     const u = t * .8 + k*9
     leaf(g, a + 14*Math.sin(u), b + 11*Math.sin(1.27*u), k + .4*Math.cos(1.5*u), s*(.87+.13*Math.cos(2*u)))
   }
@@ -149,13 +155,14 @@ export function contactShade(g: Brush, x: number, y: number, r: number) {
 
 // Two cloth tips trail behind the same neck anchor as the atlas scarf.
 // Offset the control points along the ribbon so its free ends lag the knot.
-export function scarf(g: Brush, x: number, y: number, face: number, walking: boolean, t: number) {
+export function scarf(g: Brush, x: number, y: number, face: number, walking: boolean, t: number, lift = 0) {
   const drift = Math.sin(t * 4.5)
   const curl = Math.sin(t * 4.5 - 1.7)
   g.save()
   g.translate(x,y - 38)
   const scale = walking ? 1 : .76
   g.scale(face === 1 ? -scale : scale, 1)
+  if (lift) g.rotate(lift)
   g.beginPath()
   g.moveTo(1,0)
   g.bezierCurveTo(-19,3,-19,12+3*drift,-35,9+2*drift)

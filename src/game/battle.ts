@@ -1,3 +1,4 @@
+import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
@@ -63,8 +64,8 @@ const at = (p: Point) => ({ x: p.x, y: p.y })
 const tau = Math.PI * 2
 const clamp = (v: number, l: number, h: number) => Math.min(h, Math.max(l, v))
 function bound(p: Point) {
-  p.x = clamp(p.x, 10, cfg.map[0] - 10)
-  p.y = clamp(p.y, 10, cfg.map[1] - 10)
+  p.x = clamp(p.x, 10, worldW - 10)
+  p.y = clamp(p.y, 10, worldH - 10)
 }
 const step = (p: Point, b: Point, speed: number) => {
   const d = dist(p, b) || 1
@@ -162,6 +163,7 @@ export type Missile = Point &
   }
 export const PICKUP_RADIUS = 80
 export const MAX_HP = 30
+export const FLINCH_COOLDOWN = 0.6
 export class Battle {
   run: Run
   wave: number
@@ -169,8 +171,8 @@ export class Battle {
   tick = 0
   time = 0
   hp: number = MAX_HP
-  player = { x: 640, y: 344 }
-  cam = { x: 320, y: 172 }
+  player: Point = { ...center }
+  cam = cameraAt(this.player)
   face = 2
   moving = false
   stride = 0
@@ -205,6 +207,9 @@ export class Battle {
   guard = 0
   contact = 0
   hurt = 0
+  flinchAt = -Infinity
+  flinchSide = 1
+  private incomingX = 0
   suffered?: { time: number; amount: number }
   incoming = 0
   source = ''
@@ -274,7 +279,7 @@ export class Battle {
     this.builds = run.slots.map((g) => (g ? build(run, g) : null))
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
     if (isBossWave(this.wave) || bossDrill) {
-      this.boss = this.spawn(8, { x: 840, y: 344 })
+      this.boss = this.spawn(8, { x: center.x + 200, y: center.y })
       this.boss.ready = 2
       return
     }
@@ -305,7 +310,7 @@ export class Battle {
     return this.gear[id] ?? 0
   }
   visible(e: Point) {
-    return e.x >= this.cam.x && e.x < this.cam.x + 640 && e.y >= this.cam.y && e.y < this.cam.y + 344
+    return e.x >= this.cam.x && e.x < this.cam.x + viewW && e.y >= this.cam.y && e.y < this.cam.y + viewH
   }
   targets() {
     return this.mobs.filter((e) => e.hp > 0 && this.visible(e))
@@ -369,8 +374,8 @@ export class Battle {
     const sides: number[] = []
     if (this.cam.x >= 30) sides.push(0)
     if (this.cam.y >= 30) sides.push(1)
-    if (this.cam.x <= 610) sides.push(2)
-    if (this.cam.y <= 314) sides.push(3)
+    if (this.cam.x + viewW <= worldW - 30) sides.push(2)
+    if (this.cam.y + viewH <= worldH - 30) sides.push(3)
     const chestDistance = !this.practice && this.wave <= 2 ? 104 : 128
     for (let i = 0; i < 8; i++) {
       const edge = k === 10 ? 0 : sides[rand(this.run, 'mob', sides.length)]!
@@ -378,10 +383,10 @@ export class Battle {
         k === 10
           ? offset(this.player, chestDistance, (rand(this.run, 'chest', 360) * tau) / 360)
           : {
-              x: this.cam.x + (edge === 0 ? -20 : edge === 2 ? 660 : rand(this.run, 'mob', 640)),
-              y: this.cam.y + (edge === 1 ? -20 : edge === 3 ? 364 : rand(this.run, 'mob', 344)),
+              x: this.cam.x + (edge === 0 ? -20 : edge === 2 ? viewW + 20 : rand(this.run, 'mob', viewW)),
+              y: this.cam.y + (edge === 1 ? -20 : edge === 3 ? viewH + 20 : rand(this.run, 'mob', viewH)),
             }
-      if (p.x < 10 || p.y < 10 || p.x > 1270 || p.y > 678 || this.mobs.some((e) => dist(e, p) < 20))
+      if (!onMap(p, 10) || this.mobs.some((e) => dist(e, p) < 20))
         continue
       if (
         k === 10
@@ -428,9 +433,10 @@ export class Battle {
   later(delay: number, fn: () => void) {
     this.events.push({ time: this.time + delay, fn })
   }
-  hurtBy(n: number, cause: string) {
+  hurtBy(n: number, cause: string, impulseX = 0) {
     if (n > this.incoming) {
       this.incoming = n
+      this.incomingX = impulseX
       this.source = cause
     }
   }
@@ -445,7 +451,7 @@ export class Battle {
       this.nextArcherAt = this.time + threats.archerSpacing
     }
     const p = ['落月', '缺月', '空冕', '星裁'].includes(kind) ? this.player : e
-    if (kind === '缺月') theta = angle(p, { x: 640, y: 344 })
+    if (kind === '缺月') theta = angle(p, center)
     if (e.k === 8 || this.visible(e)) this.cues?.add(e.k === 8 ? 'royalWarn' : e.elite ? 'eliteWarn' : 'warn')
     e.warn = { ...at(p), phase: this.second ? 2 : 1, kind, start: this.time, end: this.time + delay, length, theta }
   }
@@ -479,7 +485,7 @@ export class Battle {
       a.remaining -= len
       if (!a.struck && swept(p, from, e) <= (k === 8 ? threats.bossCharge : threats.charge)) {
         a.struck = true
-        this.hurtBy(k === 8 ? 12 : 10, k === 8 ? '月蚀庭主 · 穿庭' : '棘角兽')
+        this.hurtBy(k === 8 ? 12 : 10, k === 8 ? '月蚀庭主 · 穿庭' : '棘角兽', Math.cos(a.theta))
       }
       if (a.remaining < 0.0001 || dist(from, e) < len - 0.001) {
         e.release = { kind: a.kind, time: now, theta: a.theta, phase: this.second ? 2 : 1 }
@@ -524,7 +530,7 @@ export class Battle {
           })
         e.ready = now + (this.run.difficulty >= 4 ? threats.lateArcherCooldown : threats.archerCooldown)
       } else if (k === 5) {
-        if (dist(w, p) <= threats.mushroom) this.hurtBy(12, '烬灯菇')
+        if (dist(w, p) <= threats.mushroom) this.hurtBy(12, '烬灯菇', p.x - w.x)
         this.cues?.add('quake')
         this.cues?.add('kill')
         this.fx(w, 6, 'bloom', threats.mushroom, 0.46)
@@ -860,10 +866,10 @@ export class Battle {
       const hitRadius = a.hostile === 'moon' || a.hostile === 'star' ? 11 : threats.bolt
       if (swept(this.player, p, a) <= hitRadius) {
         this.fx(a, 6, 'shards', 0, 0.32)
-        this.hurtBy(a.harm ?? threats.boltDamage, a.source ?? '灯弓偶')
+        this.hurtBy(a.harm ?? threats.boltDamage, a.source ?? '灯弓偶', Math.cos(a.theta))
         return false
       }
-      return a.x > 0 && a.y > 0 && a.x < 1280 && a.y < 688
+      return a.x > 0 && a.y > 0 && a.x < worldW && a.y < worldH
     }
     const hits = (e: Mob) => swept(e, p, a) <= (e.k === 8 ? 21 : 9)
     const victim = a.target ? (hits(a.target) ? a.target : null) : this.targets().find(hits)
@@ -1264,7 +1270,7 @@ export class Battle {
         Math.abs(diff) <= 0.08 * Math.max(Math.abs(x), Math.abs(y)) ? [1, 2].includes(this.face) : diff > 0
       this.face = horizontal ? (x > 0 ? 2 : 1) : y > 0 ? 0 : 3
     }
-    this.cam = { x: clamp(p.x - 320, 0, 640), y: clamp(p.y - 172, 0, 344) }
+    this.cam = cameraAt(p)
     this.populate()
     this.incoming = 0
     this.visuals = this.visuals.filter((v) => v.end > this.time)
@@ -1299,11 +1305,19 @@ export class Battle {
       this.hp -= contact + special
       if (this.practice) this.hp = Math.max(1, this.hp)
       const taken = beforeHp - Math.max(0, this.hp)
-      if (taken > 0)
+      if (taken > 0) {
+        // Repeated contact still drains life every six ticks. Only replay the
+        // flinch after it has settled, and never alter movement or immunity.
+        if (this.time - this.flinchAt >= FLINCH_COOLDOWN - 1e-6) {
+          const x = special ? this.incomingX : p.x - (touching?.x ?? p.x)
+          this.flinchSide = Math.abs(x) > 0.01 ? Math.sign(x) : this.face === 1 ? 1 : -1
+          this.flinchAt = this.time
+        }
         this.suffered = {
           time: this.time,
           amount: taken + (this.suffered && this.time - this.suffered.time < 0.18 ? this.suffered.amount : 0),
         }
+      }
       this.hurt = this.time + 0.13
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { boosts, gears, make, start, seq, empty, end, skill } from '../../src/game/state.ts'
 import { spin, spinCost, matches, evolve, merge, equip, offer, buy, refill } from '../../src/game/prep.ts'
+import { worldW } from '../../src/game/arena.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { validate, verifyWrite } from '../../src/game/save.ts'
 const miss = [0, 1, 0, 2, 3, 1, 1, 2, 3]
@@ -111,8 +112,8 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
         b.mobs = []
         for (const a of seq(12)) {
           const e = b.spawn(0, {
-            x: 640 + (a % 2 ? 76 : 40) * Math.cos((a * Math.PI) / 6),
-            y: 344 + (a % 2 ? 76 : 40) * Math.sin((a * Math.PI) / 6),
+            x: b.player.x + (a % 2 ? 76 : 40) * Math.cos((a * Math.PI) / 6),
+            y: b.player.y + (a % 2 ? 76 : 40) * Math.sin((a * Math.PI) / 6),
           })
           e.hp = e.max = 10000
           e.speed = 0
@@ -127,7 +128,7 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
   const run = () => {
     const b = new Battle(s)
     for (let i = 0; i < 1800; i++) b.advance(1, 0, true)
-    assert.ok(b.player.x < 1280)
+    assert.equal(b.player.x, worldW - 10)
     return b.report
   }
   assert.deepEqual(run(), run())

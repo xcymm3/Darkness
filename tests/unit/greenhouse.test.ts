@@ -2,10 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createCanvas, loadImage, Path2D } from '@napi-rs/canvas'
-import { Battle } from '../../src/game/battle.ts'
+import { worldW, worldH, viewW, viewH, center } from '../../src/game/arena.ts'
+import { Battle, FLINCH_COOLDOWN } from '../../src/game/battle.ts'
 import { start, make } from '../../src/game/state.ts'
 import { battleField, battleReadout, clockText } from '../../src/game/battle-hud.ts'
 import { greenhouse } from '../../src/game/greenhouse.ts'
+import { recoil } from '../../src/game/witch-reaction.ts'
 import { danger } from '../../src/game/actors.ts'
 import { threats } from '../../src/game/threats.ts'
 
@@ -67,7 +69,7 @@ test('序章显示教学进度，20 波战役改用首领血量、名称及正�
   assert.equal(v.percent, 50)
 })
 
-test('温室窗格中心透明，低动态固定吊坠和红叶，镜头平移不改变边框', async () => {
+test('温室窗格中心透明，低动态固定吊坠和红叶，镜头平移时窗格与地面同步移动', async () => {
   Object.assign(globalThis, { Path2D })
   const art = await loadImage(readFileSync(new URL('../../src/game/ink-greenhouse.svg',import.meta.url)))
   const g = createCanvas(1280,688).getContext('2d')
@@ -81,8 +83,45 @@ test('温室窗格中心透明，低动态固定吊坠和红叶，镜头平移�
   }
   const still = frame(20,0,true)
   assert.ok(still.some(n=>n))
-  assert.ok(still.equals(frame(320,2,true)))
+  assert.ok(still.equals(frame(20,2,true)))
+  const shifted = frame(44,2,true)
+  assert.ok(!still.equals(shifted))
+  // Both rows depict the same world-space strip after the camera moves 24 units.
+  for (let row = 0; row < 290; row++) {
+    const pos = row * 415 * 4
+    assert.ok(still.subarray(pos + 48 * 4, pos + 415 * 4)
+      .equals(shifted.subarray(pos, pos + 367 * 4)))
+  }
   assert.ok(!still.equals(frame(20,2,false)))
+})
+
+test('浏览器缓存按世界尺寸光栅化一次，横纵平移均取相同地图区域', () => {
+  Object.assign(globalThis, { Path2D })
+  const mark = createCanvas(worldW, worldH)
+  const ink = mark.getContext('2d')
+  ink.fillStyle = '#2570af'
+  ink.fillRect(152, 124, 8, 8)
+  const screen = createCanvas(1280, 688).getContext('2d')
+  const layers: { width: number; height: number }[] = []
+  Object.assign(globalThis, {
+    document: { createElement: () => {
+      const layer = createCanvas(1, 1)
+      layers.push(layer)
+      return layer
+    } },
+  })
+  try {
+    for (const [x, y] of [[0, 0], [124, 50], [32.5, 98.5]] as const) {
+      screen.setTransform(2, 0, 0, 2, -2 * x, -2 * y)
+      screen.clearRect(x, y, viewW, viewH)
+      greenhouse(screen as unknown as CanvasRenderingContext2D, mark as unknown as HTMLImageElement, x, y, 0, true, false)
+      assert.deepEqual([...screen.getImageData(2 * (156 - x), 2 * (128 - y), 1, 1).data], [37, 112, 175, 255])
+    }
+    assert.equal(layers.length, 1)
+    assert.deepEqual([layers[0]!.width, layers[0]!.height], [worldW * 2, worldH * 2])
+  } finally {
+    Reflect.deleteProperty(globalThis, 'document')
+  }
 })
 
 test('烬灯菇的警戒线覆盖实际伤害半径，绘制不改变引爆时间', () => {
@@ -96,4 +135,74 @@ test('烬灯菇的警戒线覆盖实际伤害半径，绘制不改变引爆时�
   assert.ok(g.getImageData(110+threats.mushroom,110,1,1).data[3])
   assert.equal(g.getImageData(122+threats.mushroom,110,1,1).data[3],0)
   assert.deepEqual(e.warn,warning)
+})
+
+test('温室缩为原来长宽的三分之二，玩家居中，镜头四角不越界', () => {
+  assert.deepEqual([worldW, worldH], [Math.round(1280 / 1.5), Math.round(688 / 1.5)])
+  assert.deepEqual([viewW, viewH], [640, 344])
+  const b = new Battle(start(911))
+  assert.deepEqual(b.player, center)
+  assert.deepEqual([b.player.x - b.cam.x, b.player.y - b.cam.y], [320, 172])
+  for (const dx of [-1, 1])
+    for (const dy of [-1, 1]) {
+      b.player = { x: dx < 0 ? 10 : worldW - 10, y: dy < 0 ? 10 : worldH - 10 }
+      const edge = { ...b.player }
+      b.advance(dx, dy, true)
+      assert.deepEqual(b.player, edge)
+      assert.equal(b.cam.x, dx < 0 ? 0 : worldW - viewW)
+      assert.equal(b.cam.y, dy < 0 ? 0 : worldH - viewH)
+    }
+})
+
+test('魔女受击闭眼和回弹有独立冷却，持续接触照常扣血，免伤不触发', () => {
+  const b = new Battle(start(912))
+  b.mobs = []
+  b.schedule = []
+  const enemy = b.spawn(0, { x: b.player.x + 12, y: b.player.y })
+  enemy.speed = 0
+  const ticks = (n: number, safe = false) => {
+    for (let i = 0; i < n; i++) b.advance(0, 0, safe)
+  }
+  ticks(6, true)
+  assert.equal(b.flinchAt, -Infinity)
+  ticks(6)
+  const first = b.flinchAt
+  assert.equal(first, b.time)
+  assert.equal(b.flinchSide, -1)
+  assert.equal(recoil(.06, b.flinchSide)?.blink, 35)
+  assert.ok(recoil(.06, b.flinchSide)!.angle < 0)
+  assert.ok(recoil(.24, b.flinchSide)!.angle > 0)
+  ticks(30)
+  assert.equal(b.hp, 18)
+  assert.equal(b.flinchAt, first)
+  assert.equal(recoil(b.time - first, b.flinchSide), undefined)
+  enemy.x = b.player.x - 12
+  ticks(6)
+  assert.ok(Math.abs(b.flinchAt - first - FLINCH_COOLDOWN) < 1e-6)
+  assert.equal(b.flinchSide, 1)
+  assert.equal(b.hp, 16)
+  assert.equal(b.guard, 0)
+  b.advance(1, 0)
+  assert.ok(b.player.x > center.x)
+})
+
+test('远程攻击推动受击姿势，特殊保护与动画冷却分别结算', () => {
+  const b = new Battle(start(913))
+  b.mobs = []
+  b.schedule = []
+  const hit = () => {
+    b.shots.push({ ...b.player, t: 6, target: null, speed: 60, theta: 0, until: 2, apply: () => {} })
+    b.advance(0, 0)
+  }
+  hit()
+  const first = b.flinchAt
+  assert.equal(first, b.time)
+  assert.equal(b.flinchSide, 1)
+  hit()
+  assert.equal(b.hp, 26)
+  for (let i = 0; i < 23; i++) b.advance(0, 0)
+  hit()
+  assert.equal(b.hp, 22)
+  assert.equal(b.flinchAt, first)
+  assert.deepEqual(b.player, center)
 })

@@ -4,6 +4,7 @@ import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
 import { fill } from './ink.ts'
+import { lean, recoil, splinters } from './witch-reaction.ts'
 import { contactShade, greenhouse, scarf } from './greenhouse.ts'
 import { drawSpellEffect, drawSpellShot } from './spell-effects.ts'
 import { windShield } from './wind.ts'
@@ -98,7 +99,7 @@ export function paint(
     }
   }
   function text(x: number, y: number, s: string, color = '#fff', size = 11) {
-    g.font = 'bold ' + size + 'px "Georgia", "Times New Roman", "SimSun", serif'
+    g.font = 'bold ' + size + 'px "Moon Type", "Microsoft YaHei", sans-serif'
     g.textAlign = 'center'
     g.lineWidth = 2.5
     g.strokeStyle = '#03090c'
@@ -118,10 +119,10 @@ export function paint(
     contactShade(g, e.x, e.y + w * 0.34, w * (e.elite ? 0.57 : 0.38))
     if (e.k === 10) foe(e.chest === 3 ? 10 : 9, e.x, e.y, w)
     else drawFoe(g, e, b, reduced)
-    if (e.k === 10)
+    if (e.k === 10 && b.visible(e))
       text(
         e.x,
-        e.y - 15,
+        e.y - cam.y < 54 ? e.y + 23 : e.y - 15,
         ['木', '银', '金', '秘'][e.chest]! + ' ' + Math.ceil(e.expire - now),
         [bone, '#c4e3df', bone, '#ff7479'][e.chest],
         9,
@@ -199,7 +200,7 @@ export function paint(
     )
   }
   if (b.boss) {
-    eclipseSky(g, cam, b.second, reduced ? 0 : now)
+    eclipseSky(g, b.second, reduced ? 0 : now)
   }
   if (b.item('B1'))
     for (const e of b.mobs) {
@@ -276,7 +277,14 @@ export function paint(
       warning(e)
     }
   for (const field of b.fields) fieldEdge(g, field, now)
-  scarf(g, p.x, p.y, b.face, b.moving, quiet ? 0 : now)
+  const age = now - b.flinchAt
+  const pose = reduced ? undefined : recoil(age, b.flinchSide)
+  if (pose) {
+    if (!quiet) splinters(g, p, age, b.flinchSide)
+    lean(g, p, pose)
+  }
+  scarf(g, p.x, p.y, b.face, b.moving, quiet ? 0 : now, pose?.scarf)
+  if (pose) g.restore()
   for (const a of enemyShots) {
     g.save()
     g.translate(a.x, a.y)
@@ -286,6 +294,10 @@ export function paint(
     g.restore()
   }
   const sprite = witchFrame(b.face, b.moving, b.stride, now)
+  if (pose?.blink) {
+    sprite.x = (pose.blink % 8) * 148
+    sprite.y = Math.floor(pose.blink / 8) * 240
+  }
   contactShade(g, p.x, p.y, 19)
   if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
   const cropX = { down: 22, up: 22, left: 60, right: 18 }[sprite.key]
@@ -293,6 +305,7 @@ export function paint(
     origin + Math.round((pos - origin) * scale) / scale
   // Keep the boots registered to the collision point across all four atlases.
   const zoom = 1.18
+  if (pose) lean(g, p, pose)
   g.imageSmoothingQuality = 'high'
   g.drawImage(
     art[sprite.key]!,
@@ -305,6 +318,7 @@ export function paint(
     37 * zoom,
     60 * zoom,
   )
+  if (pose) g.restore()
   if (b.win && b.boss) {
     if (!reduced) drawFoe(g, b.boss, b, false, ending)
     return

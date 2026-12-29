@@ -12,7 +12,7 @@ function encounter(route: number, l = 1) {
   const b = new Battle(s)
   b.schedule = []
   b.mobs = []
-  const e = b.spawn(0, { x: 766, y: 344 })
+  const e = b.spawn(0, { x: b.player.x + 126, y: b.player.y })
   e.wait = 3
   b.advance(0, 0)
   return { b, g, e }

@@ -39,7 +39,7 @@ function trial({ skills, equipment }: Setup, arena: Arena, seed: number) {
     b.schedule = []
     b.mobs = []
     if (arena === 'dummy') {
-      const m = b.spawn(8, { x: 716, y: 344 })
+      const m = b.spawn(8, { x: b.player.x + 76, y: b.player.y })
       m.wait = Infinity
       m.hp = m.max = 10000000
     }

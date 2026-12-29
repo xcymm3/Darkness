@@ -1,5 +1,6 @@
+import { center, worldW, worldH } from './arena.ts'
 import { bellRadius } from './elites.ts'
-import type { Fx, Mob, Point } from './battle.ts'
+import type { Fx, Mob } from './battle.ts'
 import { arc, fill, glint, tau, type Brush } from './ink.ts'
 const bone = '#ffefcd',
   red = '#ff3047',
@@ -59,16 +60,16 @@ export function enemyEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
   }
   g.restore()
 }
-export function eclipseSky(g: Brush, cam: Point, phase: boolean, clock: number) {
-  // Inset corner marks leave the combat field clear, even on narrow phones.
+export function eclipseSky(g: Brush, phase: boolean, clock: number) {
+  // The four corners of the greenhouse change colour during the boss fight.
   g.save()
-  g.translate(cam.x + 320, cam.y + 172)
+  g.translate(center.x, center.y)
   const c = phase ? '#ff234383' : '#ffdda04d'
   for (const dx of [-1, 1])
     for (const dy of [-1, 1]) {
       g.save()
       g.scale(dx, dy)
-      g.translate(317, 169)
+      g.translate(worldW / 2 - 3, worldH / 2 - 3)
       fill(g, 'M0 0H-103L-30 -2L-17 -6L-12 -3L-4 -11L-8 -22L-2 -31L0 -91Z', c)
       glint(g, -14, -15, 5 + Math.sin(clock * 3), phase ? red : gold)
       g.restore()

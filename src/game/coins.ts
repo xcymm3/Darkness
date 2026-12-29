@@ -144,7 +144,7 @@ export function drawReceipt(
   c.scale(zoom, zoom)
   c.globalAlpha *= Math.min(1, 4 * (1 - t))
   const total = '+' + receipt.amount
-  c.font = 'bold 15px Georgia, serif'
+  c.font = 'bold 16px "Moon Type", sans-serif'
   c.textBaseline = 'middle'
   c.textAlign = 'left'
   const start = (16 - c.measureText(total).width) / 2

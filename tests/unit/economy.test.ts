@@ -136,7 +136,7 @@ function dotFixture(t: number, routes: number[]) {
   b.mobs = []
   b.schedule = []
   b.cool.fill(Infinity)
-  const target = b.spawn(0, { x: 740, y: 344 })
+  const target = b.spawn(0, { x: b.player.x + 100, y: b.player.y })
   target.speed = 0
   target.hp = target.max = 1000
   return {

@@ -2,7 +2,7 @@
 .garden main.battle, .garden main.battle::before { background: #0b0a13 }
 .field {
   --ivory: #fbedd3;
-  --counter: Georgia, 'Times New Roman', var(--display);
+  --counter: var(--display);
   --edge: max(1.7cqw, var(--safe-right));
   color: var(--ivory);
   font-family: var(--display);

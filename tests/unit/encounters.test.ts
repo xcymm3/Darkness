@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { worldW, worldH } from '../../src/game/arena.ts'
 import { Battle, dist, threats } from '../../src/game/battle.ts'
 import { Encounter, fieldHit, resolveFields } from '../../src/game/encounters.ts'
 import { eliteChance, make, start } from '../../src/game/state.ts'
@@ -46,8 +47,8 @@ test('金色军团只提高当波精英率，额外金币须拾取，每波最�
 })
 
 test('地图四角都能从合法屏外随机投放，不把怪物挤到玩家身边', () => {
-  for (const x of [10, 1270])
-    for (const y of [10, 678]) {
+  for (const x of [10, worldW - 10])
+    for (const y of [10, worldH - 10]) {
       const { b } = stage(15)
       Object.assign(b.player, { x, y })
       b.advance(0, 0)
@@ -56,7 +57,7 @@ test('地图四角都能从合法屏外随机投放，不把怪物挤到玩家�
         assert.ok(b.place(0))
         const e = b.mobs.pop()!
         assert.ok(!b.visible(e) && dist(e, b.player) >= 150)
-        assert.ok(e.x >= 10 && e.x <= 1270 && e.y >= 10 && e.y <= 678)
+        assert.ok(e.x >= 10 && e.x <= worldW - 10 && e.y >= 10 && e.y <= worldH - 10)
         edges.add(e.x < b.cam.x || e.x >= b.cam.x + 640 ? 'x' : 'y')
       }
       assert.equal(edges.size, 2)
@@ -81,7 +82,7 @@ test('风击退已预警的自爆怪后，爆炸和余火仍以预警中心判�
 test('普通难度与高难度弓手均先瞄准，难度 4 起缩短冷却，单箭伤害不涨', () => {
   for (const d of [0, 1, 2, 3, 4, 5]) {
     const { b } = stage(5, d)
-    const bow = b.spawn(4, { x: 760, y: 344 })
+    const bow = b.spawn(4, { x: b.player.x + 120, y: b.player.y })
     bow.elite = false
     b.warn(bow, '瞄准', 0.8)
     b.time = 0.79
@@ -187,7 +188,7 @@ test('离屏后停止发起后续齐射，领域只按倒计时结束时的位�
   b.events = []
   encounter.open(b, e)
   assert.equal(b.fields.length, 1)
-  e.x = 1100
+  e.x = worldW - 10
   for (const a of b.events) a.fn()
   assert.equal(b.fields.length, 1)
 })

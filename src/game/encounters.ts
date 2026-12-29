@@ -1,4 +1,5 @@
 import type { Battle, Mob, Point, Warning } from './battle.ts'
+import { center, onMap } from './arena.ts'
 import { threats } from './threats.ts'
 
 export type Field = Point & {
@@ -60,7 +61,7 @@ function reachable(b: Battle, next: Field) {
         y: b.player.y + Math.sin(theta) * dt * speed,
       })
       const p = point(horizon)
-      if (p.x < 12 || p.x > 1268 || p.y < 12 || p.y > 676) continue
+      if (!onMap(p, 12)) continue
       if (
         pending.some((f) => {
           const dt = f.shape === 'embers' ? Math.min(horizon, f.end - b.time) : f.end - b.time
@@ -277,7 +278,7 @@ export class Encounter {
         default:
           this.animate(b, e, '星裁', '陨星', 1.16, 4)
           for (const a of [0, 1, 2]) {
-            const t = angle(b.player, { x: 640, y: 344 }) + (a * tau) / 3
+            const t = angle(b.player, center) + (a * tau) / 3
             const point = a
               ? { x: b.player.x + 94 * Math.cos(t), y: b.player.y + 94 * Math.sin(t) }
               : b.player

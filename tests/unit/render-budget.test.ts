@@ -89,7 +89,7 @@ test('离屏绘制实际改变己方风刃与护盾透明度，保留敌弹、�
   const ctx = layer.getContext('2d')
   const art = { map: createCanvas(640, 344), down: createCanvas(1184, 1920) } as unknown as Atlas
   const shot = { until: 2, speed: 100, target: null, theta: 0, apply: () => {} }
-  b.shots.push({ ...shot, x: 460, y: 360, t: 4 }, { ...shot, x: 755, y: 293, t: 6, hostile: 'star' })
+  b.shots.push({ ...shot, x: b.cam.x + 140, y: b.cam.y + 188, t: 4 }, { ...shot, x: b.cam.x + 435, y: b.cam.y + 121, t: 6, hostile: 'star' })
   const draw = (skillOpacity: number) => {
     ctx.resetTransform()
     ctx.clearRect(0, 0, 640, 344)
@@ -154,7 +154,7 @@ test('同一原画和世界坐标复用单张等尺寸底图，跨昼夜换色�
   ctx.fillStyle = '#4e7596'
   ctx.fillRect(0, 0, 1280, 688)
   ctx.fillStyle = '#912f58'
-  ctx.fillRect(640, 344, 640, 344)
+  ctx.fillRect(320, 172, 960, 516)
   const output = createCanvas(640, 344).getContext('2d')
   const read = (night: boolean, x = 0, y = 0) => {
     output.setTransform(1, 0, 0, 1, -x, -y)
@@ -178,7 +178,7 @@ test('同一原画和世界坐标复用单张等尺寸底图，跨昼夜换色�
   })
   try {
     assert.deepEqual(read(false), day)
-    assert.notDeepEqual(read(false, 640, 344), day)
+    assert.notDeepEqual(read(false, 213, 115), day)
     assert.deepEqual(read(true), night)
     assert.deepEqual(read(false), day)
     assert.equal(sheets.length, 1)

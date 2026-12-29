@@ -12,15 +12,15 @@ function arena() {
 
 test('灯弓偶在屏外或超过 250 时继续接近，进入可见射程才瞄准', () => {
   const b = arena()
-  const above = b.spawn(4, { x: 640, y: 150 })
-  const far = b.spawn(4, { x: 891, y: 344 })
+  const above = b.spawn(4, { x: b.player.x, y: b.player.y - 194 })
+  const far = b.spawn(4, { x: b.player.x + 251, y: b.player.y })
   b.enemy(above)
   b.enemy(far)
   assert.equal(above.warn, null)
-  assert.ok(above.y > 150)
+  assert.ok(above.y > b.player.y - 194)
   assert.equal(far.warn, null)
-  assert.ok(far.x < 891)
-  const edge = b.spawn(4, { x: 890, y: 344 })
+  assert.ok(far.x < b.player.x + 251)
+  const edge = b.spawn(4, { x: b.player.x + 250, y: b.player.y })
   b.enemy(edge)
   assert.equal(edge.warn?.kind, '瞄准')
   assert.equal(edge.warn?.end, 0.8)
@@ -29,7 +29,7 @@ test('灯弓偶在屏外或超过 250 时继续接近，进入可见射程才瞄
 test('普通单箭与精英三箭各瞄准 0.8 秒，按起手方向射击，冷却 2.8 秒', () => {
   for (const elite of [false, true]) {
     const b = arena()
-    const bow = b.spawn(4, { x: 840, y: 344 })
+    const bow = b.spawn(4, { x: b.player.x + 200, y: b.player.y })
     bow.elite = elite
     b.enemy(bow)
     const theta = bow.warn!.theta
@@ -59,10 +59,10 @@ test('普通单箭与精英三箭各瞄准 0.8 秒，按起手方向射击，冷
 
 test('弓手错峰蓄力，上限四只，阵亡与放箭均让出名额，其他预警独立', () => {
   const b = arena()
-  const bows = Array.from({ length: 7 }, (_, i) => b.spawn(4, { x: 820, y: 310 + 10 * i }))
+  const bows = Array.from({ length: 7 }, (_, i) => b.spawn(4, { x: b.player.x + 180, y: b.player.y - 34 + 10 * i }))
   for (const e of bows) b.enemy(e)
   assert.equal(bows.filter((e) => e.warn).length, 1)
-  const mushroom = b.spawn(5, { x: 680, y: 344 })
+  const mushroom = b.spawn(5, { x: b.player.x + 40, y: b.player.y })
   b.enemy(mushroom)
   assert.equal(mushroom.warn?.kind, '自爆')
   const advance = (n: number) => {
@@ -88,7 +88,7 @@ test('弓手错峰蓄力，上限四只，阵亡与放箭均让出名额，其�
 test('灯弓偶单箭扣 4 点，精英扇射每枚 3 点，重叠箭矢共享 0.4 秒特殊伤害保护', () => {
   for (const elite of [false, true]) {
     const b = arena()
-    const bow = b.spawn(4, { x: 670, y: 344 })
+    const bow = b.spawn(4, { x: b.player.x + 30, y: b.player.y })
     bow.elite = elite
     b.enemy(bow)
     let impact = -1

@@ -107,8 +107,8 @@ test('悬停提示显示新售价与已购黄金王冠的实际收益和卖价',
 test('直线火球不随转向或死亡改道，风刃可重新锁定', () => {
   const b = new Battle(start(34))
   b.mobs = []
-  const one = b.spawn(0, { x: 760, y: 344 }),
-    two = b.spawn(0, { x: 640, y: 445 })
+  const one = b.spawn(0, { x: b.player.x + 120, y: b.player.y }),
+    two = b.spawn(0, { x: b.player.x, y: b.player.y + 101 })
   const hit: number[] = []
   for (const type of [0, 4]) b.shoot(b.player, one, type, (e) => hit.push(e.id))
   const [fire, wind] = b.shots
@@ -127,8 +127,8 @@ test('直线火球不随转向或死亡改道，风刃可重新锁定', () => {
 test('火球只能击中沿途第一只怪，毒瓶的落点在抛出后固定', () => {
   const b = new Battle(start(123))
   b.mobs = []
-  const far = b.spawn(0, { x: 730, y: 344 }),
-    near = b.spawn(0, { x: 690, y: 344 })
+  const far = b.spawn(0, { x: b.player.x + 90, y: b.player.y }),
+    near = b.spawn(0, { x: b.player.x + 50, y: b.player.y })
   let id = 0
   b.shoot(b.player, far, 0, (e) => (id = e.id))
   for (let i = 0; i < 50 && b.advanceShot(b.shots[0]!); i++) {}

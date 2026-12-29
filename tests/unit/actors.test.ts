@@ -32,7 +32,7 @@ test('九种小怪朝向、待机、移动和攻击使用同一战斗时钟', ()
   const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'snap', 'haste', '', 'pounce']
   for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 9]) {
     const b = fight(),
-      e = b.spawn(k, { x: k === 4 ? 900 : 860, y: 344 })
+      e = b.spawn(k, { x: b.player.x + (k === 4 ? 260 : 220), y: b.player.y })
     e.elite = true
     if (k === 9) assert.equal(mobPose(e, b).name, 'emerge')
     b.time = 1
@@ -43,8 +43,8 @@ test('九种小怪朝向、待机、移动和攻击使用同一战斗时钟', ()
     e.freeze = 2
     assert.equal(mobPose(e, b).name, 'idle')
     b.time = 3
-    e.x = k === 3 ? 520 : 610
-    if (k === 7) b.spawn(0, { x: 620, y: 344 })
+    e.x = b.player.x - (k === 3 ? 120 : 30)
+    if (k === 7) b.spawn(0, { x: b.player.x - 20, y: b.player.y })
     b.enemy(e)
     assert.equal(mobPose(e, b).name, skills[k])
     assert.equal(mobPose(e, b).flip, 1)
@@ -61,11 +61,11 @@ test('九种小怪朝向、待机、移动和攻击使用同一战斗时钟', ()
 })
 test('灯弓偶蓄力时方向锁定，箭矢命中碎裂，烬灯菇自爆不重复播放普通死亡', () => {
   const b = fight()
-  const bow = b.spawn(4, { x: 720, y: 344 })
+  const bow = b.spawn(4, { x: b.player.x + 80, y: b.player.y })
   b.enemy(bow)
-  b.player.x = 760
+  b.player.x += 120
   assert.equal(mobPose(bow, b).flip, -1)
-  b.player.x = 640
+  b.player.x -= 120
   for (let i = 0; i < 48; i++) b.advance(0, 0, true)
   assert.equal(b.shots.length, 1)
   render(b)
