@@ -45,3 +45,14 @@ test('女皇与角色同刻阵亡时胜利优先，保留末波明细', () => {
   assert.equal(p.reports[0]!.end, '胜利')
   assert.equal(p.reports[0]!.waves.at(-1)?.wave, 20)
 })
+
+test('满星战役保留先知的第十一项强化，第六位也能完整参战并击败女皇', () => {
+  const r = play(1, false, 'campaign', 0, undefined, [10,10,10,10])
+  assert.equal(r.end, '胜利')
+  assert.equal(r.done, 20)
+  assert.equal(new Set(r.cards).size, 11)
+  assert.ok(r.waves.every(w => w.slots.length === 6 && w.damage.length === 6 && w.boss.length === 6))
+  assert.ok(r.waves.some(w => w.damage[5]! > 0))
+  assert.ok(r.unlocked?.includes('six'))
+  assert.ok(r.unlocked?.includes('empress'))
+})
