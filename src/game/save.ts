@@ -47,6 +47,13 @@ function migrateEquipment(s: Run) {
   if (replace.length && s.phase === 'prep' && s.done) stockOffers(s, replace)
 }
 
+// V5 reuses the retired team damage slot for 聚财, retaining its rarity
+// and its position in both learned traits and unfinished offers.
+function migrateTraits(aff: Trait[]) {
+  if (!Array.isArray(aff)) return
+  for (const a of aff) if (a?.kind === 4 && a.q === 0 && a.bind === -2) a.bind = -1
+}
+
 function storedTrait(a: Trait) {
   return !!a && Number.isInteger(a.q) && validTrait(a)
 }
@@ -56,7 +63,7 @@ function storedTrait(a: Trait) {
 // Old Lv.4 overflow bought +5% per 10 XP. Convert pairs to new levels and
 // keep a lone half-step until the next level absorbs it.
 function migrateGrowth(g: Gem, version: Run['elementVersion'], choosing: boolean) {
-  if (version === 4) return
+  if (version >= 4) return
   const old = g as Gem & { legacyPair?: true }
   if (
     ![1, 2, 3, 4].includes(g.l) ||
@@ -115,6 +122,7 @@ function validateElements(s: Run) {
     throw Error('元素编号异常，原数据已保留。')
   const seen = new Set<number>()
   const pending = s.evolution
+  if (pending && s.elementVersion < 5) migrateTraits(pending.choices)
   if (
     pending !== undefined &&
     (!pending ||
@@ -137,6 +145,7 @@ function validateElements(s: Run) {
       throw Error('元素编号异常，原数据已保留。')
     seen.add(g.id)
     const milestone = pending?.id === g.id ? pending.level ?? 2 : 0
+    if (s.elementVersion < 5) migrateTraits(g.aff)
     migrateGrowth(g, s.elementVersion, !!milestone)
     if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
@@ -145,7 +154,7 @@ function validateElements(s: Run) {
     throw Error('元素记录异常，原数据已保留。')
   if (pending && (!owner || !validImprints(owner.aff, pending.choices)))
     throw Error('进化选项异常，已保留存档。')
-  s.elementVersion = 4
+  s.elementVersion = 5
 }
 
 export function validate(p: Profile) {
@@ -201,7 +210,7 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     // Old active runs are read only. Settlement is an explicit player choice.
     if (s.elementVersion === undefined) return p
-    if (![2, 3, 4].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
+    if (![2, 3, 4, 5].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
     if (
       !['prep', 'fight', 'choose'].includes(s.phase) ||
       s.owned.length > 6 ||

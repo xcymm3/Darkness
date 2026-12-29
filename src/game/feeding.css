@@ -85,6 +85,17 @@ dialog:has(> .feed-panel) > .cancel {
   color: #ffd698;
   font-size: 1.32em;
 }
+.feed-goals b small {
+  font-size: 0.68em;
+}
+.feed-total > span {
+  flex: 1;
+}
+.feed-total em {
+  color: #a8d8c6;
+  font-style: normal;
+  white-space: nowrap;
+}
 .feed-goals span {
   color: #a8d8c6;
   font-size: 0.9em;

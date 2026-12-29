@@ -1,14 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build, crystals, empty, end, make, skill, start, seq, type Gem, type Run, type Trait } from '../../src/game/state.ts'
-import { costFor, growth, lossXP, yieldXP } from '../../src/game/growth.ts'
+import { costFor, feedBonus, growth, lossXP, traitPool, yieldXP } from '../../src/game/growth.ts'
 import { depart, evolve, merge, spin } from '../../src/game/prep.ts'
 import { openStore, validate, verifyWrite } from '../../src/game/save.ts'
 
+// These fixtures express exact XP budgets. A random feed trait would change them.
+function material(s: Run, t: number) {
+  return { ...make(s, t), aff: [{ kind: 0, q: 0, bind: -1 }] }
+}
 function pendingRun() {
   const run = start(19)
   run.slots[0] = make(run, 0, { quality: 0 })
-  run.tray.push(make(run, 0), make(run, 1))
+  run.tray.push(material(run, 0), material(run, 1))
   merge(run, 1, [2, 3])
   return run
 }
@@ -52,7 +56,7 @@ test('同一枚主体的词条和分支随存档保留，拒绝残缺、错位�
 })
 
 function feed(run: Run, amount: number) {
-  run.tray = seq(amount).map(() => make(run, 4))
+  run.tray = seq(amount).map(() => material(run, 4))
   merge(run, run.slots[0]!.id, run.tray.map((g) => g.id))
 }
 
@@ -94,8 +98,10 @@ test('三级三选一排除已有和重复词条，读档不能重抽、越过�
 test('史诗池耗尽后重抽可用档位，三选一不推进其他升级和掉落随机序列', () => {
   const active = pendingRun()
   evolve(active, 0)
-  active.slots[0]!.aff = [10, 11].map((kind) => ({ kind, q: 2, bind: -1 }))
-  active.tray = seq(6).map(() => make(active, 5))
+  const g = active.slots[0]!
+  g.aff = traitPool[2]!.filter((k) => k !== 12).map((kind) => ({ kind, q: 2, bind: -1 }))
+  g.l = g.aff.length
+  active.tray = seq(costFor(g.l)).map(() => material(active, 5))
   // With this state the first two cards roll epic, but only one epic remains.
   active.rng.thirdTrait = 222
   const before = { ...active.rng }
@@ -121,7 +127,7 @@ test('旧档已成型的三级元素保留双词条，仍在选择路线的跨�
   completed.elementVersion = 2
   completed.slots[0]!.l = 3
   const restored = validate(structuredClone({ ...empty(), active: completed })).active!
-  assert.equal(restored.elementVersion, 4)
+  assert.equal(restored.elementVersion, 5)
   assert.deepEqual(restored.slots[0]!.aff, completed.slots[0]!.aff)
   assert.deepEqual(restored.rng, completed.rng)
   feed(restored, 18)
@@ -204,7 +210,7 @@ test('一次跨到 40 级，每级都能存档续选，池耗尽后仅补充可�
     const known = new Set(g.aff.map((a) => a.kind))
     for (const a of options) {
       if (known.has(a.kind)) {
-        assert.ok(known.size >= 11)
+        assert.ok(known.size >= 23)
         assert.ok([0, 1, 3, 4, 8, 9].includes(a.kind))
       }
     }
@@ -217,10 +223,10 @@ test('一次跨到 40 级，每级都能存档续选，池耗尽后仅补充可�
   }
   const top = run.slots[0]!
   assert.equal(top.aff.length, 40)
-  assert.equal(new Set(top.aff.map((a) => a.kind)).size, 13)
+  assert.equal(new Set(top.aff.map((a) => a.kind)).size, 25)
   assert.equal(run.evolution, undefined)
   assert.equal(costFor(top.l), 20)
-  assert.equal(yieldXP(top) + lossXP(top), xp + 1)
+  assert.equal(yieldXP(top) + lossXP(top), xp + 1 + feedBonus(top))
   assert.ok(Number.isFinite(build(run, top).base))
   assert.ok(build(run, top).interval > 0)
   assert.deepEqual(growth(top, 20_000_007), { l: 1_000_041, xp: 0 })

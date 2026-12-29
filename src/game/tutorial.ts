@@ -290,7 +290,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'read':
       return [
         '读懂这枚火弹',
-        '右下角的短剑使这枚火弹伤害提高 8%。「自身」只强化这枚元素，「全体」影响所有出战元素。',
+        '右下角的短剑表示伤害提高 8%。词条只强化携带它的元素，这条加成只给这枚火弹。',
       ]
     case 'equip':
       return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']

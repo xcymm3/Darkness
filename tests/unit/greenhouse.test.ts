@@ -13,6 +13,25 @@ import { recoil } from '../../src/game/witch-reaction.ts'
 import { danger } from '../../src/game/actors.ts'
 import { threats } from '../../src/game/threats.ts'
 
+test('血条旁只提示吸血实际回复量，合并同帧触发且到时消失', () => {
+  const s = start(8)
+  const g = s.slots[0] = make(s, 0)
+  g.aff = [11, 18, 19].map((kind) => ({ kind, q: kind === 11 ? 2 : kind === 18 ? 0 : 1, bind: -1 }))
+  const b = new Battle(s)
+  b.hp = 29
+  const e = b.spawn(0, { x: 740, y: 330 })
+  e.hp = e.max = 1000
+  const cast = { slot: 0, b: b.builds[0]!, n: 110, round: 1 }
+  b.hit(e, cast)
+  assert.equal(battleReadout(b, false).siphon, '+1')
+  b.time += 0.7
+  assert.equal(battleReadout(b, false).siphon, '')
+  b.time += 4
+  b.hp = 20
+  b.hit(e, cast)
+  assert.equal(battleReadout(b, false).siphon, '+2')
+})
+
 test('温室顶栏分开显示生命、波次、倒计时、金币及待加倍数量', () => {
   const s = start(11, 'hud', 'campaign', 1)
   s.done = 6

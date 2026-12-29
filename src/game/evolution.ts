@@ -47,8 +47,8 @@ const specifications: Specification[][] = [
 // The level and XP were committed when the materials were consumed. Only
 // Lv.2 previews the selected route up to the actual level already reached,
 // without guessing which traits the player will pick at Lv.3 and beyond.
-// Replace the slot before building stats so a new party trait or familiar
-// actually contributes to the preview, just as on the inspection card.
+// Replace the slot before building stats so new team synergies or familiars
+// actually contribute to the preview, just as on the inspection card.
 export function compareEvolution(s: Run, g: Gem, index: number) {
   const choice = s.evolution!.choices[index]!
   const before: Gem = { ...g, l: 1, xp: 0, evolution: -1 }
@@ -63,8 +63,9 @@ export function compareEvolution(s: Run, g: Gem, index: number) {
     ['攻击力', display(current.base * (1 + current.damage)), display(next.base * (1 + next.damage))],
     ['攻击间隔', display(current.interval) + ' 秒', display(next.interval) + ' 秒'],
   ]
-  if (current.crit !== next.crit)
-    rows.push(['暴击率', display(current.crit * 100) + '%', display(next.crit * 100) + '%'])
+  const fromCrit = Math.min(1, current.crit)
+  const toCrit = Math.min(1, next.crit)
+  if (fromCrit !== toCrit) rows.push(['暴击率', display(fromCrit * 100) + '%', display(toCrit * 100) + '%'])
   if (current.mult !== next.mult)
     rows.push(['暴击伤害', display(current.mult * 100) + '%', display(next.mult * 100) + '%'])
   return { before, after, equipped, choice, name: branch(g).paths[index]!.name, rows, effect: effects[g.t]![g.quality]![index]! }

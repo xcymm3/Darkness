@@ -389,7 +389,7 @@ export function fill(s: Run, base: Gem, selected: number[], goal: FillGoal = 'ne
     if (needed <= 0) break
     if (eligible(s, base, g) && !needsReview(g) && !ids.includes(g.id)) {
       ids.push(g.id)
-      needed--
+      needed -= yieldXP(g)
     }
   }
   return ids

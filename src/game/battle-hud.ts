@@ -34,7 +34,7 @@ export function battleField(b: Battle, west: boolean) {
   }).join('')
   return `<section class="field${b.boss ? ' boss-fight' : ''}" id="world">
     <canvas id="stage"></canvas>
-    <div class="vital">${thorns}${heart}<span class="health"></span></div>
+    <div class="vital">${thorns}${heart}<span class="health"></span><span class="siphon"></span></div>
     <div class="sky-clock">${lunar}<div class="reading"><span class="waveTitle"></span><svg class="north-star" viewBox="-9 -9 18 18" aria-hidden="true">${star}</svg><time class="timer"></time></div>${underline}<div class="royal-health"></div><span class="cast"></span></div>
     <div class="spoils">${starCoin}<span class="bank"></span><small class="bonus"></small></div>
     ${pause}
@@ -55,6 +55,7 @@ export function battleReadout(b: Battle, lesson: boolean) {
   const title = b.omens.title
   return {
     health: Math.ceil(Math.max(0,b.hp)) + ' / ' + MAX_HP,
+    siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + b.siphon.amount : '',
     life: Math.max(0, Math.min(100, (100 * b.hp) / MAX_HP)),
     wave: boss ? b.bossName + ' ' + Math.ceil(percent) + '%' : (lesson ? '序章 ' : '第 ') + b.wave + ' / ' + waveLimit(b.run) + ' 波',
     timer: boss && lesson ? '击败首领' : clockText(boss ? b.time : Math.ceil(b.duration - b.time)),
@@ -72,7 +73,7 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
   const get = (name: string) => field.querySelector<HTMLElement>('.' + name)!
   const vital = get('vital'), health = get('health'), bank = get('bank'), bonus = get('bonus')
   const wave = get('waveTitle'), timer = get('timer'), cast = get('cast'), healthBar = get('royal-health')
-  const spoils = get('spoils')
+  const spoils = get('spoils'), siphon = get('siphon')
   let receiving = false
   const slots = get('slotsHud')
   const cooldowns = [...slots.children].map((node) => node.querySelector('b'))
@@ -82,6 +83,7 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
   return (b: Battle) => {
     const v = battleReadout(b, lesson)
     set(health, v.health)
+    set(siphon, v.siphon)
     set(bank, v.bank)
     set(bonus, v.bonus)
     // Use the same batched pickup pulse as the field. Opening funds have no

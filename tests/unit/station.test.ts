@@ -204,7 +204,7 @@ test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出�
   const facets = traitGems(g)
   assert.match(facets, /class="trait-mark q1" data-trait="6".*class="trait-mark q2" data-trait="10"/)
   assert.equal(screen.split(facets).length - 1, 4)
-  assert.equal(screen.match(/词条 稀有 满血时自身伤害 \+40%、史诗 自身攻击 ×2.8，攻速减半/g)?.length, 4)
+  assert.equal(screen.match(/词条 稀有 满血时伤害 \+40%、史诗 攻击 ×2.8，攻速减半/g)?.length, 4)
   assert.match(screen, /class="socket q0[^>]+data-zone="bench" data-index="1"/)
 })
 
@@ -216,7 +216,10 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   const valuable = make(s, 2, { quality: 3 })
   valuable.l = 2
   valuable.evolution = 1
-  valuable.aff.push({ kind: 2, bind: -1, q: 0 })
+  valuable.aff = [
+    { kind: 0, bind: -1, q: 0 },
+    { kind: 2, bind: -1, q: 0 },
+  ]
   s.tray.push(g, feed, valuable)
   const panel = new Panel()
   function screen() {

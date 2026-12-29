@@ -3,7 +3,8 @@ import { inkGear } from './ink-gear.ts'
 import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
 import { traitGems } from './trait-marks.ts'
-import { costFor, traitText, growth, lossXP, yieldXP, progress } from './growth.ts'
+import { costFor, traitText, progress } from './growth.ts'
+import { feedProjection } from './feeding.ts'
 import { gearStatus } from './gear-status.ts'
 import {
   elements,
@@ -318,12 +319,10 @@ function altar(s: Run, u: Station) {
       <div class="offering"><strong>吞噬台</strong><small>将要培养的元素拖到这里</small></div></div>`
 
   const parts = materials(u.bench).flatMap((id) => find(s, id) ?? [])
-  const gain = parts.reduce((n, g) => n + yieldXP(g), 0)
-  const loss = parts.reduce((n, g) => n + lossXP(g), 0)
-  const result = { ...base, ...growth(base, gain) }
+  const { gain, bonus, loss, result, progress: projection } = feedProjection(base, parts)
   const needed = costFor(base.l)
   const current = base.xp % needed
-  const projection = progress(result)
+  const summary = '+' + gain + ' 经验' + (bonus ? '（含饲料 +' + bonus + '）' : '') + (loss ? ' · 损失 ' + loss : '')
   const level = 'Lv.' + base.l + (result.l > base.l ? ' → ' + result.l : '')
   const hint = offerHint(s.tray.includes(base), u.options?.protectFeed)
   const review = parts.length
@@ -333,7 +332,7 @@ function altar(s: Run, u: Station) {
     <div class="offering">
       <strong><b>${skill(base)}</b><i>${level}</i> <span>${projection}</span></strong>
       <div role="meter" aria-label="当前进度" aria-valuenow="${current}" aria-valuemin="0" aria-valuemax="${needed}" aria-valuetext="${progress(base)}" style="--held:${(100 * current) / needed}%;--projected:${Math.min(100, (100 * (current + gain)) / needed)}%"></div>
-      <small${parts.length ? '' : ' data-feed-hint'}>${parts.length ? '待确认 · +' + gain + ' 经验' + (loss ? ' · 损失 ' + loss : '') : hint}</small>
+      <small${parts.length ? '' : ' data-feed-hint'}>${parts.length ? '待确认 · ' + summary : hint}</small>
     </div>
     ${review}
   </div>`

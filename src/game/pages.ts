@@ -1,4 +1,4 @@
-import { constellation, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
+import { constellation, traitFamilies, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
 import { aspect, branch, learnedLevel, modeText, patternText, traitText } from './growth.ts'
@@ -38,7 +38,7 @@ export const row = (...items: string[]) => '<div class="row">' + items.join('') 
 export const title = (name: string, back = 'home', side = '') =>
   `<header>${btn('‹ 返回', back)}<h2>${name}</h2>${side}</header>`
 function traitLine(a: Trait) {
-  return `<span class="trait q${a.q}">${traitMark(a)}${rarities[a.q]} · ${traitText(a)}</span>`
+  return `<span class="trait q${a.q}">${traitMark(a)}${rarities[a.q]}${traitNames[a.kind]} · ${traitText(a)}</span>`
 }
 export const terms = (g: Gem) => g.aff.map(traitLine).join('<br>')
 export function description(g: Gem, fallback: string) {
@@ -72,7 +72,7 @@ function inscribe(g: Gem, choices: Trait[]) {
     <div class="power-step">${rule}保留技能　等级攻击倍率 ${levelPower(previous)} → ${levelPower(level)} 倍${rule}</div>
     <div class="seals">${choices.map((a, i) => `<article class="q${a.q}">
       <div class="carving">${constellation}${traitMark(a)}</div>
-      <small>${rarities[a.q]}词条${note(a)}</small>
+      <small>${rarities[a.q]}词条${note(a) || ' · ' + traitFamilies[a.kind]}</small>
       <h2>${traitNames[a.kind]}</h2>${rule}
       <p>${gild(traitText(a))}</p>
       ${btn('铭刻', 'evolve ' + i, 'swipe', false, '铭刻' + traitNames[a.kind] + '，' + traitText(a) + note(a))}

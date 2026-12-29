@@ -1,5 +1,5 @@
 import { feedPreview } from './feeding.ts'
-import { growth, lossXP, progress, rarities, yieldXP } from './growth.ts'
+import { lossXP, progress, rarities, yieldXP } from './growth.ts'
 import { btn, gem } from './icons.ts'
 import { terms } from './pages.ts'
 import { check, fill, type FillGoal } from './prep.ts'
@@ -9,24 +9,27 @@ export function fillPanel(s: Run) {
   const base = s.feeding && find(s, s.feeding.base)
   check(base)
   const option = (goal: FillGoal, name: string) => {
-    const count = fill(s, base, [], goal).length
-    const next = { ...base, ...growth(base, count) }
+    const ids = fill(s, base, [], goal)
+    const preview = ids.length ? feedPreview(s, ids) : undefined
+    const next = preview?.result ?? base
     return btn(
-      `<strong>${name}</strong><b>${count} 枚</b><span>Lv.${next.l} · ${progress(next)}</span>`,
+      `<strong>${name}</strong><b>${ids.length} 枚<small> · +${preview?.gain ?? 0} 经验</small></b><span>Lv.${next.l} · ${progress(next)}</span>`,
       'selectFeed ' + goal,
       'feed-target',
-      !count,
+      !ids.length,
     )
   }
   return `<section class="feed-panel">
     <div class="feed-owner q${base.quality}">${gem(base)}<strong>${label(base)}</strong><span>${progress(base)}</span></div>
     <div class="feed-goals">${option('next', '下一级')}${base.l < 4 ? option('max', '升至 Lv.4') : ''}${option('all', '全部安全材料')}</div>
-    <p>只选仓库里未锁定、无经验的普通一级元素，且词条为普通。材料不足时按实际数量预览，确认后才会吞噬。</p>
+    <p>只选仓库里未锁定的一级零经验元素，元素和词条均须为普通。预览经验已包含饲料加成，确认后才会吞噬。</p>
   </section>`
 }
 
 export function feedPanel(s: Run) {
-  const { base, parts, review, result, gain, loss, progress: after } = feedPreview(s, s.feeding?.parts ?? [])
+  const { base, parts, review, result, gain, bonus, loss, progress: after } = feedPreview(s, s.feeding?.parts ?? [])
+  const bonusNote = bonus ? `<em>（含饲料 +${bonus}）</em>` : ''
+  const lossNote = loss ? ` · 损耗 ${loss} 经验` : ''
   const choices = Math.max(0, result.l - Math.max(2, base.l))
   const upgrades = [
     base.l < 2 && result.l >= 2 ? 'Lv.2 选择进化方向与第二条词条。' : '',
@@ -45,7 +48,7 @@ export function feedPanel(s: Run) {
       <div class="feed-owner q${base.quality}">${gem(base)}<strong>${label(base)}</strong><span>→ Lv.${result.l} · ${after}</span></div>
       <p class="${review ? 'feed-risk' : ''}">${review ? '高价值材料的技能和词条将永久消失。' : '材料只提供经验。'}${upgrades}</p>
       <div class="ingredients-list">${list}</div>
-      <div class="feed-total"><span>${parts.length} 枚 · 获得 <b>${gain}</b> 经验${loss ? ' · 损耗 ' + loss + ' 经验' : ''}</span>${btn('确认吞噬', 'merge', 'gold')}</div>
+      <div class="feed-total"><span>${parts.length} 枚 · 获得 <b>${gain}</b> 经验${bonusNote}${lossNote}</span>${btn('确认吞噬', 'merge', 'gold')}</div>
     </section>`,
   }
 }

@@ -43,8 +43,9 @@ test('全部 48 条进化路线预览按实际技能和两条词条计算，查�
     }
 })
 
-test('预览计入跨级、全队加成和新使魔数量，未上阵时按出战位和装备试算', () => {
+test('预览计入跨级、持金加成和新使魔数量，未上阵时按出战位和装备试算', () => {
   const s = start(832)
+  s.gold = 50
   const base = (s.slots[0] = make(s, 5, { quality: 0 }))
   base.aff = [{ q: 0, kind: 0, bind: -1 }]
   s.owned = [{ id: 'F6', paid: 65, wave: 1 }]
@@ -52,7 +53,7 @@ test('预览计入跨级、全队加成和新使魔数量，未上阵时按出�
   material.l = 4
   merge(s, base.id, [material.id])
   s.evolution!.choices = [
-    { q: 0, kind: 4, bind: -2 },
+    { q: 0, kind: 4, bind: -1 },
     { q: 2, kind: 11, bind: -1 },
   ]
   const html = evolutionPage(s)

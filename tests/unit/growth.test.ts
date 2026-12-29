@@ -15,6 +15,7 @@ import { depart, spin, evolve, merge, nudge, refill, refreshFee, beginPrep } fro
 import {
   qualityRoll,
   traitRoll,
+  feedBonus,
   lossXP,
   yieldXP,
   progress,
@@ -23,6 +24,8 @@ import {
 } from '../../src/game/growth.ts'
 import { evolutionPage, Panel } from '../../src/game/pages.ts'
 import { Battle } from '../../src/game/battle.ts'
+
+const plain = () => [{ kind: 0, q: 0, bind: -1 }]
 
 test('四档元素独立于三档初始词条，所有品质都只有一条', () => {
   const samples = seq(100)
@@ -100,12 +103,13 @@ test('跨级吞噬允许部分投入、批量混用，超额经验和进化选�
   base.lock = true
   const original = base.aff[0]!
   const other = (s.bag[0] = make(s, 1, { quality: 3 }))
+  other.aff = plain()
   merge(s, base.id, [other.id])
   assert.equal(base.xp, 1)
   assert.equal(s.evolution, undefined)
   let bench: Bench = [0, base.id, 0]
   for (const [i, l] of [2, 1, 1, 1, 1, 1].entries()) {
-    const g = (s.bag[i] = { ...make(s, i % 6, { quality: 3 }), l })
+    const g = (s.bag[i] = { ...make(s, i % 6, { quality: 3 }), aff: plain(), l })
     bench = stageGem(s, bench, g.id)
   }
   assert.equal(materials(bench).length, 6)
@@ -145,6 +149,7 @@ test('跨级吞噬允许部分投入、批量混用，超额经验和进化选�
 test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且保留进化方向', () => {
   const s = start(15)
   const base = (s.slots[0] = make(s, 2, { quality: 2 }))
+  base.aff = plain()
   for (const [i, l] of [1, 2, 3, 4].entries()) {
     const g = { ...base, l }
     assert.equal(yieldXP(g), [1, 2, 6, 18][i])
@@ -163,7 +168,7 @@ test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且�
     evolve(s, 0)
   }
   const before = build(s, base)
-  s.tray = seq(21).map(() => make(s, 0))
+  s.tray = seq(21).map(() => ({ ...make(s, 0), aff: plain() }))
   merge(
     s,
     base.id,
@@ -177,7 +182,7 @@ test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且�
   assert.equal(s.evolution, undefined)
   assert.equal(base.evolution, 0)
   assert.equal(base.aff.length, 5)
-  assert.equal(yieldXP(base) + lossXP(base), 48)
+  assert.equal(yieldXP(base) + lossXP(base), 48 + feedBonus(base))
 })
 test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个品质', () => {
   for (const evolution of [-1, 1]) {
@@ -199,7 +204,7 @@ test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个�
     for (const kind of kinds) {
       const s = start(42)
       const g = (s.slots[0] = make(s, 0, { quality: 0 }))
-      g.aff = [{ q, kind, bind: kind === 4 ? -2 : -1 }]
+      g.aff = [{ q, kind, bind: -1 }]
       const b = build(s, g)
       assert.ok(b.base > 0 && b.interval > 0)
       if (kind === 10) assert.deepEqual([b.base, b.interval], [28, 1.8])

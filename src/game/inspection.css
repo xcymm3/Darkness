@@ -226,6 +226,7 @@
   padding: .02em .48em .02em 0;
   border-right: 1px solid var(--rule);
 }
+.read-trait > span small { font-size: .88em; margin-right: .32em; opacity: .82 }
 .read-trait p { color: #f1ebdf; line-height: 1.35 }
 .read-trait p b { color: var(--glow); white-space: nowrap }
 .read-odds b { margin-left: auto; font: bold .91em var(--display) }

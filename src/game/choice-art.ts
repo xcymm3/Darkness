@@ -30,10 +30,20 @@ export function suitRibbon(fate: boolean) {
   </svg>`
 }
 
-export const traitNames = [
-  '锋利', '迅击', '瞄准', '裂星', '战歌', '血怒', '满盈',
-  '处决', '共鸣', '和鸣', '重击', '洞察', '三重奏',
-]
+// Match the saved kind IDs. Families describe play styles, not rarity.
+const traitLabels = [
+  ['锋利', '攻击'], ['迅击', '攻击'], ['瞄准', '暴击'], ['裂星', '暴击'],
+  ['聚财', '经济'], ['血怒', '生命'], ['满盈', '生命'], ['处决', '攻击'],
+  ['共鸣', '阵容'], ['和鸣', '阵容'], ['重击', '攻击'], ['洞察', '暴击'], ['三重奏', '攻击'],
+  ['饲料', '吞噬'], ['饲料', '吞噬'], ['饲料', '吞噬'],
+  ['淘金', '经济'], ['金辉', '经济'],
+  ['汲血', '吸血'], ['血牙', '吸血'], ['血契', '吸血'],
+  ['伏击', '暴击'], ['猎心', '暴击'], ['溢能', '暴击'],
+  ['蚀痕', '异常'], ['催化', '异常'], ['灾厄', '异常'],
+] as const
+
+export const traitNames = traitLabels.map(([name]) => name)
+export const traitFamilies = traitLabels.map(([, family]) => family)
 
 export function gild(text: string) {
   return text.replace(/[+×]?\d+(?:\.\d+)?%?|减半|必定暴击|翻倍|免费|七折|万能符号|首抽|两次|每条线/g, '<b>$&</b>')

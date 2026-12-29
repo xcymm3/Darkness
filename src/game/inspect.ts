@@ -8,6 +8,7 @@ import { gearArt, icon } from './station.ts'
 import { description } from './pages.ts'
 import { starCoin } from './coins.ts'
 import { traitMark } from './trait-marks.ts'
+import { traitNames } from './choice-art.ts'
 import { btn } from './icons.ts'
 import { qualityOf } from './inventory.ts'
 import { cashback, refund, price, needsReview } from './prep.ts'
@@ -107,7 +108,7 @@ function passives(g: Gem) {
   return [...rows.values()].map(({ a, copies }) => {
     const effect = highlight(traitText(a))
     const count = copies > 1 ? `<strong class="read-count">×${copies}</strong>` : ''
-    return `<div class="read-trait q${a.q}">${traitMark(a)}<span>${rarities[a.q]}</span><p>${effect}</p>${count}</div>`
+    return `<div class="read-trait q${a.q}">${traitMark(a)}<span><small>${rarities[a.q]}</small>${traitNames[a.kind]}</span><p>${effect}</p>${count}</div>`
   }).join('')
 }
 

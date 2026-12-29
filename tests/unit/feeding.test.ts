@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { empty, find, make, start, type Run } from '../../src/game/state.ts'
 import { confirmFeed, feedBench, feedOne, feedPreview, fillDraft, withdraw } from '../../src/game/feeding.ts'
 import { feedPanel, fillPanel } from '../../src/game/feed-panel.ts'
+import { lossXP, syncForm, yieldXP } from '../../src/game/growth.ts'
 import { facts, gemShortcuts } from '../../src/game/inspect.ts'
 import { depart, evolve, fill, needsReview } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
@@ -159,6 +160,84 @@ test('三种目标均仅预选，跨级后逐级选择，四级后继续按下�
   assert.match(feedPanel(resumed).body, /经验 10\/20/)
   confirmFeed(resumed, fourth.id, resumed.feeding!.parts)
   assert.equal(reload(resumed).slots[0]!.xp, 10)
+})
+
+test('普通、稀有、史诗饲料分别加 1、2、4 经验，保护只拦截高价值材料，词条不转移', () => {
+  for (const protect of [false, true]) {
+    for (const [q, bonus] of [1, 2, 4].entries()) {
+      const s = setup(1)
+      const base = s.slots[0]!
+      const g = s.bag[0]!
+      const original = structuredClone(base.aff)
+      g.aff = [{ q, kind: 13 + q, bind: -1 }]
+      assert.equal(yieldXP(g), 1 + bonus)
+      assert.equal(lossXP(g), 0)
+      assert.ok(facts(s, { zone: 'bag', id: String(g.id) }).includes('作材料 +' + (1 + bonus) + ' 经验'))
+      feedOne(s, base.id)
+      const action = feedOne(s, g.id, protect)
+      if (protect && q > 0) {
+        assert.equal(action.kind, 'review')
+        assert.equal(base.xp, 0)
+        assert.equal(s.bag[0], g)
+        assert.equal(confirmFeed(s, base.id, [g.id]), 1 + bonus)
+      } else assert.deepEqual(action, { kind: 'absorbed', gain: 1 + bonus })
+      assert.equal(s.bag[0], null)
+      assert.deepEqual([base.l, base.xp], [2, bonus - 1])
+      assert.deepEqual(base.aff, original)
+    }
+  }
+})
+
+test('安全填充按实际经验停止，普通饲料一枚可升二级，十三枚可升四级', () => {
+  const s = setup(18)
+  const base = s.slots[0]!
+  for (const [i, g] of s.bag.slice(0, 15).entries()) {
+    const q = i < 2 ? i + 1 : 0
+    g!.aff = [{ q, kind: 13 + q, bind: -1 }]
+  }
+  feedOne(s, base.id)
+  const first = s.bag[2]!.id
+  assert.deepEqual(fill(s, base, []), [first])
+  assert.deepEqual(fill(s, base, [first]), [first])
+  assert.deepEqual(fill(s, base, [], 'all'), s.bag.slice(2, 18).map((g) => g!.id))
+  const goals = fillPanel(s)
+  assert.match(goals, /下一级.*1 枚.*\+2 经验.*Lv\.2 · 经验 0\/6/)
+  assert.match(goals, /升至 Lv\.4.*13 枚.*\+26 经验.*Lv\.4 · 经验 0\/20/)
+  fillDraft(s, 'max')
+  const saved = reload(s)
+  const ids = saved.feeding!.parts
+  assert.deepEqual(ids, saved.bag.slice(2, 15).map((g) => g!.id))
+  assert.equal(feedPreview(saved, ids).bonus, 13)
+  assert.match(feedPanel(saved).body, /获得 <b>26<\/b> 经验.*含饲料 \+13/)
+  assert.equal(confirmFeed(saved, base.id, ids), 26)
+  assert.equal(saved.bag.filter(Boolean).length, 5)
+  assert.equal(saved.slots[0]!.l, 4)
+  assert.equal(saved.slots[0]!.xp, 0)
+})
+
+test('已培养饲料先算折损再加固定经验，吞噬台、撤回后的预览和实际进度一致', () => {
+  const s = setup(2)
+  const base = s.slots[0]!
+  const first = s.bag[0]!
+  const other = s.bag[1]!
+  first.l = 2
+  first.evolution = 0
+  first.aff.push({ kind: 15, q: 2, bind: -1 })
+  syncForm(first)
+  other.aff = [{ kind: 14, q: 1, bind: -1 }]
+  s.feeding = { base: base.id, parts: [first.id, other.id] }
+  const panel = new Panel()
+  panel.bench = feedBench(s)
+  assert.match(panel.prep(s), /待确认 · \+9 经验（含饲料 \+6） · 损失 1/)
+  assert.match(feedPanel(s).body, /Lv\.3 · 经验 1\/18/)
+  withdraw(s, other.id)
+  const { gain, loss, bonus, result } = feedPreview(s, s.feeding.parts)
+  assert.deepEqual([gain, loss, bonus], [6, 1, 4])
+  assert.match(feedPanel(s).body, /获得 <b>6<\/b> 经验.*含饲料 \+4.*损耗 1 经验/)
+  assert.equal(confirmFeed(s, base.id, s.feeding.parts), gain)
+  assert.deepEqual([base.l, base.xp], [result.l, result.xp])
+  assert.deepEqual([base.l, base.xp], [2, 4])
+  assert.equal(s.bag[1], other)
 })
 
 test('按稳定编号恢复选材，换位、重新锁定、无效编号不影响其余元素', () => {

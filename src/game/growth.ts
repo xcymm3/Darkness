@@ -11,10 +11,16 @@ export const traitRoll = (n: number) => (n < 75 ? 0 : n < 95 ? 1 : 2)
 const lateCost = 20
 export const costFor = (level: number) => (level >= 4 ? lateCost : [0, 2, 6, 18][level]!)
 const totalXP = (g: Gem) => (g.l < 4 ? [0, 1, 3, 9][g.l]! : 27 + (g.l - 4) * lateCost) + g.xp
-// Lv.1 always gives one. A developed material returns two thirds of
-// its invested XP including the leftover, rounded down once.
-export const yieldXP = (g: Gem) => (g.l === 1 ? 1 : Math.floor((totalXP(g) * 2) / 3))
-export const lossXP = (g: Gem) => totalXP(g) - yieldXP(g)
+// Feed is a single effect with three strengths, not three stackable kinds.
+const feeds = [13, 14, 15]
+export const feedBonus = (g: Gem) => {
+  const a = g.aff.find((a) => feeds.includes(a.kind))
+  return a ? [1, 2, 4][a.q]! : 0
+}
+// Apply the recovery loss to invested XP only. Feed always grants its full bonus.
+const materialXP = (g: Gem) => (g.l === 1 ? 1 : Math.floor((totalXP(g) * 2) / 3))
+export const yieldXP = (g: Gem) => materialXP(g) + feedBonus(g)
+export const lossXP = (g: Gem) => totalXP(g) - materialXP(g)
 export function growth(g: Gem, gain = 0) {
   let l = g.l,
     xp = g.xp + gain
@@ -121,47 +127,76 @@ export function syncForm(g: Gem) {
   Object.assign(g, { route, advanced, stats: [atk, gap, 12, 170] })
 }
 export const traitPool = [
-  [0, 1, 2, 3, 4],
-  [5, 6, 7, 8, 9],
-  [10, 11, 12],
+  [0, 1, 2, 3, 4, 13, 18, 21, 24],
+  [5, 6, 7, 8, 9, 14, 16, 19, 22, 25],
+  [10, 11, 12, 15, 17, 20, 23, 26],
 ]
-// Prefer unowned kinds. Once fewer than three remain, fill the other
-// slots with stackable bonuses only. Unique effects such as guaranteed
-// criticals cannot be repeated, and each offer has three distinct cards.
+export const excludeFamilies = (kinds: number[]) =>
+  kinds.some((k) => feeds.includes(k)) ? [...kinds, ...feeds] : kinds
+// Prefer new effects. When fewer than three remain, offer stackable
+// bonuses in the remaining slots. Keep every choice distinct.
 const repeatable = [0, 1, 3, 4, 8, 9]
 const kinds = traitPool.flat()
-export function imprintExclusions(known: Set<number>, offered: number[]) {
-  const fresh = kinds.some((k) => !known.has(k) && !offered.includes(k))
-  return kinds.filter((k) => offered.includes(k) || (fresh ? known.has(k) : !repeatable.includes(k)))
+const original = kinds.filter((k) => k < 13)
+const distinctCount = kinds.length - feeds.length + 1
+export function imprintExclusions(known: Set<number>, offered: number[], pool = kinds) {
+  const owned = new Set(excludeFamilies([...known]))
+  const proposed = new Set(excludeFamilies(offered))
+  const fresh = pool.some((k) => !owned.has(k) && !proposed.has(k))
+  return pool.filter((k) => proposed.has(k) || (fresh ? owned.has(k) : !repeatable.includes(k)))
 }
 export function validImprints(aff: Trait[], choices: Trait[]) {
   const known = new Set<number>()
+  let originalOnly = true
+  let hasFeed = false
   for (const a of aff) {
-    if (known.has(a.kind) && (known.size < kinds.length - 2 || !repeatable.includes(a.kind))) return false
+    // A saved prefix or an open offer from the old 13-kind pool may
+    // already contain repeats. New rolls always use the expanded pool.
+    if (a.kind >= 13) originalOnly = false
+    if (feeds.includes(a.kind)) {
+      if (hasFeed) return false
+      hasFeed = true
+    }
+    const limit = originalOnly ? original.length : distinctCount
+    if (known.has(a.kind) && (known.size < limit - 2 || !repeatable.includes(a.kind))) return false
     known.add(a.kind)
   }
   const offered: number[] = []
+  const pool = originalOnly && choices.every((a) => a.kind < 13) ? original : kinds
   for (const a of choices) {
-    if (imprintExclusions(known, offered).includes(a.kind)) return false
+    if (imprintExclusions(known, offered, pool).includes(a.kind)) return false
     offered.push(a.kind)
   }
   return true
 }
 const descriptions = [
-  '自身伤害 +8%',
-  '自身攻速 +8%',
-  '自身暴击率 +5%',
-  '自身暴击伤害 +25%',
-  '全体伤害 +4%',
-  '每损失 1% 生命，自身伤害 +1%',
-  '满血时自身伤害 +40%',
-  '目标生命低于 30% 时自身伤害 +80%',
-  '每个同系出战元素使自身伤害 +15%',
-  '每种出战系别使自身攻速 +12%',
-  '自身攻击 ×2.8，攻速减半',
-  '自身必定暴击，攻速降低 25%',
+  '伤害 +8%',
+  '攻速 +8%',
+  '暴击率 +5%',
+  '暴击伤害 +25%',
+  '每持有 25 金，伤害 +2%，最多 +16%',
+  '每损失 1% 生命，伤害 +1%',
+  '满血时伤害 +40%',
+  '目标生命低于 30% 时伤害 +80%',
+  '每个同系出战元素使伤害 +15%',
+  '每种出战系别使攻速 +12%',
+  '攻击 ×2.8，攻速减半',
+  '必定暴击，攻速降低 25%',
   '每三轮攻击中的第三轮伤害 ×3',
+  '被吞噬时，提供的经验 +1',
+  '被吞噬时，提供的经验 +2',
+  '被吞噬时，提供的经验 +4',
+  '普通波每击杀 8 只怪掉落 1 金，每波最多 6 金',
+  '每持有 50 金，暴击率 +5%、暴击伤害 +25%，最多 5 层',
+  '每造成 100 点伤害回复 1 生命，冷却 4 秒',
+  '暴击回复 1 生命，冷却 2 秒',
+  '生命低于 50% 时，命中回复 3 生命，冷却 4 秒',
+  '对满血目标暴击率 +20%',
+  '对生命低于 50% 的目标，暴击伤害 +100%',
+  '暴击率 +20%，每溢出 1% 转为 4% 暴击伤害',
+  '对异常目标伤害 +15%',
+  '目标每有 1 种异常，暴击率 +10%，最多 +30%',
+  '命中带至少 2 种异常的目标，引发 150% 范围伤害，冷却 1 秒',
 ]
 export const traitText = (a: Trait) => descriptions[a.kind]!
-export const validTrait = (a: Trait) =>
-  !!a && !!traitPool[a.q]?.includes(a.kind) && a.bind === (a.kind === 4 ? -2 : -1)
+export const validTrait = (a: Trait) => !!a && !!traitPool[a.q]?.includes(a.kind) && a.bind === -1

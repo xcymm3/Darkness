@@ -44,6 +44,21 @@
   background: linear-gradient(98deg,#c31127, #f12d3c 44%, #d9142b);
   clip-path: polygon(0 0, var(--life) 0, calc(var(--life) - 3%) 11%, var(--life) 8%, calc(var(--life) - 5%) 35%, calc(var(--life) - 2.5%) 29%,calc(var(--life) - 6%) 56%,calc(var(--life) - 3.5%) 51%, calc(var(--life) - 9%) 91%, calc(var(--life) - 5%) 82%, calc(var(--life) - 8%) 100%,0% 100%);
 }
+.field .siphon {
+  position: absolute;
+  left: 100%;
+  top: 31%;
+  color: #ffbec8;
+  text-shadow: 0 .06em .05em #07060b, 0 0 .28em #b61136;
+  font-size: .9em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field .siphon:not(:empty) { animation: siphon-rise .28s ease-out }
+  @keyframes siphon-rise {
+    from { transform: translateY(.35em); opacity: .4 }
+    to { transform: translateY(0); opacity: 1 }
+  }
+}
 .field .vital.full::after { clip-path: none }
 .field .vital.critical::after {background:#fa2331}
 .field .thorns, .field .orbit-rim {

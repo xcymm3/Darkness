@@ -4,6 +4,7 @@ import { attachInspect, facts } from '../../src/game/inspect.ts'
 import { build, make, start } from '../../src/game/state.ts'
 import { syncForm, traitPool, traitText } from '../../src/game/growth.ts'
 import { traitGems, traitMark } from '../../src/game/trait-marks.ts'
+import { traitFamilies, traitNames } from '../../src/game/choice-art.ts'
 import { battleField } from '../../src/game/battle-hud.ts'
 import { Battle } from '../../src/game/battle.ts'
 import { HOLD_MS } from '../../src/game/viewport.ts'
@@ -123,14 +124,14 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
   }
 })
 
-test('同一词条在卡片与角标复用图案，颜色和文字均按词条自身品质显示', () => {
+test('同一词条在卡片与角标复用图案，颜色和文字均按词条品质显示', () => {
   const s = start(643)
   const g = make(s, 1, { quality: 3 })
   s.bag[0] = g
   const shapes = new Set<string>()
   for (const [q, kinds] of traitPool.entries()) {
     for (const kind of kinds) {
-      const a = { kind, q, bind: kind === 4 ? -2 : -1 }
+      const a = { kind, q, bind: -1 }
       g.aff = [a]
       const mark = traitMark(a)
       const path = mark.match(/ d="([^"]+)"/)?.[1]
@@ -140,10 +141,26 @@ test('同一词条在卡片与角标复用图案，颜色和文字均按词条�
       const html = facts(s, { id: String(g.id), zone: 'bag' })
       assert.ok(html.includes('read-gem q3'))
       assert.ok(html.includes(`read-trait q${q}`) && html.includes(mark))
+      assert.ok(traitNames[kind] && traitFamilies[kind])
+      assert.ok(html.includes(traitNames[kind]))
+      assert.doesNotMatch(traitText(a), /自身|全体伤害/)
       assert.ok(html.replace(/<[^>]+>/g, '').includes(traitText(a)))
     }
   }
   assert.equal(shapes.size, traitPool.flat().length)
+})
+
+test('三档饲料详情分别标明额外经验，底栏给出已计入奖励的材料总经验', () => {
+  const s = start(441)
+  const g = make(s, 3, { quality: 0 })
+  s.bag[0] = g
+  for (const [q, bonus] of [1, 2, 4].entries()) {
+    g.aff = [{ kind: 13 + q, q, bind: -1 }]
+    const html = facts(s, { id: String(g.id), zone: 'bag' }).replace(/<[^>]+>/g, '')
+    assert.ok(html.includes('饲料') && html.includes('被吞噬'))
+    assert.ok(html.includes('+' + bonus))
+    assert.ok(html.includes(`作材料 +${1 + bonus} 经验`))
+  }
 })
 
 test('出战卡片只列实战值，双词条各自一行，查看不修改阵容', () => {
@@ -166,12 +183,13 @@ test('出战卡片只列实战值，双词条各自一行，查看不修改阵�
   assert.ok(battleField(new Battle(s), false).includes(traitGems(g)))
 })
 
-test('未出战时按空位或第三位试算，带入装备和全体词条，不更改阵容', () => {
+test('未出战时按空位或第三位试算，带入装备和聚财，不更改阵容', () => {
   const s = start(545)
   s.slots = [make(s, 0), null, make(s, 2)]
   s.owned.push({ id: 'G1', paid: 35, wave: 1 })
   const g = make(s, 3, { quality: 3 })
-  g.aff = [{ kind: 4, bind: -2, q: 0 }]
+  s.gold = 200
+  g.aff = [{ kind: 4, bind: -1, q: 0 }]
   s.bag[0] = g
   for (const i of [1, 2]) {
     if (i === 2) s.slots[1] = make(s, 1)
