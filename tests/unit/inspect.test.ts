@@ -146,7 +146,7 @@ test('同一词条在卡片与角标复用图案，颜色和文字均按词条�
   assert.equal(shapes.size, traitPool.flat().length)
 })
 
-test('出战卡片列出基础值与实战值，双词条各自一行，查看不修改阵容', () => {
+test('出战卡片只列实战值，双词条各自一行，查看不修改阵容', () => {
   const s = start(88)
   const g = make(s, 2, { quality: 2 })
   g.aff = [{ kind: 10, q: 2, bind: -1 }, { kind: 11, q: 2, bind: -1 }]
@@ -159,9 +159,31 @@ test('出战卡片列出基础值与实战值，双词条各自一行，查看�
   const html = facts(s, { id: String(g.id), zone: 'slots' })
   assert.equal(html.match(/class="read-trait /g)?.length, 2)
   assert.ok(html.indexOf('data-trait="10"') < html.indexOf('data-trait="11"'))
-  assert.ok(html.includes('基础') && html.includes('实战'))
+  assert.ok(!html.includes('基础') && html.includes('实战'))
   assert.ok(html.includes(actual.interval.toFixed(2) + 's'))
   assert.ok(html.includes('100%') && html.includes('左键卸下'))
   assert.deepEqual(s, before)
   assert.ok(battleField(new Battle(s), false).includes(traitGems(g)))
+})
+
+test('未出战时按空位或第三位试算，带入装备和全体词条，不更改阵容', () => {
+  const s = start(545)
+  s.slots = [make(s, 0), null, make(s, 2)]
+  s.owned.push({ id: 'G1', paid: 35, wave: 1 })
+  const g = make(s, 3, { quality: 3 })
+  g.aff = [{ kind: 4, bind: -2, q: 0 }]
+  s.bag[0] = g
+  for (const i of [1, 2]) {
+    if (i === 2) s.slots[1] = make(s, 1)
+    const before = structuredClone(s)
+    const slots = s.slots.slice()
+    slots[i] = g
+    const value = build({ ...s, slots }, g)
+    const html = facts(s, { id: String(g.id), zone: 'bag' })
+    assert.ok(html.includes('试放 ' + (i + 1) + ' 号位'))
+    assert.ok(!html.includes('基础') && html.includes('实战'))
+    assert.ok(html.includes('>' + (value.base * (1 + value.damage)).toFixed(1) + '</b>'))
+    assert.equal(html.match(/<b class="read-live">/g)?.length, 4)
+    assert.deepEqual(s, before)
+  }
 })

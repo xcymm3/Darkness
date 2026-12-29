@@ -1,7 +1,7 @@
 import { traitGems } from './trait-marks.ts'
 import { MAX_HP, type Battle } from './battle.ts'
-import { btn } from './icons.ts'
-import { cardMark, marks, starCoin } from './eclipse-art.ts'
+import { btn, gem } from './icons.ts'
+import { starCoin } from './coins.ts'
 import { waveLimit, skill } from './state.ts'
 import { waveTitle } from './waves.ts'
 
@@ -30,11 +30,10 @@ export function battleField(b: Battle, west: boolean) {
   const slots = b.builds.map((build) => {
     const g = build?.g
     if (!g) return `<div class="empty-slot" data-id="0" aria-label="空槽">${rim}</div>`
-    return `<div class="q${g.quality}" data-id="${g.id}" aria-label="${skill(g)}">${rim}${cardMark(g.t)}${traitGems(g)}<b></b></div>`
+    return `<div class="q${g.quality}" data-id="${g.id}" aria-label="${skill(g)}">${rim}${gem(g, 'insignia')}${traitGems(g)}<b></b></div>`
   }).join('')
   return `<section class="field${b.boss ? ' boss-fight' : ''}" id="world">
     <canvas id="stage"></canvas>
-    <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${marks}</defs></svg>
     <div class="vital">${thorns}${heart}<span class="health"></span></div>
     <div class="sky-clock">${lunar}<div class="reading"><span class="waveTitle"></span><svg class="north-star" viewBox="-9 -9 18 18" aria-hidden="true">${star}</svg><time class="timer"></time></div>${underline}<div class="royal-health"></div><span class="cast"></span></div>
     <div class="spoils">${starCoin}<span class="bank"></span><small class="bonus"></small></div>

@@ -43,7 +43,7 @@ test('全部 48 条进化路线预览按实际技能和两条词条计算，查�
     }
 })
 
-test('预览计入跨级、全队加成和新使魔数量，未上阵时隔离阵容与装备', () => {
+test('预览计入跨级、全队加成和新使魔数量，未上阵时按出战位和装备试算', () => {
   const s = start(832)
   const base = (s.slots[0] = make(s, 5, { quality: 0 }))
   base.aff = [{ q: 0, kind: 0, bind: -1 }]
@@ -61,8 +61,8 @@ test('预览计入跨级、全队加成和新使魔数量，未上阵时隔离�
   assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((12 * 3.5 * 1.24 * 1.12).toFixed(2)))
   s.slots[0] = null
   s.bag[0] = base
-  assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((12 * 3.5 * 1.12).toFixed(2)))
-  assert.match(evolutionPage(s), /单独上阵、无装备/)
+  assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((12 * 3.5 * 1.24 * 1.12).toFixed(2)))
+  assert.match(evolutionPage(s), /首个空位、满阵试放第 3 位/)
 })
 
 test('18 件装备均提供条件提示，缺系、空主位与满编时不显示虚假加成', () => {

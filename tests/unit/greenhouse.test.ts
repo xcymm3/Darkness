@@ -1,3 +1,5 @@
+import { syncForm } from '../../src/game/growth.ts'
+import { gem } from '../../src/game/icons.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -44,7 +46,9 @@ test('空槽和同系多槽都能定位，左右手切换保留对应元素身�
     const html = battleField(b, west)
     assert.equal(html.includes('slotsHud west'), west)
     assert.equal(html.match(/data-do="pause"/g)?.length, 1)
-    assert.equal(html.match(/href="#gem0-ink"/g)?.length, 2)
+    assert.ok(html.includes(gem(first, 'insignia')))
+    assert.ok(html.includes(gem(second, 'insignia')))
+    assert.doesNotMatch(html, /#gem0-ink/)
     assert.deepEqual([...html.matchAll(/data-id="(\d+)"/g)].map(m => +m[1]!), [first.id,0,second.id])
     assert.ok(html.includes(`class="q1" data-id="${first.id}"`))
     assert.ok(html.includes(`class="q3" data-id="${second.id}"`))
@@ -205,6 +209,26 @@ test('远程攻击推动受击姿势，特殊保护与动画冷却分别结算',
   assert.equal(b.hp, 22)
   assert.equal(b.flinchAt, first)
   assert.deepEqual(b.player, center)
+})
+
+test('战斗槽的 72 个技能图标和实际出战元素一致，包括两条进化路线', () => {
+  const s = start(2202)
+  for (let t = 0; t < 6; t++) {
+    for (let quality = 0; quality < 4; quality++) {
+      const g = make(s, t, { quality })
+      s.slots[0] = g
+      for (const index of [-1, 0, 1]) {
+        g.l = index === -1 ? 1 : 2
+        g.evolution = index
+        syncForm(g)
+        const html = battleField(new Battle(s), false)
+        const n = t * 12 + quality * 3 + index + 1
+        const key = n % 12 === 0 ? 'gem' + t : 'spell-' + n
+        assert.ok(html.includes('href="#' + key + '"'))
+        assert.ok(html.includes(gem(g, 'insignia')))
+      }
+    }
+  }
 })
 
 test('永夜异象在首领战和普通战短暂提示名称，结束后恢复原显示', () => {

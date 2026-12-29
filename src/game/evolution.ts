@@ -1,5 +1,6 @@
 import { branch, syncForm } from './growth.ts'
-import { build, type Gem, type Run } from './state.ts'
+import { combatPreview } from './practice-stats.ts'
+import type { Gem, Run } from './state.ts'
 
 // The comparison uses the same ordering as schools. Counts describe one
 // normal round, before conditional effects such as the hourglass's fifth hit.
@@ -45,25 +46,17 @@ const specifications: Specification[][] = [
 
 // The level and XP were committed when the materials were consumed. Only
 // Lv.2 previews the selected route up to the actual level already reached,
-// without guessing which of the following Lv.3 traits will be chosen.
+// without guessing which traits the player will pick at Lv.3 and beyond.
 // Replace the slot before building stats so a new party trait or familiar
-// actually contributes to the preview. Bench gems are shown in isolation.
+// actually contributes to the preview, just as on the inspection card.
 export function compareEvolution(s: Run, g: Gem, index: number) {
   const choice = s.evolution!.choices[index]!
   const before: Gem = { ...g, l: 1, xp: 0, evolution: -1 }
   const after: Gem = { ...g, aff: [...g.aff, choice], evolution: index }
   syncForm(before)
   syncForm(after)
-  const equipped = s.slots.some((slot) => slot?.id === g.id)
-  const evaluate = (gem: Gem) =>
-    build(
-      equipped
-        ? { ...s, slots: s.slots.map((slot) => (slot?.id === g.id ? gem : slot)) }
-        : { ...s, slots: [gem, null, null], owned: [] },
-      gem,
-    )
-  const current = evaluate(before),
-    next = evaluate(after)
+  const { stats: current, equipped } = combatPreview(s, before)
+  const { stats: next } = combatPreview(s, after)
   const spec = specifications[g.t]![g.quality]!
   const rows = [
     [spec[0], spec[1], spec[index + 2]!],

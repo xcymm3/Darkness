@@ -183,7 +183,7 @@
   display: grid;
   align-items: center;
   text-align: center;
-  grid-template-columns: 2.35em repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .21em 0;
   padding: .42em .16em;
   clip-path: polygon(0 5%,18% 0,57% 3%,100% 0,99.7% 95%,80% 100%,21% 97%,0 100%);
@@ -194,7 +194,7 @@
 }
 .read-stats b { font-size: 1.06em; font-weight: 600; letter-spacing: .025em }
 .read-stats .read-icon { color: #dccba9; margin-right: .24em }
-.read-stats .read-live { color: #96e0c9 }
+.read-stats .read-live { color: #96e0c9; letter-spacing: 0 }
 .read-passives { display: grid; gap: .4em }
 .read-trait, .read-odds {
   display: flex;

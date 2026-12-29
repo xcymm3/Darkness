@@ -1,6 +1,7 @@
 import { progress, yieldXP, qualityRates, schools, traitText } from './growth.ts'
 import { moved, HOLD_MS, viewport } from './viewport.ts'
-import { build, elements, find, gears, skill, rarities, reelNames } from './state.ts'
+import { combatPreview } from './practice-stats.ts'
+import { type Build, elements, find, gears, skill, rarities, reelNames } from './state.ts'
 import { gearStatus, statusLine } from './gear-status.ts'
 import type { Gem, Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
@@ -68,20 +69,18 @@ function heading(art: string, name: string, meta: string, level = '') {
   </div>`
 }
 
-function measures(g: Gem, active?: ReturnType<typeof build>) {
+function measures(active: Build) {
   const icons = ['power', 'time', 'crit', 'fatal'] as const
   const labels = ['攻击', '间隔', '暴击', '暴伤']
-  const base = [g.stats[0], g.stats[1].toFixed(2) + 's', g.stats[2] + '%', g.stats[3] + '%']
-  const combat = active && [
+  const combat = [
     (active.base * (1 + active.damage)).toFixed(1),
     active.interval.toFixed(2) + 's',
     Math.min(100, Math.round(active.crit * 100)) + '%',
     Math.round(active.mult * 100) + '%',
   ]
-  return `<div class="read-stats">
-    <span></span>${icons.map((key, i) => `<span>${glyph(key)}${labels[i]}</span>`).join('')}
-    <span>基础</span>${base.map(n => `<b>${n}</b>`).join('')}
-    ${combat ? '<span class="read-live">实战</span>' + combat.map(n => `<b class="read-live">${n}</b>`).join('') : ''}
+  return `<div class="read-stats" aria-label="实战数值">
+    ${icons.map((key, i) => `<span>${glyph(key)}${labels[i]}</span>`).join('')}
+    ${combat.map(n => `<b class="read-live">${n}</b>`).join('')}
   </div>`
 }
 
@@ -141,7 +140,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
   const g = find(s, Number(data.prize ?? data.id))
   if (!g) return ''
   const q = qualityOf(g)
-  const on = s.slots.includes(g)
+  const { stats, position, equipped: on } = combatPreview(s, g)
   const action = () => {
     if (data.zone === 'bench') return glyph('left') + '点击撤回'
     if (!data.prize && !data.zone) return ''
@@ -150,12 +149,12 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     const second = feed.blocked ? `<span>${feed.action}</span>` : glyph('right') + '右键' + feed.action
     return glyph('left') + click + second
   }
-  const meta = [elements[g.t] + '系', rarities[q], on && '出战中', g.lock && '已锁定'].filter(Boolean).join(' · ')
+  const meta = [elements[g.t] + '系', rarities[q], on ? '出战中' : '试放 ' + position + ' 号位', g.lock && '已锁定'].filter(Boolean).join(' · ')
   const controls = action()
   return `<div class="read-card read-gem q${q}">
     ${heading(icon(g), skill(g), meta, 'Lv.' + g.l)}
     <p class="read-effect">${highlight(description(g, descriptions[g.t]!))}</p>
-    ${measures(g, on ? build(s, g) : undefined)}
+    ${measures(stats)}
     <div class="read-passives">${passives(g)}</div>
     <div class="read-growth"><span>${glyph('spark')}${progress(g)}</span><span>${glyph('feed')}作材料 +${yieldXP(g)} 经验</span></div>
     ${controls ? `<div class="read-input mouse-only">${controls}</div>` : ''}

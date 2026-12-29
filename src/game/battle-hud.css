@@ -173,7 +173,7 @@
   color:var(--ivory);
   background: radial-gradient(circle, #0b0a13ef 55%, transparent 61%);
 }
-.field .slotsHud .card-mark { position:absolute;width:60%;height:60%;inset:20% }
+.field .slotsHud .insignia { position:absolute; width:69%; height:69%; inset:15.5% }
 .field .cast.nightfall {
   color:#ffbdb2;
   background:linear-gradient(90deg, #0a090f00, #290e1ce6 14% 86%, #0a090f00);

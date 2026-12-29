@@ -176,6 +176,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         'evo-options',
         '铭刻词条',
         '吞噬保护',
+        '实战数值',
         '永夜异象',
         '月蚀之雨',
         '星轨交错',
