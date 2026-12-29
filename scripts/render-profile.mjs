@@ -71,8 +71,8 @@ function scene(wave, stress, { start, make, syncForm, Battle }) {
       gem.evolution = 0
       gem.l = 3
       gem.aff = [
-        { kind: 0, q: 0, bind: -1 },
-        { kind: 1, q: 0, bind: -1 },
+        { kind: 0, q: 0, bind: -1, v: 8 },
+        { kind: 1, q: 0, bind: -1, v: 8 },
       ]
       syncForm(gem)
     }

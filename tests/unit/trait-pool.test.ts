@@ -1,96 +1,93 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { build, empty, make, start, trait, type Trait } from '../../src/game/state.ts'
-import { evolve, merge } from '../../src/game/prep.ts'
-import { syncForm, traitPool, validImprints, validTrait } from '../../src/game/growth.ts'
-import { validate } from '../../src/game/save.ts'
+import { build, make, start, trait } from '../../src/game/state.ts'
+import { imprintExclusions, rolledTrait, traitPool, traitRoll, validImprints, validTrait } from '../../src/game/growth.ts'
 
-function at(kind: number): Trait {
-  return { kind, q: traitPool.findIndex((row) => row.includes(kind)), bind: -1 }
-}
+const min = (k: number) => rolledTrait(k, () => 0)
+const max = (k: number) => rolledTrait(k, (n) => n - 1)
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`)
 
-test('四条路线和饲料各有三档，初始抽取可以得到全部 27 项词条', () => {
+test('四档共 23 项。每项可抽到，浮动值覆盖闭区间，正负分别抽取', () => {
   const s = start(581)
-  const seen = new Set<number>()
-  for (let i = 0; i < 10000; i++) {
+  const seen = new Map<number, Set<number | undefined>>()
+  const pairs = new Set<string>()
+  const weights = [0, 0, 0, 0]
+  for (let i = 0; i < 100; i++) weights[traitRoll(i)]!++
+  assert.deepEqual(weights, [70, 22, 7, 1])
+  assert.deepEqual(traitPool.map((p) => p.length), [7, 6, 6, 4])
+  for (let i = 0; i < 50000; i++) {
     const a = trait(s)
     assert.ok(validTrait(a))
-    seen.add(a.kind)
+    if (!seen.has(a.kind)) seen.set(a.kind, new Set())
+    seen.get(a.kind)!.add(a.v)
+    if (a.kind === 17) pairs.add(a.v + '/' + a.p)
   }
-  assert.equal(seen.size, 27)
-  for (const row of [[13, 14, 15], [4, 16, 17], [18, 19, 20], [21, 22, 23], [24, 25, 26]]) {
-    assert.deepEqual(row.map((k) => at(k).q), [0, 1, 2])
-    assert.ok(row.every((k) => seen.has(k)))
+  assert.equal(seen.size, 23)
+  assert.ok(pairs.size > 100)
+  for (const [k, values] of seen) {
+    assert.ok(validTrait(min(k)) && validTrait(max(k)))
+    assert.equal(values.size === 1, [13, 14, 19, 20].includes(k))
   }
+  assert.deepEqual([min(18).v, max(18).v], [0.1, 0.25])
+  assert.deepEqual([min(5).v, max(5).v], [0.6, 1.2])
+  assert.deepEqual([min(10).v, max(10).p], [140, 50])
+  assert.equal(validTrait({ ...min(18), v: 0.101 }), false)
+  const broken = min(10)
+  delete broken.p
+  assert.equal(validTrait(broken), false)
+  assert.equal(validTrait({ ...min(20), v: 1 }), false)
 })
 
-test('饲料只能出现一档，含进化二选一、铭刻三选一和存档校验', () => {
-  const s = start(82)
-  const feeds = [13, 14, 15]
-  for (const first of feeds) {
-    for (let i = 0; i < 500; i++) assert.ok(!feeds.includes(trait(s, [first], 'merge').kind))
-    for (const second of feeds) {
-      assert.equal(validImprints([at(0)], [at(first), at(second)]), false)
-      assert.equal(validImprints([at(first), at(second)], []), false)
-      assert.equal(validImprints([at(first), at(0)], [at(1), at(second), at(8)]), false)
-    }
+test('普通属性可直接叠加，两档饲料互斥，候选同屏去重，获得保证效果后排除概率词条', () => {
+  for (const a of [13, 14]) for (const b of [13, 14]) {
+    assert.equal(validImprints([min(a)], [min(b)]), false)
+    assert.equal(validImprints([min(0)], [min(a), min(b)]), false)
   }
+  for (const k of [0, 1, 2, 3, 4, 15]) {
+    assert.ok(validImprints([min(k)], [max(k)]))
+    assert.equal(validImprints([], [min(k), max(k)]), false)
+  }
+  for (const [guarantee, chance] of [[20, 19], [20, 4], [11, 2]] as const) {
+    assert.ok(validImprints([min(chance)], [min(guarantee)]))
+    assert.equal(validImprints([min(guarantee)], [min(chance)]), false)
+    assert.equal(validImprints([min(guarantee), min(chance)], []), false)
+  }
+  const s = start(83)
+  const known = new Set(traitPool.flat())
+  const choices: number[] = []
+  for (let i = 0; i < 3; i++) choices.push(trait(s, imprintExclusions(known, choices)).kind)
+  assert.equal(new Set(choices).size, 3)
+  assert.ok(choices.every((k) => [0, 1, 3, 15].includes(k)))
 })
 
-test('经济加成只看持有金币，只作用于装备词条的元素，溢能转换超出必暴的部分', () => {
+test('必暴和天灾覆盖旧概率且不补偿。重炮和狂风按各自的收益与代价相乘', () => {
   const s = start(147)
   const g = s.slots[0] = make(s, 0, { quality: 0 })
-  const other = s.slots[1] = make(s, 0, { quality: 0 })
-  other.aff = [at(0)]
-  g.aff = [at(4), at(17)]
-  for (const [gold, damage, crit, mult] of [
-    [24, 0, 0.12, 1.7], [25, 0.02, 0.12, 1.7], [50, 0.04, 0.17, 1.95],
-    [200, 0.16, 0.32, 2.7], [250, 0.16, 0.37, 2.95], [3000, 0.16, 0.37, 2.95],
-  ] as const) {
-    s.gold = gold
-    const b = build(s, g)
-    close(b.damage, damage)
-    close(b.crit, crit)
-    close(b.mult, mult)
-    const peer = build(s, other)
-    close(peer.damage, 0.08)
-    close(peer.crit, 0.12)
-    close(peer.mult, 1.7)
-  }
-  g.aff.push(at(11), at(23))
-  close(build(s, g).mult, 2.95 + (0.25 + 0.2) * 4)
+  g.aff = [min(0), max(0), min(2), max(4), min(19)]
+  const b = build(s, g)
+  close(b.damage, 0.23)
+  close(b.crit, 0.16)
+  close(b.statusChance, 0.5)
+  g.aff.push(min(20), min(11), min(10), min(12))
+  const now = build(s, g)
+  close(now.statusChance, 1)
+  close(now.statusPower, 1)
+  close(now.crit, 1)
+  close(now.mult, 1.5)
+  close(now.base / b.base, 2.4 * 0.6)
+  close(b.interval / now.interval, 2.4 * 0.6)
 })
 
-test('旧版全体词条在仓库、出战、掉落和待选项里原位改为聚财，保留已叠加的旧词条层数', () => {
-  const old = start(172)
-  old.elementVersion = 4
-  const legacy = () => ({ kind: 4, q: 0, bind: -2 })
-  const g = old.slots[0] = make(old, 1, { quality: 1 })
-  const bag = old.bag[0] = make(old, 0)
-  const drop = make(old, 2)
-  old.tray.push(drop)
-  bag.aff = [legacy()]
-  drop.aff = [legacy()]
-  g.l = 15
-  g.evolution = 0
-  syncForm(g)
-  g.aff = Array.from({ length: 13 }, (_, kind) => kind === 4 ? legacy() : at(kind))
-  g.aff.push(legacy())
-  old.evolution = { id: g.id, level: 15, choices: [legacy(), at(0), at(8)] }
-  const load = () => validate(structuredClone({ ...empty(), active: old })).active!
-  const run = load()
-  assert.deepEqual(run.rng, old.rng)
-  assert.equal(run.elementVersion, 5)
-  for (const x of [run.slots[0]!.aff[4], run.bag[0]!.aff[0], run.tray[0]!.aff[0], run.evolution!.choices[0]])
-    assert.deepEqual(x, at(4))
-  evolve(run, 0)
-  assert.equal(run.slots[0]!.aff.filter((a) => a.kind === 4).length, 3)
-  run.tray[0]!.l = 4
-  run.tray[0]!.xp = 3
-  merge(run, g.id, [drop.id])
-  assert.ok(run.evolution!.choices.every((a) => a.kind >= 13))
-  assert.deepEqual(validate(structuredClone({ ...empty(), active: run })).active, run)
-  old.elementVersion = 5
-  assert.throws(load, /进化|成长/)
+test('元素君主同系相加，调和按系别去重，共鸣包含自己，卸下后失去光环', () => {
+  const s = start(77)
+  const [a, b, c] = [0, 0, 2].map((t, i) => s.slots[i] = make(s, t, { quality: 0 }))
+  a!.aff = [min(22), min(8), min(9)]
+  b!.aff = [max(22)]
+  c!.aff = []
+  close(build(s, a!).damage, 0.9)
+  close(build(s, b!).damage, 0.7)
+  close(build(s, c!).damage, 0)
+  close(build(s, a!).interval, 0.9 / 1.2)
+  s.slots[1] = null
+  close(build(s, a!).damage, 0.35)
 })

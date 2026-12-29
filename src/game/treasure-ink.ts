@@ -95,7 +95,7 @@ function hourglass(g: Brush, left: number, quiet: boolean) {
 export function timerOffset(e: Mob, b: Battle) {
   const x = e.x - b.cam.x, y = e.y - b.cam.y
   const floor = viewH - (Math.abs(x - viewW / 2) > 148 ? 76 : 9)
-  const below = e.venomUntil?.some(end => end > b.time) ? 32 : 23
+  const below = e.marks[3]! > b.time ? 40 : 23
   const above = Math.min(-25, floor - y)
   const room = viewW - 18
   const constrain = (dx: number) => Math.max(18, Math.min(room, x + dx)) - x

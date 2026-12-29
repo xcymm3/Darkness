@@ -33,10 +33,11 @@ function venomMark(g: Brush) {
 
 function venomDrops(g: Brush, x: number, y: number, count: number, now: number, quiet: boolean) {
   for (let i = 0; i < count; i++) {
-    const offset = i - (count - 1) / 2
+    const row = Math.floor(i / 5)
+    const offset = i % 5 - (Math.min(5, count - row * 5) - 1) / 2
     const lift = quiet ? 0 : Math.sin(now * 6 + i * 1.2) * .75
     g.save()
-    g.translate(x + offset * 7, y - offset ** 2 * .85 + lift)
+    g.translate(x + offset * 7, y + row * 8 - offset ** 2 * .85 + lift)
     outline(g, 'M0-4Q.5-2 2 0C5 4-4.6 5-2.3 0Z', '#cafa44', '#0a1c13', 1.2)
     fill(g, 'M-1.3 0Q-2 2-.5 2L0-1Z', '#ffffc9')
     g.restore()
@@ -63,8 +64,8 @@ export function statusMarks(g: Brush, e: Mob, width: number, now: number, quiet:
       g.restore()
     }
   }
-  if (e.marks[3]! > now && e.venomUntil?.length) {
-    const count = e.venomUntil.reduce((n, end) => n + Number(end > now), 0)
+  if (e.marks[3]! > now && e.poison?.layers.length) {
+    const count = e.poison.layers.length
     venomDrops(g, e.x, e.y + Math.max(20, radius + 3), count, now, quiet)
   }
 }

@@ -45,7 +45,7 @@ export function damageText(g: Brush, b: Battle, limit: number, shots: Point[], p
       const x = clampX(p.x + side * 32)
       if (!safe(x, y)) continue
       g.globalAlpha = Math.min(1, (0.55 - age) * 8)
-      print(x, y, '−' + suffered.amount, '#ff585e', 15)
+      print(x, y, '−' + Number(suffered.amount.toFixed(2)), '#ff585e', 15)
       labels.push({ x, y })
       break
     }

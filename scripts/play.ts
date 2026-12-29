@@ -141,7 +141,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       const g = make(s, t, { quality: 0 })
       g.l = 3
       g.evolution = 0
-      g.aff = [0, 1, 2].map((kind) => ({ kind, q: 0, bind: -1 }))
+      g.aff = [0, 1, 2].map((kind) => ({ kind, q: 0, bind: -1, v: kind === 2 ? 5 : 8 }))
       syncForm(g)
       return g
     })

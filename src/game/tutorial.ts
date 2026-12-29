@@ -43,9 +43,9 @@ const boards = [
   [2, 1, 4, 1, 3, 1, 0, 0, 0],
   [2, 2, 2, 0, 3, 1, 5, 1, 4],
 ]
-const fire = { kind: 0, q: 0, bind: -1 }
-const ice = { kind: 2, q: 0, bind: -1 }
-const speed = { kind: 1, q: 0, bind: -1 }
+const fire = { kind: 0, q: 0, bind: -1, v: 8 }
+const ice = { kind: 2, q: 0, bind: -1, v: 5 }
+const speed = { kind: 1, q: 0, bind: -1, v: 8 }
 
 export class Lesson {
   readonly run: Run
@@ -290,7 +290,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'read':
       return [
         '读懂这枚火弹',
-        '右下角的短剑表示伤害提高 8%。词条只强化携带它的元素，这条加成只给这枚火弹。',
+        '右下角的短剑表示伤害提高 8%。「强攻」只强化这枚火弹。新获得的词条数值会不同。',
       ]
     case 'equip':
       return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']

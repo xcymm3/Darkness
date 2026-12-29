@@ -145,12 +145,18 @@ test('30 血上限对回复和装备生效，原有风系存档保留词条和�
   const p = empty(),
     s = (p.active = start(67)),
     g = make(s, 4, { quality: 0 })
+  s.elementVersion = 5
+  g.stats = statsFor(4)
+  g.aff = [{ kind: 0, q: 0, bind: -1 }]
+  g.xp = 1
   s.slots[0] = g
   s.owned = [{ id: 'G4', paid: 4, wave: 1 }]
   const data = validate(structuredClone(p)).active!
   assert.deepEqual(data.slots[0]!.stats, statsFor(4))
   assert.ok(data.slots[0]!.stats[0] < 4)
-  assert.deepEqual(data.slots[0]!.aff, g.aff)
+  assert.equal(data.elementVersion, 6)
+  assert.equal(data.slots[0]!.xp, 1)
+  assert.deepEqual(data.slots[0]!.aff, [{ kind: 0, q: 0, bind: -1, v: 8 }])
   const b = new Battle(data)
   assert.equal(b.hp, 30)
   b.hp = 29.5

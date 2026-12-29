@@ -5,17 +5,17 @@ export const qualityRates = [87, 9, 3, 1]
 export function qualityRoll(n: number) {
   return qualityRates.findIndex((rate) => (n -= rate) < 0)
 }
-export const traitRoll = (n: number) => (n < 75 ? 0 : n < 95 ? 1 : 2)
+export const traitRoll = (n: number) => (n < 70 ? 0 : n < 92 ? 1 : n < 99 ? 2 : 3)
 // The early milestones still cost 2, 6 and 18. From Lv.4 the next
 // imprint costs 20 XP. Keep this tail linear, including for large feeds.
 const lateCost = 20
 export const costFor = (level: number) => (level >= 4 ? lateCost : [0, 2, 6, 18][level]!)
 const totalXP = (g: Gem) => (g.l < 4 ? [0, 1, 3, 9][g.l]! : 27 + (g.l - 4) * lateCost) + g.xp
-// Feed is a single effect with three strengths, not three stackable kinds.
-const feeds = [13, 14, 15]
+// Feed is a single effect with two strengths, not three stackable kinds.
+const feeds = [13, 14]
 export const feedBonus = (g: Gem) => {
   const a = g.aff.find((a) => feeds.includes(a.kind))
-  return a ? [1, 2, 4][a.q]! : 0
+  return a ? [1, 2][a.q]! : 0
 }
 // Apply the recovery loss to invested XP only. Feed always grants its full bonus.
 const materialXP = (g: Gem) => (g.l === 1 ? 1 : Math.floor((totalXP(g) * 2) / 3))
@@ -52,7 +52,7 @@ function line(atk: number, gap: number, base: Form, left: Form, right: Form) {
 }
 export const schools = [
   [
-    line(10, 0.9, form('火弹', 0), form('三重火弹', 1), form('追踪火弹', 0, 'hunt')),
+    line(12.5, 0.9, form('火弹', 0), form('三重火弹', 1), form('追踪火弹', 0, 'hunt')),
     line(14, 0.94, form('爆裂火球', 2), form('连锁爆破', -2), form('双生火球', 2, 'echo')),
     line(12, 1.25, form('火雨', 3), form('流星火雨', -3), form('骤雨', 3, 'rapid')),
     line(
@@ -82,19 +82,19 @@ export const schools = [
     line(22, 1.08, form('雷霆审判', -4), form('双重裁决', -4, 'echo'), form('天罚', -4, 'heavy')),
   ],
   [
-    line(5, 1, form('毒瓶', 0), form('多重毒瓶', 1), form('致命毒素', 4)),
+    line(6.25, 1, form('毒瓶', 0), form('多重毒瓶', 1), form('致命毒素', 4)),
     line(7, 1.08, form('腐蚀毒池', 2), form('腐化大地', -2), form('双生毒池', 2, 'echo')),
     line(10, 0.84, form('瘟疫传播', 3), form('疫潮', 3, 'rapid'), form('毒性爆发', -4)),
     line(15, 0.78, form('黑死病', -3), form('群疫', -3, 'echo'), form('枯萎', -3, 'heavy')),
   ],
   [
-    line(3, 0.28, form('风刃', 0), form('三重风刃', 1), form('风暴轨迹', -4, 'normal', 'trail')),
+    line(4.2, 0.28, form('风刃', 0), form('三重风刃', 1), form('风暴轨迹', -4, 'normal', 'trail')),
     line(7, 0.62, form('龙卷风', 2), form('双龙卷', 2, 'echo'), form('狂风', 2, 'rapid')),
     line(14, 0.58, form('风暴屏障', 3), form('暴风护盾', -3), form('重压风墙', 3, 'heavy')),
     line(11, 0.72, form('飓风天灾', -2), form('无尽飓风', -2, 'rapid'), form('裂空', -2, 'heavy')),
   ],
   [
-    line(12, 0.7, form('黑猫使魔', 0), form('幽影猫群', 1), form('夜猎黑猫', 0, 'rapid')),
+    line(12.5, 0.7, form('黑猫使魔', 0), form('幽影猫群', 1), form('夜猎黑猫', 0, 'rapid')),
     line(16, 0.66, form('噬月魔狼', 2), form('芬里尔', -2), form('狼牙连击', 2, 'echo', 'flank')),
     line(18, 0.75, form('送葬渡鸦', 3), form('死亡鸦群', -3), form('急袭渡鸦', 3, 'rapid')),
     line(28, 0.68, form('深渊骑士', 4), form('深渊君王', -4), form('影刃连斩', 4, 'echo')),
@@ -127,76 +127,94 @@ export function syncForm(g: Gem) {
   Object.assign(g, { route, advanced, stats: [atk, gap, 12, 170] })
 }
 export const traitPool = [
-  [0, 1, 2, 3, 4, 13, 18, 21, 24],
-  [5, 6, 7, 8, 9, 14, 16, 19, 22, 25],
-  [10, 11, 12, 15, 17, 20, 23, 26],
+  [0, 1, 2, 3, 4, 13, 15],
+  [5, 6, 8, 9, 14, 18],
+  [7, 10, 12, 16, 17, 19],
+  [11, 20, 21, 22],
 ]
+// Ranges are integer ticks. Store the number shown to the player (e.g. 0.15% leech).
+type Range = [low: number, high: number, divisor?: number]
+type Spec = [value: Range, penalty?: Range]
+const ranges: Record<number, Spec> = {
+  0: [[8, 15]], 1: [[8, 15]], 2: [[4, 8]], 3: [[20, 40]], 4: [[5, 10]],
+  5: [[6, 12, 10]], 6: [[30, 50]], 7: [[100, 160]], 8: [[10, 18]], 9: [[10, 16]],
+  10: [[140, 200], [40, 50]], 11: [[20, 35]], 12: [[140, 200], [40, 50]],
+  15: [[10, 20]], 16: [[80, 130]], 17: [[50, 90], [15, 30]], 18: [[10, 25, 100]],
+  21: [[30, 50]], 22: [[25, 45]],
+}
+export function rolledTrait(kind: number, rand: (n: number) => number): Trait {
+  const q = traitPool.findIndex((row) => row.includes(kind))
+  if (q < 0) throw Error('未知词条')
+  const roll = ([min, max, div = 1]: Range) => (min + rand(max - min + 1)) / div
+  const spec = ranges[kind]
+  const a: Trait = { bind: -1, q, kind }
+  if (spec) {
+    a.v = roll(spec[0])
+    if (spec[1]) a.p = roll(spec[1])
+  }
+  return a
+}
+function inRange(value: number | undefined, range?: Range) {
+  if (!range) return value === undefined
+  if (!Number.isFinite(value)) return false
+  const [min, max, div = 1] = range
+  const tick = Math.round(value! * div)
+  return tick >= min && tick <= max && value === tick / div
+}
+export function validTrait(a: Trait) {
+  if (!a || !Number.isInteger(a.q) || !traitPool[a.q]?.includes(a.kind) || a.bind !== -1) return false
+  const spec = ranges[a.kind]
+  return inRange(a.v, spec?.[0]) && inRange(a.p, spec?.[1])
+}
 export const excludeFamilies = (kinds: number[]) =>
   kinds.some((k) => feeds.includes(k)) ? [...kinds, ...feeds] : kinds
-// Prefer new effects. When fewer than three remain, offer stackable
-// bonuses in the remaining slots. Keep every choice distinct.
-const repeatable = [0, 1, 3, 4, 8, 9]
-const kinds = traitPool.flat()
-const original = kinds.filter((k) => k < 13)
-const distinctCount = kinds.length - feeds.length + 1
-export function imprintExclusions(known: Set<number>, offered: number[], pool = kinds) {
-  const owned = new Set(excludeFamilies([...known]))
-  const proposed = new Set(excludeFamilies(offered))
-  const fresh = pool.some((k) => !owned.has(k) && !proposed.has(k))
-  return pool.filter((k) => proposed.has(k) || (fresh ? owned.has(k) : !repeatable.includes(k)))
+const repeatable = new Set([0, 1, 2, 3, 4, 15])
+export function imprintExclusions(known: Set<number>, offered: number[]) {
+  const exclude = [...known].filter((k) => !repeatable.has(k))
+  // Only a picked guarantee suppresses later chance rolls. Offers are alternatives.
+  if (known.has(20)) exclude.push(4, 19)
+  if (known.has(11)) exclude.push(2)
+  return excludeFamilies([...exclude, ...offered])
 }
 export function validImprints(aff: Trait[], choices: Trait[]) {
   const known = new Set<number>()
-  let originalOnly = true
-  let hasFeed = false
   for (const a of aff) {
-    // A saved prefix or an open offer from the old 13-kind pool may
-    // already contain repeats. New rolls always use the expanded pool.
-    if (a.kind >= 13) originalOnly = false
-    if (feeds.includes(a.kind)) {
-      if (hasFeed) return false
-      hasFeed = true
-    }
-    const limit = originalOnly ? original.length : distinctCount
-    if (known.has(a.kind) && (known.size < limit - 2 || !repeatable.includes(a.kind))) return false
+    if (imprintExclusions(known, []).includes(a.kind)) return false
     known.add(a.kind)
   }
   const offered: number[] = []
-  const pool = originalOnly && choices.every((a) => a.kind < 13) ? original : kinds
   for (const a of choices) {
-    if (imprintExclusions(known, offered, pool).includes(a.kind)) return false
+    if (imprintExclusions(known, offered).includes(a.kind)) return false
     offered.push(a.kind)
   }
   return true
 }
-const descriptions = [
-  '伤害 +8%',
-  '攻速 +8%',
-  '暴击率 +5%',
-  '暴击伤害 +25%',
-  '每持有 25 金，伤害 +2%，最多 +16%',
-  '每损失 1% 生命，伤害 +1%',
-  '满血时伤害 +40%',
-  '目标生命低于 30% 时伤害 +80%',
-  '每个同系出战元素使伤害 +15%',
-  '每种出战系别使攻速 +12%',
-  '攻击 ×2.8，攻速减半',
-  '必定暴击，攻速降低 25%',
-  '每三轮攻击中的第三轮伤害 ×3',
-  '被吞噬时，提供的经验 +1',
-  '被吞噬时，提供的经验 +2',
-  '被吞噬时，提供的经验 +4',
-  '普通波每击杀 8 只怪掉落 1 金，每波最多 6 金',
-  '每持有 50 金，暴击率 +5%、暴击伤害 +25%，最多 5 层',
-  '每造成 100 点伤害回复 1 生命，冷却 4 秒',
-  '暴击回复 1 生命，冷却 2 秒',
-  '生命低于 50% 时，命中回复 3 生命，冷却 4 秒',
-  '对满血目标暴击率 +20%',
-  '对生命低于 50% 的目标，暴击伤害 +100%',
-  '暴击率 +20%，每溢出 1% 转为 4% 暴击伤害',
-  '对异常目标伤害 +15%',
-  '目标每有 1 种异常，暴击率 +10%，最多 +30%',
-  '命中带至少 2 种异常的目标，引发 150% 范围伤害，冷却 1 秒',
-]
-export const traitText = (a: Trait) => descriptions[a.kind]!
-export const validTrait = (a: Trait) => !!a && !!traitPool[a.q]?.includes(a.kind) && a.bind === -1
+export function traitText(a: Trait) {
+  const { v, p } = a
+  switch (a.kind) {
+    case 0: return `伤害 +${v}%`
+    case 1: return `攻速 +${v}%`
+    case 2: return `暴击率 +${v}%`
+    case 3: return `暴击伤害 +${v}%`
+    case 4: return `异常触发率 +${v}%`
+    case 5: return `每损失 1% 生命，伤害 +${v}%`
+    case 6: return `满血时伤害 +${v}%`
+    case 7: return `目标生命低于 30% 时伤害 +${v}%`
+    case 8: return `每个同系出战元素使伤害 +${v}%`
+    case 9: return `每种出战系别使攻速 +${v}%`
+    case 10: return `攻击 +${v}%，攻速 −${p}%`
+    case 11: return `必定暴击，暴击伤害 −${v}%`
+    case 12: return `攻速 +${v}%，攻击 −${p}%`
+    case 13: return '被吞噬时，提供的经验 +1'
+    case 14: return '被吞噬时，提供的经验 +2'
+    case 15: return `异常效果 +${v}%`
+    case 16: return `目标生命高于 70% 时伤害 +${v}%`
+    case 17: return `伤害 +${v}%，受到伤害 +${p}%`
+    case 18: return `实际伤害的 ${v}% 转为生命，每秒至多 1 点`
+    case 19: return '异常触发概率翻倍'
+    case 20: return '必定触发异常，仍有冷却'
+    case 21: return `每轮有 ${v}% 概率额外施放一次`
+    case 22: return `全体同系出战元素伤害 +${v}%`
+    default: throw Error('未知词条')
+  }
+}

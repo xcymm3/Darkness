@@ -14,7 +14,7 @@ const specifications: Specification[][] = [
   ],
   [
     ['冰球轨迹', '2 枚环绕', '6 枚环绕', '往返各 1 击'],
-    ['冻结目标倍率', '×1.65', '×4', '×1.65 · 双发'],
+    ['寒冷目标倍率', '×1.65', '×4', '×1.65 · 双发'],
     ['降雪半径', '120', '152', '120'],
     ['每轮施放', '1 次', '1 次', '2 次'],
   ],
@@ -25,9 +25,9 @@ const specifications: Specification[][] = [
     ['每轮落雷', '9 道', '18 道', '9 道'],
   ],
   [
-    ['毒瓶数量', '1 瓶', '3 瓶', '1 瓶 · 可叠毒'],
+    ['毒瓶数量', '1 瓶', '3 瓶', '1 瓶 · 每次 2 层'],
     ['毒池半径', '52', '52 → 87', '52 × 双池'],
-    ['毒素效果', '死亡传染', '死亡传染', '叠 5 层引爆'],
+    ['毒素效果', '死亡传染', '死亡传染', '累计 5 层引爆'],
     ['每轮施放', '1 次', '2 次', '1 次'],
   ],
   [
@@ -68,6 +68,10 @@ export function compareEvolution(s: Run, g: Gem, index: number) {
   if (fromCrit !== toCrit) rows.push(['暴击率', display(fromCrit * 100) + '%', display(toCrit * 100) + '%'])
   if (current.mult !== next.mult)
     rows.push(['暴击伤害', display(current.mult * 100) + '%', display(next.mult * 100) + '%'])
+  if (current.statusChance !== next.statusChance)
+    rows.push(['异常概率', display(current.statusChance * 100) + '%', display(next.statusChance * 100) + '%'])
+  if (current.statusPower !== next.statusPower)
+    rows.push(['异常强度', display(current.statusPower * 100) + '%', display(next.statusPower * 100) + '%'])
   return { before, after, equipped, choice, name: branch(g).paths[index]!.name, rows, effect: effects[g.t]![g.quality]![index]! }
 }
 function display(value: number) {
@@ -85,7 +89,7 @@ const effects = [
   ],
   [
     ['环绕冰球从 2 枚增至 6 枚', '改为掷出冰刃，飞出和返回各攻击一次'],
-    ['对已冻结目标的倍率从 1.65 倍升至 4 倍', '每轮连续释放 2 次冰霜新星'],
+    ['对寒冷目标的倍率从 1.65 倍升至 4 倍', '每轮连续释放 2 次冰霜新星'],
     ['范围从 120 扩至 152，外圈冰击更强', '保留三段降雪，攻击间隔缩短 35%'],
     ['冰域每击伤害 +75%，范围不变', '每轮连续释放 2 次永冻领域'],
   ],
@@ -96,9 +100,9 @@ const effects = [
     ['每轮优先轰击高生命目标，落雷增至 18 道', '保留 9 道落雷，每击伤害 +75%'],
   ],
   [
-    ['每轮从 1 瓶增至 3 瓶，各留下毒池', '毒素可在同一目标身上反复叠加'],
+    ['每轮从 1 瓶增至 3 瓶，各留下毒池', '触发中毒时一次施加 2 层'],
     ['毒池半径从 52 逐渐扩张至 87', '每轮连续投放 2 片腐蚀毒池'],
-    ['保留死亡传染，攻击间隔缩短 35%', '改为叠加毒素，叠满 5 层引爆'],
+    ['保留死亡传染，攻击间隔缩短 35%', '每累计施加 5 层毒素引爆一次，保留毒层'],
     ['每轮连续散播 2 次瘟疫', '保留死亡毒池，每击伤害 +75%'],
   ],
   [

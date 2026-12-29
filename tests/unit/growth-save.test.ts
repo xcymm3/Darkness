@@ -1,17 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build, crystals, empty, end, make, skill, start, seq, type Gem, type Run, type Trait } from '../../src/game/state.ts'
-import { costFor, feedBonus, growth, lossXP, traitPool, yieldXP } from '../../src/game/growth.ts'
+import { costFor, feedBonus, growth, lossXP, rolledTrait, syncForm, traitPool, validTrait, yieldXP } from '../../src/game/growth.ts'
 import { depart, evolve, merge, spin } from '../../src/game/prep.ts'
 import { openStore, validate, verifyWrite } from '../../src/game/save.ts'
 
 // These fixtures express exact XP budgets. A random feed trait would change them.
 function material(s: Run, t: number) {
-  return { ...make(s, t), aff: [{ kind: 0, q: 0, bind: -1 }] }
+  return { ...make(s, t), aff: [rolledTrait(0, () => 0)] }
 }
 function pendingRun() {
   const run = start(19)
   run.slots[0] = make(run, 0, { quality: 0 })
+  run.slots[0].aff = [rolledTrait(8, () => 0)] // Rare effects remain unique.
   run.tray.push(material(run, 0), material(run, 1))
   merge(run, 1, [2, 3])
   return run
@@ -32,7 +33,7 @@ test('同一枚主体的词条和分支随存档保留，拒绝残缺、错位�
       s.evolution!.choices[0] = s.evolution!.choices[1]
     },
     (s: Run) => {
-      s.evolution!.choices[0].q = 3
+      s.evolution!.choices[0].q = 4
     },
     (s: Run) => {
       s.evolution!.choices.pop()
@@ -60,14 +61,15 @@ function feed(run: Run, amount: number) {
   merge(run, run.slots[0]!.id, run.tray.map((g) => g.id))
 }
 
-test('三级三选一排除已有和重复词条，读档不能重抽、越过选择或改变技能方向', () => {
+test('三级三选一排除已有的稀有词条和重复选项，读档不能重抽、越过选择或改变技能方向', () => {
   const active = pendingRun()
   evolve(active, 1)
   feed(active, 6)
   const owner = active.slots[0]!
   const choices = active.evolution!.choices
   assert.equal(choices.length, 3)
-  assert.equal(new Set([...owner.aff, ...choices].map((a) => a.kind)).size, 5)
+  assert.equal(new Set(choices.map((a) => a.kind)).size, 3)
+  assert.ok(!choices.some((a) => a.kind === owner.aff[0]!.kind))
   assert.throws(() => depart(active))
   assert.throws(() => spin(active))
   for (const index of [-1, 0.5, NaN, 3]) assert.throws(() => evolve(active, index))
@@ -84,7 +86,7 @@ test('三级三选一排除已有和重复词条，读档不能重抽、越过�
   for (const corrupt of [
     (s: Run) => { delete s.evolution },
     (s: Run) => { s.evolution!.choices.pop() },
-    (s: Run) => { s.evolution!.choices[2] = owner.aff[1]! },
+    (s: Run) => { s.evolution!.choices[2] = owner.aff[0]! },
     (s: Run) => { s.evolution!.choices[2] = choices[0] },
     (s: Run) => { s.slots[0]!.l = 2 },
     (s: Run) => { s.slots[0]!.aff.push(choices[0]) },
@@ -99,7 +101,7 @@ test('史诗池耗尽后重抽可用档位，三选一不推进其他升级和�
   const active = pendingRun()
   evolve(active, 0)
   const g = active.slots[0]!
-  g.aff = traitPool[2]!.filter((k) => k !== 12).map((kind) => ({ kind, q: 2, bind: -1 }))
+  g.aff = traitPool[2]!.filter((k) => k !== 12).map((kind) => rolledTrait(kind, () => 0))
   g.l = g.aff.length
   active.tray = seq(costFor(g.l)).map(() => material(active, 5))
   // With this state the first two cards roll epic, but only one epic remains.
@@ -109,13 +111,22 @@ test('史诗池耗尽后重抽可用档位，三选一不推进其他升级和�
   assert.deepEqual(active.rng, { ...before, thirdTrait: active.rng.thirdTrait })
   assert.notEqual(active.rng.thirdTrait, before.thirdTrait)
   assert.equal(active.evolution!.choices[0].kind, 12)
-  assert.ok(active.evolution!.choices.slice(1).every((a) => a.q < 2))
+  assert.ok(active.evolution!.choices.slice(1).every((a) => a.q !== 2))
   validate({ ...empty(), active })
 })
+
+function legacyTrait(kind: number): Trait {
+  const q = [[0, 1, 2, 3, 4, 13, 18, 21, 24], [5, 6, 7, 8, 9, 14, 16, 19, 22, 25],
+    [10, 11, 12, 15, 17, 20, 23, 26]].findIndex((row) => row.includes(kind))
+  return { kind, q, bind: -1 }
+}
+const retained = (kind: number) => ({ ...legacyTrait(kind), v: [8, 8, 5, 25][kind]! })
 
 test('旧档已成型的三级元素保留双词条，仍在选择路线的跨级元素补选第三条', () => {
   const old = pendingRun()
   old.elementVersion = 2
+  old.slots[0]!.aff = [legacyTrait(0)]
+  old.evolution!.choices = [legacyTrait(1), legacyTrait(2)]
   old.slots[0]!.l = 3
   const interrupted = validate(structuredClone({ ...empty(), active: old })).active!
   evolve(interrupted, 1)
@@ -125,10 +136,11 @@ test('旧档已成型的三级元素保留双词条，仍在选择路线的跨�
   const completed = pendingRun()
   evolve(completed, 1)
   completed.elementVersion = 2
+  completed.slots[0]!.aff = [legacyTrait(0), legacyTrait(2)]
   completed.slots[0]!.l = 3
   const restored = validate(structuredClone({ ...empty(), active: completed })).active!
-  assert.equal(restored.elementVersion, 5)
-  assert.deepEqual(restored.slots[0]!.aff, completed.slots[0]!.aff)
+  assert.equal(restored.elementVersion, 6)
+  assert.deepEqual(restored.slots[0]!.aff, [0, 2].map(retained))
   assert.deepEqual(restored.rng, completed.rng)
   feed(restored, 18)
   assert.equal(restored.slots[0]!.l, 4)
@@ -190,7 +202,7 @@ test('新档拒绝元素编号回退、跨容器重号、未声明形态或与�
   assert.deepEqual(validate(snapshot).active, active)
 })
 
-test('一次跨到 40 级，每级都能存档续选，池耗尽后仅补充可叠加词条且不更换技能', () => {
+test('一次跨到 40 级，每级都能存档续选，仅普通属性允许重复且不更换技能', () => {
   let run: Run = start(710)
   run.slots[0] = make(run, 0, { quality: 0 })
   const xp = 26 + 36 * 20 + 13
@@ -210,8 +222,7 @@ test('一次跨到 40 级，每级都能存档续选，池耗尽后仅补充可�
     const known = new Set(g.aff.map((a) => a.kind))
     for (const a of options) {
       if (known.has(a.kind)) {
-        assert.ok(known.size >= 23)
-        assert.ok([0, 1, 3, 4, 8, 9].includes(a.kind))
+        assert.ok(a.q === 0 && a.kind !== 13)
       }
     }
     const restored: Run = validate(structuredClone({ ...empty(), active: run })).active!
@@ -223,7 +234,8 @@ test('一次跨到 40 级，每级都能存档续选，池耗尽后仅补充可�
   }
   const top = run.slots[0]!
   assert.equal(top.aff.length, 40)
-  assert.equal(new Set(top.aff.map((a) => a.kind)).size, 25)
+  assert.ok(new Set(top.aff.map((a) => a.kind)).size <= 22)
+  assert.ok(top.aff.every(validTrait))
   assert.equal(run.evolution, undefined)
   assert.equal(costFor(top.l), 20)
   assert.equal(yieldXP(top) + lossXP(top), xp + 1 + feedBonus(top))
@@ -240,6 +252,7 @@ test('已有四级增幅按原攻击力迁移，含不足一级的半档，不�
   feed(old, 6)
   evolve(old, 0)
   old.elementVersion = 3
+  old.slots[0]!.aff = [0, 1, 2].map(legacyTrait)
   old.slots[0]!.l = 4
   const before = build(old, old.slots[0]!).base
   for (const xp of [0, 9, 10, 19, 20, 37, 128]) {
@@ -249,7 +262,7 @@ test('已有四级增幅按原攻击力迁移，含不足一级的半档，不�
     const gem = saved.slots[0]!
     assert.equal(gem.l, 4 + Math.floor(xp / 20))
     assert.equal(gem.xp, xp % 20)
-    assert.deepEqual(gem.aff, old.slots[0]!.aff)
+    assert.deepEqual(gem.aff, [0, 1, 2].map(retained))
     assert.equal(saved.evolution, undefined)
     assert.deepEqual(saved.rng, old.rng)
     assert.ok(Math.abs(build(saved, gem).base / before - (1 + 0.05 * Math.floor(xp / 10))) < 1e-10)
@@ -271,10 +284,12 @@ test('旧版已投入四级、停在三级铭刻时保留候选，接续四级�
   evolve(old, 0)
   feed(old, 24)
   old.elementVersion = 3
+  old.slots[0]!.aff = [0, 1].map(legacyTrait)
+  old.evolution!.choices = [legacyTrait(2), legacyTrait(3), legacyTrait(5)]
   delete old.evolution!.level
   const saved = validate(structuredClone({ ...empty(), active: old })).active!
   assert.equal(saved.evolution!.level, 3)
-  assert.deepEqual(saved.evolution!.choices, old.evolution!.choices)
+  assert.deepEqual(saved.evolution!.choices, [retained(2), retained(3), { ...legacyTrait(5), v: 1 }])
   assert.deepEqual(saved.rng, old.rng)
   evolve(saved, 2)
   assert.equal(saved.evolution!.level, 4)
@@ -365,4 +380,108 @@ test('升级旧数据库只读取原档，保留水晶和已完成波次，直�
     if (before) Object.defineProperty(globalThis, 'indexedDB', before)
     else Reflect.deleteProperty(globalThis, 'indexedDB')
   }
+})
+
+test('四版仓库、出战、掉落和候选的全体词条转为伤害，保留已叠加的层数并处理选项冲突', () => {
+  const old = start(172)
+  old.elementVersion = 4
+  const legacy = () => ({ kind: 4, q: 0, bind: -2 })
+  const g = old.slots[0] = make(old, 1, { quality: 1 })
+  const bag = old.bag[0] = make(old, 0)
+  const drop = make(old, 2)
+  old.tray.push(drop)
+  bag.aff = [legacy()]
+  drop.aff = [legacy()]
+  g.l = 15
+  g.evolution = 0
+  syncForm(g)
+  g.aff = Array.from({ length: 13 }, (_, kind) => kind === 4 ? legacy() : legacyTrait(kind))
+  g.aff.push(legacy())
+  old.evolution = { id: g.id, level: 15, choices: [legacy(), legacyTrait(0), legacyTrait(8)] }
+  const load = () => validate(structuredClone({ ...empty(), active: old })).active!
+  const run = load()
+  assert.deepEqual(run.rng, old.rng)
+  assert.equal(run.elementVersion, 6)
+  for (const x of [run.slots[0]!.aff[4], run.bag[0]!.aff[0], run.tray[0]!.aff[0], run.evolution!.choices[0]])
+    assert.ok(x && x.kind === 0 && validTrait(x))
+  assert.equal(new Set(run.evolution!.choices.map((a) => a.kind)).size, 3)
+  evolve(run, 0)
+  assert.equal(run.slots[0]!.aff.filter((a) => a.kind === 0).length, 4)
+  run.tray[0]!.l = 4
+  run.tray[0]!.xp = 3
+  merge(run, g.id, [drop.id])
+  assert.ok(run.evolution!.choices.every(validTrait))
+  assert.deepEqual(validate(structuredClone({ ...empty(), active: run })).active, run)
+  old.elementVersion = 5
+  assert.throws(load, /进化|成长/)
+})
+
+test('五版所有旧词条原位转换，保留成长、锁定和待选，不推进战斗或掉落随机数', () => {
+  const old = start(731)
+  old.elementVersion = 5
+  for (let kind = 0; kind < 27; kind++) {
+    const g = make(old, kind % 6)
+    g.aff = [legacyTrait(kind)]
+    old.bag[kind] = g
+  }
+  const peer = old.slots[1] = make(old, 1, { quality: 0 })
+  Object.assign(peer, { l: 2, evolution: 0, aff: [16, 6].map(legacyTrait) })
+  syncForm(peer)
+  const g = old.slots[0] = make(old, 3, { quality: 2 })
+  Object.assign(g, { l: 7, xp: 19, evolution: 1, lock: true, aff: [18, 19, 20, 25, 26, 15].map(legacyTrait) })
+  syncForm(g)
+  old.evolution = { id: g.id, level: 7, choices: [legacyTrait(17), legacyTrait(23), legacyTrait(11)] }
+  const load = () => validate(structuredClone({ ...empty(), active: old })).active!
+  const run = load()
+  assert.deepEqual(run, load())
+  assert.equal(run.elementVersion, 6)
+  assert.deepEqual(run.rng, old.rng)
+  assert.ok(run.bag.every((el) => !el || el.aff.every(validTrait)))
+  assert.deepEqual(run.slots[1]!.aff[1], { kind: 6, q: 1, bind: -1, v: 40 })
+  assert.deepEqual(run.bag[10]!.aff, [{ kind: 10, q: 2, bind: -1, v: 180, p: 50 }])
+  assert.deepEqual(run.bag[11]!.aff, [{ kind: 11, q: 3, bind: -1, v: 25 }])
+  assert.equal(feedBonus(run.bag[15]!), 2)
+  assert.equal(run.bag[15]!.aff[0]!.q, 1)
+  const fresh = run.slots[0]!
+  assert.deepEqual({ ...fresh, aff: [] }, { ...g, aff: [] })
+  assert.equal(fresh.aff.length, g.aff.length)
+  assert.equal(fresh.aff.filter((a) => a.kind === 18).length, 1)
+  assert.equal(new Set(run.evolution!.choices.map((a) => a.kind)).size, 3)
+  assert.deepEqual(validate(structuredClone({ ...empty(), active: run })).active, run)
+  evolve(run, 1)
+  assert.equal(fresh.aff.length, 7)
+  assert.deepEqual(validate(structuredClone({ ...empty(), active: run })).active, run)
+  old.bag[15]!.aff[0]!.q = 0
+  assert.throws(load, /成长/)
+  old.bag[15]!.aff[0]!.q = 2
+  old.evolution.choices[0] = legacyTrait(20)
+  assert.throws(load, /进化/)
+})
+
+test('六版只接受合法浮动值，普通可重复，已持有必定效果不能再选概率', () => {
+  const active = pendingRun()
+  const owner = active.slots[0]!
+  owner.aff = [retained(0)]
+  active.evolution!.choices = [rolledTrait(0, (n) => n - 1), rolledTrait(10, () => 0)]
+  const load = () => validate(structuredClone({ ...empty(), active })).active!
+  assert.deepEqual(load(), active)
+  for (const broken of [
+    { ...retained(0), v: 7 }, { ...retained(0), v: 8.5 }, legacyTrait(0),
+    { ...rolledTrait(18, () => 0), v: 0.155 }, { ...rolledTrait(10, () => 0), p: 51 },
+    { ...rolledTrait(19, () => 0), v: 100 }, { ...retained(0), p: 40 },
+  ]) {
+    owner.aff = [broken]
+    assert.throws(load, /成长/)
+  }
+  owner.aff = [rolledTrait(20, () => 0)]
+  active.evolution!.choices[0] = rolledTrait(4, () => 0)
+  assert.throws(load, /进化/)
+  owner.aff = [rolledTrait(11, () => 0)]
+  active.evolution!.choices[0] = rolledTrait(2, () => 0)
+  assert.throws(load, /进化/)
+  owner.aff = [retained(2)]
+  active.evolution!.choices[0] = rolledTrait(11, () => 0)
+  assert.deepEqual(load(), active)
+  active.evolution!.choices[0].v = 100
+  assert.throws(load, /进化/)
 })

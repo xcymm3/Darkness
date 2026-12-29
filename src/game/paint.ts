@@ -105,8 +105,8 @@ export function paint(
       ailments(g, e, w, now, quiet)
       g.globalAlpha = 1
     }
-    if (e.freeze > now && e.marks[1]! > now) frostCage(g, e.x, e.y, w)
-    else if (e.freeze > now && e.marks[2]! > now) paralysis(g, e.x, e.y, w, now, reduced)
+    if (e.marks[1]! > now) frostCage(g, e.x, e.y, w)
+    if (e.freeze > now && e.marks[2]! > now) paralysis(g, e.x, e.y, w, now, reduced)
     else if (e.until > now || e.freeze > now) {
       g.save()
       g.translate(e.x, e.y + w * 0.32)

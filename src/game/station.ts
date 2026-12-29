@@ -2,6 +2,7 @@ import { marquee, pull, back, downArrow, starCoin, crest, cardMark } from './ecl
 import { inkGear } from './ink-gear.ts'
 import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
+import { suppressedBy, traitNames } from './choice-art.ts'
 import { traitGems } from './trait-marks.ts'
 import { costFor, traitText, progress } from './growth.ts'
 import { feedProjection } from './feeding.ts'
@@ -165,7 +166,11 @@ export function landingSpot(id: number) {
   }
 }
 function gemName(g: Gem) {
-  return rarities[qualityOf(g)] + ' ' + label(g) + '，词条 ' + g.aff.map((a) => rarities[a.q] + ' ' + traitText(a)).join('、')
+  const traits = g.aff.map((a) => {
+    const override = suppressedBy(a.kind, g.aff)
+    return `${rarities[a.q]}${traitNames[a.kind]} ${traitText(a)}${override ? '（已因' + override + '失效）' : ''}`
+  })
+  return rarities[qualityOf(g)] + ' ' + label(g) + '，词条 ' + traits.join('、')
 }
 
 function prizes(s: Run, u: Station, reveal: boolean) {

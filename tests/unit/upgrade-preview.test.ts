@@ -5,7 +5,7 @@ import { exchangeBody } from '../../src/game/exchange.ts'
 import { facts } from '../../src/game/inspect.ts'
 import { compareEvolution } from '../../src/game/evolution.ts'
 import { evolutionPage } from '../../src/game/pages.ts'
-import { branch, traitText } from '../../src/game/growth.ts'
+import { branch, rolledTrait, traitText } from '../../src/game/growth.ts'
 import { buy, evolve, exchange, exchangeOffer, merge } from '../../src/game/prep.ts'
 import { build, crownStacks, gears, make, start } from '../../src/game/state.ts'
 
@@ -43,26 +43,27 @@ test('全部 48 条进化路线预览按实际技能和两条词条计算，查�
     }
 })
 
-test('预览计入跨级、持金加成和新使魔数量，未上阵时按出战位和装备试算', () => {
+test('预览计入跨级、附魔和新使魔数量，未上阵时按出战位和装备试算', () => {
   const s = start(832)
   s.gold = 50
   const base = (s.slots[0] = make(s, 5, { quality: 0 }))
-  base.aff = [{ q: 0, kind: 0, bind: -1 }]
+  base.aff = [rolledTrait(0, () => 0)]
   s.owned = [{ id: 'F6', paid: 65, wave: 1 }]
   const material = (s.bag[0] = make(s, 0))
   material.l = 4
   merge(s, base.id, [material.id])
   s.evolution!.choices = [
-    { q: 0, kind: 4, bind: -1 },
-    { q: 2, kind: 11, bind: -1 },
+    rolledTrait(4, () => 0),
+    rolledTrait(11, () => 0),
   ]
   const html = evolutionPage(s)
   assert.match(html, /黑猫使魔 Lv.1 → Lv.3/)
   assert.match(html, /100%/)
-  assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((12 * 3.5 * 1.24 * 1.12).toFixed(2)))
+  assert.deepEqual(compareEvolution(s, base, 0).rows[3], ['异常概率', '15%', '20%'])
+  assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((base.stats[0] * 3.5 * 1.08 * 1.24).toFixed(2)))
   s.slots[0] = null
   s.bag[0] = base
-  assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((12 * 3.5 * 1.24 * 1.12).toFixed(2)))
+  assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((base.stats[0] * 3.5 * 1.08 * 1.24).toFixed(2)))
   assert.match(evolutionPage(s), /首个空位、满阵试放第 3 位/)
 })
 
@@ -132,4 +133,22 @@ test('满栏换装显示失去与获得的效果，王冠按售款抵扣、首�
   assert.match(html, /购入后伤害 \+8%/)
   assert.match(html, /黄金圣杯 · 按 60 金出战，守住可得 12 金利息/)
   assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+8%/)
+})
+
+test('选传奇前就提示会失效的概率词条，二选一与三选一一致', () => {
+  const s = start(841)
+  const g = s.slots[0] = make(s, 0, { quality: 0 })
+  g.aff = [rolledTrait(2, () => 0)]
+  const part = s.bag[0] = make(s, 2, { quality: 0 })
+  part.l = 4
+  merge(s, g.id, [part.id])
+  const roll = (kind: number) => rolledTrait(kind, () => 0)
+  s.evolution!.choices = [roll(11), roll(4)]
+  assert.match(evolutionPage(s), /精准失效/)
+  evolve(s, 1)
+  s.evolution!.choices = [roll(11), roll(20), roll(21)]
+  const html = evolutionPage(s)
+  assert.match(html, /精准失效/)
+  assert.match(html, /附魔失效/)
+  assert.match(html, /传奇词条 · 施法/)
 })

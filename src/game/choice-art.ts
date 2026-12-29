@@ -32,19 +32,32 @@ export function suitRibbon(fate: boolean) {
 
 // Match the saved kind IDs. Families describe play styles, not rarity.
 const traitLabels = [
-  ['锋利', '攻击'], ['迅击', '攻击'], ['瞄准', '暴击'], ['裂星', '暴击'],
-  ['聚财', '经济'], ['血怒', '生命'], ['满盈', '生命'], ['处决', '攻击'],
-  ['共鸣', '阵容'], ['和鸣', '阵容'], ['重击', '攻击'], ['洞察', '暴击'], ['三重奏', '攻击'],
-  ['饲料', '吞噬'], ['饲料', '吞噬'], ['饲料', '吞噬'],
-  ['淘金', '经济'], ['金辉', '经济'],
-  ['汲血', '吸血'], ['血牙', '吸血'], ['血契', '吸血'],
-  ['伏击', '暴击'], ['猎心', '暴击'], ['溢能', '暴击'],
-  ['蚀痕', '异常'], ['催化', '异常'], ['灾厄', '异常'],
+  ['强攻', '攻击'], ['迅捷', '攻速'], ['精准', '暴击'], ['致命', '暴击'],
+  ['附魔', '异常'], ['狂怒', '生命'], ['完美', '生命'], ['处决', '攻击'],
+  ['共鸣', '阵容'], ['调和', '阵容'], ['重炮', '攻击'], ['宿命', '暴击'],
+  ['狂风', '攻速'], ['饲料', '吞噬'], ['养料', '吞噬'], ['深化', '异常'],
+  ['先驱', '攻击'], ['禁术', '生命'], ['吸血', '回复'], ['催化', '异常'],
+  ['天灾', '异常'], ['回响', '施法'], ['元素君主', '阵容'],
 ] as const
 
 export const traitNames = traitLabels.map(([name]) => name)
 export const traitFamilies = traitLabels.map(([, family]) => family)
 
+// A guaranteed proc leaves the old roll intact, but no longer uses its chance.
+function overriddenBy(kind: number) {
+  return kind === 2 ? 11 : kind === 4 || kind === 19 ? 20 : undefined
+}
+
+export function suppressedBy(kind: number, traits: { kind: number }[]) {
+  const override = overriddenBy(kind)
+  return override !== undefined && traits.some(a => a.kind === override) ? traitNames[override] : undefined
+}
+
+export function disables(kind: number, traits: { kind: number }[]) {
+  const names = traits.filter(a => overriddenBy(a.kind) === kind).map(a => traitNames[a.kind])
+  return names.length ? [...new Set(names)].join('、') + '失效' : ''
+}
+
 export function gild(text: string) {
-  return text.replace(/[+×]?\d+(?:\.\d+)?%?|减半|必定暴击|翻倍|免费|七折|万能符号|首抽|两次|每条线/g, '<b>$&</b>')
+  return text.replace(/[+×−]?\d+(?:\.\d+)?%?|减半|必定暴击|翻倍|免费|七折|万能符号|首抽|两次|每条线/g, '<b>$&</b>')
 }

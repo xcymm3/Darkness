@@ -1,5 +1,5 @@
 import { reconcileFeed } from './feeding.ts'
-import { aspect, costFor, growth, learnedLevel, validImprints, validTrait } from './growth.ts'
+import { aspect, costFor, growth, imprintExclusions, learnedLevel, rolledTrait, traitPool, validImprints, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
 import { goldRuleRewards, stockOffers } from './prep.ts'
 import {
@@ -47,11 +47,85 @@ function migrateEquipment(s: Run) {
   if (replace.length && s.phase === 'prep' && s.done) stockOffers(s, replace)
 }
 
-// V5 reuses the retired team damage slot for 聚财, retaining its rarity
-// and its position in both learned traits and unfinished offers.
-function migrateTraits(aff: Trait[]) {
-  if (!Array.isArray(aff)) return
-  for (const a of aff) if (a?.kind === 4 && a.q === 0 && a.bind === -2) a.bind = -1
+// Freeze the old rarity and offer rules here. Several IDs were reused in V6,
+// so checking old data against the live table could silently legitimize a bad save.
+const legacyGrades = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 0, 1, 2, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2]
+const legacyRepeats = [0, 1, 3, 4, 8, 9]
+const legacyFamily = (kind: number) => (kind === 14 || kind === 15 ? 13 : kind)
+function checkLegacyTraits(aff: Trait[], choices: Trait[], version: number) {
+  const valid = (a: Trait) =>
+    !!a &&
+    Number.isInteger(a.kind) &&
+    Number.isInteger(a.q) &&
+    a.q === legacyGrades[a.kind] &&
+    a.v === undefined && a.p === undefined &&
+    (a.bind === -1 || (version < 5 && a.kind === 4 && a.bind === -2))
+  const known = new Set<number>()
+  let original = true
+  for (const a of aff) {
+    if (!valid(a)) throw Error('旧版元素成长记录异常，已保留存档。')
+    if (a.kind >= 13) original = false
+    const key = legacyFamily(a.kind)
+    // V5 could contain repeated effects from a run begun with the 13-kind pool.
+    if (known.has(key) && (!legacyRepeats.includes(key) || known.size < (original ? 11 : 23)))
+      throw Error('旧版元素成长记录异常，已保留存档。')
+    known.add(key)
+  }
+  const offered = new Set<number>()
+  const size = original && choices.every((a) => a?.kind < 13) ? 13 : 25
+  let remaining = size - known.size
+  for (const a of choices) {
+    if (!valid(a)) throw Error('旧版进化选项异常，已保留存档。')
+    const key = legacyFamily(a.kind)
+    if (offered.has(key) || (remaining > 0 ? known.has(key) : !legacyRepeats.includes(key)))
+      throw Error('旧版进化选项异常，已保留存档。')
+    offered.add(key)
+    if (!known.has(key)) remaining--
+  }
+}
+
+// Preserve matching effects and their original values where possible. Retired
+// perks use the closest surviving effect, e.g. the three healing traits become
+// life steal, and the former +4 feed becomes +2. No draw advances the run RNG.
+const successors = [0, 1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14, 6, 16, 18, 18, 18, 2, 7, 16, 15, 19, 19]
+const legacyValues: Record<number, number> = { 0: 8, 1: 8, 2: 5, 3: 25, 5: 1, 6: 40, 7: 100, 8: 15, 9: 12, 10: 180, 11: 25 }
+function migrateTraits(g: Gem, choices: Trait[], version: number) {
+  if (!Array.isArray(g.aff)) throw Error('旧版元素成长记录异常，已保留存档。')
+  checkLegacyTraits(g.aff, choices, version)
+  // Reserve surviving unique effects for their original owners. A retired
+  // gold perk must not displace a later copy of the actual full-health perk.
+  const reserved = new Set(
+    [...g.aff, ...choices].map((a) => a.kind).filter((k) => k >= 5 && successors[k] === k),
+  )
+  const known = new Set<number>()
+  const offered: number[] = []
+  function convert(a: Trait) {
+    const preferred = successors[a.kind]!
+    const blocked = imprintExclusions(known, offered)
+    // If two retired effects now mean the same thing, use another effect of
+    // the original rarity before falling back to stackable basic bonuses.
+    const conflict = blocked.includes(preferred) || (preferred !== a.kind && reserved.has(preferred))
+    const kind = conflict
+      ? [...traitPool[a.q]!, 0, 1, 3].find(
+          (k) => !blocked.includes(k) && ![13, 14, 17].includes(k) && !reserved.has(k),
+        )!
+      : preferred
+    const next = rolledTrait(kind, (n) => Math.floor(n / 2))
+    const previous = legacyValues[a.kind]
+    if (kind === preferred && previous !== undefined) next.v = previous
+    if (kind === 10 && a.kind === 10) next.p = 50
+    return next
+  }
+  g.aff = g.aff.map((a) => {
+    const next = convert(a)
+    known.add(next.kind)
+    return next
+  })
+  for (const [i, a] of choices.entries()) {
+    const next = convert(a)
+    choices[i] = next
+    offered.push(next.kind)
+  }
 }
 
 function storedTrait(a: Trait) {
@@ -122,7 +196,6 @@ function validateElements(s: Run) {
     throw Error('元素编号异常，原数据已保留。')
   const seen = new Set<number>()
   const pending = s.evolution
-  if (pending && s.elementVersion < 5) migrateTraits(pending.choices)
   if (
     pending !== undefined &&
     (!pending ||
@@ -130,7 +203,7 @@ function validateElements(s: Run) {
       !Array.isArray(pending.choices) ||
       ![2, 3].includes(pending.choices.length) ||
       (pending.choices.length === 3 && (s.guide || s.elementVersion === 2)) ||
-      ![...pending.choices].every(storedTrait))
+      (s.elementVersion === 6 && ![...pending.choices].every(storedTrait)))
   )
     throw Error('进化选项异常，已保留存档。')
   if (pending && pending.choices.length === 3) {
@@ -145,7 +218,7 @@ function validateElements(s: Run) {
       throw Error('元素编号异常，原数据已保留。')
     seen.add(g.id)
     const milestone = pending?.id === g.id ? pending.level ?? 2 : 0
-    if (s.elementVersion < 5) migrateTraits(g.aff)
+    if (s.elementVersion < 6) migrateTraits(g, milestone ? pending!.choices : [], s.elementVersion)
     migrateGrowth(g, s.elementVersion, !!milestone)
     if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
@@ -154,7 +227,7 @@ function validateElements(s: Run) {
     throw Error('元素记录异常，原数据已保留。')
   if (pending && (!owner || !validImprints(owner.aff, pending.choices)))
     throw Error('进化选项异常，已保留存档。')
-  s.elementVersion = 5
+  s.elementVersion = 6
 }
 
 export function validate(p: Profile) {
@@ -210,7 +283,7 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     // Old active runs are read only. Settlement is an explicit player choice.
     if (s.elementVersion === undefined) return p
-    if (![2, 3, 4, 5].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
+    if (![2, 3, 4, 5, 6].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
     if (
       !['prep', 'fight', 'choose'].includes(s.phase) ||
       s.owned.length > 6 ||

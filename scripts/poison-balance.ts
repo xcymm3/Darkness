@@ -18,8 +18,8 @@ for (const wave of [9, 15])
             s.slots[0] = g
             g.l = level
             g.evolution = path
-            g.aff = [{ kind: 0, q: 0, bind: -1 }]
-            if (level > 1) g.aff.push({ kind: 1, q: 0, bind: -1 })
+            g.aff = [{ kind: 0, q: 0, bind: -1, v: 8 }]
+            if (level > 1) g.aff.push({ kind: 1, q: 0, bind: -1, v: 8 })
             syncForm(g)
             name = skill(g)
             if (gear) s.owned = [{ id: 'F4', wave: 1, paid: 65 }]

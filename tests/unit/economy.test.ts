@@ -130,7 +130,7 @@ function dotFixture(t: number, routes: number[]) {
   const s = start(401)
   for (const [slot, route] of routes.entries()) {
     const g = make(s, t, { route })
-    g.aff = [{ kind: 12, q: 2, bind: -1 }]
+    g.aff = []
     s.slots[slot] = g
   }
   const b = new Battle(s)
@@ -150,36 +150,27 @@ function dotFixture(t: number, routes: number[]) {
   }
 }
 
-test('燃烧和普通中毒刷新沿用原计时，按最新槽位、攻击力和第三轮词条结算', () => {
-  for (const t of [0, 3]) {
-    const { damage, apply, advance } = dotFixture(t, [-1, -1])
-    const tick = t === 0 ? 5 : 10
-    apply(0, 3, 40)
-    advance(55)
-    apply(1, 2, 20)
-    advance(5)
-    assert.deepEqual(damage, [0, tick, 0])
-    apply(1, 3, 20)
-    advance(60)
-    assert.deepEqual(damage, [0, 4 * tick, 0])
-    apply(0, 4, 40)
-    advance(60)
-    assert.deepEqual(damage, [2 * tick, 4 * tick, 0])
-  }
+test('燃烧刷新转给最新施法者，不推迟第一次跳伤，刷新后三秒熄灭', () => {
+  const { damage, apply, advance } = dotFixture(0, [-1, -1])
+  apply(0, 1, 40)
+  advance(55)
+  apply(1, 1, 10)
+  advance(5)
+  assert.deepEqual(damage, [0, 30, 0])
+  advance(240)
+  assert.deepEqual(damage, [0, 90, 0])
 })
 
-test('叠层毒逐层保留来源和轮次，不能延长同一目标的普通中毒', () => {
-  const { damage, apply, advance } = dotFixture(3, [-1, 3, 3])
-  apply(0, 1, 10)
+test('中毒刷新全组时间，逐层保留来源和倍率，致命毒素一次两层', () => {
+  const { damage, apply, advance } = dotFixture(3, [-1, 3])
+  apply(0, 1, 40)
+  advance(120)
+  assert.deepEqual(damage, [20, 0, 0])
+  apply(1, 1, 20)
+  advance(240)
+  assert.deepEqual(damage, [60, 40, 0])
   advance(60)
-  apply(1, 3, 20)
-  apply(2, 4, 40)
-  advance(60)
-  assert.deepEqual(damage, [10, 30, 20])
-  advance(60)
-  assert.deepEqual(damage, [10, 60, 40])
-  advance(60)
-  assert.deepEqual(damage, [10, 60, 40])
+  assert.deepEqual(damage, [60, 40, 0])
 })
 
 function open(fight: Battle, chest: number) {

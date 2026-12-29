@@ -195,6 +195,10 @@
 .read-stats b { font-size: 1.06em; font-weight: 600; letter-spacing: .025em }
 .read-stats .read-icon { color: #dccba9; margin-right: .24em }
 .read-stats .read-live { color: #96e0c9; letter-spacing: 0 }
+.inspect .read-ailment { color: var(--dim); font-size: .88em; line-height: 1.42; text-wrap: pretty }
+.read-ailment strong { color: #96e0c9 }
+.read-ailment b { color: var(--paper); white-space: nowrap }
+.read-trait p small { display: block; color: #ff998d }
 .read-count { margin-left: auto; color: var(--glow); white-space: nowrap }
 .trait-more {
   color: #faebcf;

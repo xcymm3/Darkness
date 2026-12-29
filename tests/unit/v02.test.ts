@@ -57,7 +57,8 @@ test('开箱达人翻倍刷新，金币靠近拾取，按出战余额计息一�
 })
 test('火球持续刷新燃烧仍会跳伤，初始只命中单个目标', () => {
   const s = start(7)
-  s.slots[0] = make(s, 0)
+  s.slots[0] = make(s, 0, { quality: 0 })
+  s.slots[0].aff = [{ kind: 20, q: 3, bind: -1 }]
   const b = new Battle(s)
   b.schedule = []
   b.mobs = []

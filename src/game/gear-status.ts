@@ -22,13 +22,13 @@ export function gearStatus(s: Run, id: string, balance?: number): GearStatus {
     const applies = `${matching} 枚${elements[school]}系`
     switch (id) {
       case 'F1':
-        return conditional(`${applies} · 燃烧每秒 25% → 50% 攻击伤害`)
+        return conditional(`${applies} · 每秒燃烧伤害上限从攻击的 3 倍升至 6 倍`)
       case 'F2':
-        return conditional(`${applies} · 冻结标记 0.6 → 1.2 秒`)
+        return conditional(`${applies} · 寒冷 2 → 4 秒`)
       case 'F3':
         return conditional(`${applies} · 命中时需 110 范围内有第二个目标`)
       case 'F4':
-        return conditional(`${applies} · 中毒 2 → 4 秒，死亡至多感染 4 个目标`)
+        return conditional(`${applies} · 中毒 4 → 8 秒，死亡至多感染 4 个目标`)
       case 'F5':
         return active(`${applies}享受攻速加成`)
       case 'F6': {
@@ -52,7 +52,7 @@ export function gearStatus(s: Run, id: string, balance?: number): GearStatus {
     case 'T3':
       return count
         ? conditional(
-            `${colors.size} 系异常同时命中时易伤 +${colors.size * 20}%` +
+            `${colors.size} 系异常同时存在时易伤 +${colors.size * 20}%` +
               (colors.size === 3 ? '，可触发减速' : '，不足 3 种不减速'),
           )
         : inactive('尚未上阵元素')

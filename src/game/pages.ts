@@ -1,4 +1,4 @@
-import { constellation, traitFamilies, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
+import { disables, constellation, traitFamilies, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
 import { aspect, branch, learnedLevel, modeText, patternText, traitText } from './growth.ts'
@@ -60,6 +60,8 @@ function inscribe(g: Gem, choices: Trait[]) {
     ? g.aff.map((a) => traitMark(a) + traitNames[a.kind]).join('　')
     : g.aff.length + ' 条词条'
   const note = (a: Trait) => {
+    const warning = disables(a.kind, g.aff)
+    if (warning) return ' · ' + warning
     const n = g.aff.filter((t) => t.kind === a.kind).length
     return n ? ' · 叠加至 ' + (n + 1) + ' 层' : ''
   }
@@ -101,6 +103,7 @@ export function evolutionPage(s: Run) {
     </div>
     <div class="evo-options">
     ${options.map(({ after, choice, name, rows, effect }, i) => {
+      const warning = disables(choice.kind, g.aff)
       const detail = description(after, after.t === 5 ? '黑猫发射暗影弹' : '单发攻击')
       const metrics = rows.map(([heading, from, to]) =>
         `<div><dt>${heading}</dt><dd>${from}</dd><dd class="${from === to ? '' : 'changed'}">${to}</dd></div>`,
@@ -110,8 +113,8 @@ export function evolutionPage(s: Run) {
         <div class="route-stats"><p>${detail}</p><dl>${metrics}</dl></div>
         <h2>${name}</h2>
         <p class="route-effect">${gild(effect)}</p>${rule}
-        <div class="evo-trait">${traitLine(choice)}</div>
-        ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，' + effect + '，新增' + traitText(choice))}</article>`
+        <div class="evo-trait">${traitLine(choice)}${warning ? ` · ${warning}` : ''}</div>
+        ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，' + effect + '，新增' + traitText(choice) + (warning ? '，' + warning : ''))}</article>`
     }).join('')}</div>
     ${g.l >= 3 ? '<p class="next-imprint">选好技能后，' + (g.l === 3 ? '再选第三条词条' : '再逐级铭刻 ' + (g.l - 2) + ' 条词条') + '</p>' : ''}
     <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按首个空位、满阵试放第 3 位'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
@@ -257,7 +260,7 @@ export class Panel {
         .map((g, i) => {
           if (!g) return '<p>空槽 ' + (i + 1) + '</p>'
           const b = build(s, g)
-          return `<div class="between" data-id="${g.id}">${gem(g)}<b>${label(g)}</b>攻击 ${(b.base * (1 + b.damage)).toFixed(1)} · ${b.interval.toFixed(2)}s · 暴击 ${Math.min(100, Math.round(b.crit * 100))}% ${btn('卸下', 'gem ' + g.id)}</div>`
+          return `<div class="between" data-id="${g.id}">${gem(g)}<b>${label(g)}</b>攻击 ${Number((b.base * (1 + b.damage)).toFixed(2))} · ${b.interval.toFixed(2)}s · 暴击 ${Math.min(100, Math.round(b.crit * 100))}% · 异常 ${Math.round(b.statusChance * 100)}% ${btn('卸下', 'gem ' + g.id)}</div>`
         })
         .join(
           '',

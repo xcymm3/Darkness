@@ -60,7 +60,7 @@ export function battleReadout(b: Battle, lesson: boolean) {
     : ''
   return {
     health: Math.ceil(Math.max(0,b.hp)) + ' / ' + MAX_HP,
-    siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + b.siphon.amount : '',
+    siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + Number(b.siphon.amount.toFixed(2)) : '',
     life: Math.max(0, Math.min(100, (100 * b.hp) / MAX_HP)),
     wave: boss ? b.bossName + ' ' + Math.ceil(percent) + '%' : (lesson ? '序章 ' : '第 ') + b.wave + ' / ' + waveLimit(b.run) + ' 波',
     timer: boss && lesson ? '击败首领' : clockText(boss ? b.time : Math.ceil(b.duration - b.time)),

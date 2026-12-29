@@ -10,7 +10,7 @@ function prep() {
   const s = start(73)
   s.done = 1
   s.slots[0] = make(s, 0, { route: -1 })
-  s.slots[0].aff = [{ kind: 0, q: 0, bind: -1 }]
+  s.slots[0].aff = [{ kind: 0, q: 0, bind: -1, v: 8 }]
   s.gold = 5000
   s.phase = 'prep'
   refill(s, false)

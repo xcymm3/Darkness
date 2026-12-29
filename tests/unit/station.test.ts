@@ -25,7 +25,7 @@ function fixture() {
   refill(s, false)
   for (const [i, t] of [0, 2, 1, 3, 0].entries()) {
     const g = make(s, t, { route: i === 3 ? 0 : -1 })
-    g.aff = [{ kind: 0, bind: -1, q: 0 }]
+    g.aff = [{ kind: 0, bind: -1, q: 0, v: 8 }]
     s.bag[i] = g
   }
   return s
@@ -192,8 +192,8 @@ test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出�
   g.l = 2
   g.evolution = 0
   g.aff = [
-    { q: 1, kind: 6, bind: -1 },
-    { q: 2, kind: 10, bind: -1 },
+    { q: 1, kind: 6, bind: -1, v: 40 },
+    { q: 2, kind: 10, bind: -1, v: 180, p: 48 },
   ]
   s.bag[0] = g
   s.slots[0] = { ...g, id: ++s.serial }
@@ -204,7 +204,7 @@ test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出�
   const facets = traitGems(g)
   assert.match(facets, /class="trait-mark q1" data-trait="6".*class="trait-mark q2" data-trait="10"/)
   assert.equal(screen.split(facets).length - 1, 4)
-  assert.equal(screen.match(/词条 稀有 满血时伤害 \+40%、史诗 攻击 ×2.8，攻速减半/g)?.length, 4)
+  assert.equal(screen.match(/词条 稀有完美 满血时伤害 \+40%、史诗重炮 攻击 \+180%，攻速 −48%/g)?.length, 4)
   assert.match(screen, /class="socket q0[^>]+data-zone="bench" data-index="1"/)
 })
 
@@ -212,13 +212,13 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   const s = start(281)
   const g = make(s, 1, { quality: 2 })
   const feed = make(s, 0, { quality: 0 })
-  feed.aff = [{ kind: 0, bind: -1, q: 0 }]
+  feed.aff = [{ kind: 0, bind: -1, q: 0, v: 8 }]
   const valuable = make(s, 2, { quality: 3 })
   valuable.l = 2
   valuable.evolution = 1
   valuable.aff = [
-    { kind: 0, bind: -1, q: 0 },
-    { kind: 2, bind: -1, q: 0 },
+    { kind: 0, bind: -1, q: 0, v: 8 },
+    { kind: 2, bind: -1, q: 0, v: 5 },
   ]
   s.tray.push(g, feed, valuable)
   const panel = new Panel()

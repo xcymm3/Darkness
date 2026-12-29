@@ -64,6 +64,7 @@ test('毒瓶数量、落点与毒池扩张沿用伤害判定', () => {
 })
 test('黑死病从死亡点感染四名近邻并留下次级毒池，毒性爆发在第五次触发', () => {
   const { b, mob, run } = arena(3, 2, 4)
+  b.builds[0]!.statusChance = 1
   mob(100, 0, 1)
   for (let i = 0; i < 5; i++) mob(147, i * 4)
   run(20)
@@ -71,10 +72,11 @@ test('黑死病从死亡点感染四名近邻并留下次级毒池，毒性爆�
   assert.ok(b.visuals.some((v) => v.poison === 'pestilence' && v.r === 32))
   const exp = arena(3, 3, 4)
   const e = exp.mob(120)
-  exp.run(130)
-  assert.equal(e.counts.dot3, 4)
-  exp.run(16)
-  assert.equal(e.counts.dot3, 5)
+  exp.b.builds[0]!.statusChance = 1
+  exp.run(250)
+  assert.equal(e.poison?.layers.length, 4)
+  exp.run(20)
+  assert.equal(e.poison?.layers.length, 5)
   assert.ok(exp.b.visuals.some((v) => v.poison === 'rupture' && v.r === 65))
 })
 test('风刃数量、追踪与风暴轨迹移动蓄力', () => {

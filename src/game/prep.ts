@@ -437,15 +437,15 @@ export function merge(s: Run, id: number, ids: number[]) {
   Object.assign(base, next)
   if (base.l > previous) delete base.legacyHalf
   if (previous === 1 && next.l >= 2) {
-    const exclude = [base.aff[0]!.kind]
-    const first = trait(s, exclude, 'merge')
-    const second = trait(s, [...exclude, first.kind], 'merge')
+    const known = new Set(base.aff.map((a) => a.kind))
+    const first = trait(s, imprintExclusions(known, []), 'merge')
+    const second = trait(s, imprintExclusions(known, [first.kind]), 'merge')
     s.evolution = {
       id,
       choices: s.guide
         ? [
-            { kind: 1, q: 0, bind: -1 },
-            { kind: 2, q: 0, bind: -1 },
+            { kind: 1, q: 0, bind: -1, v: 8 },
+            { kind: 2, q: 0, bind: -1, v: 5 },
           ]
         : [first, second],
     }

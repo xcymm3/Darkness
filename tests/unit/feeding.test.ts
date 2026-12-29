@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { empty, find, make, start, type Run } from '../../src/game/state.ts'
 import { confirmFeed, feedBench, feedOne, feedPreview, fillDraft, withdraw } from '../../src/game/feeding.ts'
 import { feedPanel, fillPanel } from '../../src/game/feed-panel.ts'
-import { lossXP, syncForm, yieldXP } from '../../src/game/growth.ts'
+import { lossXP, rolledTrait, syncForm, yieldXP } from '../../src/game/growth.ts'
 import { facts, gemShortcuts } from '../../src/game/inspect.ts'
 import { depart, evolve, fill, needsReview } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
@@ -12,7 +12,7 @@ import { arrange, dismantle, moveGem } from '../../src/game/inventory.ts'
 
 const normal = (s: Run, t = 0, q = 0) => {
   const g = make(s, t, { quality: q })
-  g.aff = [{ q: 0, kind: 0, bind: -1 }]
+  g.aff = [rolledTrait(0, () => 0)]
   return g
 }
 const reload = (s: Run) => validate(JSON.parse(JSON.stringify({ ...empty(), active: s }))).active!
@@ -70,13 +70,13 @@ test('满仓也可直接消耗地面材料，主体保留原位置，销毁时�
   assert.equal(reload(saved).feeding, undefined)
 })
 
-test('开启吞噬保护后，蓝紫橙元素、稀有史诗词条和已有经验的材料单独确认，取消后保留原物', () => {
-  for (const kind of ['blue', 'purple', 'orange', 'rare', 'epic', 'xp']) {
+test('开启吞噬保护后，蓝紫橙元素、稀有及以上词条和已有经验的材料单独确认，取消后保留原物', () => {
+  for (const kind of ['blue', 'purple', 'orange', 'rare', 'epic', 'legendary', 'xp']) {
     const s = setup()
     const base = s.slots[0]!,
       g = s.bag[0]!
-    if (kind === 'rare' || kind === 'epic')
-      g.aff = [{ kind: kind === 'rare' ? 5 : 10, q: kind === 'rare' ? 1 : 2, bind: -1 }]
+    if (kind === 'rare' || kind === 'epic' || kind === 'legendary')
+      g.aff = [rolledTrait({ rare: 5, epic: 10, legendary: 21 }[kind], () => 0)]
     else if (kind === 'xp') g.xp = 1
     else s.bag[0] = normal(s, 1, ['blue', 'purple', 'orange'].indexOf(kind) + 1)
     const part = s.bag[0]!
@@ -104,7 +104,7 @@ test('出战和锁定材料无法手动或自动喂入，安全填充不碰地�
   s.bag[0]!.lock = true
   s.bag[1]!.xp = 1
   s.bag[2] = normal(s, 1, 2)
-  s.bag[3]!.aff = [{ kind: 10, bind: -1, q: 2 }]
+  s.bag[3]!.aff = [rolledTrait(10, () => 0)]
   s.slots[1] = normal(s, 1)
   s.tray.push(normal(s, 5))
   feedOne(s, s.slots[0]!.id)
@@ -162,9 +162,9 @@ test('三种目标均仅预选，跨级后逐级选择，四级后继续按下�
   assert.equal(reload(resumed).slots[0]!.xp, 10)
 })
 
-test('普通、稀有、史诗饲料分别加 1、2、4 经验，保护只拦截高价值材料，词条不转移', () => {
+test('普通饲料和稀有养料分别加 1、2 经验，保护只拦截高价值材料，词条不转移', () => {
   for (const protect of [false, true]) {
-    for (const [q, bonus] of [1, 2, 4].entries()) {
+    for (const [q, bonus] of [1, 2].entries()) {
       const s = setup(1)
       const base = s.slots[0]!
       const g = s.bag[0]!
@@ -192,7 +192,7 @@ test('安全填充按实际经验停止，普通饲料一枚可升二级，十�
   const s = setup(18)
   const base = s.slots[0]!
   for (const [i, g] of s.bag.slice(0, 15).entries()) {
-    const q = i < 2 ? i + 1 : 0
+    const q = i < 2 ? 1 : 0
     g!.aff = [{ q, kind: 13 + q, bind: -1 }]
   }
   feedOne(s, base.id)
@@ -222,21 +222,21 @@ test('已培养饲料先算折损再加固定经验，吞噬台、撤回后的�
   const other = s.bag[1]!
   first.l = 2
   first.evolution = 0
-  first.aff.push({ kind: 15, q: 2, bind: -1 })
+  first.aff.push(rolledTrait(14, () => 0))
   syncForm(first)
   other.aff = [{ kind: 14, q: 1, bind: -1 }]
   s.feeding = { base: base.id, parts: [first.id, other.id] }
   const panel = new Panel()
   panel.bench = feedBench(s)
-  assert.match(panel.prep(s), /待确认 · \+9 经验（含饲料 \+6） · 损失 1/)
-  assert.match(feedPanel(s).body, /Lv\.3 · 经验 1\/18/)
+  assert.match(panel.prep(s), /待确认 · \+7 经验（含饲料 \+4） · 损失 1/)
+  assert.match(feedPanel(s).body, /Lv\.2 · 经验 5\/6/)
   withdraw(s, other.id)
   const { gain, loss, bonus, result } = feedPreview(s, s.feeding.parts)
-  assert.deepEqual([gain, loss, bonus], [6, 1, 4])
-  assert.match(feedPanel(s).body, /获得 <b>6<\/b> 经验.*含饲料 \+4.*损耗 1 经验/)
+  assert.deepEqual([gain, loss, bonus], [4, 1, 2])
+  assert.match(feedPanel(s).body, /获得 <b>4<\/b> 经验.*含饲料 \+2.*损耗 1 经验/)
   assert.equal(confirmFeed(s, base.id, s.feeding.parts), gain)
   assert.deepEqual([base.l, base.xp], [result.l, result.xp])
-  assert.deepEqual([base.l, base.xp], [2, 4])
+  assert.deepEqual([base.l, base.xp], [2, 2])
   assert.equal(s.bag[1], other)
 })
 
@@ -297,7 +297,7 @@ test('关闭保护是默认行为，高品质、高稀有词条和已培养材�
     for (const quality of [0, 1, 2, 3]) {
       const s = setup()
       const g = normal(s, 2, quality)
-      g.aff = [{ kind: 11, q: 2, bind: -1 }]
+      g.aff = [rolledTrait(11, () => 0)]
       if (!quality) g.xp = 1
       s[source][0] = g
       feedOne(s, s.slots[0]!.id)

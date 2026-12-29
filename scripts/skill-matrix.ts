@@ -24,11 +24,11 @@ function trial({ skills, equipment }: Setup, arena: Arena, seed: number) {
   run.gold = 150
   skills.forEach(([school, quality, evolution], slot) => {
     const g = make(run, school, { quality })
-    g.aff = [{ kind: 0, q: 0, bind: -1 }]
+    g.aff = [{ kind: 0, q: 0, bind: -1, v: 8 }]
     if (evolution >= 0) {
       g.l = 2
       g.evolution = evolution
-      g.aff.push({ kind: 1, q: 0, bind: -1 })
+      g.aff.push({ kind: 1, q: 0, bind: -1, v: 8 })
     }
     syncForm(g)
     run.slots[slot] = g

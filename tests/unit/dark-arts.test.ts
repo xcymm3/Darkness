@@ -52,6 +52,7 @@ test('芬里尔就近击杀、半径 62 的冲击波和击杀刷新只属于清�
 
 test('狼牙连击跳过近身杂兵，镜狼从对侧打同一目标，不增加召唤物或轮次', () => {
   const { b, g, enemy, ticks, power } = scene(1)
+  b.builds[0]!.statusChance = 1
   const nearby = enemy(13, 700)
   const target = enemy(66, 1000)
   const rival = enemy(74, 999)

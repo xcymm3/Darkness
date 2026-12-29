@@ -1,4 +1,4 @@
-import { aspect, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
+import { aspect, rolledTrait, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
 export { rarities } from './growth.ts'
 import config from '../catalog/garden.json' with { type: 'json' }
 import content from '../catalog/items.json' with { type: 'json' }
@@ -40,7 +40,7 @@ export const statsFor = (t: number, route = -1, level = 1): Gem['stats'] => [
   12,
   170,
 ]
-export type Trait = { bind: number; q: number; kind: number } // Only -1 is valid after migrating legacy team bonuses.
+export type Trait = { bind: number; q: number; kind: number; v?: number; p?: number } // Only -1 is valid after migrating legacy team bonuses.
 export type Gem = {
   quality: number
   xp: number
@@ -192,7 +192,7 @@ export type Payline = {
   coins: number
 }
 export type Run = {
-  elementVersion: 2 | 3 | 4 | 5
+  elementVersion: 2 | 3 | 4 | 5 | 6
   feeding?: { base: number; parts: number[] }
   evolution?: { id: number; level?: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
   difficulty: number
@@ -275,7 +275,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
   if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0)) throw Error('难度无效')
   return {
     mode,
-    elementVersion: 5,
+    elementVersion: 6,
     difficulty,
     ...(mode === 'prologue' ? { guide: { version: 2 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -453,7 +453,7 @@ export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
     pool = traitPool[q]!.filter((k) => !exclude.includes(k))
   } while (!pool.length)
   const kind = pool[rand(s, key, pool.length)]!
-  return { bind: -1, q, kind }
+  return rolledTrait(kind, (n) => rand(s, key, n))
 }
 export function make(s: Run, t: number, options: { route?: number; quality?: number } = {}): Gem {
   const quality =
@@ -484,24 +484,20 @@ export function familiarBonus(s: Run) {
 }
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
-export const wealthStacks = (gold: number) => Math.min(8, Math.floor(gold / 25))
-export const fortuneStacks = (gold: number) => Math.min(5, Math.floor(gold / 50))
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 // Each 20 XP past Lv.4 adds 10% of the Lv.4 base, never compounded.
 export const levelPower = (level: number) => (level >= 4 ? (80 + (level - 4) * 8) / 10 : [0, 1, 2.15, 3.5][level]!)
 export function build(s: Run, g: Gem) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
-  // Count stacked imprints once, even on very high-level elements. Combat
-  // only needs to test for the presence of the non-stacking on-hit effects.
-  const copies: number[] = []
-  let traitMask = 0
-  for (const { kind } of g.aff) {
-    copies[kind] = (copies[kind] ?? 0) + 1
-    traitMask |= 1 << kind
-  }
-  const count = (k: number) => copies[k] ?? 0
-  const sum = (k: number) => count(k) * [0.08, 0.08, 0.05, 0.25][k]!
+  // Rolled values use display units. Convert percentage points once at build time.
+  const value = (kind: number) => g.aff.reduce((n, a) => n + (a.kind === kind ? a.v ?? 0 : 0), 0) / 100
+  const penalty = (kind: number) => (g.aff.find((a) => a.kind === kind)?.p ?? 0) / 100
+  const hasTrait = (kind: number) => g.aff.some((a) => a.kind === kind)
+  const same = team.filter((x) => x.t === g.t)
+  const party = team.flatMap((x) => x.aff)
+  const aura = same.reduce((n, x) => n + (x.aff.find((a) => a.kind === 22)?.v ?? 0), 0) / 100
+  const received = 1 + party.reduce((n, a) => n + (a.kind === 17 ? a.p ?? 0 : 0), 0) / 100
   const form = g.advanced === undefined ? undefined : aspect(g)
   const mode = form?.mode ?? 'normal'
   const pattern = form?.pattern ?? 'standard'
@@ -512,51 +508,45 @@ export function build(s: Run, g: Gem) {
   const vacant = (3 - team.length) * gear('G6')
   const [atk, gap, chance, mult] = g.stats
   const speed =
-    sum(1) +
-    count(9) * colors * 0.12 +
-    0.2 * triple +
-    0.6 * support +
-    0.2 * vacant +
-    0.15 * gear('G2') +
-    (g.t === 4 ? 0.4 * gear('F5') : 0)
+    value(1) + value(9) * colors + 0.2 * triple + 0.6 * support +
+    0.2 * vacant + 0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
   const boost =
-    sum(0) +
-    count(4) * wealthStacks(s.gold) * 0.02 +
-    count(8) * team.filter((x) => x.t === g.t).length * 0.15 +
-    0.35 * triple +
-    0.75 * vacant +
-    crownStacks(s) * 0.02
-  const fortune = count(17) ? fortuneStacks(s.gold) : 0
-  const surplus = !!count(23)
-  const crit =
-    (count(11) ? 1 : chance / 100) + sum(2) + 0.15 * gear('G3') + fortune * 0.05 + (surplus ? 0.2 : 0)
+    value(0) + value(8) * same.length + value(17) + aura +
+    0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02
+  // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
+  const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12))
+  const statusPower = 1 + value(15)
+  const guaranteed = hasTrait(20)
+  const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4)) * (hasTrait(19) ? 2 : 1))
+  const burn = 1 + gear('F1')
+  const shock = Math.min(1, 0.5 * statusPower)
+  const status = {
+    duration: [3, 2 * (1 + gear('F2')), shock, 4 * (1 + gear('F4')), 0, 3][g.t]!,
+    strength: [
+      0.05 * statusPower * burn, Math.min(0.8, 0.5 * statusPower), shock,
+      0.25 * statusPower, 30 * statusPower, 0.2 * statusPower,
+    ][g.t]!,
+    cooldown: 1,
+    cap: g.t === 0 ? 3 * burn : 0,
+  }
   return {
     g,
-    traitMask,
     base:
       atk *
       (mode === 'heavy' ? 1.75 : mode === 'hunt' ? 1.65 : 1) *
-      (count(10) ? 2.8 : 1) *
+      (1 + value(10)) * (1 - penalty(12)) *
       (g.t === 5 && gear('F6') ? 1 + familiarBonus(s).percent / 100 : 1) *
       (levelPower(g.l) + (g.legacyHalf ? 0.4 : 0)) *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
-    interval:
-      (gap * (mode === 'rapid' ? 0.65 : 1)) / (1 + speed) / (count(10) ? 0.5 : 1) / (count(11) ? 0.75 : 1),
+    interval: (gap * (mode === 'rapid' ? 0.65 : 1)) / rate,
     pattern,
     mode,
-    wounded: !!count(5),
-    full: !!count(6),
-    execute: !!count(7),
-    third: !!count(12),
-    crit,
-    mult:
-      mult / 100 +
-      crownStacks(s) * 0.1 +
-      sum(3) +
-      0.3 * gear('G3') +
-      fortune * 0.25 +
-      (surplus ? Math.max(0, crit - 1) * 4 : 0),
+    // 狂怒 is a bonus per 1% HP lost. Combat multiplies by the missing fraction.
+    wounded: value(5) * 100, full: value(6), execute: value(7), high: value(16),
+    status, statusChance, statusPower, received, leech: value(18), echoChance: value(21),
+    crit: hasTrait(11) ? 1 : Math.min(1, chance / 100 + value(2) + 0.15 * gear('G3')),
+    mult: mult / 100 + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') - value(11),
   }
 }
 export type Build = ReturnType<typeof build>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Battle } from '../../src/game/battle.ts'
 import { boosts, make, start } from '../../src/game/state.ts'
 import { choose, evolve, merge } from '../../src/game/prep.ts'
-import { branch, traitText } from '../../src/game/growth.ts'
+import { branch, rolledTrait, traitText } from '../../src/game/growth.ts'
 import { evolutionPage, Panel } from '../../src/game/pages.ts'
 import { tarotInk } from '../../src/game/ink-tarot.ts'
 import { compareEvolution } from '../../src/game/evolution.ts'
@@ -101,25 +101,34 @@ test('三级铭刻页只展示共同的数值成长和三条可选词条，读�
   for (const a of g.aff) assert.ok(equipped.includes('data-trait="' + a.kind + '"'))
 })
 
-test('跨级铭刻只显示当前一级的前后倍率并提示剩余次数，超过词条池时提示叠加', () => {
+test('跨级铭刻只显示当前一级的前后倍率并提示剩余次数，重复词条提示实际叠加层数', () => {
   const s = start(95)
   const g = s.slots[0] = make(s, 0, { quality: 0 })
   s.tray = Array.from({ length: 26 + 22 * 20 }, () => ({
-    ...make(s, 3), aff: [{ kind: 0, q: 0, bind: -1 }],
+    ...make(s, 3), aff: [rolledTrait(0, () => 0)],
   }))
   merge(s, g.id, s.tray.map((a) => a.id))
   assert.match(evolutionPage(s), /再逐级铭刻 24 条词条/)
   evolve(s, 0)
+  let repeated = 0
   for (let l = 3; l <= 26; l++) {
     const html = evolutionPage(s)
     assert.ok(html.includes(`三重火弹 Lv.${l - 1} → Lv.${l}`))
     if (l < 26) assert.ok(html.includes(`还有 ${26 - l} 次铭刻`))
     if (l === 5) assert.ok(html.includes('8 → 8.8 倍'))
-    if (l === 26) assert.equal(html.match(/叠加至 2 层<\/small>/g)?.length, 3)
+    const seals = html.split('<article class="q').slice(1)
+    for (const [i, a] of s.evolution!.choices.entries()) {
+      const count = g.aff.filter(b => a.kind === b.kind).length
+      if (count) {
+        repeated++
+        assert.ok(seals[i]!.includes(`叠加至 ${count + 1} 层`))
+      } else assert.ok(!seals[i]!.includes('叠加至'))
+    }
     assert.doesNotMatch(html, /undefined|NaN/)
     evolve(s, 0)
   }
   assert.equal(s.evolution, undefined)
+  assert.ok(repeated > 0)
 })
 
 test('六系的牌面与所有技能图标使用同一系的动效层，非元素图标不播放', () => {

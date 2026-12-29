@@ -55,7 +55,7 @@ test('三列微调分别只播放一个短转轮，旧横线不再发奖，结�
 test('吞噬自动填充只选一级双普通，主动销毁无返还并保留最后一枚', () => {
   const s = start(41)
   const [a, b, c] = [1, 2, 0].map((quality) => make(s, 0, { quality }))
-  c!.aff = [{ kind: 0, bind: -1, q: 0 }]
+  c!.aff = [{ kind: 0, bind: -1, q: 0, v: 8 }]
   s.bag.splice(0, 3, a!, b!, c!)
   assert.deepEqual(autoFill(s, [0, a!.id, 0]), [c!.id, a!.id, 0])
   assert.deepEqual(autoFill(s, [0, c!.id, 0]), [0, c!.id, 0])

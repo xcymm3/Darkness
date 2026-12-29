@@ -57,6 +57,7 @@ test('沙漏重放风暴轨迹的同一轮齐射，蓄力只扣一次', () => {
 
 test('暗骑士追加攻击依然以近身最高生命目标为先', () => {
   const { b, mob, advance } = setup(5, 3, -1, 'G5')
+  b.builds[0]!.statusChance = 1
   const first = mob(40, 54)
   const nearest = mob(-8, 20)
   const high = mob(-4, 40, -54)
@@ -67,29 +68,20 @@ test('暗骑士追加攻击依然以近身最高生命目标为先', () => {
   assert.equal(b.rounds[0], 5)
 })
 
-test('普通毒与已过期毒素不能凑数，瘟疫之源能延长有效叠毒窗口', () => {
-  const { b, mob, advance, s } = setup(3, 2, 1, 'F4')
+test('瘟疫之源延长整组中毒，毒性爆发每五次施毒触发一次且保留毒层', () => {
+  const { b, mob, advance } = setup(3, 2, 1, 'F4')
   const e = mob(100, 5000)
   b.cool[0] = Infinity
   const c = { b: b.builds[0]!, slot: 0, round: 1, n: 1 }
-  const normal = { ...c, b: build(s, make(s, 3, { quality: 0 })) }
-  const bursts = () => b.visuals.filter((v) => v.poison === 'rupture' && v.r === 65).length
-  for (let i = 0; i < 4; i++) b.dot(e, c, 3)
-  advance(260)
-  b.dot(e, c, 3)
-  advance(1)
-  assert.equal(bursts(), 0)
-  b.dot(e, normal, 3)
-  advance(150)
-  for (let i = 0; i < 3; i++) b.dot(e, c, 3)
-  advance(1)
-  assert.equal(bursts(), 0)
-  b.dot(e, c, 3)
-  advance(1)
-  assert.equal(bursts(), 1)
-  b.dot(e, c, 3)
-  advance(1)
-  assert.equal(bursts(), 1)
+  c.b.statusChance = 1
+  for (let i = 1; i <= 10; i++) {
+    b.hit(e, c)
+    assert.equal(e.poison?.layers.length, i)
+    assert.equal(e.marks[3], b.time + 8)
+    advance(1)
+    assert.equal(b.visuals.some((v) => v.poison === 'rupture' && v.r === 65), i % 5 === 0)
+    advance(59)
+  }
 })
 
 test('万兽之王按全队实际使魔数展示加成，预览与战斗一致', () => {
@@ -118,11 +110,12 @@ test('三种异常同时存在时灾厄蝴蝶持续减速，标记过期立即�
   assert.ok(Math.abs(start - e.x - 52) < 1e-6)
 })
 
-test('永冬王冠和绝对零度只认冰冻，电麻痹不会触发碎冰', () => {
+test('永冬王冠和绝对零度只认寒冷，电麻痹不会触发碎冰', () => {
   for (const mark of [1, 2]) {
     const { b, mob, advance } = setup(1, 1, 0, 'F2')
     const e = mob(80, 900)
-    e.freeze = e.marks[mark] = 1
+    e.marks[mark] = 1
+    if (mark === 2) e.freeze = 1
     advance(1)
     assert.equal(
       b.visuals.some((v) => v.style === 'shatter'),

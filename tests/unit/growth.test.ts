@@ -14,6 +14,7 @@ import {
 import { depart, spin, evolve, merge, nudge, refill, refreshFee, beginPrep } from '../../src/game/prep.ts'
 import {
   qualityRoll,
+  rolledTrait,
   traitRoll,
   feedBonus,
   lossXP,
@@ -25,31 +26,31 @@ import {
 import { evolutionPage, Panel } from '../../src/game/pages.ts'
 import { Battle } from '../../src/game/battle.ts'
 
-const plain = () => [{ kind: 0, q: 0, bind: -1 }]
+const plain = () => [rolledTrait(0, () => 0)]
 
-test('四档元素独立于三档初始词条，所有品质都只有一条', () => {
+test('四档元素独立于四档初始词条，所有品质都只有一条', () => {
   const samples = seq(100)
   assert.deepEqual(
     seq(4).map((i) => samples.filter((n) => qualityRoll(n) === i).length),
     [87, 9, 3, 1],
   )
   assert.deepEqual(
-    seq(3).map((i) => samples.filter((n) => traitRoll(n) === i).length),
-    [75, 20, 5],
+    seq(4).map((i) => samples.filter((n) => traitRoll(n) === i).length),
+    [70, 22, 7, 1],
   )
   const s = start(90123),
     other = start(90123)
-  const table = seq(4).map(() => [0, 0, 0])
+  const table = seq(4).map(() => [0, 0, 0, 0])
   for (let i = 0; i < 100000; i++) {
     const g = make(s, i % 6)
     assert.equal(g.aff.length, 1)
     table[g.quality]![g.aff[0]!.q]!++
-    assert.equal(make(other, i % 6, { quality: 3 }).aff[0]!.kind, g.aff[0]!.kind)
+    assert.deepEqual(make(other, i % 6, { quality: 3 }).aff, g.aff)
   }
   table.forEach((row, i) => {
     const n = row.reduce((a, b) => a + b)
     assert.ok(Math.abs(n / 100000 - [0.87, 0.09, 0.03, 0.01][i]!) < 0.006)
-    row.forEach((count, k) => assert.ok(Math.abs(count / n - [0.75, 0.2, 0.05][k]!) < 0.055))
+    row.forEach((count, k) => assert.ok(Math.abs(count / n - [0.70, 0.22, 0.07, 0.01][k]!) < 0.055))
   })
 })
 test('所有 24 种初始形态和 48 个进化分支可在战斗造成伤害，三四级不再换形态', () => {
@@ -156,9 +157,9 @@ test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且�
     assert.equal(lossXP(g), [0, 1, 3, 9][i])
   }
   assert.equal(yieldXP({ ...base, l: 2, xp: 5 }), 5)
-  s.bag = s.bag.map(() => ({ ...make(s, 5, { quality: 0 }), aff: [{ kind: 0, q: 0, bind: -1 }] }))
+  s.bag = s.bag.map(() => ({ ...make(s, 5, { quality: 0 }), aff: plain() }))
   s.bag[0]!.lock = true
-  s.bag[1]!.aff = [{ kind: 11, q: 2, bind: -1 }]
+  s.bag[1]!.aff = [rolledTrait(11, () => 0)]
   s.bag[2]!.quality = 3
   for (const n of [2, 6, 18]) {
     const selected = materials(autoFill(s, [0, base.id, 0]))
@@ -204,19 +205,20 @@ test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个�
     for (const kind of kinds) {
       const s = start(42)
       const g = (s.slots[0] = make(s, 0, { quality: 0 }))
-      g.aff = [{ q, kind, bind: -1 }]
+      g.aff = [rolledTrait(kind, () => 0)]
+      assert.equal(g.aff[0]!.q, q)
       const b = build(s, g)
       assert.ok(b.base > 0 && b.interval > 0)
-      if (kind === 10) assert.deepEqual([b.base, b.interval], [28, 1.8])
+      if (kind === 10) assert.deepEqual([b.base, b.interval], [g.stats[0] * 2.4, g.stats[1] / 0.6])
       if (kind === 11) assert.equal(b.crit, 1)
-      if ([5, 6, 7, 12].includes(kind)) {
+      if ([5, 6, 7, 16].includes(kind)) {
         const battle = new Battle(s)
         battle.hp = kind === 5 ? 15 : 30
         const e = battle.spawn(0, { x: battle.player.x + 40, y: battle.player.y })
         e.hp = 100
         e.max = kind === 7 ? 500 : 100
         battle.damage(e, 10, { b, n: 10, slot: 0, round: 3 })
-        assert.equal(e.hp, kind === 5 ? 85 : kind === 6 ? 86 : kind === 7 ? 82 : 70)
+        assert.equal(e.hp, kind === 7 ? 80 : kind === 16 ? 82 : 87)
       }
     }
 })

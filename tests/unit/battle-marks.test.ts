@@ -28,7 +28,7 @@ test('冰晶和毒瓶独立显示，毒滴只计存续层数，简化动效保�
   const b = new Battle(start(839))
   const e = b.spawn(2, { x: 48, y: 56 })
   e.marks = { 1: 2, 3: 7 }
-  e.venomUntil = [1, 2, 3, 4, 5]
+  e.poison = { until: 7, layers: Array(10).fill(null) }
   const before = structuredClone(e)
   const ctx = createCanvas(96, 100).getContext('2d')
   for (const n of [0, 1, 2, 3, 4, 5, 7]) {
@@ -44,7 +44,8 @@ test('冰晶和毒瓶独立显示，毒滴只计存续层数，简化动效保�
       return occupied.filter((on, i) => on && !occupied[i - 1]).length
     }
     assert.equal(count(15, 18), Number(n < 2) + Number(n < 7))
-    assert.equal(count(66, 20), Math.max(5 - n, 0))
+    assert.equal(count(65, 25), n < 7 ? 5 : 0)
+    assert.equal(count(84, 4) > 0, n < 7)
   }
   assert.deepEqual(e, before)
 })

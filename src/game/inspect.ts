@@ -8,18 +8,18 @@ import { gearArt, icon } from './station.ts'
 import { description } from './pages.ts'
 import { starCoin } from './coins.ts'
 import { traitMark } from './trait-marks.ts'
-import { traitNames } from './choice-art.ts'
+import { suppressedBy, traitNames } from './choice-art.ts'
 import { btn } from './icons.ts'
 import { qualityOf } from './inventory.ts'
 import { cashback, refund, price, needsReview } from './prep.ts'
 
 const descriptions = [
-  '直线火球，命中第一个敌人并点燃。',
-  '双冰球环绕，两次命中可冻结。',
-  '近程瞬发激光，有概率麻痹。',
+  '火弹直线飞行，命中第一个敌人。',
+  '两枚冰球环绕，攻击靠近的敌人。',
+  '激光瞬间击中射程内最近的敌人。',
   '毒瓶出手时预判落点，留下持续伤害毒池。',
-  '风刃自动追踪、减速并击退小怪。',
-  '召唤黑猫发射暗影弹，侵蚀使目标易伤。',
+  '风刃追踪目标，目标消失时重新索敌。',
+  '召唤黑猫发射暗影弹。',
   '可代替任意元素，三枚万能不能独立中奖。',
   '污染符号，无法中奖。',
   '污染符号，无法中奖。',
@@ -74,7 +74,7 @@ function measures(active: Build) {
   const icons = ['power', 'time', 'crit', 'fatal'] as const
   const labels = ['攻击', '间隔', '暴击', '暴伤']
   const combat = [
-    (active.base * (1 + active.damage)).toFixed(1),
+    Number((active.base * (1 + active.damage)).toFixed(2)),
     active.interval.toFixed(2) + 's',
     Math.min(100, Math.round(active.crit * 100)) + '%',
     Math.round(active.mult * 100) + '%',
@@ -83,6 +83,26 @@ function measures(active: Build) {
     ${icons.map((key, i) => `<span>${glyph(key)}${labels[i]}</span>`).join('')}
     ${combat.map(n => `<b class="read-live">${n}</b>`).join('')}
   </div>`
+}
+
+// Use the same status values as combat, including gear and rolled power.
+function ailment(b: Build) {
+  const { strength, duration, cooldown, cap } = b.status
+  const t = b.g.t
+  const show = (n: number) => String(Number(n.toFixed(3)))
+  const percent = show(strength * 100) + '%'
+  const name = ['燃烧', '寒冷', '麻痹', '中毒', '击退', '侵蚀'][t]
+  const detail = [
+    `每秒扣最大生命的 ${percent}，首领 ${show(strength * 10)}%，上限为攻击的 ${show(cap)} 倍`,
+    `移速降低 ${percent}，首领减半`,
+    '无法移动或攻击，首领免疫控制',
+    `每层每秒造成攻击的 ${percent}，最多 10 层，叠加刷新全部层数`,
+    `推开敌人 ${show(strength)} 个单位，首领免疫击退`,
+    `受到伤害 +${percent}`,
+  ][t]!
+  const timing = duration ? ` · ${show(duration)} 秒` : ''
+  const cd = t === 1 || t === 2 ? '结束后' : ''
+  return `<p class="read-ailment"><strong>${show(b.statusChance * 100)}% 触发${name}</strong>${timing} · ${cd}冷却 ${cooldown} 秒<br>${highlight(detail)}</p>`
 }
 
 // Keep wording and values in the gameplay catalogue. Only mark up the numbers.
@@ -99,16 +119,19 @@ function gearEffects(desc: string) {
 }
 
 function passives(g: Gem) {
-  const rows = new Map<number, { a: Gem['aff'][number]; copies: number }>()
+  const rows = new Map<string, { a: Gem['aff'][number]; copies: number }>()
   for (const a of g.aff) {
-    const entry = rows.get(a.kind)
+    const key = [a.kind, a.v, a.p].join('/')
+    const entry = rows.get(key)
     if (entry) entry.copies++
-    else rows.set(a.kind, { a, copies: 1 })
+    else rows.set(key, { a, copies: 1 })
   }
   return [...rows.values()].map(({ a, copies }) => {
+    const override = suppressedBy(a.kind, g.aff)
     const effect = highlight(traitText(a))
+    const note = override ? `<small>已因${override}失效</small>` : ''
     const count = copies > 1 ? `<strong class="read-count">×${copies}</strong>` : ''
-    return `<div class="read-trait q${a.q}">${traitMark(a)}<span><small>${rarities[a.q]}</small>${traitNames[a.kind]}</span><p>${effect}</p>${count}</div>`
+    return `<div class="read-trait q${a.q}">${traitMark(a)}<span><small>${rarities[a.q]}</small>${traitNames[a.kind]}</span><p>${effect}${note}</p>${count}</div>`
   }).join('')
 }
 
@@ -163,6 +186,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     ${heading(icon(g), skill(g), meta, 'Lv.' + g.l)}
     <p class="read-effect">${highlight(description(g, descriptions[g.t]!))}</p>
     ${measures(stats)}
+    ${ailment(stats)}
     <div class="read-passives">${passives(g)}</div>
     <div class="read-growth"><span>${glyph('spark')}${progress(g)}</span><span>${glyph('feed')}作材料 +${yieldXP(g)} 经验</span></div>
     ${controls ? `<div class="read-input mouse-only">${controls}</div>` : ''}

@@ -1,252 +1,228 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle, MAX_HP } from '../../src/game/battle.ts'
-import { traitPool } from '../../src/game/growth.ts'
-import { empty, make, start } from '../../src/game/state.ts'
+import { rolledTrait, syncForm } from '../../src/game/growth.ts'
+import { make, start } from '../../src/game/state.ts'
 
-function fight(groups: number[][], { wave = 1, gold = 0, crit = 0, type = 0 } = {}) {
-  const run = start(319, 'trait-test', 'campaign')
-  run.phase = 'fight'
-  run.done = wave - 1
-  run.gold = gold
-  groups.forEach((kinds, slot) => {
-    const gem = make(run, type, { quality: 0 })
-    gem.stats = [100, 1, crit, 150]
-    gem.aff = kinds.map((kind) => ({ kind, bind: -1, q: traitPool.findIndex((pool) => pool.includes(kind)) }))
-    run.slots[slot] = gem
-  })
-  const battle = new Battle(run)
-  battle.schedule = []
-  battle.cool.fill(Infinity)
-  return battle
-}
+const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`)
 
-function cast(battle: Battle, n: number, slot = 0) {
-  return { b: battle.builds[slot]!, n, slot, round: 1 }
-}
-
-function target(battle: Battle, hp = 10000, dx = 0) {
-  const mob = battle.spawn(0, { x: battle.player.x + 140 + dx, y: battle.player.y })
-  mob.hp = mob.max = hp
-  mob.speed = 0
-  return mob
-}
-
-function close(value: number, expected: number) {
-  assert.ok(Math.abs(value - expected) < 1e-6, `${value} ≠ ${expected}`)
-}
-
-test('淘金按槽独立累计击杀，宝箱不凑数，普通波每槽最多六枚，首领召唤不掉', () => {
-  const bonus = fight([[16], [16]])
-  const base = fight([[], []])
-  const extra = () => bonus.coins.length - base.coins.length
-  function kill(slot: number, count: number, kind = 0) {
-    for (const b of [bonus, base])
-      for (let i = 0; i < count; i++) b.damage(b.spawn(kind, b.player), 999, cast(b, 999, slot))
+function scene(t: number, kinds: number[], boss = false, evolution = -1) {
+  const run = start(319, 'traits', 'campaign')
+  run.done = boss ? 19 : 0
+  for (let slot = 0; slot < 2; slot++) {
+    const g = run.slots[slot] = make(run, t, { quality: 0 })
+    g.l = evolution === -1 ? 1 : 2
+    g.evolution = evolution
+    syncForm(g)
+    g.stats[2] = 0
+    g.aff = (slot === 0 ? kinds : [20]).map((k) => rolledTrait(k, () => 0))
   }
-  kill(0, 7)
-  kill(1, 7)
-  kill(1, 1, 10)
-  assert.equal(extra(), 0)
-  kill(0, 1)
-  assert.equal(extra(), 1)
-  kill(1, 1, 9)
-  assert.equal(extra(), 2)
-  kill(1, 48)
-  assert.equal(extra(), 7)
-  assert.equal(bonus.run.gold, 0)
-  for (const b of [bonus, base]) b.pickup()
-  assert.equal(bonus.report.mobGold - base.report.mobGold, 7)
-  assert.equal(bonus.run.gold - base.run.gold, 7)
-  const boss = fight([[16]], { wave: 10 })
-  for (let i = 0; i < 8; i++) boss.damage(target(boss), 1e6, cast(boss, 1e6))
-  assert.equal(boss.coins.length, 0)
+  const b = new Battle(run)
+  b.schedule = []
+  if (!boss) b.mobs = []
+  b.cool.fill(Infinity)
+  const spawn = (k = 0) => b.spawn(k, { x: b.player.x + 100, y: b.player.y })
+  const e = b.boss ?? spawn()
+  e.hp = e.max = boss ? 120000 : 10000
+  e.speed = 0
+  e.wait = Infinity
+  const cast = (slot = 0, n = 100) => ({ b: b.builds[slot]!, slot, n, round: 1 })
+  const step = (frames: number) => {
+    for (let i = 0; i < frames; i++) b.advance(0, 0)
+  }
+  return { b, e, cast, spawn, step }
+}
+
+test('首击与残血判定读取命中前生命值，满血和狂怒按玩家当前生命换算', () => {
+  const { b, e, cast } = scene(0, [5, 6, 7, 16])
+  function hit(percentage: number) {
+    e.hp = e.max * percentage
+    const before = e.hp
+    b.damage(e, 100, cast())
+    return before - e.hp
+  }
+  close(hit(1), 130 * 1.8)
+  close(hit(0.7), 130)
+  b.hp = MAX_HP / 2
+  close(hit(0.3), 130)
+  close(hit(0.29), 260)
+  b.hp = 3
+  close(hit(0.5), 154)
 })
 
-test('淘金漏捡时按普通金币计入战报与下一波补偿', () => {
-  function finish(kinds: number[]) {
-    const b = fight([kinds])
-    for (let i = 0; i < 8; i++) b.damage(target(b), 1e6, cast(b, 1e6))
-    const p = { ...empty(), active: structuredClone(b.run) }
-    b.over = b.win = true
-    b.finish(p)
-    assert.equal(b.report.missed, p.active.carry)
-    return p.active.carry
-  }
-  assert.equal(finish([16]), finish([]) + 1)
-})
-
-test('拾取跨越 25、50 金时即刻重算对应战斗属性，达到上限后停止增长', () => {
-  const b = fight([[4], [17], []], { gold: 24 })
-  const pick = (count: number) => {
-    for (let i = 0; i < count; i++) b.coins.push({ ...b.player, box: i % 2 === 0, pulled: false })
-    b.pickup()
-  }
-  const stats = () => b.builds.map((build) => [build!.damage, build!.crit, build!.mult])
-  const initial = stats()
-  pick(1)
-  const first = stats()
-  close(b.builds[0]!.damage, 0.02)
-  assert.deepEqual(first.slice(1), initial.slice(1))
-  pick(25)
-  close(b.builds[1]!.crit, 0.05)
-  close(b.builds[1]!.mult, 1.75)
-  assert.deepEqual(stats()[2], initial[2])
-  pick(150)
-  const cap = stats()
-  pick(50)
-  assert.deepEqual(stats()[0], cap[0])
-  close(b.builds[0]!.damage, 0.16)
-  close(b.builds[1]!.crit, 0.25)
-  close(b.builds[1]!.mult, 2.75)
-  const final = stats()
-  pick(100)
-  assert.deepEqual(stats(), final)
-})
-
-test('汲血只累计实际损血，排除宝箱、护盾与溢伤，冷却期间及满血不储存', () => {
-  const b = fight([[18]])
-  const mob = target(b)
-  const deal = (n: number) => b.damage(mob, n, cast(b, n))
-  deal(99)
+test('吸血按实际扣血蓄积，宝箱、护盾、溢出、满血和一秒冷却中的伤害不储存', () => {
+  const { b, e, cast, spawn } = scene(2, [18])
+  b.damage(e, 900, cast())
   b.hp = 10
-  b.damage(b.spawn(10, b.player), 999, cast(b, 999))
-  b.damage(target(b, 5), 999, cast(b, 999))
-  mob.ward = 100
-  deal(194)
+  const box = spawn(10)
+  b.damage(box, 9999, cast())
+  e.ward = 800
+  b.damage(e, 900, cast())
+  const low = spawn()
+  low.hp = 100
+  b.damage(low, 1e5, cast())
+  b.damage(e, 799, cast())
   assert.equal(b.hp, 10)
-  deal(1)
+  b.damage(e, 1, cast())
+  b.damage(e, 2000, cast())
   assert.equal(b.hp, 11)
-  b.time = 3.99
-  deal(999)
-  b.time = 4
-  deal(99)
+  b.time = 1
+  b.damage(e, 999, cast())
   assert.equal(b.hp, 11)
-  deal(1000)
-  assert.equal(b.hp, 12)
-  b.time = 8
-  deal(1)
+  b.damage(e, 1, cast())
   assert.equal(b.hp, 12)
 })
 
-test('汲血可由燃烧跳伤触发，不能触发血契和血牙，满血时清空跨槽积累', () => {
-  const b = fight([[18, 19, 20], [18]], { crit: 100 })
-  const mob = target(b)
-  b.hp = 10
-  b.dot(mob, cast(b, 400), 0)
-  for (let i = 0; i < 60; i++) b.advance(0, 0)
-  assert.equal(b.hp, 12, '燃烧回 1，整秒自然恢复 1')
-  b.hp = 29
-  b.damage(mob, 99, cast(b, 99, 1))
-  b.hit(mob, cast(b, 100))
-  assert.equal(b.hp, MAX_HP)
-  b.hp = 20
-  b.damage(mob, 1, cast(b, 1, 1))
-  assert.equal(b.hp, 20)
+test('禁术加成只给携带元素，接触与特殊伤害均计算受伤代价', () => {
+  const { b, e, step } = scene(2, [17])
+  close(b.builds[0]!.damage, 0.5)
+  close(b.builds[1]!.damage, 0)
+  e.x = b.player.x
+  step(6)
+  close(b.hp, 30 - 2 * 1.15)
+  b.later(0, () => b.hurtBy(5, '试验', 1))
+  step(1)
+  close(b.hp, 30 - 7 * 1.15)
 })
 
-test('血契与血牙各槽独立，多段、多个目标和金币重算都不能绕过冷却', () => {
-  const b = fight([[4, 19, 20], [19, 20]], { crit: 100, gold: 24 })
-  b.hp = 14
-  const chest = b.spawn(10, b.player)
-  b.hit(chest, cast(b, 1))
-  const shield = target(b)
-  shield.ward = 10
-  b.hit(shield, cast(b, 1))
-  assert.equal(b.hp, 14)
-  b.hit(target(b), cast(b, 1))
-  assert.equal(b.hp, 18)
-  b.hp = 10
-  b.coins.push({ ...b.player, box: false, pulled: false })
-  b.pickup()
-  b.hit(target(b), cast(b, 1))
-  assert.equal(b.hp, 10)
-  b.hit(target(b), cast(b, 1, 1))
-  assert.equal(b.hp, 14)
-  b.time = 2
-  b.hit(target(b), cast(b, 1))
-  assert.equal(b.hp, 15)
-  b.time = 4
-  b.hit(target(b), cast(b, 1))
-  assert.equal(b.hp, 16)
-  b.hp = 14
-  b.hit(target(b), cast(b, 1))
-  assert.equal(b.hp, 17)
-})
-
-test('伏击仅满血生效，猎心在命中前检查目标血量，催化按未过期的异常种类封顶', () => {
-  const b = fight([[21, 22, 25]])
-  const mob = target(b, 1000)
-  const hit = (roll: number) => {
-    const before = mob.hp
-    b.damage(mob, 10, cast(b, 10), { roll })
-    return before - mob.hp
-  }
-  assert.equal(hit(1999), 15)
-  assert.equal(hit(0), 10)
-  mob.marks = { 1: 1, 2: 1, 3: 1, 4: 1 }
-  mob.hp = 500
-  assert.equal(hit(2999), 15)
-  assert.equal(hit(2999), 25)
-  assert.equal(hit(3000), 10)
-  b.time = 1
-  assert.equal(hit(0), 10)
-})
-
-test('溢能只转换新增的超额暴击，催化与蚀痕都计入本击新施加的燃烧', () => {
-  for (const [crit, excess] of [[65, 0.15], [95, 0.45]] as const) {
-    const b = fight([[21, 23, 24, 25]], { crit })
-    const mob = target(b)
-    b.hit(mob, cast(b, 10))
-    close(b.report.damage[0]!, 10 * (1.5 + excess * 4) * 1.15)
+test('每系按目标共享冷却，冰电结束后冷却一秒，风瞬发，未触发不消耗机会', () => {
+  for (const [t, cd] of [1, 3, 1.5, 1, 1, 1].entries()) {
+    const { b, cast, e, spawn } = scene(t, [])
+    close(cast().b.statusChance, 0.15)
+    cast().b.statusChance = 0
+    b.hit(e, cast())
+    assert.equal(e.marks[t], undefined)
+    b.hit(e, cast(1))
+    const end = e.marks[t]!
+    assert.ok(end > 0)
+    const second = spawn()
+    b.hit(second, cast(1))
+    assert.equal(second.marks[t], end)
+    cast().b.statusChance = 1
+    b.time = cd - 1 / 60
+    b.hit(e, cast())
+    close(e.marks[t]!, end)
+    b.time = cd
+    b.hit(e, cast())
+    close(e.marks[t]!, end + cd)
   }
 })
 
-test('必暴、金辉、溢能和条件暴击叠加，拾取后的新施法使用新倍率，延迟命中保留施法时数值', () => {
-  const b = fight([[11, 17, 21, 23]], { gold: 49 })
-  const delayed = cast(b, 100)
-  close(delayed.b.crit, 1.2)
-  close(delayed.b.mult, 2.3)
-  b.coins.push({ ...b.player, box: false, pulled: false })
-  b.pickup()
-  const current = cast(b, 100)
-  close(current.b.crit, 1.25)
-  close(current.b.mult, 2.75)
-  const mob = target(b)
-  b.hit(mob, delayed)
-  close(b.report.damage[0]!, 310)
-  b.hit(mob, current)
-  close(b.report.damage[0]!, 310 + 275)
-  b.hit(target(b), current)
-  close(b.report.damage[0]!, 310 + 275 + 355)
+test('燃烧按生命值并受面板上限约束，常规敌人三跳，首领只受十分之一，跳伤不再触发', () => {
+  for (const [boss, n, tick] of [[false, 1000, 500], [true, 1000, 600], [true, 10, 30]] as const) {
+    const { b, e, cast, step } = scene(0, [20], boss)
+    b.hit(e, cast(0, n))
+    const rng = b.run.rng.proc
+    step(239)
+    close(e.max - e.hp, n + tick * 3)
+    assert.equal(b.run.rng.proc, rng)
+    assert.equal(e.burn, undefined)
+  }
 })
 
-test('灾厄按槽每秒引爆一次，仅覆盖半径 60 内，爆炸不递归、不汲血，不能重复结算死亡', () => {
-  const b = fight([[18, 26], [26]])
-  b.hp = 10
-  const strike = (slot = 0) => {
-    const mob = target(b, 110)
-    mob.marks[1] = b.time + 1
-    b.hit(mob, cast(b, 60, slot))
-    return mob.hp
+test('中毒叠至十层后替换最老层，整组刷新，最后一次伤害后过期', () => {
+  const { b, e, cast, step } = scene(3, [20], false, 1)
+  for (let n = 1; n <= 6; n++) {
+    b.hit(e, cast(0, n))
+    assert.equal(e.poison!.layers.length, Math.min(10, n * 2))
+    step(60)
   }
-  const near = target(b, 1000, 60)
-  near.marks = { 1: 3, 4: 3 }
-  const far = target(b, 1000, 61)
-  const chest = b.spawn(10, near)
-  chest.marks[1] = 1
-  b.hit(chest, cast(b, 1))
-  assert.equal(strike(), 0)
-  assert.equal(b.hp, 10)
-  assert.equal(b.report.kills, 1)
-  assert.equal(near.hp, 910)
-  assert.equal(far.hp, 1000)
-  assert.equal(strike(), 50)
-  assert.equal(b.hp, 11)
-  assert.equal(strike(1), 0)
-  assert.equal(near.hp, 820)
-  b.time = 1
-  assert.equal(strike(), 0)
-  assert.equal(near.hp, 730)
-  assert.equal(b.visuals.filter((v) => v.style === 'blast' && v.shadow === 'flock').length, 3)
+  assert.deepEqual(e.poison!.layers.map((layer) => layer.n), [2,2,3,3,4,4,5,5,6,6])
+  const before = e.hp
+  step(180)
+  close(before - e.hp, 30)
+  step(120)
+  close(before - e.hp, 30)
+  b.hit(e, cast(0, 7))
+  assert.equal(e.poison!.layers.length, 2)
+})
+
+test('首领保留麻痹与击退标记，免疫控制，寒冷减半，侵蚀对其他槽位生效', () => {
+  for (const t of [1, 2, 4]) {
+    const { b, e, cast } = scene(t, [20], true)
+    const start = e.x
+    b.hit(e, cast())
+    assert.ok(e.marks[t]! > 0)
+    assert.equal(e.freeze, 0)
+    assert.equal(e.x, start)
+    if (t === 1) close(e.chill!, 0.25)
+  }
+  const { b, e, cast } = scene(5, [15, 20])
+  b.hit(e, cast())
+  b.damage(e, 100, cast(1))
+  close(e.max - e.hp, 244)
+})
+
+test('深化降低移速最多八成，麻痹最多一秒，麻痹中无接触伤害', () => {
+  for (const [t, cap] of [[1, 0.8], [2, 1]] as const) {
+    const { b, e, cast, step } = scene(t, [...Array(12).fill(15), 20])
+    close(cast().b.status.strength, cap)
+    if (t === 1) continue
+    e.x = b.player.x
+    b.hit(e, cast())
+    step(59)
+    assert.equal(b.hp, 30)
+    step(6)
+    assert.equal(b.hp, 28)
+  }
+})
+
+test('回响每轮只判一次，完整复制三重激光和三只猫的齐射，没有递归', () => {
+  for (const t of [2, 5]) {
+    const { b, e, step } = scene(t, [21], false, 0)
+    const build = b.builds[0]!
+    close(build.echoChance, 0.3)
+    build.echoChance = 1
+    build.statusChance = 0
+    b.cool[0] = 0
+    step(38)
+    close(e.max - e.hp, build.base * 6 * (t === 2 ? 1 : 0.55))
+    assert.equal(b.rounds[0], 1)
+  }
+})
+
+test('双重裁决、双生毒池、狼牙连击触发回响时均复制整套双发', () => {
+  for (const [t, q, path, normal] of [[2, 3, 0, 18], [3, 1, 1, 12], [5, 1, 1, 2]] as const) {
+    const s = start(643)
+    const g = s.slots[0] = make(s, t, { quality: q })
+    g.l = 2
+    g.evolution = path
+    g.aff = [rolledTrait(21, () => 0)]
+    syncForm(g)
+    const b = new Battle(s)
+    b.mobs = []
+    b.schedule = []
+    const e = b.spawn(0, { x: b.player.x + 29, y: b.player.y })
+    e.hp = e.max = 1e6
+    e.speed = 0
+    const stat = b.builds[0]!
+    stat.echoChance = 1
+    stat.interval = 10
+    stat.statusChance = 0
+    stat.crit = 0
+    for (let i = 0; i < 125; i++) b.advance(0, 0)
+    assert.equal(b.rounds[0], 1)
+    close(b.report.damage[0]!, 2 * normal * stat.base * (t === 5 ? 1.9 : 1))
+  }
+})
+
+test('同系的冷却分敌人独立。普通、精英和首领控制抗性生效', () => {
+  for (const t of [1, 2, 4]) {
+    const { b, e, cast, spawn } = scene(t, [20])
+    const elite = spawn()
+    elite.elite = true
+    const start = e.x
+    b.hit(e, cast())
+    b.hit(elite, cast())
+    if (t === 1) {
+      close(e.chill!, 0.5)
+      close(elite.chill!, 0.35)
+    } else if (t === 2) {
+      close(e.freeze, 0.5)
+      close(elite.freeze, 0.25)
+    } else {
+      close(e.x - start, 30)
+      close(elite.x - start, 15)
+    }
+  }
 })

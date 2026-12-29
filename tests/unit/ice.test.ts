@@ -69,7 +69,7 @@ test('环绕冰晶落在真实碰撞位置，极寒星环两圈反向旋转', ()
   }
 })
 
-test('冰环保留内圈空隙，永冻领域覆盖中心，新星半径正确，绝对零度粉碎冻敌', () => {
+test('冰环保留内圈空隙，永冻领域覆盖中心，新星半径正确，绝对零度粉碎寒冷敌人', () => {
   for (const route of [1, 2])
     for (const l of [1, 4]) {
       const { b, g, enemy } = fight(route, l)
@@ -77,7 +77,7 @@ test('冰环保留内圈空隙，永冻领域覆盖中心，新星半径正确�
         ring = enemy(75),
         far = enemy(114),
         outside = enemy(133)
-      far.freeze = far.marks[1] = 1
+      far.marks[1] = 1
       b.advance(0, 0)
       assert.equal(inner.hp < inner.max, route === 2 || l === 4)
       assert.ok(ring.hp < ring.max)
@@ -94,6 +94,7 @@ test('冰环保留内圈空隙，永冻领域覆盖中心，新星半径正确�
 test('弹射保留往返两次命中，风暴单独发射五枚冰刺', () => {
   for (const l of [1, 4]) {
     const { b, g, enemy } = fight(3, l)
+    b.builds[0]!.statusChance = 1
     const e = enemy(140)
     b.advance(0, 0)
     const out = b.visuals.find((v) => v.style === 'returning')!
@@ -104,7 +105,8 @@ test('弹射保留往返两次命中，风暴单独发射五枚冰刺', () => {
     const back = b.visuals.find((v) => v.style === 'returning')!
     assert.equal(dist(back, back.to!), 215)
     assert.equal(back.x, out.to!.x)
-    assert.equal(e.counts.ice, 2)
-    assert.ok(e.freeze > b.time)
+    assert.equal(b.visuals.filter((v) => v.style === 'chip').length, 2)
+    assert.ok(e.marks[1]! > b.time)
+    assert.equal(e.freeze, 0)
   }
 })

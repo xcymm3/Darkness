@@ -31,8 +31,6 @@ import {
   type WindForm,
   type ShadowForm,
   crownStacks,
-  wealthStacks,
-  fortuneStacks,
   cfg,
   end,
   gears,
@@ -117,8 +115,10 @@ export type Mob = Point & {
   counts: Record<string, number>
   warn: Warning | null
   dash: { kind: string; length: number; theta: number; remaining: number; returning: boolean; struck: boolean } | null
-  venomUntil?: number[]
-  dotSources?: Record<number, { cast: Cast; until: number }>
+  burn?: { cast: Cast; until: number }
+  poison?: { layers: Cast[]; until: number }
+  chill?: number
+  erosion?: number
   spores: (() => void)[]
   chest: number
   expire: number
@@ -168,21 +168,8 @@ export type Missile = Point &
 export const PICKUP_RADIUS = 80
 export const MAX_HP = 30
 export const FLINCH_COOLDOWN = 0.6
-// A primary hit carries a roll, even when it does not crit. Status ticks and
-// secondary damage never roll, and a calamity cannot trigger other on-hit effects.
-type DamageOptions = { roll?: number; secondary?: boolean; calamity?: boolean }
-const trait = {
-  prospect: 1 << 16,
-  drain: 1 << 18,
-  fang: 1 << 19,
-  pact: 1 << 20,
-  ambush: 1 << 21,
-  hunt: 1 << 22,
-  overflow: 1 << 23,
-  erosion: 1 << 24,
-  catalyst: 1 << 25,
-  calamity: 1 << 26,
-}
+// Only direct hits roll for a critical strike and an elemental status.
+type DamageOptions = { roll?: number; secondary?: boolean; cap?: number }
 export class Battle {
   run: Run
   wave: number
@@ -221,11 +208,9 @@ export class Battle {
   uid = 0
   cool = [0, 0, 0]
   rounds = [0, 0, 0]
-  // Each wave gets fresh counters. Rebuilding after a pickup must not reset
-  // cooldowns or give delayed hits a second allowance.
-  private readonly triggers = seq(3).map(() => ({
-    kills: 0, drained: 0, drainAt: 0, fangAt: 0, pactAt: 0, calamityAt: 0,
-  }))
+  // Per-slot fractional recovery survives a stat rebuild, never a change of wave.
+  private readonly drains = seq(3).map(() => ({ stored: 0, ready: 0 }))
+  private readonly received: number
   builds: (Build | null)[]
   boss: Mob | null = null
   second = false
@@ -308,6 +293,7 @@ export class Battle {
       prepMs: 0,
     }
     this.builds = run.slots.map((g) => (g ? build(run, g) : null))
+    this.received = this.builds.find((b) => b)?.received ?? 1
     for (const id of Object.keys(gears)) this.gear[id] = own(run, id)
     if (isBossWave(this.wave) || bossDrill) {
       this.boss = this.spawn(8, { x: center.x + 200, y: center.y })
@@ -540,7 +526,14 @@ export class Battle {
     if (e.hp <= 0) return
     if (k === 8 && this.ritual) return channelRitual(this, this.ritual)
     if (e.follow) return this.followThrough(e, e.follow)
-    if (e.wait > now || e.freeze > now) return
+    if (e.freeze > now) {
+      if (e.warn) {
+        e.warn.start += 1 / 60
+        e.warn.end += 1 / 60
+      }
+      return
+    }
+    if (e.wait > now) return
     if (k === 10) {
       if (now >= e.expire) e.hp = 0
       return
@@ -653,7 +646,8 @@ export class Battle {
     step(e, p, Math.min(d, speed))
   }
   private slowAmount(e: Mob) {
-    const slow = e.until > this.time ? e.slow : 0
+    // Innate slows never extend a stronger chill beyond its own expiration.
+    const slow = Math.max(e.until > this.time ? e.slow : 0, e.marks[1]! > this.time ? e.chill ?? 0 : 0)
     if (!this.item('T3') || e.k === 10) return slow
     // The butterfly depends on live marks, not on how recently damage ticked.
     let count = 0
@@ -669,64 +663,34 @@ export class Battle {
   }
   private heal(amount: number) {
     this.hp = Math.min(MAX_HP, this.hp + amount)
-    if (this.hp === MAX_HP) for (const slot of this.triggers) slot.drained = 0
+    if (this.hp === MAX_HP) for (const drain of this.drains) drain.stored = 0
   }
-  private leech(c: Cast, loss: number, direct: boolean, crit: boolean) {
+  private leech(c: Cast, loss: number) {
     if (this.hp <= 0 || this.hp >= MAX_HP || loss <= 0) return
-    const mask = c.b.traitMask
-    const slot = this.triggers[c.slot]!
-    const now = this.time + 1e-6
-    let recovery = 0
-    if (mask & trait.drain && now >= slot.drainAt) {
-      slot.drained += loss
-      if (slot.drained + 1e-6 >= 100) {
-        slot.drained = 0
-        slot.drainAt = this.time + 4
-        recovery++
-      }
-    }
-    if (mask & trait.fang && crit && now >= slot.fangAt) {
-      slot.fangAt = this.time + 2
-      recovery++
-    }
-    if (mask & trait.pact && direct && this.hp < MAX_HP / 2 && now >= slot.pactAt) {
-      slot.pactAt = this.time + 4
-      recovery += 3
-    }
-    if (recovery) {
-      const before = this.hp
-      this.heal(recovery)
-      // Combine simultaneous procs, showing only the health actually restored.
-      const prior = this.siphon && this.time - this.siphon.time < 0.25 ? this.siphon.amount : 0
-      this.siphon = { amount: prior + this.hp - before, time: this.time }
-    }
+    const drain = this.drains[c.slot]!
+    if (this.time + 1e-6 < drain.ready) return
+    drain.stored += c.b.leech * loss
+    if (drain.stored + 1e-9 < 1) return
+    drain.stored = 0
+    drain.ready = this.time + 1
+    const before = this.hp
+    this.heal(1)
+    const prior = this.siphon && this.time - this.siphon.time < 0.25 ? this.siphon.amount : 0
+    this.siphon = { amount: prior + this.hp - before, time: this.time }
   }
-  damage(e: Mob, amount: number, c: Cast, { roll, secondary, calamity }: DamageOptions = {}) {
+  damage(e: Mob, amount: number, c: Cast, { roll, secondary, cap }: DamageOptions = {}) {
     if (e.hp <= 0) return
     const t = c.b.g.t
-    const count = Object.values(e.marks).filter((v) => v > this.time).length
-    const amp = 1 + (e.marks[5]! > this.time ? 0.2 : 0) + count * 0.2 * this.item('T3')
+    const count = this.item('T3') ? Object.values(e.marks).filter((v) => v > this.time).length : 0
+    const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.2
     const b = c.b
-    const mask = b.traitMask
-    let crit = false
-    if (roll !== undefined) {
-      const bonus =
-        (mask & trait.ambush && e.hp === e.max ? 0.2 : 0) +
-        (mask & trait.catalyst ? Math.min(3, count) * 0.1 : 0)
-      crit = roll < Math.round((b.crit + bonus) * 10000)
-      if (crit) {
-        // build() has already converted the unconditional excess.
-        const excess = mask & trait.overflow ? Math.max(0, bonus - Math.max(0, 1 - b.crit)) : 0
-        amount *= b.mult + (mask & trait.hunt && e.hp < e.max / 2 ? 1 : 0) + excess * 4
-      }
-    }
+    const crit = roll !== undefined && roll < Math.round(b.crit * 10000)
+    if (crit) amount *= b.mult
     const conditional =
-      (mask & trait.erosion && count ? 1.15 : 1) *
-      (b.wounded ? 2 - this.hp / MAX_HP : 1) *
-      (b.full && this.hp === MAX_HP ? 1.4 : 1) *
-      (b.execute && e.hp < e.max * 0.3 ? 1.8 : 1) *
-      (b.third && c.round % 3 === 0 ? 3 : 1)
-    const attempted = amount * amp * conditional
+      (1 + b.wounded * (1 - this.hp / MAX_HP)) *
+      (this.hp === MAX_HP ? 1 + b.full : 1) *
+      (e.hp < e.max * 0.3 ? 1 + b.execute : e.hp > e.max * 0.7 ? 1 + b.high : 1)
+    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional)
     const absorbed = Math.min(e.ward ?? 0, attempted)
     if (absorbed) e.ward = e.ward! - absorbed
     const loss = Math.min(e.hp, attempted - absorbed)
@@ -755,19 +719,8 @@ export class Battle {
       this.cues?.add('eclipse')
       this.transformedAt = e.warn || e.dash || this.ritual ? Infinity : this.time
     }
-    // A nested explosion may finish the original target. Only the hit that
-    // removed its last HP is allowed to run the death and drop logic.
-    const killed = e.hp <= 0
-    if (e.k !== 10 && !calamity) {
-      if (mask & (trait.drain | trait.fang | trait.pact)) this.leech(c, loss, roll !== undefined, crit)
-      if (mask & trait.calamity && roll !== undefined && count >= 2 && this.time + 1e-6 >= this.triggers[i]!.calamityAt) {
-        this.triggers[i]!.calamityAt = this.time + 1
-        this.fx(e, 5, 'blast', 60, 0.32, { shadow: 'flock' })
-        for (const target of this.near(e, 60))
-          this.damage(target, c.n * 1.5, c, { secondary: true, calamity: true })
-      }
-    }
-    if (!killed) return
+    if (e.k !== 10 && b.leech) this.leech(c, loss)
+    if (e.hp > 0) return
     if (e.k !== 8) {
       this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
       this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, {
@@ -812,11 +765,6 @@ export class Battle {
     if (!this.boss && ((kills - 1) * this.coinDrops) % this.population < this.coinDrops) {
       this.coins.push({ ...at(e), box: false, pulled: false, born: this.time })
     }
-    if (!this.boss && mask & trait.prospect) {
-      const credit = ++this.triggers[i]!.kills
-      if (credit <= 48 && credit % 8 === 0)
-        this.coins.push({ ...at(e), box: false, pulled: false, born: this.time })
-    }
     if (kills % 15 === 0 && this.item('G4')) this.heal(this.hp < MAX_HP / 2 ? 6 : 3)
     if (e.k === 6) {
       const offsets = splitOffsets(e.elite, e.tier)
@@ -829,104 +777,101 @@ export class Battle {
     }
     e.spores.forEach((fn) => fn())
   }
-  dot(e: Mob, c: Cast, t: number, spread = true) {
-    const fire = t === 0,
-      g = c.b.g,
-      stack = !fire && g.route === 3
-    const duration = !fire && this.item('F4') ? 4 : 2
-    const key = 'dot' + t,
-      version = (e.counts[key] = (e.counts[key] ?? 0) + 1)
-    e.marks[t] = this.time + duration
-    // The small pips show up to five live poison applications, never a lifetime total.
-    if (stack) {
-      // Normal poison refreshes the status but contributes no stack. Expired
-      // stacks cannot prime a later burst, even with Plague Source equipped.
-      const active = (e.venomUntil ?? []).filter((end) => end + 1e-6 >= this.time)
-      e.venomUntil = [...active.slice(-4), this.time + duration]
-      if (advanced(g) && e.venomUntil.length === 5) {
-        e.venomUntil = []
-        this.later(0, () => this.blast(e, c, 65, 2))
-      }
-      // Each venom stack keeps its own caster, round and lifetime.
-      for (let i = 1; i <= duration; i++) this.later(i, () => this.damage(e, c.n * 0.5, c))
-    } else {
-      // Transfer attribution on refresh without delaying the next tick. Stacked
-      // venom shares the status mark, but cannot prolong a separate poison.
-      e.dotSources ??= {}
-      const sources = e.dotSources
-      const active = sources[t]
-      if (active && active.until + 1e-6 >= this.time) {
-        active.cast = c
-        active.until = this.time + duration
+  // All matching sources share the target's cooldown. A miss spends nothing.
+  private applyStatus(e: Mob, c: Cast, spread = false) {
+    const t = c.b.g.t, { status, statusChance } = c.b
+    const now = this.time, key = 'status' + t
+    if (e.k === 10 || (e.counts[key] ?? 0) > now + 1e-6) return
+    if (!spread && rand(this.run, 'proc', 10000) >= Math.round(statusChance * 10000)) return
+    const duration = t === 2 && e.elite ? status.duration / 2 : status.duration
+    const after = t === 1 || t === 2 || t === 4
+    e.counts[key] = now + status.cooldown + (after ? duration : 0)
+    // Wind is instantaneous. Its mark lasts through the cooldown for other effects.
+    e.marks[t] = now + (duration || status.cooldown)
+    if (t === 0 || t === 3) this.dot(e, c, t, !spread)
+    if (t === 1) e.chill = status.strength * (e.k === 8 ? 0.5 : e.elite ? 0.7 : 1)
+    if (t === 2 && e.k !== 8) e.freeze = e.marks[t]
+    if (t === 4 && e.k !== 8) step(e, this.player, -status.strength * (e.elite ? 0.5 : 1))
+    if (t === 5) e.erosion = status.strength
+  }
+  dot(e: Mob, c: Cast, t: number, primary = true) {
+    const g = c.b.g
+    const until = this.time + c.b.status.duration
+    e.marks[t] = until
+    if (t === 0) {
+      // Refresh duration and attribution without postponing an upcoming tick.
+      if (e.burn && e.burn.until + 1e-6 >= this.time) {
+        e.burn.cast = c
+        e.burn.until = until
       } else {
-        const source = (sources[t] = { cast: c, until: this.time + duration })
+        const burn = { cast: c, until }
+        e.burn = burn
         const tick = () => {
-          if (sources[t] !== source) return
-          if (e.hp <= 0 || source.until + 1e-6 < this.time) {
-            delete sources[t]
-            return
-          }
-          const cast = source.cast
-          this.damage(e, cast.n * (fire ? 0.25 * (1 + this.item('F1')) : 0.5), cast)
-          this.later(1, tick)
+          if (e.hp <= 0 || e.burn !== burn || burn.until + 1e-6 < this.time) return
+          const { cast } = burn, { strength, cap } = cast.b.status
+          this.damage(e, e.max * strength * (e.k === 8 ? 0.1 : 1), cast, { cap: cast.n * cap })
+          if (burn.until > this.time + 1e-6) this.later(1, tick)
+          else delete e.burn
         }
         this.later(1, tick)
       }
-    }
-    if (!spread && !this.item('F4')) return
-    if (fire ? this.item('F1') : this.item('F4') || g.route === 2)
-      e.spores[t] = () => {
-        if (version !== e.counts[key] || e.marks[t]! < this.time) return
-        if (fire) this.blast(e, c, 48, 0.7)
-        else {
-          for (const f of this.near(e, 65).slice(0, 4)) {
-            this.fx(e, 3, 'infect', 0, 0.36, { spell: spellIndex(g), poison: poisonForm(g), to: at(f) })
-            this.dot(f, c, t, false)
-          }
-          if (g.route === 2 && advanced(g)) this.pool(e, c, 32, 3)
-        }
+      if (this.item('F1')) e.spores[0] = () => {
+        if (e.marks[0]! + 1e-6 >= this.time) this.blast(e, c, 48, 0.7)
       }
+      return
+    }
+    // One expiry for the whole stack, individual tick clocks and owners. The oldest
+    // layer retires at ten. A spread always gives one layer regardless of its source.
+    if (!e.poison || e.poison.until <= this.time + 1e-6) e.poison = { layers: [], until }
+    const poison = e.poison
+    poison.until = until
+    const burst = g.route === 3 && advanced(g)
+    const add = primary && g.route === 3 && !burst ? 2 : 1
+    for (let i = 0; i < add; i++) {
+      const layer = { ...c }
+      if (poison.layers.length >= 10) poison.layers.shift()
+      poison.layers.push(layer)
+      const tick = () => {
+        if (e.hp <= 0 || poison.until + 1e-6 < this.time || !poison.layers.includes(layer)) return
+        this.damage(e, layer.n * layer.b.status.strength, layer)
+        if (poison.until > this.time + 1e-6) this.later(1, tick)
+      }
+      this.later(1, tick)
+    }
+    if (burst && primary) {
+      const key = 'poisonBurst' + c.slot
+      e.counts[key] = ((e.counts[key] ?? 0) + 1) % 5
+      if (e.counts[key] === 0) this.later(0, () => this.blast(e, c, 65, 2))
+    }
+    if (this.item('F4') || (primary && g.route === 2)) {
+      e.spores[3] = () => {
+        if (poison.until + 1e-6 < this.time) return
+        for (const f of this.near(e, 65).filter((m) => m.k !== 10).slice(0, 4)) {
+          this.fx(e, 3, 'infect', 0, 0.36, { spell: spellIndex(g), poison: poisonForm(g), to: at(f) })
+          this.applyStatus(f, c, true)
+        }
+        if (g.route === 2 && advanced(g)) this.pool(e, c, 32, 3)
+      }
+    }
   }
   hit(e: Mob, c: Cast, scale = 1) {
     if (e.hp <= 0) return
-    const t = c.b.g.t,
-      now = this.time
-    // Draw before the elemental effects to preserve the battle RNG stream,
-    // then count any statuses applied by this very hit.
+    const t = c.b.g.t
     const roll = rand(this.run, 'battle', 10000)
-    if (t === 0 || t === 3) this.dot(e, c, t)
     if (t === 1) {
-      const shatter = c.b.g.route === 2 && advanced(c.b.g) && e.marks[1]! > now
-      if (e.marks[1]! > now && this.item('F2')) scale *= 1.5
-      e.counts.ice = (e.counts.ice ?? 0) + 1
-      if (e.counts.ice % 2 === 0) {
-        e.marks[1] = now + 0.6 * (1 + this.item('F2'))
-        if (e.k < 8 || e.k === 9) e.freeze = e.marks[1]
-      }
-      this.fx(e, 1, shatter ? 'shatter' : 'chip', shatter ? 36 : 16, shatter ? 0.32 : 0.18)
+      const chilled = e.marks[1]! > this.time
+      const shatter = c.b.g.route === 2 && advanced(c.b.g) && chilled
+      if (chilled && this.item('F2')) scale *= 1.5
+      this.fx(e, 1, shatter ? 'shatter' : 'chip', shatter ? 36 : 16, 0.32)
     }
-    if (t === 2) {
-      if (rand(this.run, 'battle') < 25) {
-        e.marks[2] = now + 0.35
-        if (e.k < 8 || e.k === 9) e.freeze = Math.max(e.freeze, e.marks[2])
-      }
-      if (this.item('F3') && rand(this.run, 'battle') < 30) {
-        const next = this.closest(
-          e,
-          this.near(e, 110).filter((f) => f !== e),
-        )[0]
-        if (next) {
-          this.fx(e, t, 'ray', 2, 0.21, { to: at(next), volt: 'chain' })
-          this.damage(next, c.n, c)
-        }
+    this.applyStatus(e, c)
+    if (t === 2 && this.item('F3') && rand(this.run, 'battle') < 30) {
+      const next = this.closest(e, this.near(e, 110).filter((f) => f !== e))[0]
+      if (next) {
+        this.fx(e, t, 'ray', 2, 0.21, { to: at(next), volt: 'chain' })
+        this.damage(next, c.n, c)
       }
     }
-    if (t === 4) {
-      this.slow(e, 0.15, 1)
-      e.marks[4] = now + 1
-      if (e.k !== 8 && e.k !== 10) step(e, this.player, -5)
-    }
-    if (t === 5) e.marks[5] = now + 2
     this.damage(e, c.n * scale, c, { roll })
   }
   blast(p: Point, c: Cast, r: number, m: number) {
@@ -1353,8 +1298,18 @@ export class Battle {
       }
     }
     strike()
-    if (round % 5 === 0 && this.item('G5')) this.later(0.08, strike)
-    if (b.mode === 'echo') this.later(0.13, () => strike(flank))
+    const copies = this.copies(b, round)
+    for (let i = 0; i < copies; i++) {
+      const delay = i * (b.mode === 'echo' ? 0.18 : 0.08)
+      if (i) this.later(delay, strike)
+      if (b.mode === 'echo') this.later(delay + 0.13, () => strike(flank))
+    }
+  }
+  // The hourglass and 回响 each copy a complete skill (including native double casts).
+  // Additional casts cannot roll again or spend another unit of movement charge.
+  private copies(b: Build, round: number) {
+    const echo = b.echoChance > 0 && rand(this.run, 'proc', 10000) < Math.round(b.echoChance * 10000)
+    return 1 + Number(round % 5 === 0 && this.item('G5')) + Number(echo)
   }
   shield = 0
   attack() {
@@ -1403,7 +1358,7 @@ export class Battle {
       const c = { b, slot, n: b.base * (1 + b.damage), round, volley }
       this.noteCast(b)
       this.cast(c, list[0]!, list)
-      const extra = Number(round % 5 === 0 && this.item('G5')) + Number(b.mode === 'echo')
+      const extra = this.copies(b, round) * (b.mode === 'echo' ? 2 : 1) - 1
       for (let i = 0; i < extra; i++)
         this.later(0.08 * (i + 1), () => {
           // Orbit repeats the contact that just triggered it, not a new collision.
@@ -1455,7 +1410,7 @@ export class Battle {
     this.mobs = this.mobs.filter((e) => e.hp > 0)
     this.pickup()
     const touching = this.mobs.find(
-      (e) => e.k !== 10 && !(e.k === 9 && e.wait > this.time) &&
+      (e) => e.k !== 10 && e.freeze <= this.time && !(e.k === 9 && e.wait > this.time) &&
         (e.arrivingUntil ?? 0) <= this.time && dist(e, p) <= (e.k === 8 ? 36 : 19),
     )
     this.contact = touching ? this.contact + 1 : 0
@@ -1470,7 +1425,7 @@ export class Battle {
       if (contact && touching && this.contact % 18 === 6)
         this.fx(p, 6, 'claw', 22, 0.17, { theta: angle(touching, p), pulse: touching.k })
       const beforeHp = this.hp
-      this.hp -= contact + special
+      this.hp = Math.round((this.hp - (contact + special) * this.received) * 100) / 100
       if (this.practice) this.hp = Math.max(1, this.hp)
       const taken = beforeHp - Math.max(0, this.hp)
       if (taken > 0) {
@@ -1526,7 +1481,6 @@ export class Battle {
     if (gained > 0) {
       this.cues?.add('coin')
       const stacks = crownStacks(s)
-      const gold = s.gold
       s.gold += gained
       // A chest showers many coins onto the same few frames. Count them on one label.
       const popup = this.collection
@@ -1535,11 +1489,7 @@ export class Battle {
         popup.last = this.time
         if (this.time - popup.pulse >= 0.25) popup.pulse = this.time
       } else this.collection = { amount: gained, last: this.time, pulse: this.time }
-      if (
-        stacks !== crownStacks(s) ||
-        wealthStacks(gold) !== wealthStacks(s.gold) ||
-        fortuneStacks(gold) !== fortuneStacks(s.gold)
-      ) this.builds = s.slots.map((g) => (g ? build(s, g) : null))
+      if (stacks !== crownStacks(s)) this.builds = s.slots.map((g) => (g ? build(s, g) : null))
     }
   }
   income() {
