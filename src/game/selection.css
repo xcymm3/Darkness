@@ -1,0 +1,228 @@
+/* Campaign spread. Only this screen needs to decode the conservatory plate. */
+.garden main.selection {
+  --spark: polygon(50% 0,59% 39%,100% 50%,59% 61%,50% 100%,41% 61%,0 50%,41% 39%);
+  --stroke: polygon(0 9%,24% 2%,20% 6%,61% 4%,99% 0,97.8% 25%,100% 16%,98% 91%,89% 94%,93% 96%,21% 98%,22% 94%,0 100%,1.4% 74%,0 81%,1% 14%);
+  background: #060911;
+}
+.garden main.selection::before {
+  position: absolute;
+  background:
+    radial-gradient(ellipse 42% 36% at 52% 0%, #060911 22%, #060911ed 55%, transparent),
+    linear-gradient(180deg, #05081197, #090912ab 32%, #07071192),
+    var(--garden) center/100% 100%;
+}
+.selection header {
+  position: relative;
+  width: min(95%, 162dvmin);
+  margin: 1dvmin auto 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: none;
+  min-height: max(44px, 8dvmin);
+  justify-content: center;
+}
+.selection header button {
+  position: absolute;
+  left: 0;
+  font: 500 clamp(15px, 3.1dvmin, 30px)/1.2 var(--display);
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.selection header h2 {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  font: 500 clamp(21px, 4.4dvmin, 48px)/1.2 var(--display);
+  letter-spacing: .12em;
+}
+.selection header h2::before, .selection header h2::after {
+  content: '';
+  width: min(8dvmax, 3em);
+  height: .64em;
+  background: #f12c42;
+  clip-path: polygon(0 46%,73% 39%,80% 0,85% 38%,100% 50%,85% 62%,80% 100%,74% 60%);
+}
+.selection header h2::after { scale: -1 1 }
+.journey {
+  margin: auto;
+  width: min(90%, 147dvmin);
+  padding: 2dvmin 0 5dvmin;
+  display: grid;
+  grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+  gap: min(5dvmax, 9dvmin);
+  font-size: clamp(13px, calc(var(--scale) * 2.8dvmin), 29px);
+}
+.journey .map-card {
+  position: relative;
+  isolation: isolate;
+  align-self: center;
+  height: 100%;
+  min-height: 65dvmin;
+  max-height: 78dvmin;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 1.1dvmin;
+  padding: 0 0 3.7dvmin;
+  border: 2px solid transparent;
+  border-image: var(--thorns);
+  background: #04090e;
+  box-shadow: 0 1em 4em #0007;
+  text-shadow: 0 .08em .3em #020409, 0 .04em .1em #020409;
+}
+.journey .map-card:hover { filter: brightness(1.06) }
+.map-card .glass-cover {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(#030b1100 55%, #030b1152 70%,#04080fee 91%),
+    url('./conservatory.webp') center 5%/cover no-repeat;
+}
+.glass-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 18% 25% at 50% 64%,#ff1d304f,transparent);
+  animation: hearth 3s ease-in-out infinite alternate;
+}
+.glass-cover i {
+  position: absolute;
+  width: 3.4%;
+  aspect-ratio: .8;
+  clip-path: var(--spark);
+  background: #fff4d4;
+  top: 28%;
+  left: 28%;
+  animation: glass-light 3s ease-in-out infinite;
+}
+.glass-cover i:nth-child(2) { top: 47%; left: 77%; width: 2.2%; animation-delay: -1s }
+.glass-cover i:nth-child(3) { top: 68%; left: 16%; animation-delay: -1.5s }
+.glass-cover i:nth-child(4) { top: 12%; left: 83%; width: 2.2%; animation-delay: -2.25s }
+@keyframes hearth { from { opacity:.2 } to { opacity:1 } }
+@keyframes glass-light {
+  0%, 80%, 100% { opacity:0; transform:scale(.1) }
+  40% { opacity:1; transform:scale(1) }
+}
+.map-number {
+  position: absolute;
+  inset: 5% auto auto 0;
+  padding: .28em 1.2em .35em .9em;
+  background: #ab1026;
+  clip-path: polygon(0 0, 100% 3%, 86% 50%, 97% 93%, 0 100%);
+  letter-spacing: .09em;
+  font-size: .91em;
+}
+.map-card strong { font: 500 5.5dvmin/1.15 var(--display); letter-spacing: .14em }
+.map-card small {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  font-size: max(12px, 2.35dvmin);
+  letter-spacing: .36em;
+  color: #a8cebf;
+}
+.map-card small::before, .map-card small::after {
+  content: '';
+  height: .6em;
+  width: 2.4em;
+  background: #cc3240;
+  clip-path: polygon(0 55%,66% 35%,80% 0,100% 50%,80% 100%,65% 65%);
+}
+.map-card small::after { scale: -1 1 }
+.journey .paths {
+  display: grid;
+  align-self: center;
+  gap: 2.25dvmin;
+  grid-template-rows: auto auto 1fr auto;
+}
+.path-heading, .edict h3 {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  margin: 0;
+}
+.path-heading { justify-content: space-between }
+.path-heading strong, .edict h3 { font: 500 4.3dvmin/1.25 var(--display); letter-spacing: .1em }
+.path-heading span, .edict h3 span { font: 500 max(12px,2.45dvmin)/1.2 var(--display); color: var(--haze) }
+.edict h3 span { margin-left: auto }
+.path-heading span::before { content: '✦ '; color: var(--paper) }
+.journey .tiers {
+  display: grid;
+  grid-template-columns: max(48px,14dvmin) minmax(0,32dvmin) max(48px,14dvmin);
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+}
+.journey .tiers::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg,#39111c00,#7d112c90,#39111c00);
+  clip-path: var(--stroke);
+}
+.tiers strong {
+  text-align: center;
+  font: 500 clamp(19px, 6dvmin, 56px)/1.1 var(--display);
+  letter-spacing: .09em;
+  color: #fff1de;
+}
+.tiers .tier-arrow {
+  display: grid;
+  place-items: center;
+  min-height: max(46px,11dvmin);
+  padding: 0 0 .08em;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #ff5360;
+  font: 700 clamp(34px, 9dvmin, 76px)/1 var(--display);
+}
+.tiers .tier-arrow:disabled { opacity:.32; color:#b99998 }
+.tiers .tier-arrow:enabled:is(:hover, :focus-visible) { color: var(--paper) }
+.journey .edict {
+  min-height: 25.5dvmin;
+  line-height: 1.45;
+  background: linear-gradient(95deg,#14272cbd,transparent);
+  border-left: 2px solid #8cadac;
+  padding: 1.85dvmin 2.65dvmin;
+  color: #c7d9d2;
+}
+.edict h3 { color: var(--paper); margin-bottom: .4em }
+.edict .title-moons { width: 2.3em; height: auto; margin: 0; color: var(--haze) }
+.edict p { margin: .15em 0 }
+.edict .map-lord { color: var(--paper) }
+.edict b { color:#ff6673; white-space:nowrap; font-weight: 500 }
+.journey .paths > .gold {
+  min-height: max(44px,9dvmin);
+  background: linear-gradient(110deg,#a10c26,#d41126 54%,#a10c23);
+  border: 0;
+  box-shadow: none;
+  font-size: 1.27em;
+  letter-spacing: .16em;
+  clip-path: var(--stroke);
+}
+.journey .paths > .gold:disabled { background:#233237; color:#d6c6b3; opacity:1 }
+.still .glass-cover::after { animation:none }
+@media(prefers-reduced-motion: reduce) {
+  .glass-cover i, .glass-cover::after, .edict .title-moons circle { animation:none }
+}
+@media (max-height: 480px), (max-width: 480px) {
+  .journey { width:min(95%,154dvmin); gap:5dvmin; padding:1dvmin 0 2dvmin }
+  .journey .paths { gap:1.35dvmin }
+  .journey .edict { min-height:24dvmin; padding:1.2dvmin 2.35dvmin; line-height:1.35 }
+  .edict h3 { margin-bottom:.25em }
+  .selection header { margin-top:0 }
+}
+@media (max-width: 640px) and (orientation: landscape), (max-height: 640px) and (orientation: portrait) {
+  .journey { width:97%; gap:4dvmin; padding:0; grid-template-columns:34fr 66fr }
+  .journey .paths { gap:1dvmin }
+  .journey .edict { line-height:1.26 }
+}

@@ -184,15 +184,9 @@ export class Panel {
       title('选择关卡') +
       `<section class="journey">
         <button class="map-card" data-do="map" aria-pressed="true" aria-label="地图 1 炼金温室，已选中">
-          <span>地图 01　✓</span>
-          <svg aria-hidden="true" viewBox="-100 -100 200 200">
-            <circle r="86" fill="none" stroke="currentColor" stroke-dasharray="1 5"/>
-            <circle r="76" fill="none" stroke="currentColor"/>
-            <circle r="60" fill="#b51c2c"/>
-            <path fill="#061012" d="M-44 -41 A60 60 0 1 0 59 11 A55 55 0 0 1 -44 -41Z"/>
-            <path fill="currentColor" d="M0 -52 Q4 -5 31 0Q4 5 0 52Q-4 5 -31 0Q-4 -5 0 -52M-96 0L-82 -5L-70 0L-82 5ZM96 0L82 -5L70 0L82 5Z"/>
-          </svg>
-          <strong>炼金温室</strong><small>月 影 庭 园</small>
+          <span class="glass-cover" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="map-number">地图 01</span>
+          <strong>炼金温室</strong><small>月影庭园</small>
         </button>
         <div class="paths">
           <div class="path-heading"><strong>正式战役</strong><span>${status}</span></div>
@@ -202,12 +196,12 @@ export class Panel {
             ${btn('›', 'difficulty 1', 'tier-arrow', level === difficulties.length - 1, '提高难度')}
           </div>
           <div class="edict" aria-live="polite">
-            <h3>${difficulties[level]}<span>${long ? 20 : 10} 波</span></h3>
+            <h3>${difficulties[level]}${moons}<span>${long ? 20 : 10} 波</span></h3>
             <p>${rule.elitePercent ? '金边精英 ' + rule.elitePercent + '% · 双倍生命' : '无精英敌人'}　·　${rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'}</p>
             ${rule.elitePercent ? '<p>精英有专属能力 · 额外掉落 3 金' + (level >= 4 ? ' · 弓手射击加快' : '') + '</p>' : ''}
             ${rule.bossMultiplier > 1 ? '<p>首领生命 ×' + rule.bossMultiplier + ' · 解锁强化招式</p>' : ''}
-            <p>第 10 波　月蚀庭主 <b>♥ ${bossLife(10)}</b>${long ? ' · 奖励 ' + MID_BOSS_REWARD + ' 金' : ''}</p>
-            ${long ? '<p>第 20 波　星葬女皇 <b>♥ ' + bossLife(20) + '</b></p>' : ''}
+            <p class="map-lord">第 10 波　月蚀庭主 <b>♥ ${bossLife(10)}</b>${long ? ' · 奖励 ' + MID_BOSS_REWARD + ' 金' : ''}</p>
+            ${long ? '<p class="map-lord">第 20 波　星葬女皇 <b>♥ ' + bossLife(20) + '</b></p>' : ''}
           </div>
           ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
         </div>
