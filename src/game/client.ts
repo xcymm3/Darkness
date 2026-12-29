@@ -17,7 +17,7 @@ import { spotlight } from './guide.ts'
 import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
-import { renderStation, boostProgress, unclaimed, waveIncome } from './station.ts'
+import { renderStation, offerHint, boostProgress, unclaimed, waveIncome } from './station.ts'
 import { waveTitle } from './waves.ts'
 import { Battle, MAX_HP, PICKUP_RADIUS, threats } from './battle.ts'
 import { paint } from './paint.ts'
@@ -57,6 +57,7 @@ type Options = {
   music: number
   skillOpacity: number
   damageNumbers: boolean
+  protectFeed: boolean
 }
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
@@ -81,6 +82,7 @@ export class Client extends Panel {
     music: 40,
     skillOpacity: 100,
     damageNumbers: true,
+    protectFeed: false,
   }
   world: Battle | null = null
   paused = false
@@ -147,6 +149,7 @@ export class Client extends Panel {
           : 100
     }
     this.options.damageNumbers = this.options.damageNumbers !== false
+    this.options.protectFeed = this.options.protectFeed === true
     this.adjustSound()
     root.addEventListener(
       'input',
@@ -202,6 +205,7 @@ export class Client extends Panel {
           this.lessonAction('inspect ' + el.dataset.id)
         return true
       },
+      () => this.options.protectFeed,
     )
     this.clearNudge = installNudgePreview(
       this.app,
@@ -233,7 +237,7 @@ export class Client extends Panel {
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (b.dataset.do === 'exchangeConfirm' && e.detail > 1) return
           if (
-            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -452,6 +456,11 @@ export class Client extends Panel {
             opt.damageNumbers ? 'blue' : '',
           ),
         ) +
+        '<h3>吞噬保护</h3>' +
+        row(
+          btn('高价值材料 · ' + (opt.protectFeed ? '开' : '关'), 'protectFeed', opt.protectFeed ? 'blue' : ''),
+        ) +
+        '<p>开启后，吞噬稀有及以上元素、稀有及以上词条或已培养的材料前会要求确认。</p>' +
         '<h3>声音</h3>' +
         slider('music', '背景音乐') +
         slider('effects', '游戏音效') +
@@ -906,7 +915,7 @@ export class Client extends Panel {
     let result: ReturnType<typeof feedOne>
     void this.commit(
       (r) => {
-        result = feedOne(r, id)
+        result = feedOne(r, id, this.options.protectFeed)
       },
       () => {
         this.locking = false
@@ -1029,8 +1038,8 @@ export class Client extends Panel {
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
-    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。普通一级、零经验、普通词条的材料会立刻被吞噬。其他材料会先列出损耗与收益，确认后才消耗。材料技能和词条不会转移。锁定与出战元素只可当主体。</p>
-    <p>「填充」仅预选仓库里符合上述直接吞噬条件的材料，确认后才会消耗。升二、三、四级分别需 2、6、18 经验，溢出保留。二级从两个技能和词条组合中选一个，三级保留技能并从三个新词条中选一个，四级强化数值，满级后每 10 经验再加 5% 伤害。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
+    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。默认直接吞噬。可在偏好设置开启吞噬保护，使用高品质、带稀有或史诗词条、已有经验或已升级的材料时先确认。材料技能和词条不会转移。锁定与出战元素只可当主体。</p>
+    <p>「填充」仅预选仓库里普通一级、零经验、普通词条的未锁定材料，确认后才会消耗。升二、三、四级分别需 2、6、18 经验，溢出保留。二级从两个技能和词条组合中选一个，三级保留技能并从三个新词条中选一个，四级强化数值，满级后每 10 经验再加 5% 伤害。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
     <p>点击落地奖励入库，点仓库元素上阵，点出战元素卸下。未领元素本局跨波保留。电脑悬停查看、右键送入吞噬台。手机长按松手后可读详情、送入吞噬台或锁定。点击空白处收起。装备也能悬停或长按查看生效条件和收益。</p>
     <p>商店与塔罗共用金币，装备限 6 件。开局只有一抽金币，正式战役守住第一波解锁商店。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
     <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。右下角图标显示词条，形状表示效果，颜色表示词条品质。悬停或长按可查看说明。初始一条，二级两条，三级起三条。普通、稀有、史诗词条概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
@@ -1046,6 +1055,16 @@ export class Client extends Panel {
         this.root.style.setProperty('--scale', String([1, 1.25, 1.5][this.options.scale]))
         this.app.querySelector('.slotsHud')?.classList.toggle('west', !!this.options.hand)
         return this.settings()
+      case 'protectFeed': {
+        this.options.protectFeed = !this.options.protectFeed
+        this.savePrefs()
+        const hint = this.app.querySelector('[data-feed-hint]')
+        if (hint && s?.feeding) {
+          const id = s.feeding.base
+          hint.textContent = offerHint(s.tray.some((g) => g.id === id), this.options.protectFeed)
+        }
+        return this.settings()
+      }
       case 'numbers':
         this.options.damageNumbers = !this.options.damageNumbers
         this.savePrefs()

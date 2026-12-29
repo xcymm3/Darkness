@@ -175,6 +175,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         'gem-commands',
         'evo-options',
         '铭刻词条',
+        '吞噬保护',
         '永夜异象',
         '月蚀之雨',
         '星轨交错',

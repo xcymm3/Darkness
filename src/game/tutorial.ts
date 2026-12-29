@@ -331,7 +331,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'fire':
       return [
         '吞噬获得经验',
-        '把仓库里的火弹拖到主体上，松手直接获得 1 点经验。材料词条不会转移，高价值材料需先确认。',
+        '把仓库里的火弹拖到主体上，松手直接获得 1 点经验。材料词条不会转移。可在偏好设置中开启吞噬保护。',
       ]
     case 'ice':
       return [

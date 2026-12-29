@@ -23,11 +23,11 @@ const descriptions = [
   '污染符号，无法中奖。',
 ]
 
-function feedAction(s: Run, g: Gem) {
+function feedAction(s: Run, g: Gem, protect: boolean) {
   const base = s.feeding?.base ?? s.guide?.bench[1]
   const owner = base === g.id
   const blocked = !!base && !owner && (g.lock || s.slots.includes(g))
-  const review = needsReview(g)
+  const review = protect && needsReview(g)
   const action = owner
     ? '撤下主体'
     : blocked
@@ -105,7 +105,7 @@ function passives(g: Gem) {
   }).join('')
 }
 
-export function facts(s: Run | undefined, data: DOMStringMap) {
+export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
   const id = data.gear
   if (id && gears[id]) {
     const item = gears[id]!,
@@ -146,7 +146,7 @@ export function facts(s: Run | undefined, data: DOMStringMap) {
     if (data.zone === 'bench') return glyph('left') + '点击撤回'
     if (!data.prize && !data.zone) return ''
     const click = data.prize ? '左键入库' : on ? '左键卸下' : '左键上阵'
-    const feed = feedAction(s, g)
+    const feed = feedAction(s, g, protect)
     const second = feed.blocked ? `<span>${feed.action}</span>` : glyph('right') + '右键' + feed.action
     return glyph('left') + click + second
   }
@@ -201,7 +201,7 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
   }
 }
 // The long press is read-only. Only an explicit tap on one of these buttons moves a gem.
-export function gemShortcuts(s: Run | undefined, data: DOMStringMap, staging = false) {
+export function gemShortcuts(s: Run | undefined, data: DOMStringMap, staging = false, protect = false) {
   if (
     !s ||
     s.phase !== 'prep' ||
@@ -211,7 +211,7 @@ export function gemShortcuts(s: Run | undefined, data: DOMStringMap, staging = f
     return ''
   const g = find(s, Number(data.prize ?? data.id))
   if (!g || (s.guide && !staging)) return ''
-  const { action, blocked } = feedAction(s, g)
+  const { action, blocked } = feedAction(s, g, protect)
   return `<div class="gem-commands">${btn(action, 'stagePrize ' + g.id, 'gold', blocked)}${s.guide ? '' : btn(g.lock ? '解锁' : '锁定', 'lockGem ' + g.id)}</div>`
 }
 
@@ -223,6 +223,7 @@ export function attachInspect(
   stageTouch = () => false,
   cancelDrag: () => void = () => {},
   guideInspect?: (el: HTMLElement) => boolean,
+  protectFeed = () => false,
 ) {
   const tip = document.createElement('aside')
   tip.className = 'inspect'
@@ -257,9 +258,10 @@ export function attachInspect(
     if (!el.isConnected || source === el || guideInspect?.(el)) return
     hide()
     const run = current()
-    const html = facts(run, el.dataset)
+    const protect = protectFeed()
+    const html = facts(run, el.dataset, protect)
     if (!html) return
-    const actions = touch ? gemShortcuts(run, el.dataset, stageTouch()) : ''
+    const actions = touch ? gemShortcuts(run, el.dataset, stageTouch(), protect) : ''
     pinned = touch
     source = el
     el.dataset.inspecting = ''

@@ -32,6 +32,7 @@ export { traitGems }
 
 export type Station = {
   lesson?: Lesson | null
+  options?: { protectFeed: boolean }
   bench: Bench
   locking: boolean
   spinIndex: number
@@ -302,6 +303,9 @@ function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
         : ''
   return `<button type="button" class="${cl}" data-do="${action}" data-zone="${place}" data-index="${i}" data-id="${g?.id || 0}" aria-label="${name}" ${!g && place === 'bag' ? 'tabindex="-1"' : ''}>${face}</button>`
 }
+export function offerHint(onFloor: boolean, protect = false) {
+  return (protect ? '高价值需确认' : '拖入即吞噬') + (onFloor ? ' · 点主体放回地面' : ' · 点主体撤下')
+}
 function altar(s: Run, u: Station) {
   const base = find(s, u.bench[1])
   const target = tile(s, u, 'bench', 1, base)
@@ -317,7 +321,7 @@ function altar(s: Run, u: Station) {
   const current = base.xp % needed
   const projection = progress(result)
   const level = 'Lv.' + base.l + (result.l > base.l ? ' → ' + result.l : '')
-  const hint = s.tray.includes(base) ? '拖入即吞噬 · 点主体放回地面' : '拖入即吞噬 · 点主体撤下'
+  const hint = offerHint(s.tray.includes(base), u.options?.protectFeed)
   const review = parts.length
     ? btn('材料 ×' + parts.length, 'ingredients', 'ingredients', false, '查看待确认材料')
     : btn('填充', 'fill', 'sky', false, '选择自动填充目标')
@@ -325,7 +329,7 @@ function altar(s: Run, u: Station) {
     <div class="offering">
       <strong><b>${skill(base)}</b><i>${level}</i> <span>${projection}</span></strong>
       <div role="meter" aria-label="当前进度" aria-valuenow="${current}" aria-valuemin="0" aria-valuemax="${needed}" aria-valuetext="${progress(base)}" style="--held:${(100 * current) / needed}%;--projected:${Math.min(100, (100 * (current + gain)) / needed)}%"></div>
-      <small>${parts.length ? '待确认 · +' + gain + ' 经验' + (loss ? ' · 损失 ' + loss : '') : hint}</small>
+      <small${parts.length ? '' : ' data-feed-hint'}>${parts.length ? '待确认 · +' + gain + ' 经验' + (loss ? ' · 损失 ' + loss : '') : hint}</small>
     </div>
     ${review}
   </div>`

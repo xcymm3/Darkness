@@ -65,7 +65,7 @@ export function confirmFeed(s: Run, baseId: number, ids: number[]) {
   return gain
 }
 
-export function feedOne(s: Run, id: number) {
+export function feedOne(s: Run, id: number, protect = false) {
   const g = find(s, id)
   check(g && s.phase === 'prep' && !s.guide && !s.evolution)
   if (!s.feeding) {
@@ -76,7 +76,7 @@ export function feedOne(s: Run, id: number) {
   check(s.feeding.parts.length === 0, '请先处理已选材料')
   check(eligible(s, base, g), '上阵或锁定的元素只可作为主体')
   s.feeding.parts = [id]
-  if (needsReview(g)) return { kind: 'review' } as const
+  if (protect && needsReview(g)) return { kind: 'review' } as const
   return { kind: 'absorbed', gain: confirmFeed(s, base.id, [id]) } as const
 }
 

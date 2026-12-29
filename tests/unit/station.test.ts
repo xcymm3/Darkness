@@ -230,7 +230,7 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   assert.match(screen(), /经验 1\/2/)
   assert.match(screen(), /data-do="fill"/)
   assert.doesNotMatch(screen(), /data-do="merge"/)
-  feedOne(s, valuable.id)
+  feedOne(s, valuable.id, true)
   const pending = screen()
   assert.match(pending, /材料 ×1/)
   assert.match(pending, /Lv\.1 → 2/)

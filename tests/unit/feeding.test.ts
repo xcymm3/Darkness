@@ -69,7 +69,7 @@ test('满仓也可直接消耗地面材料，主体保留原位置，销毁时�
   assert.equal(reload(saved).feeding, undefined)
 })
 
-test('蓝紫橙元素、稀有史诗词条和已有经验的材料必须单独确认，取消后保留原物', () => {
+test('开启吞噬保护后，蓝紫橙元素、稀有史诗词条和已有经验的材料单独确认，取消后保留原物', () => {
   for (const kind of ['blue', 'purple', 'orange', 'rare', 'epic', 'xp']) {
     const s = setup()
     const base = s.slots[0]!,
@@ -81,7 +81,7 @@ test('蓝紫橙元素、稀有史诗词条和已有经验的材料必须单独�
     const part = s.bag[0]!
     feedOne(s, base.id)
     assert.ok(needsReview(part))
-    assert.equal(feedOne(s, part.id).kind, 'review')
+    assert.equal(feedOne(s, part.id, true).kind, 'review')
     assert.match(feedPanel(s).title, /高价值材料/)
     assert.equal(base.xp, 0)
     const next = reload(s)
@@ -196,10 +196,12 @@ test('移动端长按只展示合法快捷操作，不隐式修改或消耗，�
   feedOne(s, base.id)
   const snapshot = structuredClone(s)
   assert.match(facts(s, slot), /右键撤下主体/)
-  assert.match(facts(s, floor), /右键预览吞噬/)
+  assert.match(facts(s, floor), /右键立即吞噬/)
+  assert.match(facts(s, floor, true), /右键预览吞噬/)
   assert.match(facts(s, bag), /右键立即吞噬/)
   assert.match(gemShortcuts(s, slot), /撤下主体/)
-  assert.match(gemShortcuts(s, floor), /预览吞噬/)
+  assert.match(gemShortcuts(s, floor), /立即吞噬/)
+  assert.match(gemShortcuts(s, floor, false, true), /预览吞噬/)
   assert.match(gemShortcuts(s, bag), /立即吞噬/)
   assert.match(gemShortcuts(s, bag), /锁定/)
   assert.deepEqual(s, snapshot)
@@ -207,4 +209,20 @@ test('移动端长按只展示合法快捷操作，不隐式修改或消耗，�
   assert.match(gemShortcuts(s, bag), /disabled.*仅可作主体/)
   assert.match(gemShortcuts(s, bag), /解锁/)
   assert.doesNotMatch(facts(s, bag), /右键/)
+})
+
+test('关闭保护是默认行为，高品质、高稀有词条和已培养材料均可单枚直接吞噬', () => {
+  for (const source of ['bag', 'tray'] as const) {
+    for (const quality of [0, 1, 2, 3]) {
+      const s = setup()
+      const g = normal(s, 2, quality)
+      g.aff = [{ kind: 11, q: 2, bind: -1 }]
+      if (!quality) g.xp = 1
+      s[source][0] = g
+      feedOne(s, s.slots[0]!.id)
+      assert.equal(feedOne(s, g.id).kind, 'absorbed')
+      assert.ok(!find(s, g.id))
+      assert.deepEqual(s.feeding?.parts, [])
+    }
+  }
 })
