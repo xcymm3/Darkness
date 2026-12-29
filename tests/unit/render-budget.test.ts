@@ -112,6 +112,24 @@ test('离屏绘制实际改变己方风刃与护盾透明度，保留敌弹、�
   assert.equal(normal.enemy[3], 255)
   assert.equal(b.shots.length, 2)
 })
+test('特殊攻击保护期间不在魔女身上额外绘制光圈', () => {
+  Object.assign(globalThis, { Path2D })
+  const b = new Battle(start(837))
+  b.face = 0
+  const ctx = createCanvas(640, 344).getContext('2d')
+  const art = { map: createCanvas(640, 344), down: createCanvas(1184, 1920) } as unknown as Atlas
+  const frame = () => {
+    ctx.resetTransform()
+    ctx.clearRect(0, 0, 640, 344)
+    paint(ctx as unknown as CanvasRenderingContext2D, b, art)
+    const x = b.player.x - b.cam.x, y = b.player.y - b.cam.y
+    return Buffer.from(ctx.getImageData(x - 36, y - 60, 72, 72).data)
+  }
+  const normal = frame()
+  b.guard = b.time + 0.4
+  assert.ok(normal.equals(frame()))
+})
+
 test('相同十秒输入经客户端 30、60、120 Hz 循环保持相同的 600 步及实战结果', () => {
   function replay(hz: number) {
     const s = start(604, 'budget', 'campaign', 5)

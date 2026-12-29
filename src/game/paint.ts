@@ -299,7 +299,6 @@ export function paint(
     sprite.y = Math.floor(pose.blink / 8) * 240
   }
   contactShade(g, p.x, p.y, 19)
-  if (b.guard > now) dot({ x: p.x, y: p.y - 21 }, 29, '#8ac8c02f', bone, 1.6)
   const cropX = { down: 22, up: 22, left: 60, right: 18 }[sprite.key]
   const pixel = (pos: number, origin: number, scale: number) =>
     origin + Math.round((pos - origin) * scale) / scale
