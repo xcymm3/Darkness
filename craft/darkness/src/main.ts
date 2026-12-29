@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { getPlatformService } from './skill-modules/platform-services/platform-service.mjs';
 import { LeaderboardManager } from './skill-modules/platform-services/leaderboard.mjs';
 import { createWaveCounter } from './waveCounter';
+import { createSurvivalBoard } from './survivalBoard';
 import { connectPreview } from './platform';
 import { LoadScene } from './scenes/LoadScene';
 import { PlayScene } from './scenes/PlayScene';
@@ -25,6 +26,7 @@ const ui = initUiStage(container);
 const platform = getPlatformService({ initTimeoutMs: 20000 });
 void platform.init();
 const waveCounter = createWaveCounter(platform, LeaderboardManager);
+const survivalBoard = createSurvivalBoard(platform, LeaderboardManager);
 
 const game = new Phaser.Game({
   type: Phaser.CANVAS,
@@ -48,8 +50,10 @@ const game = new Phaser.Game({
   callbacks: {
     preBoot: (game) => {
       game.registry.set('waveCounter', waveCounter);
+      game.registry.set('survivalBoard', survivalBoard);
       game.events.once(Phaser.Core.Events.DESTROY, () => {
         waveCounter.dispose();
+        survivalBoard.dispose();
         platform.dispose();
       });
       game.scene.add('PlayScene', PlayScene, false);

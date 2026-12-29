@@ -1535,6 +1535,15 @@ export class Battle {
     const r = this.report
     return r.mobGold + r.boxGold + r.bonusGold + (r.items.B8 ?? 0)
   }
+  // This is a defeat, including the unfinished wave's kills and damage.
+  surrender(profile: Profile) {
+    if (this.over) return
+    this.over = true
+    this.win = false
+    this.hp = 0
+    this.report.cause = '主动结束'
+    this.finish(profile)
+  }
   finish(profile: Profile, abandon = false) {
     const s = this.run,
       r = this.report

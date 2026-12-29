@@ -7,6 +7,7 @@ import { Client } from '../game/client'
 import { artNames } from '../game/paint'
 import type { Battle } from '../game/battle'
 import type { createWaveCounter } from '../waveCounter'
+import type { createSurvivalBoard } from '../survivalBoard'
 
 export class PlayScene extends Phaser.Scene {
   constructor() {
@@ -20,10 +21,14 @@ export class PlayScene extends Phaser.Scene {
       artNames.map((key) => [key, this.textures.get(key).getSourceImage() as HTMLImageElement]),
     )
     const counter: ReturnType<typeof createWaveCounter> = this.registry.get('waveCounter')
+    const board: ReturnType<typeof createSurvivalBoard> = this.registry.get('survivalBoard')
     class CraftClient extends Client {
       override mountBattle() {
         super.mountBattle()
-        if (!this.testing && this.world) counter.enter(this.world)
+        if (!this.testing && this.world) {
+          counter.enter(this.world)
+          board.enter(this.world.run.id)
+        }
       }
 
       // Client invokes this only after the battle result is committed, including the last boss.
@@ -33,6 +38,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     const game = new CraftClient(host, art, assetUrl)
+    game.leaderboard = board
     // Phaser revokes the loader's blob URLs after decoding. CSS needs durable addresses.
     for (const key of ['garden', 'hero', 'crest', 'boosts', 'gear'])
       host.style.setProperty('--' + key, 'url("' + assetUrl(key) + '")')

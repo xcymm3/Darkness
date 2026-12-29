@@ -1,0 +1,115 @@
+dialog[open]:has(> .ranking) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(8em, 1fr);
+  gap: var(--gap);
+  width: min(48em, 94dvmax);
+  max-width: calc(100dvmax - var(--safe-left) - var(--safe-right) - 16px);
+  height: min(34em, 92dvmin);
+  max-height: calc(100dvmin - var(--safe-top) - var(--safe-bottom) - 14px);
+  padding: clamp(8px, 2dvmin, 22px) clamp(10px, 3dvmin, 30px);
+  font-size: clamp(13px, min(2.55dvmax, 3.7dvmin), 19px);
+  background: radial-gradient(ellipse at 50% 0, #123133, #030b0d 64%);
+  overscroll-behavior: contain;
+}
+dialog:has(> .ranking) > :is(h2, .cancel) {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 0;
+}
+dialog:has(> .ranking) > .cancel {
+  min-width: 5em;
+  justify-self: end;
+}
+.ranking {
+  display: grid;
+  grid-template-rows: auto minmax(5em, 1fr) auto;
+  gap: var(--gap);
+  min-height: 0;
+}
+.ranking .rank-identity,
+.ranking label {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+}
+.ranking .rank-identity {
+  justify-content: center;
+  flex-wrap: wrap;
+  row-gap: 0;
+  color: #f4ce88;
+}
+.ranking .rank-user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 56%;
+}
+.ranking input {
+  font: inherit;
+  font-size: max(16px, 1em);
+  width: min(12em, 30dvmax);
+  padding: .38em .5em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.ranking .rank-list {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #061416;
+  border-block: 1px solid var(--steel);
+}
+.ranking .rank-status:not(:empty) {
+  margin: 1em;
+  color: #f4ce88;
+}
+.ranking .rank-status:empty {
+  display: none;
+}
+.ranking table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  white-space: nowrap;
+}
+.ranking th {
+  position: sticky;
+  top: 0;
+  background: #1d393b;
+  color: #c1dad0;
+}
+.ranking th,
+.ranking td {
+  padding: .51em .25em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ranking th:first-child { width: 11% }
+.ranking th:nth-child(2) { width: 32% }
+.ranking th:nth-child(3) { width: 18% }
+.ranking th:nth-child(4) { width: 16% }
+.ranking :is(td, th):nth-child(2) { text-align: left }
+.ranking td { border-top: 1px solid #294345 }
+.ranking td:nth-child(2) { unicode-bidi: isolate }
+.ranking .rank-medal td:first-child,
+.ranking .rank-clear td:nth-child(3) { color: #f5d089 }
+.ranking tr[aria-current] {
+  background: #174642;
+  color: #aff5e0;
+}
+.ranking tr[aria-current] td:first-child { box-shadow: inset .2em 0 #8ae2c6 }
+.ranking tr[aria-current] td:nth-child(2)::before {
+  content: '我';
+  margin-inline-end: .45em;
+  padding: .06em .28em;
+  font-size: .83em;
+  background: #a2ead6;
+  color: #112c2a;
+}
+@media (max-height: 380px), (max-width: 380px) {
+  dialog:has(> .ranking) > .cancel,
+  .ranking button { min-height: 38px }
+  .ranking :is(td, th) { padding-block: .34em }
+}

@@ -135,7 +135,7 @@ function overview(r: Report, boss: boolean) {
 
 const backdrop = watchers + fallenLeaves
 export function resultsPage(r: Report, boss: boolean, tab: ReportTab, archived: boolean) {
-  const cause = r.end === '阵亡' ? `<small>第 ${r.done+1} 波 · ${safe(r.waves.at(-1)?.cause || '阵亡')}</small>` : ''
+  const cause = r.end === '阵亡' ? `<small>第 ${r.done+1} 波 · ${r.withdrawn ? '主动结束' : safe(r.waves.at(-1)?.cause || '阵亡')}</small>` : ''
   const nav = (key: ReportTab, icon: 'damage' | 'waves' | 'gear', label: string) =>
     btn(mark(icon) + label, String(key), (typeof tab === 'number' ? 'summary' : tab) === key ? 'selected' : '')
   const chapter = typeof tab === 'number' ? skillBreakdown(r, boss, tab)
@@ -149,7 +149,7 @@ export function resultsPage(r: Report, boss: boolean, tab: ReportTab, archived: 
       ${cause}
       <strong>${mark('crystal')}水晶 +${r.reward}</strong>
       ${r.first ? '<small>含首次通关 +50</small>' : ''}
-      <div class="book-extras">${r.unlocked?.length ? btn('成就 +' + r.unlocked.length, 'rewards') : ''}</div>
+      <div class="book-extras">${btn('排行榜', 'leaderboard')}${r.unlocked?.length ? btn('成就 +' + r.unlocked.length, 'rewards') : ''}</div>
     </div>
     <div class="book-right">
       <nav>${nav('summary','damage','战斗总览')}${nav('waves','waves','波次明细')}${nav('loadout','gear','最终构筑')}</nav>

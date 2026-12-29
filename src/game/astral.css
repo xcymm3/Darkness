@@ -117,6 +117,9 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
   .chronicle .book-ranking .book-name { gap:.3em }
   .chronicle .book-ranking .book-percent { font-size:1em }
 }
+.garden dialog .fatal { background:#a31e32; color:#fff0d6; border:1px solid #fe6b71; font-size:1em; letter-spacing:0; grid-column:1/-1 }
+.garden dialog .fatal:hover { background:#cb1d32 }
+
 /* Four or more gem sockets use two rows. All remain valid drop targets. */
 .station .vault .team:has(.expanded) { grid-template-rows:15% 1fr }
 .station .vault .team .sockets.expanded { grid-template:repeat(2,minmax(0,1fr)) / repeat(3,minmax(0,1fr)); gap:1.4%; padding:0 }

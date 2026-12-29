@@ -155,10 +155,20 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
       const js = readFileSync(join(dist, 'assets', entry), 'utf8')
       if (js.includes('开发者选项')) throw Error('发布包仍有开发者选项入口')
       if (js.includes('跳过演出')) throw Error('发布包仍有跳过演出入口')
+      if (js.includes('survival_best_v1') !== (base === craft))
+        throw Error('在线生存榜仅应存在于 Craft 包')
       if (js.includes('waves_cleared_total') !== (base === craft))
         throw Error('累计波数上报仅应存在于 Craft 包')
       for (const keyword of [
         '开始游戏',
+        '天赋星图',
+        '第六星位',
+        '庭园成就',
+        '伤害前五',
+        '结束本局并结算',
+        '排行榜',
+        '群星已死',
+        '声音与战备',
         '伤害数字',
         '己方特效',
         '背景音乐',

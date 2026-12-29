@@ -2,6 +2,7 @@ import { Arrival } from './arrival.ts'
 import { preferences } from './preferences.ts'
 import { achievementList, awardsPage, starMap } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree } from './talents.ts'
+import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
 import { calamityBonus, venom } from './growth.ts'
 import { historyPage } from './chronicle.ts'
 import { battleField, bindReadout } from './battle-hud.ts'
@@ -72,6 +73,7 @@ export class Client extends Panel {
   notice: HTMLElement
   art: Atlas
   profile = empty()
+  leaderboard?: OnlineLeaderboard
   private branch = 0
   private node = 0
   private historyIndex = 0
@@ -374,10 +376,12 @@ export class Client extends Panel {
   async commit(change: (s: Run, p: Profile) => void, after: () => void = () => this.show(), cue?: Cue) {
     if (this.busy) return
     const p = structuredClone(this.profile)
+    let score: ReturnType<typeof rankSettlement>
     try {
       if (p.active?.phase === 'prep' && this.lastPrep && p.active.waves.length)
         p.active.waves.at(-1)!.prepMs += Math.round(performance.now() - this.lastPrep)
       change(p.active!, p)
+      if (!this.testing) score = rankSettlement(this.profile, p, this.leaderboard)
     } catch (err) {
       this.toast(String(err))
       return
@@ -398,6 +402,7 @@ export class Client extends Panel {
       }
       this.lastPrep = this.run?.phase === 'prep' ? performance.now() : 0
       this.retry = null
+      if (score) this.leaderboard?.submit(score)
       if (cue) this.sound.play(cue)
       after()
     }
@@ -707,7 +712,7 @@ export class Client extends Panel {
       return this.box(
         '序章 · 第 ' + (this.run.done + 1) + ' / ' + waveLimit(this.run) + ' 波',
         '<p>前三波有引导和生命保护。进度自动保存，战斗中离开可从本波起点继续。</p>' +
-          row(btn('继续序章', 'continue', 'gold'), btn('回到庭园', 'lessonExit')),
+          row(btn('继续序章', 'continue', 'gold'), btn('回到庭园', 'lessonExit'), btn('结束本局并结算', 'settle', 'fatal')),
         true,
       )
     const battle = this.page === 'battle'
@@ -731,7 +736,7 @@ export class Client extends Panel {
           btn('玩法说明', 'help'),
           btn('设置', 'settings'),
           btn('回到庭园', 'home'),
-          btn('放弃本局', 'abandon', 'danger'),
+          btn('结束本局并结算', 'settle', 'fatal'),
           this.dev ? btn(this.testing ? '调试面板' : '进入测试局', 'dev') : '',
         ) +
         (battle ? '<p>回到庭园后，可从本波起点续玩。</p>' : ''),
@@ -980,6 +985,16 @@ export class Client extends Panel {
       return
     }
     if (this.busy || this.endingFrame) return
+    if (input === 'settle') {
+      if (!this.dialog.open || !this.profile.active || (this.world && !this.paused)) return
+      return void this.commit((_, p) => {
+        if (this.world) this.world.surrender(p)
+        else {
+          end(p, '阵亡', Date.now())
+          p.reports[0]!.withdrawn = true
+        }
+      }, () => this.endUI(), 'settle')
+    }
     if (this.lesson && input !== 'retry' && input !== 'reload') return this.lessonAction(input)
     const [cmd = '', arg = ''] = input.split(' '),
       i = Number(arg),
@@ -1088,6 +1103,9 @@ export class Client extends Panel {
         }
         this.savePrefs()
         return this.settings()
+      case 'leaderboard':
+        this.sound.play('rank')
+        return showLeaderboard(this)
       case 'rewards':
         if (this.page === 'report' && this.result.unlocked?.length)
           this.box('本局成就 · ' + this.result.unlocked.length, achievementList(this.result.unlocked, true))
