@@ -1,3 +1,5 @@
+import { runicFuse } from './runic-fuse.ts'
+
 // Local origin is the impact centre. The caller rotates the entire mark to its locked angle.
 const { sin, cos, PI, max, min } = Math,
   tau = 2 * PI
@@ -188,8 +190,6 @@ function regalia(g, p, ring, phase) {
       for (let j = 0; j < 4; j++) {
         jewel(g, 55 + j * 20, 0, 9, 4, p > (3 - j) * 0.23 ? gold : blood)
       }
-      jewel(g, 138 - 97 * p, 0, 16, 5, trim)
-      jewel(g, 138 - 97 * p, 0, 9, 2.5, ink)
     })
     repeat(g, 4, () => paint(g, 'M0 -14L16 -16L47 0L16 16L0 14Z', ink, gold))
     repeat(g, 4, () => paint(g, 'M-8 -6L36 0L-8 6Z', blood))
@@ -274,13 +274,15 @@ export function ward(g, kind, r, elapsed, delay, phase = 1) {
     g.strokeStyle = flare > .7 ? pale : '#ff4950'
     g.lineWidth = 1.2
     g.stroke()
+    g.clip(mask)
+    runicFuse(g, 'disk', r.mushroom, 0, p)
     g.restore()
     return
   }
   paint(g, mask, '#74092199', ink, 4.8)
   g.save()
   g.clip(mask)
-  g.globalAlpha = age < 0 ? 0.7 + 0.3 * p : 1 - clamp(age / 0.28)
+  g.globalAlpha = age < 0 ? 0.52 + 0.24 * p : 1 - clamp(age / 0.28)
   if (kind === 'mushroom') spores(g, p, r.mushroom)
   else if (kind === 'moon' || kind === 'cut') eclipse(g, p, kind === 'cut')
   else regalia(g, p, kind === 'ring', phase)
@@ -299,6 +301,11 @@ export function ward(g, kind, r, elapsed, delay, phase = 1) {
     g.restore()
     g.globalAlpha = flare * 0.34
     paint(g, mask, '#ff3d24')
+    g.globalAlpha = 1
+    if (kind === 'cut') runicFuse(g, 'crescent', r.outer, r.inner, p)
+    else if (kind === 'ring') runicFuse(g, 'ring', r.crownOuter, r.crownInner, p)
+    else if (kind === 'star') runicFuse(g, 'cross', r.starReach, 0, p)
+    else runicFuse(g, 'disk', r.moon, 0, p)
   } else {
     const v = clamp(age / 0.45)
     g.globalAlpha = (1 - v) ** 3

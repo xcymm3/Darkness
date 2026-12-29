@@ -3,6 +3,7 @@ import type { Field } from './encounters.ts'
 import type { Mob, Point } from './battle.ts'
 import { threats } from './threats.ts'
 import { contour as wardContour } from './wards.js'
+import { runicFuse } from './runic-fuse.ts'
 import { arrowAngles } from './elites.ts'
 import { arc, fill, glint, outline, tau, type Brush } from './ink.ts'
 
@@ -121,7 +122,7 @@ function fireScars(g: Brush, radius: number, time: number) {
   }
 }
 
-function crest(g: Brush, field: Field, t: number, reduced: boolean) {
+function crest(g: Brush, field: Field) {
   const { shape, r, inner, palette } = field
   const metal = palette === 'star' ? cold : gold
   if (shape === 'cross') {
@@ -132,9 +133,6 @@ function crest(g: Brush, field: Field, t: number, reduced: boolean) {
       fill(g, 'M0 0L48 -12L84 -5L130 -11L155 0L118 12L74 6L40 15Z', '#39091e')
       fill(g, 'M8 0L48 -7L110 0L44 7Z', '#dc143d')
       fill(g, 'M71 0L106 -6L139 0L107 6Z', '#80122f')
-      g.translate(146 - 105 * (reduced ? 0.45 : t), 0)
-      fill(g, 'M-18 0L0 -6L16 0L0 6Z', metal)
-      fill(g, 'M-7 0L0 -3L8 0L0 3Z', dark)
       g.restore()
     }
     glint(g, 0, 0, 16, metal)
@@ -212,7 +210,10 @@ export function drawField(g: Brush, field: Field, now: number, reduced: boolean,
     g.clip(path)
     if (ember) fireScars(g, r, reduced ? 0 : now)
     else if (!release) {
-      crest(g, field, p, reduced)
+      g.save()
+      crest(g, field)
+      g.restore()
+      runicFuse(g, shape, r, field.inner, p)
     } else if (!reduced) {
       for (let i = 0; i < 12; i++) {
         g.rotate(tau / 12)
