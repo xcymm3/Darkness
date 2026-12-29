@@ -20,6 +20,8 @@ function stage(wave: number, difficulty = 5) {
 
 test('金色军团只提高当波精英率，额外金币须拾取，每波最多五份，首领召唤物不发钱', () => {
   const { b, hit } = stage(12)
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(difficulty => eliteChance({ mode: 'campaign', difficulty }, 12)), [0, 5, 5, 5, 10, 10])
+  assert.equal(eliteChance({ mode: 'prologue' }, 12), 0)
   assert.deepEqual(
     [11, 12, 13].map((n) => eliteChance(b.run, n)),
     [5, 10, 5],
@@ -161,7 +163,7 @@ test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接�
   for (const wave of [10, 20]) {
     const { b, hit } = stage(wave)
     assert.equal(b.duration, Infinity)
-    if (wave === 20) assert.equal(b.boss!.max, 312000)
+    if (wave === 20) assert.equal(b.boss!.max, 624000)
     hit(1e7)
     b.advance(0, 0)
     assert.ok(b.over && b.win && !b.second)

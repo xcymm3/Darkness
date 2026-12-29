@@ -22,7 +22,7 @@ test('温室顶栏分开显示生命、波次、倒计时、金币及待加倍�
   const view = battleReadout(b, false)
   assert.equal(view.health, '24 / 30')
   assert.equal(view.life, 80)
-  assert.equal(view.wave, '第 7 / 10 波')
+  assert.equal(view.wave, '第 7 / 20 波')
   assert.equal(view.timer, '00:18')
   assert.equal(view.bank, '128')
   assert.equal(view.bonus, '×2 · 4')
@@ -53,7 +53,7 @@ test('空槽和同系多槽都能定位，左右手切换保留对应元素身�
 
 test('序章显示教学进度，20 波战役改用首领血量、名称及正计时', () => {
   const lesson = new Battle(start(1, 'guide', 'prologue'))
-  assert.equal(battleReadout(lesson,true).wave, '序章 1 / 10 波')
+  assert.equal(battleReadout(lesson,true).wave, '序章 1 / 20 波')
   assert.match(battleReadout(lesson,true).detail, /击败 0/)
   const s = start(88, 'night', 'campaign', 5)
   s.done = 10

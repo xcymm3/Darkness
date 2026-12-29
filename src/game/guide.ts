@@ -1,5 +1,6 @@
 import { btn } from './icons.ts'
 import { terms } from './pages.ts'
+import { waveLimit } from './state.ts'
 import { guidance, type Lesson } from './tutorial.ts'
 import { viewport } from './viewport.ts'
 
@@ -79,7 +80,7 @@ export function spotlight(app: HTMLElement, lesson: Lesson, spinning: boolean) {
   note.innerHTML =
     '<div class="lesson-halo"></div><aside role="status" id="lesson-tip"><small>✦ 序章 · 第 ' +
     (lesson.run.done + 1) +
-    ' / 10 波</small>' +
+    ' / ' + waveLimit(lesson.run) + ' 波</small>' +
     btn('Ⅱ', 'menu', 'guide-menu', false, '序章菜单') +
     '<strong>' +
     title +

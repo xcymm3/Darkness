@@ -327,11 +327,11 @@ export class Battle {
     const elite = (k < 8 || k === 9) && chance > 0 && rand(this.run, 'elite', 1000) < chance * 10
     const def = cfg.enemies[k]
     const baseHp = def?.hp ?? (k === 9 ? 8 : 16 + (this.wave - 1) * 4)
+    const campaign = this.run.mode === 'campaign' ? CAMPAIGN_HEALTH * rule.healthMultiplier : 1
+    // Treasure keeps its own durability. All playable modes share the second act's HP curve.
     const hp = k === 8
       ? bossMaxHP(this.run, this.wave)
-      : this.run.mode === 'campaign' && k !== 10
-        ? baseHp * CAMPAIGN_HEALTH * rule.healthMultiplier * lateHealth(this.wave) * (elite ? 2 : 1)
-        : baseHp
+      : k === 10 ? baseHp : baseHp * campaign * lateHealth(this.wave) * (elite ? 2 : 1)
     const roll = k === 10 ? rand(this.run, 'chest') : 0
     const e: Mob = {
       ...at(p),

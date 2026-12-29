@@ -91,11 +91,12 @@ test('旧战报按通关档位补录，跳过的难度仍需补打', () => {
     p.active = start(23, String(level), 'campaign', level)
     p.active.done = 10
     end(p,'胜利',level)
+    delete p.reports[0]!.limit
   }
   Reflect.deleteProperty(p, 'clearedDifficulties')
   assert.equal(unlockedDifficulty(validate(p)), 1)
   p.active = start(24, '1', 'campaign', 1)
-  p.active.done = 10
+  p.active.done = 20
   end(p, '胜利', 3)
   assert.equal(unlockedDifficulty(p), 3)
 })
@@ -111,7 +112,11 @@ test('选关仅用左右箭头，显示当前难度和锁定条件', () => {
     assert.equal(/data-do="launch"[^>]*disabled/.test(html), i > 0)
     if (i) assert.ok(html.includes('通关难度 ' + (i - 1) + ' 后解锁'))
     assert.ok(html.includes('难度 ' + i + '</strong>'))
-    assert.equal(html.includes('星葬女皇'), i === 5)
+    assert.ok(html.includes('星葬女皇'))
+    assert.ok(html.includes('20 波'))
+    assert.ok(html.includes('奖励 80 金'))
+    assert.equal(html.includes('+100%'), i === 5)
+    assert.equal(html.includes('×2.6'), i === 5)
     assert.equal(html.includes('首领生命 ×2'), i >= 2)
     assert.equal(html.includes('全体生命 +30%'), i >= 3)
     assert.equal(html.includes('5% · 双倍生命') && !html.includes('2.5%'), i >= 4)
@@ -123,10 +128,15 @@ test('精英独立抽取，双倍生命只影响小怪。首领、宝箱与各�
   const point = { x: 100, y: 100 }
   for (let level = 0; level <= 5; level++) {
     const b = battle(level)
-    const health = CAMPAIGN_HEALTH * (level >= 3 ? 1.3 : 1)
+    const multiplier = level === 5 ? 2.6 : level >= 3 ? 1.3 : 1
+    const health = CAMPAIGN_HEALTH * multiplier
     const boss = battle(level, 10).boss!
     assert.equal(boss.elite, false)
-    assert.equal(boss.max, Math.round(36000 * (level >= 3 ? 1.3 : 1) * (level >= 2 ? 2 : 1)))
+    assert.equal(boss.max, [36000, 36000, 72000, 93600, 93600, 187200][level])
+    const queen = battle(level, 20)
+    assert.equal(queen.boss!.max, [120000, 120000, 240000, 312000, 312000, 624000][level])
+    assert.equal(queen.bossName, '星葬女皇')
+    assert.equal(waveLimit(queen.run), 20)
     const chest = b.spawn(10, point)
     assert.equal(chest.elite, false)
     assert.equal(chest.max, 16)
@@ -141,6 +151,18 @@ test('精英独立抽取，双倍生命只影响小怪。首领、宝箱与各�
     assert.equal(b.run.rng.mob, rng)
     if (!level) assert.equal(count, 0)
     else assert.ok(Math.abs(count - (level < 4 ? 250 : 500)) < 65, String(count))
+  }
+})
+
+test('永夜中难度 5 只在难度 4 的生命上翻倍，精英、分裂怪与首领召唤物一并生效', () => {
+  for (const wave of [1, 10, 12, 19, 20]) {
+    const a = battle(4, wave), b = battle(5, wave)
+    for (let k = 0; k <= 10; k++) {
+      const x = a.spawn(k, a.player), y = b.spawn(k, b.player)
+      assert.equal(x.elite, y.elite)
+      assert.equal(y.max, x.max * (k === 10 ? 1 : 2))
+      assert.equal(y.speed, x.speed)
+    }
   }
 })
 
@@ -198,7 +220,9 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
   assert.match(new Panel().prep(saved), /11 \/ 20 波/)
   saved.done = 19
   assert.ok(validate({ ...p, active: saved }))
-  assert.throws(() => validate({ ...p, active: { ...saved, difficulty: 4 } }))
+  for (let difficulty = 0; difficulty <= 5; difficulty++)
+    assert.equal(validate({ ...p, active: { ...saved, difficulty } }).active!.done, 19)
+  assert.throws(() => validate({ ...p, active: { ...saved, done: 20 } }))
 })
 
 test('难度 5 从初始抽奖连续打完二十波，双首领、十次强化与水晶正确结算', () => {

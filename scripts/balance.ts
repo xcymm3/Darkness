@@ -1,5 +1,6 @@
 // Run with node scripts/balance.ts [runs per policy] [first seed] [difficulty] [gold reserved before shopping].
 // Both buyers get the actual three choices. No injected awards or artificial spin cap.
+import { WAVE_LIMIT } from '../src/game/state.ts'
 import { play } from './play.ts'
 import { prepare } from './shopping.ts'
 const reserve = Number(process.argv[5] ?? 45)
@@ -43,7 +44,7 @@ function sample(economy: boolean) {
   const combats = reports.flatMap((r) => r.waves)
   const preps = combats.filter((w) => w.spins)
   const wins = reports.filter((r) => r.end === '胜利')
-  const rows = Array.from({ length: difficulty === 5 ? 20 : 10 }, (_, i) => {
+  const rows = Array.from({ length: WAVE_LIMIT }, (_, i) => {
     const fought = combats.filter((w) => w.wave === i + 1)
     const cleared = reports.filter((r) => r.done >= i + 1).map((r) => r.waves[i]!)
     const gold = cleared.map((w) => w.income).sort((a, b) => a - b)

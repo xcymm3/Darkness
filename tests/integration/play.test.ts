@@ -4,16 +4,17 @@ import { play } from '../../scripts/play.ts'
 import { start, empty, make } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
 
-test('固定路径打满十波，五次强化和含开局的十次战备，首通只计一次', () => {
+test('固定路径打满二十波，十次强化和含开局的二十次战备，首通只计一次', () => {
   const r = play(4)
   assert.equal(r.end, '胜利')
-  assert.equal(r.reward, 90)
-  assert.equal(r.waves.length, 10)
-  assert.equal(new Set(r.cards).size, 5)
+  assert.equal(r.reward, 130)
+  assert.equal(r.waves.length, 20)
+  assert.equal(new Set(r.cards).size, 10)
   assert.ok(r.gear.length)
   assert.deepEqual(r.waves.slice(0, 9).map((w) => w.time), [15, 20, 20, 25, 25, 30, 30, 35, 35])
   assert.ok(r.waves[9]!.boss.reduce((a, b) => a + b) > 0)
-  assert.equal(r.waves[9]!.income, 0)
+  assert.equal(r.waves[9]!.income, 80)
+  assert.equal(r.waves[19]!.income, 0)
 })
 test('主动结束时只结算已经完成的普通波', () => {
   const p = empty()
@@ -29,10 +30,10 @@ test('主动结束时只结算已经完成的普通波', () => {
   assert.equal(p.crystal, 6)
   assert.equal(p.reports[0]!.end, '放弃')
 })
-test('庭主与角色同刻阵亡时胜利优先，保留末波明细', () => {
+test('女皇与角色同刻阵亡时胜利优先，保留末波明细', () => {
   const p = empty()
   p.active = start(2026)
-  p.active.done = 9
+  p.active.done = 19
   p.active.slots[0] = make(p.active, 1)
   p.active.phase = 'fight'
   const b = new Battle(p.active)
@@ -40,7 +41,7 @@ test('庭主与角色同刻阵亡时胜利优先，保留末波明细', () => {
   b.boss!.hp = 0
   b.advance(0, 0)
   b.finish(p)
-  assert.equal(p.reports[0]!.done, 10)
+  assert.equal(p.reports[0]!.done, 20)
   assert.equal(p.reports[0]!.end, '胜利')
-  assert.equal(p.reports[0]!.waves.at(-1)?.wave, 10)
+  assert.equal(p.reports[0]!.waves.at(-1)?.wave, 20)
 })

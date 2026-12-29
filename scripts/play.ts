@@ -131,7 +131,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
 
   // Isolate the final wave from shop luck. Use the starter stat line in all slots.
   for (let seed = 1; seed <= 6; seed++) {
-    const s = start(seed, String(seed), mode === 'campaign' ? 'campaign' : 'classic', difficulty)
+    const s = start(seed, String(seed), mode, difficulty)
+    delete s.guide
     s.done = waveLimit(s) - 1
     s.phase = 'fight'
     s.slots = [0, 1, 2].map((t) => {

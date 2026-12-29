@@ -69,7 +69,7 @@ test('第十波击败庭主的金币显示在下一次战备，首抽后让位�
   const s = start(21, 'mid-boss', 'campaign', 5)
   const panel = new Panel()
   assert.match(panel.selection(5, { ...empty(), clearedDifficulties: [0, 1, 2, 3, 4] }), /奖励 80 金/)
-  assert.doesNotMatch(panel.selection(4, empty()), /奖励 80 金/)
+  assert.match(panel.selection(0, empty()), /奖励 80 金/)
   s.done = 9
   const w = new Battle(s).report
   w.clearGold = w.income = 80

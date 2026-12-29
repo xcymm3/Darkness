@@ -20,6 +20,7 @@ import {
   advanced,
   stageName,
   waveLimit,
+  WAVE_LIMIT,
   difficulties,
   canLaunch,
   challenge,
@@ -165,7 +166,7 @@ export class Panel {
       <div class="menu invitation">
         <div class="kicker">PROLOGUE</div>
         <h2>要进行新手教程吗？</h2>${moons}
-        <p>序章共十波。前三波跟随指引学习抽牌、<br>吞噬与战斗，生命最低保留 1 点。</p>
+        <p>序章共 ${WAVE_LIMIT} 波。前三波学习抽牌、吞噬<br>和战斗，生命最低保留 1 点。</p>
         <p>第四波起保留全部收获，自由战备。</p>
         <nav aria-label="选择新局模式">
           ${btn('进入教程', 'tutorial', 'primary')}
@@ -176,7 +177,9 @@ export class Panel {
   selection(level: number, profile: Profile) {
     const rule = challenge(level)
     const stage = { mode: 'campaign', difficulty: level } as const
-    const long = waveLimit(stage) === 20
+    const health = level === 5
+      ? `全体生命 +30%，再 +100%（合计 ×${rule.healthMultiplier}）`
+      : rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'
     const bossLife = (wave: number) => bossMaxHP(stage, wave).toLocaleString('zh-CN')
     const locked = !canLaunch(profile, level)
     const status = locked ? '未解锁' : profile.clearedDifficulties.includes(level) ? '已通关' : '可挑战'
@@ -196,12 +199,12 @@ export class Panel {
             ${btn('›', 'difficulty 1', 'tier-arrow', level === difficulties.length - 1, '提高难度')}
           </div>
           <div class="edict" aria-live="polite">
-            <h3>${difficulties[level]}${moons}<span>${long ? 20 : 10} 波</span></h3>
-            <p>${rule.elitePercent ? '金边精英 ' + rule.elitePercent + '% · 双倍生命' : '无精英敌人'}　·　${rule.healthMultiplier > 1 ? '全体生命 +30%' : '基础生命'}</p>
-            ${rule.elitePercent ? '<p>精英有专属能力 · 额外掉落 3 金' + (level >= 4 ? ' · 弓手射击加快' : '') + '</p>' : ''}
-            ${rule.bossMultiplier > 1 ? '<p>首领生命 ×' + rule.bossMultiplier + ' · 解锁强化招式</p>' : ''}
-            <p class="map-lord">第 10 波　月蚀庭主 <b>♥ ${bossLife(10)}</b>${long ? ' · 奖励 ' + MID_BOSS_REWARD + ' 金' : ''}</p>
-            ${long ? '<p class="map-lord">第 20 波　星葬女皇 <b>♥ ' + bossLife(20) + '</b></p>' : ''}
+            <h3>${difficulties[level]}${moons}<span>${WAVE_LIMIT} 波</span></h3>
+            <p>${health}</p>
+            <p>${rule.elitePercent ? `金边精英 ${rule.elitePercent}% · 双倍生命 · 精英有专属能力 · 掉落 +3 金` : '无精英敌人'}</p>
+            ${rule.bossMultiplier > 1 ? `<p>首领生命 ×${rule.bossMultiplier} · 解锁强化招式${level >= 4 ? ' · 弓手射击加快' : ''}</p>` : ''}
+            <p class="map-lord">第 10 波　月蚀庭主 <b>♥ ${bossLife(10)}</b> · 奖励 ${MID_BOSS_REWARD} 金</p>
+            <p class="map-lord">第 ${WAVE_LIMIT} 波　星葬女皇 <b>♥ ${bossLife(WAVE_LIMIT)}</b></p>
           </div>
           ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
         </div>

@@ -172,12 +172,12 @@ test('Only ten reports but durable reward receipts; save conflicts and malformed
   const p = empty()
   for (let i = 0; i < 12; i++) {
     p.active = start(i + 1)
-    p.active.done = 10
+    p.active.done = 20
     end(p, '胜利', Date.now())
     end(p, '胜利', Date.now())
   }
   assert.equal(p.reports.length, 10)
-  assert.equal(p.crystal, 530)
+  assert.equal(p.crystal, 1010)
   assert.equal(Object.keys(p.grants).length, 12)
   const q = { ...p, rev: 1, receipt: 'A' }
   assert.ok(verifyWrite(p, q))

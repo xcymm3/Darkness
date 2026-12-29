@@ -134,6 +134,13 @@ export function validate(p: Profile) {
     !Number.isSafeInteger(p.crystal)
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
+  // Older reports did not store the target. Recover it before rebuilding
+  // unlocks, without carrying the old target over to an unfinished run.
+  for (const r of p.reports) {
+    if (!r || (r.limit !== undefined && r.limit !== 10 && r.limit !== 20))
+      throw Error('战报波次异常，原数据已保留。')
+    r.limit ??= r.done > 10 || (r.mode === 'campaign' && r.difficulty === 5) ? 20 : 10
+  }
   if (p.clearedDifficulties === undefined) {
     p.clearedDifficulties = []
     for (const report of p.reports) recordClear(p, report)

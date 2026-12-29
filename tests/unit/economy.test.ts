@@ -87,7 +87,8 @@ test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 40，中�
 
 test('通关首领和阵亡不结算战备金币或利息', () => {
   for (const [wave, difficulty, win] of [
-    [10, 0, true],
+    [20, 0, true],
+    [10, 0, false],
     [20, 5, true],
     [4, 5, false],
   ] as const) {

@@ -91,33 +91,37 @@ export const CAMPAIGN_HEALTH = 1.25
 export const difficulties = ['初月', '金痕', '暴君', '血潮', '金潮', '永夜']
 export const validDifficulty = (n: number) => Number.isInteger(n) && n >= 0 && n <= 5
 type Stage = { mode?: Mode; difficulty?: number }
-export const waveLimit = (s: Stage) => (s.mode === 'campaign' && s.difficulty === 5 ? 20 : 10)
+export const WAVE_LIMIT = 20
+// The old ten-wave target belongs only to finished runs, never a resumed battle.
+export const waveLimit = (s: Stage | Report) => 'end' in s ? s.limit ?? WAVE_LIMIT : WAVE_LIMIT
 export function stageName(s: Stage) {
   const n = s.difficulty ?? 0
   if (s.mode !== 'campaign' || !validDifficulty(n)) return modeName(s.mode)
   return '难度 ' + n + ' · ' + difficulties[n]
 }
-export const isBossWave = (wave: number) => wave === 10 || wave === 20
+export const isBossWave = (wave: number) => wave === 10 || wave === WAVE_LIMIT
 export function challenge(difficulty: number) {
   return {
     elitePercent: difficulty >= 4 ? 5 : difficulty >= 1 ? 2.5 : 0,
     bossMultiplier: difficulty >= 2 ? 2 : 1,
-    healthMultiplier: difficulty >= 3 ? 1.3 : 1,
+    healthMultiplier: (difficulty >= 3 ? 1.3 : 1) * (difficulty >= 5 ? 2 : 1),
   }
 }
 export function eliteChance(s: Stage, wave: number) {
   if (s.mode !== 'campaign') return 0
-  return s.difficulty === 5 && wave === 12 ? 10 : challenge(s.difficulty ?? 0).elitePercent
+  return challenge(s.difficulty ?? 0).elitePercent * (wave === 12 ? 2 : 1)
 }
 // Boss budgets are independent of ordinary monster HP and never scale with the player's damage.
 export function bossMaxHP(s: Stage, wave: number) {
-  if (s.mode === 'prologue') return wave === 3 ? 600 : 14500
-  if (s.mode !== 'campaign') return cfg.boss.hp
+  const finale = wave === WAVE_LIMIT
+  if (!finale && s.mode === 'prologue') return wave === 3 ? 600 : 14500
+  if (!finale && s.mode !== 'campaign') return cfg.boss.hp
   const rule = challenge(s.difficulty ?? 0)
-  const budget = wave === 20 ? 120000 : 36000
+  const budget = finale ? 120000 : 36000
   return Math.round(budget * rule.bossMultiplier * rule.healthMultiplier)
 }
 export type Report = {
+  limit?: 10 | 20
   difficulty?: number
   mode?: Mode
   id: string
@@ -155,7 +159,7 @@ export function unlockedDifficulty(p: Profile) {
 export function canLaunch(p: Profile, level: number) {
   return validDifficulty(level) && level <= unlockedDifficulty(p)
 }
-export function recordClear(p: Profile, result: Pick<Report, 'mode' | 'difficulty' | 'end' | 'done'>) {
+export function recordClear(p: Profile, result: Pick<Report, 'limit' | 'mode' | 'difficulty' | 'end' | 'done'>) {
   const level = result.difficulty ?? 0
   if (
     result.mode === 'campaign' &&
@@ -420,6 +424,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
       mode: s.mode,
       difficulty: s.difficulty,
       end: result,
+      limit: WAVE_LIMIT,
       done: s.done,
       reward,
       first,
@@ -429,7 +434,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
       cardNames: s.cards.map((id) => boosts[id]?.name ?? retiredBoosts[id] ?? '旧版强化'),
       gear: s.owned,
       lost: s.lost,
-    },
+    } satisfies Report,
     ...p.reports,
   ].slice(0, 10)
   recordClear(p, p.reports[0]!)

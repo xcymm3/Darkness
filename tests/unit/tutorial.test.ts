@@ -353,17 +353,19 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
     }
   }
 })
-test('完整十波流程生成一份战报和五项强化，序章第三波与战役第三波不同', () => {
+test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
     const report = play(2, false, mode)
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
-    assert.equal(report.done, 10)
-    assert.equal(report.waves.length, 10)
-    assert.equal(report.cards.length, 5)
+    assert.equal(report.done, 20)
+    assert.equal(report.waves.length, 20)
+    assert.equal(report.cards.length, 10)
     assert.equal(report.waves[0]!.time, mode === 'prologue' ? 12 : 15)
     const bossDamage = (wave: number) => report.waves[wave - 1]!.boss.reduce((x, y) => x + y, 0)
     assert.equal(Math.round(bossDamage(3)), mode === 'prologue' ? 600 : 0)
+    assert.equal(report.waves[9]!.clearGold, 80)
+    assert.equal(Math.round(bossDamage(20)), 120000)
     assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 14500 : 36000)
   }
 })
