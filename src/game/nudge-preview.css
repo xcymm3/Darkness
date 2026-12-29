@@ -23,8 +23,7 @@
 }
 .tarot .mystery b {
   font:
-    bold min(45cqw, 19cqh) / 1 Georgia,
-    serif;
+    bold min(45cqw, 19cqh) / 1 var(--display);
 }
 .tarot button.nudge.previewing {
   border-color: #ffe1a0;

@@ -16,7 +16,8 @@ function Garden() {
       const art = await loadArt()
       if (disposed) return
       game = new Client(el, art)
-      if (import.meta.env.DEV) game.dev = (await import('./developer/panel.ts')).tools
+      if (import.meta.env.DEV && new URLSearchParams(location.search).has('sandbox'))
+        game.dev = (await import('./developer/panel.ts')).tools
       await game.load()
       if (disposed) return
       const loop = (now: number) => {

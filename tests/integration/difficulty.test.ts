@@ -15,19 +15,23 @@ function battle(level: number, wave = 1) {
   return new Battle(s)
 }
 
-test('首次开始直接创建序章，正式局不能从选关或重开绕过锁定', () => {
+test('每次新局先询问教程，正式局不能从选关或重开绕过锁定', () => {
   const profile = empty()
   const client: Client = Object.assign(Object.create(Client.prototype), {
-    profile, page: 'home', spinIndex: -1, options: { prologue: 'auto' },
+    profile, page: 'home', spinIndex: -1, options: { prologue: 'off' }, dialog: { open: false },
     show(page: string) { client.page = page },
     commit(change: Parameters<Client['commit']>[0]) { change(profile.active!, profile) },
   })
   client.action('start')
-  assert.equal(client.page, 'home')
+  assert.equal(client.page, 'invitation')
+  assert.equal(!!profile.active, false)
+  client.action('tutorial')
   assert.equal(profile.active?.mode, 'prologue')
   assert.equal(profile.active?.guide?.cursor, 0)
   end(profile, '放弃', 1)
   client.action('start')
+  assert.equal(client.page, 'invitation')
+  client.action('campaign')
   assert.equal(client.page, 'selection')
   assert.equal(client.selectedDifficulty, 0)
   client.action('difficulty -1')
@@ -41,13 +45,16 @@ test('首次开始直接创建序章，正式局不能从选关或重开绕过�
   client.action('launch')
   assert.equal(client.run.mode, 'campaign')
   assert.equal(client.run.difficulty, 0)
-  client.options.prologue = 'on'
   let confirm = false
   client.stopRun = () => { confirm = true }
   client.action('start')
+  assert.equal(client.page, 'invitation')
+  assert.ok(!confirm)
+  client.action('tutorial')
   assert.ok(confirm)
   assert.equal(client.run.mode, 'campaign')
-  client.action('new')
+  client.dialog.open = true
+  client.action('new prologue')
   assert.equal(client.run.mode, 'prologue')
 })
 

@@ -33,15 +33,13 @@ import {
   crystals,
   end,
   start,
-  modeName,
-  nextMode,
   stageName,
   waveLimit,
   validDifficulty,
   unlockedDifficulty,
   canLaunch,
 } from './state.ts'
-import type { Run, Profile, PrologueSetting } from './state.ts'
+import type { Run, Profile } from './state.ts'
 import { openStore, retiredGear, SAVE } from './save.ts'
 import { buy, check, choose, refund, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
 import { btn, symbols, phases } from './icons.ts'
@@ -57,7 +55,6 @@ type Options = {
   music: number
   skillOpacity: number
   damageNumbers: boolean
-  prologue: PrologueSetting
 }
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
@@ -81,7 +78,6 @@ export class Client extends Panel {
     music: 40,
     skillOpacity: 100,
     damageNumbers: true,
-    prologue: 'auto',
   }
   world: Battle | null = null
   paused = false
@@ -234,7 +230,7 @@ export class Client extends Panel {
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (b.dataset.do === 'exchangeConfirm' && e.detail > 1) return
           if (
-            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|developerOptions|setPrologue|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|help|hand|scale|speed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|sell)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -262,6 +258,7 @@ export class Client extends Panel {
           else if (this.page === 'battle') this.pause()
           else if (this.page === 'party') this.action('prep')
           else if (this.page === 'report') this.action('back')
+          else if (this.page === 'invitation') this.action('campaign')
           else if (this.page === 'history' || this.page === 'selection') this.show('home')
           else if (this.page !== 'home') this.action('menu')
           return
@@ -424,20 +421,6 @@ export class Client extends Panel {
       localStorage.setItem('garden.options', JSON.stringify(this.options))
     } catch {}
   }
-  developerOptions() {
-    const selected = this.options.prologue
-    const option = (key: PrologueSetting, label: string) =>
-      btn(label, 'setPrologue ' + key, selected === key ? 'gold' : '')
-    this.box(
-      '开发者选项',
-      '<h3>序章</h3>' +
-        row(option('auto', '自动'), option('on', '开'), option('off', '关')) +
-        '<p>自动模式仅首次直接进入序章。开启时每次新局直接进入序章，关闭时进入正式战役选关。</p>' +
-        '<p aria-live="polite">下次开始游戏将进入「' +
-        modeName(nextMode(this.profile, selected)) +
-        '」。继续游戏不受影响。</p>',
-    )
-  }
   private adjustSound() {
     this.sound.mix(this.options.effects, this.options.music, this.page === 'battle' && this.paused)
   }
@@ -495,6 +478,10 @@ export class Client extends Panel {
     switch (page) {
       case 'home':
         this.app.innerHTML = this.home(this.profile)
+        break
+      case 'invitation':
+        this.app.className = 'home'
+        this.app.innerHTML = this.invitation()
         break
       case 'selection':
         this.app.innerHTML = this.selection(this.selectedDifficulty, this.profile)
@@ -640,11 +627,10 @@ export class Client extends Panel {
     this.box(
       '放弃' + stageName(s) + '当前进度？',
       `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '将从第一波重新开始，阵容和金币不会转移。' : ''}</p>` +
-        btn(next ? '放弃并开始' + stageName({ mode: next, difficulty: this.selectedDifficulty }) : '确认放弃', next ? 'new' : 'quit', 'danger'),
+        btn(next ? '放弃并开始' + stageName({ mode: next, difficulty: this.selectedDifficulty }) : '确认放弃', next ? 'new ' + next : 'quit', 'danger'),
     )
   }
-  start() {
-    const mode = nextMode(this.profile, this.options.prologue)
+  start(mode: 'prologue' | 'campaign') {
     const level = mode === 'prologue' ? 0 : this.selectedDifficulty
     if (mode === 'campaign' && !canLaunch(this.profile, level)) return
     void this.commit(
@@ -1002,7 +988,7 @@ export class Client extends Panel {
     const [cmd = '', arg = ''] = input.split(' '),
       i = Number(arg),
       s = this.run
-    if(s && !s.elementVersion && ['start','resume','launch','new'].includes(cmd)) return this.legacyPrompt()
+    if(s && !s.elementVersion && ['tutorial','resume','launch','new'].includes(cmd)) return this.legacyPrompt()
     const resume = () => this.resume()
     switch (cmd) {
       case 'retry':
@@ -1043,7 +1029,7 @@ export class Client extends Panel {
       case 'help':
         return this.box(
           '庭园守则',
-          `<p>首次开始游戏直接进入序章，此后开始新局可选择正式战役。主菜单的「开发者选项」可更改序章设置。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
+          `<p>每次开始新局时可进入教程，或跳过教程选择正式战役难度。继续游戏直接回到原有进度。</p><p>序章共十波。前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
     <p>正式战役独立开局，无教学和锁血。小怪基础生命比序章高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 ${cfg.waves[0]!.duration} 秒，普通波逐步延长至 ${cfg.waves.at(-1)!.duration} 秒。第十波挑战月蚀庭主，难度 5 击败庭主可得 ${MID_BOSS_REWARD} 金，继续至第二十波迎战星葬女皇。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，三槽自动施法。按 Esc 或 Ⅱ 暂停。</p>
     <p>敌人从视野外随机靠近。灯弓偶拉弓时锁定方向，横向移动躲箭，普通箭命中扣 ${threats.boltDamage} 点生命。棘角兽冲锋时避开正面，远离准备自爆的烬灯菇。</p>
     <p>难度 1 起出现金边精英，生命翻倍并拥有专属能力。精英灯弓偶向扇形区域同时射出三支箭，每支扣 ${threats.fanDamage} 点生命。精英棘角兽会再次冲锋，精英烬灯菇爆炸后会留下余火。普通波中击杀精英额外掉落 3 金，每波最多额外掉落 15 金，靠近拾取。</p>
@@ -1058,13 +1044,6 @@ export class Client extends Panel {
     <p>商店与塔罗共用金币，装备限 6 件。开局只有一抽金币，正式战役守住第一波解锁商店。装备未满时点击商品直接买入。满六件后先选旧装备，核对卖价和补差，再确认替换。</p>
     <p>元素按普通、稀有、史诗、传奇分为白蓝紫橙四档，概率 87%、9%、3%、1%。右下角图标显示词条，形状表示效果，颜色表示词条品质。悬停或长按可查看说明。初始一条，二级两条。普通、稀有、史诗词条概率为 75%、20%、5%。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，暂时仅累计。</p>`,
         )
-      case 'developerOptions':
-        return this.developerOptions()
-      case 'setPrologue':
-        if (arg !== 'auto' && arg !== 'on' && arg !== 'off') return
-        this.options.prologue = arg
-        this.savePrefs()
-        return this.developerOptions()
       case 'settings':
         return this.settings()
       case 'hand':
@@ -1140,9 +1119,13 @@ export class Client extends Panel {
           (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
           () => this.endUI(),
         )
-      case 'start': {
-        if (nextMode(this.profile, this.options.prologue) === 'prologue')
-          return s ? this.stopRun('prologue') : this.start()
+      case 'start':
+        return this.show('invitation')
+      case 'tutorial':
+        if (this.page !== 'invitation') return
+        return s ? this.stopRun('prologue') : this.start('prologue')
+      case 'campaign': {
+        if (this.page !== 'invitation') return
         const highest = unlockedDifficulty(this.profile)
         this.selectedDifficulty = s?.mode === 'campaign' ? Math.min(s.difficulty, highest) : highest
         return this.show('selection')
@@ -1158,9 +1141,12 @@ export class Client extends Panel {
       }
       case 'launch':
         if (this.page !== 'selection' || !canLaunch(this.profile, this.selectedDifficulty)) return
-        return s ? this.stopRun('campaign') : this.start()
+        return s ? this.stopRun('campaign') : this.start('campaign')
       case 'new':
-        return this.start()
+        if (!s || !this.dialog.open) return
+        if (arg === 'campaign' && this.page === 'selection') return this.start(arg)
+        if (arg === 'prologue' && this.page === 'invitation') return this.start(arg)
+        return
       case 'resume':
         return resume()
       case 'choose':

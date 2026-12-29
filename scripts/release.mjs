@@ -150,6 +150,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
       const entry = bundles.find((f) => readFileSync(join(dist, 'assets', f), 'utf8').includes(version))
       if (!entry) throw Error('发布包版本不匹配 ' + base)
       const js = readFileSync(join(dist, 'assets', entry), 'utf8')
+      if (js.includes('开发者选项')) throw Error('发布包仍有开发者选项入口')
       if (js.includes('跳过演出')) throw Error('发布包仍有跳过演出入口')
       if (js.includes('waves_cleared_total') !== (base === craft))
         throw Error('累计波数上报仅应存在于 Craft 包')
@@ -158,7 +159,8 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         '伤害数字',
         '己方特效',
         '背景音乐',
-        '开发者选项',
+        '进入教程',
+        '跳过教程，选择难度',
         '序章',
         '正式战役',
         '吞噬获得经验',

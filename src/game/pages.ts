@@ -132,10 +132,23 @@ export class Panel {
     <nav aria-label="主菜单">
       ${s ? btn(s.elementVersion ? '继续游戏' : '结算旧局', 'resume', 'primary') : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
-      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings') + btn('开发者选项', 'developerOptions')}
+      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
     </nav>
     <small>水晶 ${p.crystal}<span>${progress}</span></small>
   </div></section>`
+  }
+  invitation() {
+    return `<section class="home">${nightGarden}${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
+      <div class="menu invitation">
+        <div class="kicker">PROLOGUE</div>
+        <h2>要进行新手教程吗？</h2>${moons}
+        <p>序章共十波。前三波跟随指引学习抽牌、<br>吞噬与战斗，生命最低保留 1 点。</p>
+        <p>第四波起保留全部收获，自由战备。</p>
+        <nav aria-label="选择新局模式">
+          ${btn('进入教程', 'tutorial', 'primary')}
+          ${btn('跳过教程，选择难度', 'campaign')}
+        </nav>
+      </div></section>`
   }
   selection(level: number, profile: Profile) {
     const rule = challenge(level)

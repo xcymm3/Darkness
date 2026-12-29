@@ -5,12 +5,12 @@ import { Battle } from '../../src/game/battle.ts'
 import { choose, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
 import { placeGuide } from '../../src/game/guide.ts'
 import { evolutionPage, Panel, terms } from '../../src/game/pages.ts'
-import { empty, skill, start, nextMode, end } from '../../src/game/state.ts'
+import { empty, skill, start, end } from '../../src/game/state.ts'
 import { validate } from '../../src/game/save.ts'
 import { play } from '../../scripts/play.ts'
 import { VERSION } from '../../src/game/version.ts'
 
-test('主菜单只提供一个新局入口，开发者选项与续玩入口独立', () => {
+test('主菜单只提供一个新局入口，教程询问与续玩入口独立', () => {
   const p = empty(),
     panel = new Panel()
   for (const s of [null, start(37)]) {
@@ -19,40 +19,31 @@ test('主菜单只提供一个新局入口，开发者选项与续玩入口独�
     assert.ok(html.includes(VERSION))
     assert.match(VERSION, /^v\d+\.\d+\.\d+\+[a-f0-9]{8}$/)
     assert.match(html, /<nav aria-label="主菜单">/)
-    for (const cmd of ['history', 'help', 'settings', 'start', 'developerOptions'])
+    for (const cmd of ['history', 'help', 'settings', 'start'])
       assert.ok(html.includes(`data-do="${cmd}"`))
     assert.equal(html.includes('data-do="resume"'), !!s)
     assert.equal(html.match(/data-do="start"/g)?.length, 1)
     assert.match(html, />开始游戏<\/button>/)
-    assert.match(html, />开发者选项<\/button>/)
+    assert.doesNotMatch(html, />开发者选项<\/button>/)
     assert.doesNotMatch(html, /data-do="(prologue|campaign)"|重置新手教程|新手演练/)
   }
 })
-test('自动模式仅首次进入序章，未完成教学的续玩和重开分别处理', () => {
-  const p = empty()
-  assert.equal(nextMode(p), 'prologue')
-  p.active = start(73, 'first', nextMode(p))
-  const lesson = new Lesson(p.active)
-  assert.ok(lesson.act('pay'))
-  const saved = validate(structuredClone(p))
-  assert.equal(nextMode(saved), 'campaign')
-  assert.equal(saved.active!.mode, 'prologue')
-  assert.equal(new Lesson(saved.active!).step, 'collect')
-  end(saved, '放弃', 1)
-  assert.equal(saved.tutorialSeen, false)
-  assert.equal(nextMode(saved), 'campaign')
-  assert.equal(nextMode({ ...empty(), tutorialSeen: true }), 'campaign')
-})
-test('开发者选项可覆盖新局去向，恢复自动后继续使用真实游玩记录', () => {
-  const fresh = empty()
-  const previous = { ...empty(), tutorialSeen: true }
-  const active = { ...empty(), active: start(9, 'existing', 'campaign') }
-  for (const profile of [fresh, previous, active]) {
-    const snapshot = structuredClone(profile)
-    assert.equal(start(6, 'on', nextMode(profile, 'on')).guide?.cursor, 0)
-    assert.equal(nextMode(profile, 'off'), 'campaign')
-    assert.equal(nextMode(profile, 'auto'), profile === fresh ? 'prologue' : 'campaign')
-    assert.deepEqual(profile, snapshot)
+test('首次游玩与再次开局都有教程和选关两种去向，询问不改变教学存档', () => {
+  const p = empty(), panel = new Panel()
+  for (const seen of [false, true]) {
+    p.tutorialSeen = seen
+    p.active = start(73, 'first' + seen, 'prologue')
+    assert.ok(new Lesson(p.active).act('pay'))
+    const saved = validate(structuredClone(p))
+    const html = panel.invitation()
+    assert.match(html, /data-do="tutorial"/)
+    assert.match(html, /data-do="campaign"/)
+    assert.doesNotMatch(html, /data-do="launch"/)
+    assert.equal(saved.active!.mode, 'prologue')
+    assert.equal(new Lesson(saved.active!).step, 'collect')
+    assert.deepEqual(p, saved)
+    end(p, '放弃', 1)
+    assert.equal(p.tutorialSeen, seen)
   }
 })
 test('旧引导中断或曾经选中已消耗的材料，恢复时去掉强制任务并原样保留正式局', () => {

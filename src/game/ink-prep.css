@@ -57,7 +57,7 @@
 .station .ribbon .round > svg:not(.insignia) { width: 68%; height: 68%; }
 .station .purse {
   height: 100%;
-  font: 800 1.52em Georgia, serif;
+  font: 800 1.52em var(--display);
   min-width: 0;
   color: var(--bone);
   margin: 0;

@@ -90,17 +90,18 @@ section.home {
 }
 .home .kicker {
   color:#f02736;
-  font:900 2.73dvmin / 1.52 Georgia,serif;
+  font:500 3.08dvmin / 1.52 var(--display);
   letter-spacing:.78em;
   padding-left:.78em;
 }
 .home .menu h1 {
-  width:min(52dvmin,84%);
-  aspect-ratio:486/135;
-  background:var(--hero) 83.8111% 19.3548% / 344.033% 697.037% no-repeat;
-  margin:.45dvmin 0 0;
-  font-size:0;
-  flex-shrink:0;
+  margin:.35dvmin 0 0;
+  font: 500 min(12.8dvmin,9.4dvmax)/1.18 var(--display);
+  letter-spacing:.065em;
+  padding-left:.065em;
+  color:#fff0d8;
+  white-space:nowrap;
+  text-shadow:0 .03em #74202b,0 .09em .18em #0a0812;
 }
 .title-moons { width:19.3dvmin; height:3.9dvmin; margin:1.1dvmin auto 2.3dvmin }
 .title-moons circle { animation: title-beat 3.1s ease-in-out infinite alternate; transform-origin:center }
@@ -180,7 +181,7 @@ section.home {
   bottom:max(2.9%,var(--safe-bottom));
   left:max(1.4%,var(--safe-left));
   color:#faecd5;
-  font:700 clamp(11px,2dvmin,28px)/1.3 Georgia,serif;
+  font:700 clamp(11px,2dvmin,28px)/1.3 var(--display);
   text-shadow:0 1px 3px #080710,1px 1px 4px #080710;
   padding:0 .43em;
   background:#09080fcc;
@@ -208,14 +209,14 @@ section.home {
 @keyframes menu-rise { from {opacity:0;transform:translateY(2.8dvmin)} to {opacity:1;transform:none} }
 @media (max-height:560px),(max-width:560px) {
   .home .menu { top:max(10%,var(--safe-top)); }
-  .home .menu h1 { width:46dvmin }
+  .home .menu h1 { font-size:min(12dvmin,9.4dvmax) }
   .home .menu small {margin-top:1.2dvmin}
   .home .menu:has([data-do="resume"]) small { margin-top:1dvmin;max-width:98%;line-height:1.21 }
   .home .menu:has([data-do="resume"]) small span::before { content:none }
 
   .home .menu:has([data-do="resume"]) small span { display:block;letter-spacing:0;font-size:11px }
   .home .menu:has([data-do="resume"]) { top:max(8%,var(--safe-top)) }
-  .home .menu:has([data-do="resume"]) h1 {width:39dvmin}
+  .home .menu:has([data-do="resume"]) h1 {font-size:min(10.7dvmin,9.4dvmax)}
   .home .menu .title-moons { margin:.5dvmin auto 1.2dvmin }
   .home .menu button { min-height:clamp(29px,9.6dvmin,42px) }
   .home .menu:has([data-do="resume"]) button { min-height:clamp(28px,8.8dvmin,40px) }
@@ -223,7 +224,6 @@ section.home {
 }
 @media (max-aspect-ratio: 7/5) and (orientation:landscape), (min-aspect-ratio:5/7) and (orientation:portrait) {
   .home .portrait { left:calc(52% - 97.7dvmin) }
-  .home .menu h1 {width:74%}
   .home .menu { width:48%; left:75% }
   .home .menu:has([data-do="resume"]) small { max-width:86% }
   .home .menu:has([data-do="resume"]) small span::before { content:none }
@@ -236,3 +236,26 @@ section.home {
 }
 .home :is(.pin-star,.blink) { opacity:0 }
 .still .home button::after, .still .home button::before { animation:none!important }
+
+.home .menu.invitation { top:max(19%,var(--safe-top)) }
+.invitation h2 {
+  font:500 min(6.2dvmin,4.92dvmax)/1.4 var(--display);
+  margin:.25em 0 0;
+  white-space:nowrap;
+}
+.invitation p {
+  margin:0;
+  font:500 clamp(12px,min(3.05dvmin,2.32dvmax),42px)/1.55 var(--display);
+  letter-spacing:.025em;
+  color:#c9d4c9;
+  text-shadow:0 2px 5px #08060e;
+}
+.invitation p + p {color:#93bfba}
+.home .invitation nav {margin-top:5.5dvmin}
+.home .invitation [data-do="campaign"] {
+  letter-spacing:.07em;
+  font-size:clamp(15px,min(3.38dvmin,3.1dvmax),46px);
+}
+@media (max-height:420px),(max-width:420px) {
+  .home .menu.invitation {top:max(12%,var(--safe-top))}
+}
