@@ -1,3 +1,4 @@
+import { Arrival } from './arrival.ts'
 import { calamityBonus, venom } from './growth.ts'
 import { historyPage } from './chronicle.ts'
 import { battleField, bindReadout } from './battle-hud.ts'
@@ -93,6 +94,7 @@ export class Client extends Panel {
   last = 0
   debt = 0
   private readonly frameBudget = new FrameBudget()
+  private arrival: Arrival | undefined
   private reading = false
   private stopReading: (() => void) | undefined
   private clearNudge: () => void
@@ -479,6 +481,7 @@ export class Client extends Panel {
     this.release()
     this.cancelDrag()
     this.page = page
+    if (page !== 'battle') this.arrival = undefined
     this.app.onpointerdown =
       this.app.onpointermove =
       this.app.onpointercancel =
@@ -752,7 +755,7 @@ export class Client extends Panel {
   mountBattle() {
     const b = (this.world = new Battle(this.run))
     b.cues = new Set()
-    if (b.boss) this.sound.play('boss')
+    if (b.boss) this.sound.arrival(b.wave, this.options.speed === 2)
     this.debt = 0
     this.last = 0
     this.paused = false
@@ -794,17 +797,19 @@ export class Client extends Panel {
         (e) => {
           if (this.pointer?.id === e.pointerId) this.release()
         }
-    this.drawBattle(b)
     if (this.lesson)
       field.insertAdjacentHTML(
         'beforeend',
         `<div class="drill-note waiting ${this.options.hand ? 'east' : 'west'}">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 开始移动 · 自动攻击 · 最低 1 生命</div>`,
       )
     this.renderHUD()
+    this.arrival = b.boss ? new Arrival(field, b.wave, this.options.speed === 2) : undefined
+    this.drawBattle(b)
     if (document.hidden) this.pause()
   }
   private drawBattle(b: Battle, ending = 0) {
     paint(this.canvas!.getContext('2d', { alpha: false })!, b, this.art, this.options.speed === 2, ending, {
+      ...(this.arrival ? { entering: this.arrival.progress } : {}),
       tier: this.frameBudget.tier,
       skillOpacity: this.options.skillOpacity,
       damageNumbers: this.options.damageNumbers,
@@ -842,6 +847,11 @@ export class Client extends Panel {
       this.fps = Math.round((this.frames * 1000) / (now - this.since))
       this.frames = 0
       this.since = now
+    }
+    if (this.arrival) {
+      if (this.arrival.advance(dt)) this.arrival = undefined
+      this.drawBattle(b)
+      return
     }
     const down = (a: string, d: string) => Number(this.keys.has(a) || this.keys.has(d))
     const dx = this.pointer?.dx ?? down('d', 'arrowright') - down('a', 'arrowleft'),
@@ -895,8 +905,10 @@ export class Client extends Panel {
   exitBattle() {
     this.world = null
     this.lesson = null
-    if (this.run) this.resume()
-    else this.endUI()
+    if (!this.run) return this.endUI()
+    this.resume()
+    if (this.options.speed !== 2)
+      this.app.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
   }
   ingredients() {
     const draft = this.run.feeding

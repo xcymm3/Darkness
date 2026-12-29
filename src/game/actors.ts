@@ -175,7 +175,7 @@ function spell(kind: string, theta: number, phase: number) {
 function strike(name: string, phase: number) {
   return name === 'moon' ? 30 : name === 'cut' ? 35 : phase === 2 ? 25 : 34
 }
-export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
+export function bossPose(e: Mob, b: Battle, ending = 0, entrance = 1): Pose {
   const now = b.time,
     empress = b.wave === 20,
     stage = b.second ? 2 : 1,
@@ -227,7 +227,8 @@ export function bossPose(e: Mob, b: Battle, ending = 0): Pose {
   }
   if (phaseTime >= 0.96 && phaseTime < 1.25)
     return clip('enter', 0.58 + (0.42 * (phaseTime - 0.96)) / 0.29, 2)
-  if (!b.second && now < 1.1) return clip('enter', now / 1.1, 1)
+  // The title sequence holds combat at tick zero. Never replay it once combat starts.
+  if (!b.second && entrance < 1) return clip('enter', entrance, 1)
   if (last && now - last.time < 0.46) {
     const t = (now - last.time) / 0.46
     if (last.kind === '穿庭') return pose('charge', 45 + 14 * t, direction(last.theta))
@@ -257,7 +258,7 @@ function royal(g: Brush, b: Battle, p: Pose) {
   }
   g.restore()
 }
-export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 0) {
+export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 0, entrance = 1) {
   const boss = e.k === 8,
     w = e.warn,
     d = e.dash
@@ -270,7 +271,7 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
     wake(g, (d.length - d.remaining) / speed, d.length / speed, speed, boss)
     g.restore()
   }
-  if (boss) royal(g, b, bossPose(e, b, ending))
+  if (boss) royal(g, b, bossPose(e, b, ending, entrance))
   else {
     if (e.arrivingUntil && e.arrivingUntil > b.time && !reduced) {
       const t = sat((b.time - e.born) / (e.arrivingUntil - e.born))

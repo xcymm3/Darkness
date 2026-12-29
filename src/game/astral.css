@@ -1,0 +1,19 @@
+/* Driven by presentation time so Escape and background pauses also freeze the reveal. */
+.field.summoning::after {
+  content:''; pointer-events:none; position:absolute; z-index:1; inset:0; opacity:var(--veil);
+  background:radial-gradient(ellipse,#0c12216b,#050310ca 80%),linear-gradient(#080511b8,transparent,#080511c9);
+}
+.field.summoning .sky-clock { z-index:3; opacity:var(--bar) }
+.field.summoning .royal-health { height:.5em }
+.field.summoning :is(.reading,.cast,.drill-note) { visibility:hidden }
+.field.summoning .pause { z-index:5 }
+.field .arrival {
+  position:absolute; top:48%; left:50%; transform:translate(-50%,-50%); pointer-events:none; width:75%;
+  text-align:center; z-index:4; display:grid; gap:.45em; color:#fff0d7;
+  font:500 clamp(13px,2.38cqw,52px)/1.2 var(--display); letter-spacing:.28em;
+  text-shadow:0 .14em .44em #000; opacity:var(--subtitle);
+}
+.field .arrival strong { font-size:2.7em; letter-spacing:.23em; padding-left:.23em }
+.field .arrival strong::before,.field .arrival strong::after { content:'✦'; color:#ff3a52; font-size:.56em; vertical-align:middle; margin-inline:.48em }
+.field .arrival small { color:#f48c8a }
+.field .arrival span { color:#e7adac }

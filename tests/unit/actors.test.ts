@@ -86,6 +86,11 @@ test('两场首领战覆盖降临、转阶段、召唤、连续施法与死亡',
     const b = fight(wave),
       e = b.boss!,
       seen = new Set<string>()
+    const poses = [0,.5,.99].map(t=>bossPose(e,b,0,t))
+    assert.ok(poses.every(p=>p.name==='enter' && p.phase===1))
+    assert.ok(poses[2]!.frame > poses[1]!.frame && poses[1]!.frame > poses[0]!.frame)
+    assert.notEqual(bossPose(e,b).name,'enter')
+    seen.add(poses[0]!.phase + poses[0]!.name)
     for (let i = 0; i < 2100; i++) {
       // Keep one phase's surviving guards from filling the next phase's
       // summon limit while the player's automatic attacks are disabled.

@@ -1,3 +1,4 @@
+import { arrivalFrame } from './arrival.ts'
 import { ailments, damageText, hitSparks, royalHalo, shatterGold } from './impact-feedback.ts'
 import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
 import { omenFloor, omenFront } from './omen-ink.ts'
@@ -58,7 +59,7 @@ export function paint(
   art: Atlas,
   reduced = false,
   ending = 0,
-  options?: RenderOptions,
+  options?: RenderOptions & { entering?: number },
 ) {
   const budget = renderBudget(b, options)
   const { tier, enemyShots, crowded, opacity } = budget
@@ -95,6 +96,30 @@ export function paint(
     g.fillText(s, x, y)
   }
   function mob(e: Mob) {
+    if (e === b.boss && options?.entering !== undefined) {
+      const t = options.entering
+      const { body } = arrivalFrame(t)
+      if (!reduced && t > .48) {
+        g.save()
+        g.translate(e.x, e.y)
+        g.globalAlpha = Math.sin(Math.PI * (t - .48) / .52)
+        g.fillStyle = b.wave === 20 ? '#e5c4ff' : '#f85260'
+        for (let i = 0; i < 32; i++) {
+          const y = ((i * 43 + t * 155) % 116) - 36
+          const x = Math.sin(17 * i + t * 3) * (18 + i)
+          g.fillRect(x, 26-y, .7 + i%3*.45, 2 + i%4)
+        }
+        g.restore()
+      }
+      if (!body) return
+      g.save()
+      if (!reduced) g.translate(0, -13 * (1-body))
+      g.globalAlpha = body
+      contactShade(g, e.x, e.y + 34, 38)
+      drawFoe(g, e, b, reduced, 0, reduced ? 1 : (t - .63) / .37)
+      g.restore()
+      return
+    }
     const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34][e.k]!
     contactShade(g, e.x, e.y + w * 0.34, w * (e.elite ? 0.57 : 0.38))
     if (e.k === 10) drawChest(g, e, b, quiet)
