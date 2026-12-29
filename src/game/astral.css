@@ -1,3 +1,43 @@
+/* Settings keep audio, accessibility and play controls in one spread. */
+dialog[open]:has(> .preferences) {
+  width:min(94dvmax,156dvmin,1080px); max-height:94dvmin; text-align:center;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  grid-template-areas:'title title' 'panels panels' 'foot close';
+  background:radial-gradient(ellipse at 50% 0,#1d393d,#0c131d 50%,#090f16);
+  padding:2.5dvmin 3dvmin; color:#fcf1d9; scrollbar-width:thin;
+  font:500 calc(var(--scale) * clamp(13px,2.64dvmin,24px))/1.3 var(--display);
+}
+dialog:has(.preferences) h2 { grid-area:title; margin:0 0 .5em; font-size:1.5em }
+.preferences { grid-area:panels; display:grid; gap:2.5dvmin; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.preferences section { background:#0b1118ab; padding:.7em 1em; border-block:1px solid #6290917d; text-align:left; min-width:0 }
+.preferences h3 { color:#91e4d3; margin:0 0 .36em; font-size:1.04em; letter-spacing:.14em }
+.preferences h3::before { content:'✦'; margin-right:.6em; color:#f95461 }
+.preferences p { font-size:.82em; line-height:1.5; margin:.48em 0; color:#b6c4c6 }
+.preferences button { min-width:0; min-height:clamp(30px,6.2dvmin,64px); border:0; padding:.23em .54em; box-shadow:none; background:#182b32; color:#ebddcb }
+.preferences .preference-row,.garden .preferences .dusk-level,.preferences .preference-toggle {
+  width:100%;display:flex;align-items:center;gap:.45em;min-height:clamp(36px,8dvmin,88px);margin:0; border-bottom:1px solid #66858e36
+}
+.preference-row span,.preferences .dusk-level span { margin-right:auto; white-space:nowrap }
+.preference-row .chosen { background:#96dcca; color:#071617 }
+.preferences .preference-toggle { justify-content:space-between; background:transparent; padding-inline:0 }
+.preferences .preference-toggle i { padding:.14em .85em; font-style:normal; background:#25313e; color:#bfced0; border-radius:1em }
+.preferences .preference-toggle[aria-checked=true] i { background:#91e4d3; color:#041414 }
+.garden .preferences .dusk-level input { flex:auto; width:34%; min-width:0; accent-color:#ed5965 }
+.preference-foot { grid-area:foot; display:flex; align-items:center; gap:.65em; margin-top:.7em; color:#a5bdbd }
+dialog:has(.preferences) .cancel { grid-area:close; margin:.6em 0 0; min-height:2.2em; background:#d34853; color:#fff4db; border:0 }
+dialog:has(.preferences) .preference-foot {min-height:2.4em}
+@media (max-height:500px), (max-aspect-ratio:3/2) {
+  .preferences section { padding:.48em .62em }
+  .preferences button { padding:.2em .38em }
+  .preferences .preference-row { flex-wrap:wrap }
+  .preferences .preference-row span { flex-shrink:0 }
+  .preferences .dusk-level input { padding:0 }
+  .garden .preferences .dusk-level { padding-inline:0 }
+  .book-ranking .book-name small { display:none }
+  .chronicle .book-ranking .book-damage { gap:.15em 1.3%; grid-template-columns:max-content 1fr max-content .55em }
+  .chronicle .book-ranking .book-name { gap:.3em }
+  .chronicle .book-ranking .book-percent { font-size:1em }
+}
 /* Driven by presentation time so Escape and background pauses also freeze the reveal. */
 .field.summoning::after {
   content:''; pointer-events:none; position:absolute; z-index:1; inset:0; opacity:var(--veil);

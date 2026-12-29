@@ -1,4 +1,5 @@
 import { Arrival } from './arrival.ts'
+import { preferences } from './preferences.ts'
 import { calamityBonus, venom } from './growth.ts'
 import { historyPage } from './chronicle.ts'
 import { battleField, bindReadout } from './battle-hud.ts'
@@ -437,40 +438,12 @@ export class Client extends Panel {
     this.sound.mix(this.options.effects, this.options.music, this.page === 'battle' && this.paused)
   }
   settings() {
-    const alt = (key: string, v: number, items: string[]) =>
-      row(...items.map((t, i) => btn(t, key + ' ' + i, i === v ? 'blue' : '')))
-    const opt = this.options
-    const slider = (key: 'music' | 'effects' | 'skillOpacity', name: string) =>
-      `<label class="dusk-level"><span>${name}</span><input type="range" min="0" max="100" data-level="${key}" value="${opt[key]}"><output>${opt[key]}%</output></label>`
-    this.box(
-      '偏好设置',
-      '<h3>浮动摇杆</h3>' +
-        alt('hand', opt.hand, ['左半屏', '右半屏']) +
-        '<h3>画面动效</h3>' +
-        row(
-          btn('标准', 'speed 0', opt.speed === 0 ? 'blue' : ''),
-          btn('减少动效', 'speed 2', opt.speed === 2 ? 'blue' : ''),
-        ) +
-        slider('skillOpacity', '己方特效') +
-        row(
-          btn(
-            opt.damageNumbers ? '伤害数字 · 开' : '伤害数字 · 关',
-            'numbers',
-            opt.damageNumbers ? 'blue' : '',
-          ),
-        ) +
-        '<h3>吞噬保护</h3>' +
-        row(
-          btn('高价值材料 · ' + (opt.protectFeed ? '开' : '关'), 'protectFeed', opt.protectFeed ? 'blue' : ''),
-        ) +
-        '<p>开启后，吞噬稀有及以上元素、稀有及以上词条或已培养的材料前会要求确认。</p>' +
-        '<h3>声音</h3>' +
-        slider('music', '背景音乐') +
-        slider('effects', '游戏音效') +
-        '<h3>菜单文字</h3>' +
-        alt('scale', opt.scale, ['100%', '125%', '150%']) +
-        row(fullscreenButton(), btn(opt.silent ? '开启声音' : '静音', 'sound')),
-    )
+    const scroll = this.dialog.open ? this.dialog.scrollTop : 0
+    const focus = (document.activeElement as HTMLElement)?.dataset.do
+    this.box('偏好设置', preferences(this.options))
+    if (focus) [...this.dialog.querySelectorAll<HTMLButtonElement>('[data-do]')]
+      .find(button => button.dataset.do === focus)?.focus({ preventScroll: true })
+    this.dialog.scrollTop = scroll
   }
   show(page = this.page, reveal = false) {
     this.clearNudge()
