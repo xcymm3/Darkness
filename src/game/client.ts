@@ -1,6 +1,7 @@
 import { historyPage } from './chronicle.ts'
 import { battleField, bindReadout } from './battle-hud.ts'
 import { exchangeBody } from './exchange.ts'
+import { saleBody } from './sale.ts'
 import { exchangeOffer, exchange, type ExchangeOffer } from './prep.ts'
 import { playReading } from './reading.ts'
 import { rewardCue } from './celebration.ts'
@@ -28,7 +29,6 @@ import {
   WAVE_REWARD,
   MID_BOSS_REWARD,
   empty,
-  gears,
   find,
   label,
   crystals,
@@ -42,7 +42,7 @@ import {
 } from './state.ts'
 import type { Run, Profile } from './state.ts'
 import { openStore, SAVE } from './save.ts'
-import { buy, check, choose, refund, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
+import { buy, check, choose, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
 import { btn, symbols, phases } from './icons.ts'
 import { evolutionPage, row, Panel, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
@@ -1261,13 +1261,8 @@ export class Client extends Panel {
         if (!this.dialog.open || !offer || slot === undefined) return
         return void this.commit((r) => exchange(r, offer, slot), undefined, 'buy')
       }
-      case 'sell': {
-        const o = s.owned[i]!
-        return this.box(
-          '确认出售 ' + gears[o.id]!.name + '？',
-          btn('出售 · 返还 ' + refund(o.paid, s) + ' 金', 'sold ' + i, 'danger'),
-        )
-      }
+      case 'sell':
+        return this.box('出售装备', saleBody(s, i))
       case 'sold':
         return void this.commit((r) => sell(r, i), undefined, 'sell')
       default:
