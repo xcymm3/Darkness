@@ -16,6 +16,7 @@
   display:block;
   pointer-events:none;
 }
+.arcade.tarot .cabinet {bottom:3.4%}
 .tarot .chassis {
   width:100%; height:100%;
   display:block;
@@ -184,7 +185,7 @@
 }
 .tarot .spin-cost {
   display:flex;align-items:center;gap:.2em;
-  font:900 1.32em Georgia,serif;
+  font:900 1.32em var(--display);
   background:#0b0a13;
 }
 .station .tarot .spin-cost .insignia {width:1em;height:1em}
@@ -213,13 +214,13 @@
 .tarot .imp {
   position:absolute;
   pointer-events:none;
-  top:81%;height:15%;left:8%;width:12%;
+  top:79%;height:15%;left:8%;width:12%;
 }
 .station .tarot .pity {
   grid-row:2;
   margin:0 12% 0 20%;
   position:relative;
-  top:36%;
+  top:10%;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -251,8 +252,8 @@
   pointer-events:none;
 }
 .station .tarot .floor .prize {
-  width:min(15cqw,78cqh);
-  bottom:min(var(--h),18%);
+  width:min(22.5cqw,117cqh);
+  bottom:min(var(--h),9%);
   pointer-events:auto;
   background:radial-gradient(var(--lit),#080915 70%);
 }
@@ -267,8 +268,9 @@
   .tarot .casing .reel-area {inset:20.4% 21% 23.5% 19.5%;}
   .tarot .casing .readout { inset:77% 8% 17% 5%; }
   .tarot .casing .spin-buttons { top:63%; }
-  .station .tarot .pity { margin-inline:18% 11%;height:86%; }
-  .station .tarot .floor .prize {width:min(15cqw,98cqh);bottom:0;}
+  .arcade.tarot .cabinet {bottom:5.6%}
+  .station .tarot .pity { top:-9%;margin-inline:18% 11%;height:79%; }
+  .station .tarot .floor .prize {width:min(22.5cqw,147cqh);bottom:0;}
   .tarot .casing .nudge-hint {inset:76% 4% auto; min-height:10%;padding:0;}
 }
 

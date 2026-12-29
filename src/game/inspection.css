@@ -147,7 +147,7 @@
   color: var(--paper);
 }
 .read-heading strong small {
-  font: bold .59em Georgia, serif;
+  font: bold .59em var(--display);
   color: var(--accent);
   letter-spacing: 0;
 }
@@ -168,9 +168,9 @@
 .inspect .read-effect { color: #eee6d9; line-height: 1.46 }
 .inspect .read-effect b { color: var(--accent); white-space: nowrap }
 .inspect .read-effect, .read-trait p, .read-gear .gear-status {
-  font-family: 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif;
-  font-size: .86em;
-  letter-spacing: 0;
+  font-family: var(--display);
+  font-size: .94em;
+  letter-spacing: .025em;
   text-wrap: pretty;
 }
 .read-gear .read-effect span { display: inline-block; max-width: 100% }
@@ -212,7 +212,7 @@
 }
 .read-trait p { color: #f1ebdf; line-height: 1.35 }
 .read-trait p b { color: var(--glow); white-space: nowrap }
-.read-odds b { margin-left: auto; font: bold .91em Georgia, serif }
+.read-odds b { margin-left: auto; font: bold .91em var(--display) }
 .read-growth, .read-coins, .read-input, .read-growth span {
   display: flex;
   align-items: center;

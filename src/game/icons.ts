@@ -1,3 +1,4 @@
+import { livingIcon } from './living-icons.ts'
 import { spellArt, spellIndex } from './spell-art.ts'
 import { coinIcon } from './coins.ts'
 import { fireIcons } from './fire-icons.ts'
@@ -69,7 +70,7 @@ export function gem(item: number | Gem, cl = 'gem') {
     if (t === 4) key = 'wind-' + windForm(item)
     if (t === 5) key = 'shadow-' + shadowForm(item)
   }
-  return `<svg aria-hidden="true" class="${cl}"><use href="#${key}"/></svg>`
+  return `<svg aria-hidden="true" class="${cl}" viewBox="0 0 64 64">${livingIcon(t, key)}</svg>`
 }
 // Positions on the shared 8 × 4 illustration sheet.
 const seals: Record<string, number> = {

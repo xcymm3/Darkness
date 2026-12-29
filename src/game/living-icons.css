@@ -1,0 +1,83 @@
+.essence {pointer-events:none}
+.essence .mote {opacity:0}
+.essence use,.essence .mote {transform-origin:center;transform-box:view-box}
+@media (prefers-reduced-motion:no-preference) {
+  .garden:not(.still) .essence :is(use,.mote) {
+    animation: var(--motion) var(--cycle) ease-in-out infinite;
+    animation-delay:var(--offset,0s);
+  }
+  .station :is(.socket,.prize,.reel):nth-child(2n) {--offset:-.73s}
+  .station :is(.socket,.prize,.reel):nth-child(3n) {--offset:-1.33s}
+  .station .reel:nth-child(2) .strip > :first-child {--offset:-.4s}
+  .essence-0 {--motion:flame-lick;--cycle:1.6s}
+  .essence-0 .mote {--motion:ember-drift}
+  .essence-1 {--motion:frost-chime;--cycle:3.2s}
+  .essence-1 .mote {--motion:frost-orbit}
+  .essence-2 {--motion:charge-fork;--cycle:2.4s}
+  .essence-2 .mote {--motion:charge-arc}
+  .essence-3 {--motion:brew-sway;--cycle:2.4s}
+  .essence-3 .mote {--motion:ember-drift}
+  .essence-4 {--motion:wind-ripple;--cycle:1.6s}
+  .essence-4 .mote {--motion:wind-brush}
+  .essence-5 {--motion:shade-watch;--cycle:3.2s}
+  .essence-5 .mote {--motion:frost-orbit}
+  /* Tiny socket art rests at full size between short lifts. */
+  .garden:not(.still) .pockets .essence use {--motion:pocket-lift}
+  .garden:not(.still) .chronicle-spell .essence use {animation:none}
+  .garden:not(.still) .essence-5 .mote {animation-direction:reverse}
+  .garden:not(.still) :is(.rolling,.ghost,.flight,.nudge-forecast) .essence :is(use,.mote) {animation:none}
+}
+@keyframes flame-lick {
+  0%,100% {transform:scale(1,.94) translateY(2%)}
+  38% {transform:skew(-4deg) scale(.96,1.06) translateY(-2%)}
+  60% {transform:scale(1.04,.98)}
+  78% {transform:skew(3deg) scale(.98,1.04)}
+}
+@keyframes ember-drift {
+  0% {opacity:0;transform:translateY(24%) scale(.71)}
+  26%,52% {opacity:1}
+  100% {opacity:0;transform:translate(3%,-30%) scale(.83)}
+}
+@keyframes frost-chime {
+  0%,100% {transform:rotate(-6deg) scale(.93)}
+  50% {transform:rotate(6deg) scale(1.01)}
+}
+@keyframes frost-orbit {
+  0%,100% {opacity:0}
+  25%,65% {opacity:1}
+  100% {transform:rotate(165deg)}
+}
+@keyframes charge-fork {
+  0%,62%,75%,85%,100% {transform:none}
+  68%,81% {transform:scale(1.09) translate(-1%,2%)}
+  78% {transform:scale(.94)}
+}
+@keyframes charge-arc {
+  0%,55%,73%,77%,90%,100% {opacity:0}
+  63%,69%,80%,84% {opacity:1}
+}
+@keyframes brew-sway {
+  0%,100% {transform:rotate(-6deg) translateY(2%)}
+  50% {transform:rotate(7deg) translateY(-4%)}
+}
+@keyframes wind-ripple {
+  0%,100% {transform:translateX(-4%) skewY(3deg)}
+  52% {transform:translateX(5%) skewY(-6deg)}
+}
+@keyframes wind-brush {
+  0% {transform:translateX(-25%);opacity:0}
+  45% {opacity:.91}
+  90%,100% {transform:translateX(25%);opacity:0}
+}
+@keyframes shade-watch {
+  0%,100% {transform:translateY(3%) scale(.96)}
+  52% {transform:translateY(-5%) scale(1.02)}
+  70%,80% {transform:translateY(-2%)}
+  75% {transform:scaleY(.83)}
+}
+
+@keyframes pocket-lift {
+  0%,35%,100% {transform:none}
+  60% {transform:translateY(-5%)}
+  76% {transform:translateY(1%)}
+}

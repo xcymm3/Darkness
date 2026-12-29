@@ -1,3 +1,4 @@
+import { livingIcon } from './living-icons.ts'
 // The whole machine uses a 650 × 800 drawing grid. Its eye, belt, drum and
 // controls stay independent so they can move without stretching the carving.
 const star = '<path d="M0-9 2-2 8 0 2 2 0 9-2 2-8 0-2-2Z"/>'
@@ -76,5 +77,5 @@ export const back = `<span class="card-back" aria-hidden="true"><svg viewBox="0 
 export const crest = `<svg class="imp" aria-hidden="true" viewBox="0 0 80 117"><path fill="#ea202f" d="M73 110Q32 106 11 81Q-2 65 14 36Q7 61 25 51Q38 44 37 25Q41 4 72 4Q51 9 59 18Q65 30 46 47Q64 42 75 29Q65 44 72 57Q86 78 49 95ZM9 92 33 104 41 114ZM60 95 79 95 70 91Z"/><path fill="#0a0913" d="M22 73Q23 54 40 56Q67 51 63 77Q58 98 37 89Q21 87 22 73Z"/><g fill="#f6ead3"><ellipse cx="38" cy="74" rx="3" ry="4"/><ellipse cx="53" cy="73" rx="3" ry="4"/></g></svg>`
 
 export function cardMark(t: number) {
-  return sigils[t] ? `<svg class="card-mark" aria-hidden="true" viewBox="0 0 100 100"><use href="#gem${t}-ink"/></svg>` : ''
+  return sigils[t] ? `<svg class="card-mark" aria-hidden="true" viewBox="0 0 100 100">${livingIcon(t, 'gem' + t + '-ink', 100)}</svg>` : ''
 }
