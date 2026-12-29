@@ -28,7 +28,7 @@ export function progress(g: Gem) {
 // The sign of the form index selects the original / advanced animation.
 // 0 is the basic attack, 1..4 are the four existing attack families.
 type Mode = 'normal' | 'hunt' | 'rapid' | 'heavy' | 'echo'
-type Pattern = 'standard' | 'sun' | 'corona' | 'snow' | 'hail' | 'trail'
+type Pattern = 'standard' | 'sun' | 'corona' | 'snow' | 'hail' | 'trail' | 'flank'
 type Form = { name: string; route: number; advanced: boolean; mode: Mode; pattern: Pattern }
 function form(name: string, index: number, mode: Mode = 'normal', pattern: Pattern = 'standard'): Form {
   return { name, route: Math.abs(index) - 1, advanced: index < 0, mode, pattern }
@@ -81,7 +81,7 @@ export const schools = [
   ],
   [
     line(12, 0.7, form('黑猫使魔', 0), form('幽影猫群', 1), form('夜猎黑猫', 0, 'rapid')),
-    line(16, 0.66, form('噬月魔狼', 2), form('芬里尔', -2), form('狼牙连击', 2, 'echo')),
+    line(16, 0.66, form('噬月魔狼', 2), form('芬里尔', -2), form('狼牙连击', 2, 'echo', 'flank')),
     line(18, 0.75, form('送葬渡鸦', 3), form('死亡鸦群', -3), form('急袭渡鸦', 3, 'rapid')),
     line(28, 0.68, form('深渊骑士', 4), form('深渊君王', -4), form('影刃连斩', 4, 'echo')),
   ],
@@ -99,6 +99,7 @@ export const patternText = {
   corona: '陨日落地后向外扩散三道火环',
   snow: '身边降下暴风雪，连续三次冻伤敌人',
   hail: '保留暴风雪，扩大范围并在外圈追加冰击',
+  flank: '锁定屏内生命最高的目标，镜狼从另一侧夹击',
   trail: '持续发射追踪风刃，移动可蓄力齐射，脚下留下风阵',
 }
 export const branch = (g: Gem) => schools[g.t]![g.quality]!

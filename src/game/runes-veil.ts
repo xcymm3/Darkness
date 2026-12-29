@@ -91,20 +91,17 @@ export const shadowRunes: string[] = [
     path('M12 31L52 9 26 37 29 29 14 41Z')) +
     at('scale(1.18)', eye) + pulse('flash', bone('M0 37L6 42 0 66-6 42Z')),
 
-  // 芬里尔
-  mirror(path('M7 3Q33-9 48-46Q61-4 39 8L50 6 17 43 20 21 4 38Z') +
-    cut('M27 12Q41 4 45-19L33 3Z') +
-    bone('M44 10L39 32 23 53 22 44ZM7 20L13 14 11 33Z')) +
-    pearl(0,-22,32,ground) + pearl(0,-22,28) + pearl(0,-28,25,ground) +
-    pulse('flash', path('M0-64L6-36 19-31 6-26 0-12-6-26-19-31-6-36Z')) +
-    bone('M0 0L6 17 0 61-6 17Z'),
+  // 芬里尔 · a single ivory mane and three shockwave crests
+  pulse('back', repeat(3, path('M0-65Q48-65 56-25Q38-52 8-47L17-54 0-55Z'))) +
+    bone('M-43 25L-36 10-43 12-32-6-42-4-25-19-32-39-6-29 8-43 13-23Q21-20 24-10L43-3 39 7 22 10 27 16 17 21 8 20-13 38-12 24Z') +
+    cut('M-35 18L-12-14-13-20-22-31 3-21 13-12-6-13 6-3-2-3-11 10-9 1ZM-4 21L11 2 33 5 19 6 14 15 11 10Z') +
+    pulse('flash', path('M-5-13L18-9 8-4Z', '#ff385d')),
 
-  // 狼牙连击
-  at('rotate(25)', mirror(path('M21-50L42-46 35-31 41-35 26 17 25 7 17 43 14-1 20-35Z') +
-    bone('M24-43L34-42 21-9Z')) +
-    bone('M0-65L14-44 8-7 5-13 0 63-11-40Z') +
-    cut('M0-53L7-41 1-7-5-39Z')) +
-    pulse('flash', path('M-62 15L-11-7-19 2 60-24 9 4 15-3Z')),
+  // 狼牙连击 · opposing profiles close around a shared target
+  mirror(path('M-63 4L-51-14-57-14-41-23-42-47-26-30-17-36-16-17-6-7-9 3-26 4-14 8-29 15-40 31-42 18-51 29-47 3Z') +
+    cut('M-51-8L-31-21-36-34-20-16-30 1-41 16-40 1Z') +
+    bone('M-27-17L-14-9-23-8ZM-11 2L-14 10-18 3ZM-42 25L-17 14-22 26-15 24-12 44-30 30-21 30Z')) +
+    pulse('beat', path('M0-56L8-32 0-11-8-32ZM0 10L7 24 0 62-7 24Z', '#ff385d') + light(.67)),
 
   // 死亡鸦群
   pulse('back', repeat(3, at('rotate(29) translate(21 -4) scale(.9)', quill) +

@@ -4,9 +4,7 @@ const bone = '#fff1cd',
   acid = '#c9fa59',
   vine = '#54bd66',
   aqua = '#69ecdb',
-  blue = '#359ba5',
-  mauve = '#c89dff',
-  blood = '#ff435e'
+  blue = '#359ba5'
 const path = (d: string, c: string, edge?: string) =>
   `<path d="${d}" fill="${c}"${edge ? ' stroke="' + edge + '" stroke-width="2.5" stroke-linejoin="round"' : ''}/>`
 const place = (s: string, x = 32, y = 32, scale = 1, a = 0) =>
@@ -78,36 +76,4 @@ export const windIcons = [
     place(plume, 20, 25, 0.63, -25) +
     spark(15, 50),
 ] as const
-const cat =
-  path('M-21 -20L-7 -11Q0 -13 8 -11L21 -20L21 7Q0 31 -21 7Z', ink, mauve) +
-  path('M-16 -3L-3 2Q-12 10 -16 -3ZM16 -3L3 2Q12 10 16 -3Z', blood) +
-  spark(0, -6, bone, 0.45)
-const wolf =
-  path('M-22 -26L-4 -14L10 -25L14 -10L28 0L12 8L-11 26L-10 11L-26 18L-19 1Z', ink, mauve) +
-  path('M-19 -21L-5 -8L-17 4L-9 -6ZM-8 15L-4 3L14 4Z', mauve) +
-  path('M0 -7L12 -4L0 1Z', blood)
-const crown =
-  path('M9 3L23 12L32 1L41 12L56 3L49 21L15 21Z', bone) + path('M32 7L36 14L32 19L28 14Z', blood)
-const helm =
-  path('M-19 -17L0 -25L19 -17L17 11L0 25L-17 11Z', ink, mauve) +
-  path('M0 -22L5 -2L0 18L-5 -2Z', mauve) +
-  path('M-17 -10L-2 -2L-5 3L-16 -4ZM17 -10L2 -2L5 3L16 -4Z', blood)
-const raven =
-  path('M-28 23L-18 6L-29 -11L-8 -4Q-1 -27 15 -16L28 -5L11 -4Q5 15 -11 11Z', ink, mauve) +
-  spark(6, -10, blood, 0.6)
-export const shadowIcons = [
-  place(cat, 32, 30, 1.22) + path('M18 49L45 50L31 55L15 62Z', blood),
-  place(cat, 17, 24, 0.68) + place(cat, 47, 24, 0.68) + place(cat, 32, 43, 0.9),
-  orbit(path('M-6 -23L0 -31L6 -23L0 -17Z', blood), 5) + place(cat, 32, 34, 0.78),
-  place(wolf),
-  path('M54 8Q23 9 23 34Q26 57 57 47Q21 78 5 38Q-3 -2 54 8Z', blood) +
-    place(wolf, 37, 33, 0.88) +
-    spark(50, 14),
-  place(raven),
-  place(raven, 17, 24, 0.5) +
-    place(raven, 47, 19, 0.51) +
-    place(raven, 32, 40, 0.89) +
-    spark(49, 49, blood),
-  place(helm) + path('M1 4L12 13L9 40ZM63 4L52 13L55 40Z', mauve),
-  place(helm, 32, 38, 0.9) + crown + path('M2 14L12 26L11 45ZM62 14L52 26L53 45Z', blood),
-] as const
+export { shadowIcons } from './shadow-icons.ts'

@@ -144,6 +144,7 @@ export type Fx = Point &
     text?: string
     popup?: { id: number; damage: number; crit: boolean; boss: boolean }
     gilded?: boolean
+    echoWolf?: boolean
     tier?: Tier
   }
 export type Missile = Point &
@@ -181,6 +182,9 @@ export class Battle {
   companions: (Point & {
     slot: number
     form: ShadowForm
+    spell?: number | undefined
+    quarry?: number
+    running?: boolean
     kind: number
     index: number
     side: number
@@ -244,6 +248,7 @@ export class Battle {
           this.companions.push({
             ...this.player,
             form: shadowForm(g),
+            spell: spellIndex(g),
             kind: g.route,
             slot,
             index: i,
@@ -1174,17 +1179,30 @@ export class Battle {
     const spell = spellIndex(b.g)
     const pack = this.companions.filter((a) => a.slot === slot)
     const targets = this.targets()
-    if (route === 3) targets.sort((a, b) => b.hp - a.hp || a.id - b.id)
-    else this.closest(pack[0] ?? this.player, targets)
-    const target = targets[0]
+    const lead = pack[0]
+    if (!lead) return
+    const flank = b.pattern === 'flank'
+    const strongest = (a: Mob, b: Mob) => b.hp - a.hp || a.id - b.id
+    // The twin-fang wolf sticks to one quarry until it dies or leaves the
+    // screen. Re-sorting on every bite would ping-pong between equal targets.
+    let target = flank ? targets.find((e) => e.id === lead.quarry) : undefined
+    if (!target) {
+      target = route === 3 || flank ? targets.sort(strongest)[0] : this.closest(lead, targets)[0]
+      if (flank) {
+        if (target) lead.quarry = target.id
+        else delete lead.quarry
+      }
+    }
     for (const pet of pack) {
       const phase = (tau * this.companions.indexOf(pet)) / this.companions.length
       const home = offset(this.player, pack.length > 1 ? 52 : 36, phase + this.time * 0.7)
       const goal =
         !target || route <= 0 ? home : route === 2 ? offset(target, 36, this.time * 3 + phase) : target
-      if (dist(pet, this.player) > 430) Object.assign(pet, home)
+      if (!this.visible(pet) && dist(pet, this.player) > 430) Object.assign(pet, home)
       const speed = route === 1 ? 420 : route === 3 ? 225 : 290
-      step(pet, goal, Math.min(dist(pet, goal), speed / 60))
+      const distance = dist(pet, goal)
+      pet.running = distance > speed / 60
+      step(pet, goal, Math.min(distance, speed / 60))
       // Keep the muzzle / sword hand near contact without shifting the hit test.
       pet.reach =
         target && (route === 1 || route === 3)
@@ -1193,25 +1211,25 @@ export class Battle {
       const dx = (target ?? goal).x - pet.x
       if (Math.abs(dx) > 1) pet.side = Math.sign(dx)
     }
-    const lead = pack[0]
-    if (!target || !lead || this.cool[slot]! > this.time) return
+    if (!target || this.cool[slot]! > this.time) return
     const range = route === 1 ? 35 : route === 3 ? 56 : route === 2 ? 92 : Infinity
     if (dist(lead, target) > range) return
     const round = ++this.rounds[slot]!
     const c = { b, slot, round, n: b.base * (1 + b.damage) }
     this.cool[slot] = this.time + b.interval
     this.noteCast(b)
-    const strike = () => {
+    const approach = lead.side
+    const strike = (mirror = false) => {
       // Repeats must respect the familiar's reach and its targeting rule.
       let victim: Mob | undefined = target
       if (target.hp <= 0 || !this.visible(target) || dist(lead, target) > range) {
         const candidates = this.targets().filter((e) => dist(lead, e) <= range)
-        victim = route === 3
-          ? candidates.sort((a, b) => b.hp - a.hp || a.id - b.id)[0]
+        victim = route === 3 || flank
+          ? candidates.sort(strongest)[0]
           : this.closest(lead, candidates)[0]
       }
       if (!victim) return
-      for (const pet of pack) pet.strike = this.time + 0.18
+      if (!mirror) for (const pet of pack) pet.strike = this.time + 0.18
       if (route <= 0) {
         const list = this.closest(lead)
         for (const pet of pack) {
@@ -1219,7 +1237,11 @@ export class Battle {
           this.shoot(pet, t, 5, (e) => this.hit(e, c, route === 0 ? 0.55 : 1), { spell, shadow })
         }
       } else if (route === 1) {
-        this.fx(victim, 5, 'bite', 22, 0.25, { spell, shadow, theta: angle(lead, victim) })
+        // A spectral flank is an echo of this cast, never an extra companion.
+        this.fx(victim, 5, 'bite', 22, 0.25, {
+          spell, shadow, theta: angle(lead, victim), pulse: mirror ? -approach : lead.side,
+          ...(mirror ? { echoWolf: true } : {}),
+        })
         this.hit(victim, c, 1.9)
         if (max) {
           this.blast(victim, c, 62, 0.8)
@@ -1244,7 +1266,7 @@ export class Battle {
     }
     strike()
     if (round % 5 === 0 && this.item('G5')) this.later(0.08, strike)
-    if (b.mode === 'echo') this.later(0.13, strike)
+    if (b.mode === 'echo') this.later(0.13, () => strike(flank))
   }
   shield = 0
   attack() {

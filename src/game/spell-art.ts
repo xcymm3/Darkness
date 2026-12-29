@@ -1,7 +1,8 @@
 import { fireIcons } from './fire-icons.ts'
 import { iceIcons } from './ice-icons.ts'
 import { voltIcons } from './volt-icons.ts'
-import { poisonIcons, windIcons, shadowIcons } from './sigils.ts'
+import { poisonIcons, windIcons } from './sigils.ts'
+import { shadowSpells } from './shadow-icons.ts'
 export { spellIndex } from './spell-index.ts'
 
 // Three related cuts per tier. All marks are drawn on a transparent 64-unit
@@ -230,36 +231,5 @@ const wind = [
     star(14, 11, 0.77),
 ]
 
-const purple = '#cda2ff',
-  blood = '#ff405d'
-const blade =
-  p('M0 -29L5 -16L3 11L12 8L6 15L2 15V24H-2V15L-6 15L-12 8L-3 11L-5 -16Z', purple) +
-  p('M0 -29V8L-4 -16Z', ivory) +
-  star(0, 12, 0.6, blood)
-const shadow = [
-  shadowIcons[0],
-  shadowIcons[1],
-  p('M53 3Q12 14 22 42Q30 59 61 40Q44 69 16 54C-5 41 1 4 53 3Z', purple) +
-    p('M25 31L39 35L32 40ZM57 24L42 34L51 35Z', blood) +
-    star(41, 17, 0.87),
-  shadowIcons[3],
-  shadowIcons[4],
-  p('M5 32L20 9L13 36L1 51ZM17 39L35 4L31 28L12 57ZM31 41L53 9L46 36L26 62Z', blood) +
-    p('M6 11L26 18L36 12L60 27L48 33L31 51L37 35L48 27L31 25Z', ink, purple) +
-    p('M32 16L45 23L33 23Z', ivory),
-  shadowIcons[5],
-  shadowIcons[6],
-  p('M6 52L21 32L14 33L29 18L20 20L45 4L58 6L60 21L47 32L46 22L31 46L24 45L18 53Z', purple) +
-    p('M4 61L41 23L32 38ZM23 32L36 18L45 17Z', ink) +
-    p('M45 8L53 13L44 17Z', blood) +
-    star(48, 46, 0.9),
-  shadowIcons[7],
-  shadowIcons[8],
-  shape(blade, 32, 33, 1.06, -42) +
-    shape(blade, 32, 33, 1.06, 42) +
-    p('M32 16L39 32L32 48L25 32Z', ink, blood) +
-    star(32, 32, 0.95),
-]
-
-const marks = [...fire, ...ice, ...volt, ...poison, ...wind, ...shadow]
+const marks = [...fire, ...ice, ...volt, ...poison, ...wind, ...shadowSpells]
 export const spellArt = (index: number) => marks[index]!

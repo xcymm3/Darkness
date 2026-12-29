@@ -181,6 +181,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         '荆棘牢笼',
         '猩红月轮',
         '黑潮',
+        '狼牙连击',
         '战斗总览',
         'omen-frame',
         'essence-',
