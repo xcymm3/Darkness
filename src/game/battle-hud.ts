@@ -1,3 +1,4 @@
+import { traitGems } from './trait-marks.ts'
 import { MAX_HP, type Battle } from './battle.ts'
 import { btn } from './icons.ts'
 import { cardMark, marks, starCoin } from './eclipse-art.ts'
@@ -29,7 +30,7 @@ export function battleField(b: Battle, west: boolean) {
   const slots = b.builds.map((build) => {
     const g = build?.g
     if (!g) return `<div class="empty-slot" data-id="0" aria-label="空槽">${rim}</div>`
-    return `<div class="q${g.quality}" data-id="${g.id}" aria-label="${skill(g)}">${rim}${cardMark(g.t)}<b></b></div>`
+    return `<div class="q${g.quality}" data-id="${g.id}" aria-label="${skill(g)}">${rim}${cardMark(g.t)}${traitGems(g)}<b></b></div>`
   }).join('')
   return `<section class="field${b.boss ? ' boss-fight' : ''}" id="world">
     <canvas id="stage"></canvas>

@@ -127,15 +127,8 @@
   padding: 0 .12em;
   background: var(--ink);
 }
-.station .vault .socket b { right: 5%; bottom: 6% }
+.station .vault .socket b { left: 4%; right: auto; bottom: 4% }
 .station .vault .socket u { color: var(--bone); padding: .2em }
-.station .vault .socket .trait-gems {
-  left: 8%;
-  bottom: 12%;
-  flex-direction: row;
-  gap: .2em;
-}
-.station .vault .trait-gems i { width: max(4px, .34em) }
 .station .vault .socket em { top: 4%; right: 4%; font-size: .8em }
 .station .vault .socket.drop-here {
   --glow: var(--bone);
@@ -145,7 +138,7 @@
   .station .vault .socket:not(.vacant):hover .insignia { transform: scale(1.07) }
 }
 
-/* 法阵中的元素名始终留在圆外，词条菱形与等级分别占据两角。 */
+/* 法阵中的元素名始终留在圆外，词条图标与等级分别占据两角。 */
 .station .vault .team {
   grid-area: party;
   grid-template: 20% minmax(0, 1fr) / 1fr;
@@ -191,7 +184,6 @@
   white-space: nowrap;
 }
 .station .vault .team .socket .insignia { height: 72%; width: 74% }
-.station .vault .team .socket .trait-gems { bottom: calc(var(--caption) + 9%) }
 .station .vault .team .socket b { bottom: calc(1.88em + 6%) }
 
 .station .vault .forgebox {
@@ -313,8 +305,7 @@
   .station .vault .forgebox:not(.waiting) .offering strong { font-size: 10px; line-height: 1.02 }
   .station .vault .offering small { font-size: 9px; line-height: 1 }
   .station .vault .team .skill-name { font-size: 1em; letter-spacing: 0 }
-  .station .vault .socket b { right: 1%; bottom: 1% }
-  .station .vault .socket .trait-gems { left: 5%; bottom: 6% }
+  .station .vault .socket b { left: 0; bottom: 1% }
 }
 @container (max-width: 270px) {
   .station .vault .pack .trim strong::before { display: none }

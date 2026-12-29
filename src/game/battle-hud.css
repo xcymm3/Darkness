@@ -192,9 +192,11 @@
   box-shadow:0 0 .24em var(--lit);
   top:4.6%;
 }
+.field .slotsHud .trait-gems {right:0;bottom:0}
+.field .slotsHud .trait-mark {width:clamp(8px,1.43cqw,22px);height:auto}
 .field .slotsHud b:not(:empty) {
   position:absolute;
-  bottom:1.8%;right:0;
+  bottom:1.8%;left:0;
   padding:.03em .19em;
   min-width:1.75em;
   border-radius: 1em;

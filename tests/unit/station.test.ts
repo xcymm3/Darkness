@@ -186,7 +186,7 @@ test('堆叠领奖按品质从低到高绘制，保留原始奖励顺序、落�
   assert.deepEqual(s, snapshot)
 })
 
-test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出战和吞噬主体都显示宝石', () => {
+test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出战和吞噬主体都显示对应图标', () => {
   const s = start(97)
   const g = make(s, 0, { quality: 0 })
   g.l = 2
@@ -202,9 +202,9 @@ test('普通外框仍能看见独立的蓝紫双词条，地面、仓库、出�
   panel.bench = [0, g.id, 0]
   const screen = panel.prep(s)
   const facets = traitGems(g)
-  assert.match(facets, /class="q1".*class="q2"/)
+  assert.match(facets, /class="trait-mark q1" data-trait="6".*class="trait-mark q2" data-trait="10"/)
   assert.equal(screen.split(facets).length - 1, 4)
-  assert.equal(screen.match(/词条 稀有、史诗/g)?.length, 4)
+  assert.equal(screen.match(/词条 稀有 满血时自身伤害 \+40%、史诗 自身攻击 ×2.8，攻速减半/g)?.length, 4)
   assert.match(screen, /class="socket q0[^>]+data-zone="bench" data-index="1"/)
 })
 

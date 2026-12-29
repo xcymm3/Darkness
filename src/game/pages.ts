@@ -1,3 +1,4 @@
+import { traitMark } from './trait-marks.ts'
 import { aspect, branch, modeText, patternText, traitText } from './growth.ts'
 import { compareEvolution } from './evolution.ts'
 import { fullscreenButton } from './viewport.ts'
@@ -37,7 +38,7 @@ export const title = (name: string, back = 'home', side = '') =>
 export const stats = (g: Gem) =>
   `攻击 ${g.stats[0]} · 间隔 ${g.stats[1].toFixed(2)}s · 暴击 ${g.stats[2]}% · 暴伤 ${g.stats[3]}%`
 function traitLine(a: Trait) {
-  return `<span class="trait q${a.q}">${rarities[a.q]} · ${traitText(a)}</span>`
+  return `<span class="trait q${a.q}">${traitMark(a)}${rarities[a.q]} · ${traitText(a)}</span>`
 }
 export const terms = (g: Gem) => g.aff.map(traitLine).join('<br>')
 export function description(g: Gem, fallback: string) {

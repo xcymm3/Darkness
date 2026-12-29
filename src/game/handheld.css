@@ -41,10 +41,6 @@
     font-size: clamp(9px, 1.22dvmax, 13px);
     padding-bottom: 1px;
   }
-  .station .team .socket .trait-gems {
-    bottom: 1.26em;
-    flex-direction: column;
-  }
   .station .team .socket b {
     bottom: 1.4em;
   }

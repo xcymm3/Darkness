@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { attachInspect } from '../../src/game/inspect.ts'
-import { start } from '../../src/game/state.ts'
+import { attachInspect, facts } from '../../src/game/inspect.ts'
+import { build, make, start } from '../../src/game/state.ts'
+import { syncForm, traitPool, traitText } from '../../src/game/growth.ts'
+import { traitGems, traitMark } from '../../src/game/trait-marks.ts'
+import { battleField } from '../../src/game/battle-hud.ts'
+import { Battle } from '../../src/game/battle.ts'
 import { HOLD_MS } from '../../src/game/viewport.ts'
 
 // Isolated listeners and a manual clock. No browser or device input.
@@ -117,4 +121,47 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
       else Reflect.deleteProperty(globalThis, key)
     }
   }
+})
+
+test('同一词条在卡片与角标复用图案，颜色和文字均按词条自身品质显示', () => {
+  const s = start(643)
+  const g = make(s, 1, { quality: 3 })
+  s.bag[0] = g
+  const shapes = new Set<string>()
+  for (const [q, kinds] of traitPool.entries()) {
+    for (const kind of kinds) {
+      const a = { kind, q, bind: kind === 4 ? -2 : -1 }
+      g.aff = [a]
+      const mark = traitMark(a)
+      const path = mark.match(/ d="([^"]+)"/)?.[1]
+      assert.ok(path && path.startsWith('M'))
+      shapes.add(path)
+      assert.ok(traitGems(g).includes(mark))
+      const html = facts(s, { id: String(g.id), zone: 'bag' })
+      assert.ok(html.includes('read-gem q3'))
+      assert.ok(html.includes(`read-trait q${q}`) && html.includes(mark))
+      assert.ok(html.replace(/<[^>]+>/g, '').includes(traitText(a)))
+    }
+  }
+  assert.equal(shapes.size, traitPool.flat().length)
+})
+
+test('出战卡片列出基础值与实战值，双词条各自一行，查看不修改阵容', () => {
+  const s = start(88)
+  const g = make(s, 2, { quality: 2 })
+  g.aff = [{ kind: 10, q: 2, bind: -1 }, { kind: 11, q: 2, bind: -1 }]
+  g.l = 2
+  g.evolution = 1
+  syncForm(g)
+  s.slots[0] = g
+  const before = structuredClone(s)
+  const actual = build(s, g)
+  const html = facts(s, { id: String(g.id), zone: 'slots' })
+  assert.equal(html.match(/class="read-trait /g)?.length, 2)
+  assert.ok(html.indexOf('data-trait="10"') < html.indexOf('data-trait="11"'))
+  assert.ok(html.includes('基础') && html.includes('实战'))
+  assert.ok(html.includes(actual.interval.toFixed(2) + 's'))
+  assert.ok(html.includes('100%') && html.includes('左键卸下'))
+  assert.deepEqual(s, before)
+  assert.ok(battleField(new Battle(s), false).includes(traitGems(g)))
 })

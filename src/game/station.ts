@@ -2,7 +2,8 @@ import { marquee, pull, back, downArrow, starCoin, crest, cardMark } from './ecl
 import { inkGear } from './ink-gear.ts'
 import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
-import { costFor, growth, lossXP, yieldXP, progress } from './growth.ts'
+import { traitGems } from './trait-marks.ts'
+import { costFor, traitText, growth, lossXP, yieldXP, progress } from './growth.ts'
 import { gearStatus } from './gear-status.ts'
 import {
   elements,
@@ -26,6 +27,8 @@ import { materials, qualityOf } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
 import { btn, gem } from './icons.ts'
+
+export { traitGems }
 
 export type Station = {
   lesson?: Lesson | null
@@ -159,13 +162,8 @@ export function landingSpot(id: number) {
     tilt: ((id * 23) % 33) - 16,
   }
 }
-export function traitGems(g: Gem) {
-  const facets = g.aff.map((a) => `<i class="q${a.q}"></i>`).join('')
-  return `<span class="trait-gems" aria-hidden="true">${facets}</span>`
-}
-
 function gemName(g: Gem) {
-  return rarities[qualityOf(g)] + ' ' + label(g) + '，词条 ' + g.aff.map((a) => rarities[a.q]).join('、')
+  return rarities[qualityOf(g)] + ' ' + label(g) + '，词条 ' + g.aff.map((a) => rarities[a.q] + ' ' + traitText(a)).join('、')
 }
 
 function prizes(s: Run, u: Station, reveal: boolean) {

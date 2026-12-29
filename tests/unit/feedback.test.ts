@@ -87,7 +87,10 @@ test('地面可重叠且与顺序无关，元素和装备都提供悬浮信息',
   assert.deepEqual(landingSpot(s.tray[41]!.id), spot)
   assert.doesNotMatch(html, /详情|领奖槽|data-do="prizes/)
   for (const g of s.tray) assert.match(facts(s, { prize: String(g.id) }), /暴击/)
-  for (const [id, o] of Object.entries(gears)) assert.ok(facts(s, { gear: id }).includes(o.desc))
+  for (const [id, o] of Object.entries(gears)) {
+    const text = facts(s, { gear: id }).replace(/<[^>]+>/g, '')
+    assert.ok(text.includes(o.desc))
+  }
 })
 test('悬停提示显示新售价与已购黄金王冠的实际收益和卖价', () => {
   const s = start(24)

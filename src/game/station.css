@@ -298,7 +298,7 @@
 .flight b {
   position: absolute;
   bottom: -2px;
-  right: 0;
+  left: 0;
   background: #071519;
   color: var(--glow);
   font-size: 0.8em;
@@ -375,39 +375,6 @@
   color: #ffcf86;
   text-shadow: 0 0 0.3em #ff5b00;
   pointer-events: none;
-}
-/* The frame belongs to the element. Each facet retains its own independent quality. */
-.trait-gems {
-  position: absolute;
-  display: flex;
-  gap: .28em;
-  bottom: .15em;
-  left: .25em;
-  pointer-events: none;
-}
-.trait-gems i {
-  width: max(5px, .44em);
-  aspect-ratio: 1;
-  rotate: 45deg;
-  background: linear-gradient(120deg, #ffffffbf, transparent 52%), var(--glow);
-  box-shadow: 0 0 0 1px #060811, 0 0 .23em var(--lit);
-}
-.prize .trait-gems {
-  left: 50%;
-  bottom: -1px;
-  translate: -50% 0;
-}
-.trait-gems .q2 {
-  background-color: #ca6bff;
-  box-shadow: 0 0 0 1px #210c46, 0 0 .45em .12em #ae34f5;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .trait-gems .q2 {
-    animation: amethyst 2.5s ease-in-out infinite;
-  }
-}
-@keyframes amethyst {
-  50% { filter: brightness(1.5); }
 }
 .flight .skill-name, .ghost .skill-name {
   display: none;

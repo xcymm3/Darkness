@@ -1,0 +1,291 @@
+/* Same shapes on the inventory, evolution choices, tutorial and detailed card.
+   The frame still represents the spell. Only the small cuts use trait colours. */
+.trait-mark {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -.15em;
+  color: var(--glow);
+  pointer-events: none;
+  flex: none;
+}
+.trait > .trait-mark { margin-right: .3em }
+.trait-gems {
+  position: absolute;
+  bottom: 1%;
+  right: 1%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  background: #0c0b15;
+  border-radius: .18em;
+  pointer-events: none;
+  padding: 1px;
+  box-shadow: 0 0 0 1px #080711;
+}
+.station button .trait-gems svg.trait-mark,
+.flight .trait-gems svg.trait-mark,
+.ghost .trait-gems svg.trait-mark {
+  position: static;
+  width: clamp(9px, min(1.42dvmax, 2.35dvmin), 24px);
+  height: auto;
+  aspect-ratio: 1;
+  background: none;
+  border-radius: 0;
+  color: var(--glow);
+}
+.station .team .socket .trait-gems {
+  bottom: calc(var(--caption) + 4%);
+  right: 3%;
+}
+.station .prize .trait-gems { bottom: -2px; right: -2px }
+.station button.prize .trait-gems svg.trait-mark {
+  width: clamp(9px, 1.8dvmin, 18px);
+}
+.station .socket[data-inspecting]::before {
+  filter: brightness(1.65);
+  background: #fff6d7;
+}
+.station .socket[data-inspecting] {
+  background: radial-gradient(ellipse, var(--lit), transparent 76%);
+}
+.station .offer[data-inspecting] .gear-art,
+.station .gear-cell .gear-art[data-inspecting] { filter: drop-shadow(0 0 .45em #ffcf81ac) }
+
+.garden .inspect {
+  --paper: #f7ebcf;
+  --dim: #b3bfbe;
+  --rule: #716a65;
+  --accent: #efd099;
+  position: fixed;
+  z-index: 1000;
+  width: min(21.2em, 46dvmax);
+  max-height: calc(100dvmin - 12px);
+  background: url('./ink-notice.svg') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 .4em .76em #030109da);
+  color: var(--paper);
+  pointer-events: none;
+  padding: .96em 1.18em .9em;
+  text-align: left;
+  font: 500 clamp(16px, 2.43dvmin, 24px) / 1.24 var(--display);
+  letter-spacing: .032em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+}
+.inspect[data-side="left"]::after,
+.inspect[data-side="right"]::after {
+  content: '';
+  position: absolute;
+  top: var(--aim);
+  width: .66em;
+  height: 1.15em;
+  translate: 0 -50%;
+  background: #ded0af;
+  clip-path: polygon(0 0,100% 50%,0 100%,20% 50%);
+}
+.inspect[data-side="left"]::after { right: -.38em }
+.inspect[data-side="right"]::after { left: -.38em; scale: -1 1 }
+.inspect .read-card { position: relative; display: grid; gap: .48em }
+.inspect .read-gem { --accent: var(--glow) }
+.inspect p { margin: 0 }
+.inspect .read-heading {
+  display: flex;
+  align-items: center;
+  gap: .84em;
+  padding: 0 2em .54em .08em;
+  position: relative;
+}
+.read-heading::after, .read-growth::before, .read-gear .gear-status::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #bdb39c;
+  clip-path: polygon(0 52%,7% 16%,22% 40%,44% 15%,55% 36%,67% 24%,94% 36%,100% 50%,95% 80%,77% 65%,64% 84%,33% 60%,22% 78%,5% 71%);
+}
+.read-seal {
+  position: relative;
+  width: 3.4em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent);
+  border: 1px solid currentColor;
+  border-radius: 48% 52% 50% 47%;
+  background: #0c0b15;
+}
+.read-seal::before {
+  content: '';
+  position: absolute;
+  inset: -.15em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  clip-path: polygon(0 0,85% 0,10% 100%,100% 20%,100% 100%,0 100%);
+  opacity: .65;
+}
+.read-seal::after {
+  content: '';
+  position: absolute;
+  inset: 0 -.36em;
+  background: currentColor;
+  clip-path: polygon(0 50%,8% 46%,10% 38%,12% 46%,18% 50%,12% 53%,10% 62%,8% 53%,0 50%,82% 50%,88% 46%,90% 38%,92% 46%,100% 50%,92% 53%,90% 62%,88% 53%,82% 50%);
+}
+.read-seal :is(.insignia, .gear-art) { width: 77%; height: 77% }
+.read-seal .gear-art:has(.gear-ink) { background: none }
+.read-seal .gear-art > .gear-ink { display: block; width: 100%; height: 100% }
+.read-heading strong {
+  display: flex;
+  align-items: baseline;
+  gap: .48em;
+  line-height: 1.15;
+  font-size: 1.5em;
+  font-weight: 700;
+  letter-spacing: .055em;
+  color: var(--paper);
+}
+.read-heading strong small {
+  font: bold .59em Georgia, serif;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+.read-meta { margin-top: .15em; color: var(--accent); letter-spacing: .08em }
+.read-ribbon {
+  position: absolute;
+  top: -.8em;
+  right: .12em;
+  width: 1.82em;
+  color: var(--accent);
+}
+.read-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -.14em;
+}
+.inspect .read-effect { color: #eee6d9; line-height: 1.46 }
+.inspect .read-effect b { color: var(--accent); white-space: nowrap }
+.inspect .read-effect, .read-trait p, .read-gear .gear-status {
+  font-family: 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif;
+  font-size: .86em;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+.read-gear .read-effect span { display: inline-block; max-width: 100% }
+.read-gear .read-effect p + p { margin-top: .22em }
+.read-gear .read-effect { padding: .1em 0 }
+.read-gear .read-effect b { color: #ffda8d }
+
+.read-stats {
+  background: #0d0d17;
+  display: grid;
+  align-items: center;
+  text-align: center;
+  grid-template-columns: 2.35em repeat(4, 1fr);
+  gap: .21em 0;
+  padding: .42em .16em;
+  clip-path: polygon(0 5%,18% 0,57% 3%,100% 0,99.7% 95%,80% 100%,21% 97%,0 100%);
+}
+.read-stats span {
+  color: var(--dim);
+  font-size: .88em;
+}
+.read-stats b { font-size: 1.06em; font-weight: 600; letter-spacing: .025em }
+.read-stats .read-icon { color: #dccba9; margin-right: .24em }
+.read-stats .read-live { color: #96e0c9 }
+.read-passives { display: grid; gap: .4em }
+.read-trait, .read-odds {
+  display: flex;
+  align-items: center;
+  gap: .42em;
+  color: var(--glow);
+}
+.read-trait .trait-mark { width: 1.2em; height: 1.2em }
+.read-trait > span, .read-odds > span {
+  flex: none;
+  font-size: .86em;
+  line-height: 1.08;
+  padding: .02em .48em .02em 0;
+  border-right: 1px solid var(--rule);
+}
+.read-trait p { color: #f1ebdf; line-height: 1.35 }
+.read-trait p b { color: var(--glow); white-space: nowrap }
+.read-odds b { margin-left: auto; font: bold .91em Georgia, serif }
+.read-growth, .read-coins, .read-input, .read-growth span {
+  display: flex;
+  align-items: center;
+  gap: .3em;
+}
+.read-growth {
+  position: relative;
+  justify-content: space-between;
+  padding-top: .56em;
+  color: var(--dim);
+  font-size: .91em;
+}
+.read-growth::before, .read-gear .gear-status::before { inset: 0 0 auto }
+.read-growth .read-icon { color: #d6b885 }
+.read-input { color: #d5c9b3; justify-content: center; font-size: .9em }
+.read-input .read-icon:not(:first-child), .read-input span { margin-left: .9em }
+.read-input .read-icon { color: #f3debb; height: 1.18em; width: 1.18em }
+.read-gear .gear-status { position: relative; padding-top: .62em; color: #e2dfd6; line-height: 1.35 }
+.read-gear .gear-status b { display: block; font: 600 1.18em var(--display); margin-bottom: .18em; letter-spacing: .08em }
+.read-gear .gear-status b::before { content: '✦'; margin-right: .28em; font-size: .88em }
+.read-coins {
+  padding: .35em .46em;
+  background: #0e0d16;
+  color: #ffd393;
+}
+.read-coins .insignia { width: 1.36em; height: 1.36em }
+.garden .inspect.pinned {
+  z-index: 1600;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+}
+.inspect.pinned[data-scroll] {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.inspect.pinned .mouse-only { display: none }
+@media (hover: none) {
+  .inspect .mouse-only { display: none }
+}
+.gem-commands { display: flex; gap: .72em; margin-top: .58em }
+.garden .inspect .gem-commands button {
+  flex: 1;
+  min-height: 40px;
+  padding: .3em;
+  font-size: 1.05em;
+}
+@media (max-height: 520px), (max-width: 520px) {
+  .garden .inspect {
+    font-size: clamp(14px, 4.23dvmin, 17px);
+    width: min(21.1em, 47dvmax);
+    padding: .76em 1.04em;
+  }
+  .read-ribbon { top: -.65em }
+  .inspect .read-card { gap: .35em }
+  .inspect .read-heading { padding-bottom: .36em }
+  .read-seal { width: 2.9em }
+  .read-stats { padding: .26em .16em; row-gap: .1em }
+  .read-passives { gap: .24em }
+  .read-trait { gap: .31em }
+}
+@media (max-height: 345px), (max-width: 345px) {
+  .garden .inspect { padding-block: .64em }
+  .read-ribbon { top: -.55em }
+  .read-trait { gap: .26em }
+  .read-trait p { font-size: .85em }
+  .inspect .read-card { gap: .26em }
+  .inspect .gem-commands { margin-top: .28em }
+}
+
+@media (max-width: 710px) and (max-height: 710px) {
+  .garden .inspect:has(.read-gem) { width: min(21.1em, 50dvmax); padding-inline: .9em }
+  .read-trait { gap: .26em }
+}
+.garden .inspect:has(.read-deck) { width: min(16em, 40dvmax) }

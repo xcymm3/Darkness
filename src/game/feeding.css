@@ -113,31 +113,3 @@ dialog .feed-panel p {
     font-size: 0.82em;
   }
 }
-
-.garden .inspect.pinned {
-  z-index: 1600;
-  pointer-events: auto;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-x pan-y;
-  -webkit-touch-callout: none;
-  padding: 0.85em 1em;
-  line-height: 1.33;
-}
-.inspect.pinned .mouse-only {
-  display: none;
-}
-.gem-commands {
-  display: flex;
-  gap: 0.6em;
-  margin-top: 0.65em;
-  padding-top: 0.6em;
-  border-top: 1px solid #af956a70;
-}
-.garden .inspect .gem-commands button {
-  flex: 1;
-  min-height: 40px;
-  padding: 0.45em 0.35em;
-  font-size: 1em;
-  letter-spacing: 0.06em;
-}
