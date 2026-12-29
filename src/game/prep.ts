@@ -1,6 +1,8 @@
+import { talentStats } from './talents.ts'
 import { growth, imprintExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
 import {
   trait,
+  start,
   boosts,
   find,
   gears,
@@ -56,7 +58,7 @@ export function sell(s: Run, i: number) {
   s.owned.splice(i, 1)
 }
 export const spinCost = (s: Run) =>
-  rules.firstCost + rules.costStep * s.spins - (has(s, 'E9') && s.spins >= 2 ? 5 : 0)
+  rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount) - (has(s, 'E9') && s.spins >= 2 ? 5 : 0)
 export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : spinCost(s))
 export const refreshFee = (s: Run) => (has(s, 'E6') && !s.refresh ? 0 : 10 + 5 * s.refresh)
 const shelves = [
@@ -168,13 +170,22 @@ export function exchange(s: Run, offer: ExchangeOffer, slot: number) {
   draft.owned.splice(slot, 0, draft.owned.pop()!)
   Object.assign(s, draft)
 }
+// The opening draft is a single saved choice, never repeated on resume.
+export function openRun(...args: Parameters<typeof start>) {
+  const s = start(...args)
+  if (talentStats(s).draft) offer(s)
+  return s
+}
+
 // Odd waves offer a draft, even waves enter the same preparation without a draft.
 export function offer(s: Run) {
-  if (s.done % 2 === 0) return beginPrep(s)
+  const bonus = talentStats(s)
+  if (s.done === 0 && !bonus.draft) return
+  if (s.done && s.done % 2 === 0) return beginPrep(s)
   const pools = [[], []] as [string[], string[]]
   for (const [id, card] of Object.entries(boosts)) if (!has(s, id)) pools[card.gold ? 1 : 0].push(id)
   s.options = seq(3).map(() => {
-    const tier = rand(s, 'cards') < rules.goldChance ? 1 : 0
+    const tier = rand(s, 'cards') < rules.goldChance + bonus.gold ? 1 : 0
     const pool = pools[tier].length ? pools[tier] : pools[1 - tier]!
     check(pool.length, '强化池不足')
     return pool.splice(rand(s, 'cards', pool.length), 1)[0]!
@@ -197,7 +208,7 @@ export function beginPrep(s: Run) {
   s.board = []
   s.rounds = []
   s.note = ''
-  refill(s, false)
+  if (s.done) refill(s, false)
 }
 export const lines = [
   [0, 1, 2],
@@ -231,6 +242,8 @@ export function reelWeights(s: Run) {
 }
 function drawSymbol(s: Run, weights = reelWeights(s)) {
   const total = weights.reduce((a, b) => a + b)
+  const wild = talentStats(s).wild
+  if (wild && rand(s, 'board') < wild) return WILD
   if (has(s, 'W1') && rand(s, 'board', 40) === 0) return WILD
   let r = rand(s, 'board', total)
   const index = weights.findIndex((weight) => (r -= weight) < 0)
@@ -263,7 +276,7 @@ export function nudgePreview(s: Run, column: number) {
   const board = shiftColumn(s.board, column, -1)
   const faces = seq(elements.length)
   if (has(s, 'W5')) faces.push(WILD + 1, WILD + 2)
-  if (has(s, 'W1') || has(s, 'W8')) faces.push(WILD)
+  if (has(s, 'W1') || has(s, 'W8') || talentStats(s).wild) faces.push(WILD)
   const outcomes: number[][][] = []
   for (const face of faces) {
     const next = shiftColumn(s.board, column, face)
@@ -467,7 +480,7 @@ export function evolve(s: Run, index: number) {
   if (pending.choices.length === 3) {
     check(g.evolution >= 0 && pending.level === learnedLevel(g) + 1)
   } else {
-    check(g.evolution === -1 && g.aff.length === 1)
+    check(g.evolution === -1 && learnedLevel(g) === 1)
     g.evolution = index
     syncForm(g)
   }
@@ -476,7 +489,7 @@ export function evolve(s: Run, index: number) {
 }
 export function equip(s: Run, id: number, slot: number) {
   const e = find(s, id)
-  check(e && !s.tray.includes(e) && s.phase === 'prep' && !s.evolution && slot >= 0 && slot < 3)
+  check(e && !s.tray.includes(e) && s.phase === 'prep' && !s.evolution && Number.isInteger(slot) && slot >= 0 && slot < s.slots.length)
   const src = s.slots.includes(e) ? s.slots : s.bag
   check(src === s.bag || (s.slots[slot] && s.slots[slot] !== e))
   src[src.indexOf(e)] = s.slots[slot] ?? null

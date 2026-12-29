@@ -1,3 +1,4 @@
+import { rarityWeights } from './talents.ts'
 import { progress, yieldXP, qualityRates, schools, traitText } from './growth.ts'
 import { moved, HOLD_MS, viewport } from './viewport.ts'
 import { combatPreview } from './practice-stats.ts'
@@ -159,10 +160,11 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
   }
   if (data.type !== undefined) {
     const t = Number(data.type)
+    const rates = s ? rarityWeights(s, false) : qualityRates
     const variants = schools[t]
     const details = variants
       ? variants.map(({ base }, i) =>
-          `<div class="read-odds q${i}">${glyph('spark')}<span>${rarities[i]}</span>${base.name}<b>${qualityRates[i]}%</b></div>`
+          `<div class="read-odds q${i}">${glyph('spark')}<span>${rarities[i]}</span>${base.name}<b>${rates[i]}%</b></div>`
         ).join('')
       : `<p class="read-effect">${descriptions[t]}</p>`
     return `<div class="read-card read-deck">${heading(icon(t), reelNames[t]! + (variants ? '系' : ''), variants ? '中奖形态' : '特殊牌面')}${details}</div>`

@@ -32,7 +32,7 @@ export function feedPanel(s: Run) {
   const lossNote = loss ? ` · 损耗 ${loss} 经验` : ''
   const choices = Math.max(0, result.l - Math.max(2, base.l))
   const upgrades = [
-    base.l < 2 && result.l >= 2 ? 'Lv.2 选择进化方向与第二条词条。' : '',
+    base.l < 2 && result.l >= 2 ? 'Lv.2 选择进化方向并新增一条词条。' : '',
     choices ? '保留进化方向，新增 ' + choices + ' 次词条三选一。' : '',
   ].join('')
   const list = parts

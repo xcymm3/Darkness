@@ -1,3 +1,4 @@
+import { rarityWeights } from './talents.ts'
 import { marquee, pull, back, downArrow, starCoin, crest, cardMark } from './eclipse-art.ts'
 import { inkGear } from './ink-gear.ts'
 import { waveTitle } from './waves.ts'
@@ -121,7 +122,7 @@ export function boostProgress(s: Run) {
     !s.spins ? '首抽必中' : '',
     has(s, 'E5') ? '净消费 ' + s.netSpent + '/' + GOLD_REWARD_COST : '',
     has(s, 'E10') && !s.firstPurchase ? '首购返 20%' : '',
-    '稀有及以上 13%',
+    '稀有及以上 ' + (100 - rarityWeights(s, false)[0]!) + '%',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -350,7 +351,7 @@ function vault(s: Run, u: Station) {
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="team parchment"><div class="trim"><span>出战</span><span>元素</span></div>
- <div class="sockets">${s.slots.map((g, i) => tile(s, u, 'slots', i, g)).join('')}</div></div>
+ <div class="sockets${s.slots.length > 3 ? ' expanded' : ''}">${s.slots.map((g, i) => tile(s, u, 'slots', i, g)).join('')}</div></div>
  ${altar(s, u)}</section>`
 }
 export function station(s: Run, u: Station, reveal = false) {

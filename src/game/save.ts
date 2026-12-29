@@ -1,3 +1,4 @@
+import { validTree, talentStats } from './talents.ts'
 import { reconcileFeed } from './feeding.ts'
 import { aspect, costFor, growth, imprintExclusions, learnedLevel, rolledTrait, traitPool, validImprints, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
@@ -191,7 +192,12 @@ function validGrowth(g: Gem, milestone: number) {
 }
 
 function validateElements(s: Run) {
-  const opening = s.phase === 'prep' && s.done === 0 && s.total === 0 && s.gold === rules.firstCost
+  const bonus = talentStats(s)
+  const opening = s.done === 0 && s.total === 0 && (
+    (s.phase === 'prep' && (s.gold === rules.firstCost + bonus.opening ||
+      (bonus.draft && s.cards.includes('E7') && s.gold === rules.firstCost + bonus.opening + 20))) ||
+    (bonus.draft && s.phase === 'choose' && s.gold === rules.firstCost + bonus.opening && !s.cards.length)
+  )
   if (!Number.isSafeInteger(s.serial) || s.serial < 0 || s.serial === Number.MAX_SAFE_INTEGER)
     throw Error('元素编号异常，原数据已保留。')
   const seen = new Set<number>()
@@ -220,6 +226,7 @@ function validateElements(s: Run) {
     const milestone = pending?.id === g.id ? pending.level ?? 2 : 0
     if (s.elementVersion < 6) migrateTraits(g, milestone ? pending!.choices : [], s.elementVersion)
     migrateGrowth(g, s.elementVersion, !!milestone)
+    if (g.bonusTrait !== undefined && (g.bonusTrait !== true || !bonus.pair)) throw Error('额外词条记录异常')
     if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
   }
@@ -238,6 +245,7 @@ export function validate(p: Profile) {
     p.rev < 0 ||
     !Array.isArray(p.reports) ||
     !p.grants ||
+    (p.talents !== undefined && !validTree(p.talents)) ||
     !Number.isSafeInteger(p.crystal)
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
@@ -267,7 +275,8 @@ export function validate(p: Profile) {
       !Array.isArray(s.bag) ||
       s.bag.length !== rules.capacity ||
       !Array.isArray(s.slots) ||
-      s.slots.length !== 3 ||
+      (s.talents !== undefined && (s.mode !== 'campaign' || !validTree(s.talents))) ||
+      s.slots.length !== talentStats(s).slots ||
       !Array.isArray(s.cards) ||
       !Array.isArray(s.owned) ||
       !Array.isArray(s.waves) ||

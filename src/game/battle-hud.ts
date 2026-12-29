@@ -1,5 +1,5 @@
 import { traitGems } from './trait-marks.ts'
-import { MAX_HP, type Battle } from './battle.ts'
+import type { Battle } from './battle.ts'
 import { btn, gem } from './icons.ts'
 import { starCoin } from './coins.ts'
 import { waveLimit, skill } from './state.ts'
@@ -59,9 +59,9 @@ export function battleReadout(b: Battle, lesson: boolean) {
       ritual.gates.filter((gate) => gate.sealedAt !== undefined).length + '/' + ritual.gates.length
     : ''
   return {
-    health: Math.ceil(Math.max(0,b.hp)) + ' / ' + MAX_HP,
+    health: Math.ceil(Math.max(0, b.hp)) + ' / ' + b.maxHP,
     siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + Number(b.siphon.amount.toFixed(2)) : '',
-    life: Math.max(0, Math.min(100, (100 * b.hp) / MAX_HP)),
+    life: Math.max(0, Math.min(100, (100 * b.hp) / b.maxHP)),
     wave: boss ? b.bossName + ' ' + Math.ceil(percent) + '%' : (lesson ? '序章 ' : '第 ') + b.wave + ' / ' + waveLimit(b.run) + ' 波',
     timer: boss && lesson ? '击败首领' : clockText(boss ? b.time : Math.ceil(b.duration - b.time)),
     bank: String(b.run.gold),

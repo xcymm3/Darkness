@@ -1,3 +1,82 @@
+/* Garden navigation and the four arms of the star chart */
+.home .menu .garden-links {
+  display:grid; grid-template-columns:repeat(3,1fr); align-items:center;
+  width:min(42dvmax,79dvmin); margin-top:1.6dvmin; column-gap:1.4dvmin;
+}
+.home .menu .garden-links button { justify-self:center; font-size:clamp(13px,min(3.55dvmin,2.52dvmax),40px); min-height:8.1dvmin; padding:.12em; white-space:nowrap }
+.home .menu .garden-links button::before,.home .menu .garden-links button::after { display:none }
+.home .menu .garden-links [data-do=talents] { color:#b8e3d8 }
+.garden main:is(.talents,.awards) { background:radial-gradient(ellipse at 38% 34%,#153035,#0b0c15 68%); position:relative }
+.garden main:is(.talents,.awards)::before { content:none }
+.atlas-wrap {
+  position:relative; margin:auto; width:min(94dvmax,182dvmin); height:95dvmin;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:1.7dvmin;
+  color:#fff1d9; font:500 calc(var(--scale) * clamp(13px,2.55dvmin,27px))/1.24 var(--display);
+}
+.atlas-wrap :is(h1,h2,h3,p) {margin:0}
+.atlas-wrap header,.atlas-wrap footer {display:flex; align-items:center; justify-content:space-between; gap:1em}
+.atlas-wrap header { background:none; border:0; border-bottom:1px solid #6d8b8b73; padding:0 0 1.5dvmin; flex-wrap:nowrap }
+.atlas-wrap header h1 { font-size:5.35dvmin; line-height:1; letter-spacing:.13em }
+.atlas-wrap header b { color:#d5c2ff; display:flex; align-items:center; gap:.3em }
+.atlas-wrap button { padding:.23em .75em; min-height:clamp(32px,6.6dvmin,70px); background:#10191f; border:1px solid #496363; color:#f7ecd9 }
+.atlas-wrap footer { color:#abc3be; font-size:.92em }
+.atlas-wrap footer button { white-space:nowrap }
+.star-work { display:grid; grid-template-columns:46% 52%; gap:2%; min-height:0; align-items:center }
+.astral-tree { position:relative; margin:auto; width:min(100%,65dvmin); aspect-ratio:1 }
+.astral-disc { width:100%; height:100%; color:#619690; filter:drop-shadow(0 0 1.5dvmin #7ee8b868) }
+.sign-0 { --accent:#97ebe2 }
+.sign-1 { --accent:#ff767b }
+.sign-2 { --accent:#ffc88f }
+.sign-3 { --accent:#c5a5ff }
+.astral-tree .sign {
+  position:absolute; width:31%; height:26%; display:flex; flex-flow:column; align-items:center; justify-content:center;
+  border:none; clip-path:polygon(50% 0,95% 11%,100% 80%,50% 100%,0 84%,4% 12%);
+  box-shadow:none; background:#0b141b; gap:.12em; padding:0; color:var(--accent); font-size:clamp(12px,2.7dvmin,36px)
+}
+.astral-tree .sign-0 {top:0;left:34.5%}
+.astral-tree .sign-1 {bottom:0;left:34.5%}
+.astral-tree .sign-2 {top:37%;left:0}
+.astral-tree .sign-3 {top:37%;right:0}
+.astral-tree .sign .chronicle-icon { width:1.45em; height:1.45em; margin:0 }
+.astral-tree .sign.lit,.astral-tree .sign:focus-visible { background:var(--accent);color:#161620 }
+.star-card {
+  padding:2dvmin 3.2dvmin; background:radial-gradient(ellipse at 70% 0,#223236,#0b1118 76%);
+  box-shadow:inset 0 0 0 1px #719e924a; border-block:2px solid var(--accent);
+  text-align:center; display:flex; flex-direction:column; gap:1.4dvmin; align-items:center;
+  max-height:100%; overflow:auto; scrollbar-width:thin;
+}
+.star-card > * { flex:none }
+.star-card h2 { font-size:1.32em; color:var(--accent); letter-spacing:.08em }
+.star-card h3 { font-size:1.24em }
+.star-card p,.star-card small {font-size:.84em;color:#bed3d0}
+.star-card .leaf-rule { width:42%; height:1.95dvmin }
+.tier-steps { width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:1dvmin }
+.tier-steps button { border-radius:0; color:#809b9c; padding:0; min-width:0 }
+.tier-steps .lit { background:#134040; color:var(--accent) }
+.tier-steps .next { border-color:var(--accent); color:#fff6e2 }
+.tier-steps .picked,.star-card .starlight:enabled { color:#130f1b; border-color:var(--accent); background:var(--accent) }
+.star-card .starlight { width:80%; font-size:1.1em }
+.feat-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.4dvmin; overflow:auto; scrollbar-width:thin; text-align:left }
+.feat-list article {
+  display:flex; gap:.55em; align-items:center; position:relative; background:#0d141bf2;
+  padding:.55em .65em; color:#93a5a9; border-bottom:1px solid #405459; min-height:3.85em;
+}
+.feat-list .chronicle-icon { width:1.55em; height:1.55em; flex:none }
+.feat-list .won { background:linear-gradient(112deg,#183638,#161720); color:#89e1cb; border-color:currentColor }
+.feat-list h3 { font-size:1.1em; margin:0 0 .25em }
+.feat-list small { position:absolute; top:.5em; right:.7em; font-size:.72em }
+.feat-list span { font-size:.84em; color:#c0d0cc }
+dialog:has(.feat-list) .feat-list { grid-template-columns:1fr; max-height:56dvmin }
+dialog:has(.feat-list) h2 { margin:.12em 0 .65em }
+dialog:has(.feat-list) .cancel { margin:.75em auto 0 }
+@media (max-height:520px), (max-aspect-ratio: 3/2) {
+  .feat-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .star-card { gap:1.15dvmin; padding:1.5dvmin }
+  .astral-tree .sign .chronicle-icon { display:none }
+  .atlas-wrap footer {font-size:clamp(10px,2.6dvmin,14px)}
+  .star-card .leaf-rule { display:none }
+}
+
 /* Settings keep audio, accessibility and play controls in one spread. */
 dialog[open]:has(> .preferences) {
   width:min(94dvmax,156dvmin,1080px); max-height:94dvmin; text-align:center;
@@ -38,6 +117,15 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
   .chronicle .book-ranking .book-name { gap:.3em }
   .chronicle .book-ranking .book-percent { font-size:1em }
 }
+/* Four or more gem sockets use two rows. All remain valid drop targets. */
+.station .vault .team:has(.expanded) { grid-template-rows:15% 1fr }
+.station .vault .team .sockets.expanded { grid-template:repeat(2,minmax(0,1fr)) / repeat(3,minmax(0,1fr)); gap:1.4%; padding:0 }
+.station .vault .team .expanded .socket:is(.vacant,:not(.vacant)) { --caption:0px; border-radius:0; min-height:0; min-width:0 }
+.station .vault .team .expanded .socket .skill-name { display:none }
+.station .vault .team .expanded .socket b { bottom:2%; left:6% }
+.station .vault .team .expanded .socket .trait-gems { bottom:2%; right:2% }
+.station .vault .team .expanded .socket .trait-mark { width:min(3cqw,2.4cqh) }
+.field .slotsHud:has(> :nth-child(4)) > div { width:clamp(30px,5.75cqw,132px) }
 /* Driven by presentation time so Escape and background pauses also freeze the reveal. */
 .field.summoning::after {
   content:''; pointer-events:none; position:absolute; z-index:1; inset:0; opacity:var(--veil);

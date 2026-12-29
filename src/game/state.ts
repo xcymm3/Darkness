@@ -1,4 +1,5 @@
-import { aspect, calamityBonus, rolledTrait, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
+import { improvedRoll, talentStats, type Talents } from './talents.ts'
+import { aspect, calamityBonus, rolledTrait, imprintExclusions, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
 export { rarities } from './growth.ts'
 import config from '../catalog/garden.json' with { type: 'json' }
 import content from '../catalog/items.json' with { type: 'json' }
@@ -45,6 +46,7 @@ export type Gem = {
   quality: number
   xp: number
   evolution: number
+  bonusTrait?: true
   legacySkipped?: number // Already completed levels that did not award traits in older runs.
   legacyHalf?: true // Preserve an earned pre-migration 5% buff until the next full level.
   advanced?: boolean
@@ -139,6 +141,7 @@ export type Report = {
   at: number
 }
 export type Profile = {
+  talents?: Talents
   version: 2
   rev: number
   receipt: string
@@ -192,6 +195,7 @@ export type Payline = {
   coins: number
 }
 export type Run = {
+  talents?: Talents
   elementVersion: 2 | 3 | 4 | 5 | 6
   feeding?: { base: number; parts: number[] }
   evolution?: { id: number; level?: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
@@ -251,6 +255,7 @@ export function rand(s: Run, key: string, n = 100) {
             'quality',
             'elite',
             'thirdTrait',
+            'secondAff',
           ].indexOf(key),
       )
   if (!x) x = 12345
@@ -271,9 +276,12 @@ export function shuffle<T>(s: Run, key: string, list: T[]) {
   }
   return list
 }
-export function start(seed: number, id = String(seed), mode: Mode = 'classic', difficulty = 0): Run {
+export function start(seed: number, id = String(seed), mode: Mode = 'classic', difficulty = 0, tree?: Talents): Run {
   if (!validDifficulty(difficulty) || (mode !== 'campaign' && difficulty !== 0)) throw Error('难度无效')
+  const talents: Talents | undefined = mode === 'campaign' && tree?.some(Boolean) ? [...tree] : undefined
+  const bonus = talentStats(talents ? { talents } : {})
   return {
+    ...(talents ? { talents } : {}),
     mode,
     elementVersion: 6,
     difficulty,
@@ -284,10 +292,10 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
     phase: 'prep',
     done: 0,
     serial: 0,
-    slots: [null, null, null],
+    slots: Array(bonus.slots).fill(null),
     tray: [],
     bag: Array(rules.capacity).fill(null),
-    gold: rules.firstCost,
+    gold: rules.firstCost + bonus.opening,
     carry: 0,
     compassTenths: 0,
     cards: [],
@@ -449,7 +457,8 @@ export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
     throw Error('没有可选词条')
   let q, pool
   do {
-    q = traitRoll(rand(s, key))
+    const roll = rand(s, key)
+    q = s.talents?.[3] ? improvedRoll(s, roll, true) : traitRoll(roll)
     pool = traitPool[q]!.filter((k) => !exclude.includes(k))
   } while (!pool.length)
   const kind = pool[rand(s, key, pool.length)]!
@@ -458,7 +467,9 @@ export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
 export function make(s: Run, t: number, options: { route?: number; quality?: number } = {}): Gem {
   const quality =
     options.quality ??
-    (options.route === undefined ? qualityRoll(rand(s, 'quality')) : Number(options.route >= 0))
+    (options.route === undefined
+      ? s.talents?.[0] ? improvedRoll(s, rand(s, 'quality'), false) : qualityRoll(rand(s, 'quality'))
+      : Number(options.route >= 0))
   const g: Gem = {
     id: ++s.serial,
     t,
@@ -470,6 +481,16 @@ export function make(s: Run, t: number, options: { route?: number; quality?: num
     lock: false,
     stats: statsFor(t),
     aff: [trait(s)],
+  }
+  const pair = talentStats(s).pair
+  if (pair && rand(s, 'secondAff') < pair) {
+    g.bonusTrait = true
+    const first = g.aff[0]!.kind
+    const blocked = imprintExclusions(new Set([first]), [first])
+    // A guaranteed proc must not cancel the first trait on the same drop.
+    if (first === 2) blocked.push(11)
+    if (first === 4 || first === 19) blocked.push(20)
+    g.aff.push(trait(s, blocked, 'secondAff'))
   }
   if (options.route !== undefined && options.route >= 0) {
     g.route = options.route
@@ -485,6 +506,8 @@ export function familiarBonus(s: Run) {
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
+export const BASE_HP = 30
+export const maxHealth = (s: Run) => BASE_HP + talentStats(s).hp
 // Each 20 XP past Lv.4 adds 10% of the Lv.4 base, never compounded.
 export const levelPower = (level: number) => (level >= 4 ? (80 + (level - 4) * 8) / 10 : [0, 1, 2.15, 3.5][level]!)
 export function build(s: Run, g: Gem) {
@@ -502,16 +525,16 @@ export function build(s: Run, g: Gem) {
   const mode = form?.mode ?? 'normal'
   const pattern = form?.pattern ?? 'standard'
   const gear = (id: string) => own(s, id)
-  const triple = colors === 3 ? gear('T1') : 0
+  const triple = colors >= 3 ? gear('T1') : 0
   const pair = colors === 2 && s.slots[0] ? gear('T2') : 0
   const support = g.t !== s.slots[0]?.t ? pair : 0
-  const vacant = (3 - team.length) * gear('G6')
+  const vacant = Math.min(2, 3 * (s.slots.length - team.length) / s.slots.length) * gear('G6')
   const [atk, gap, chance, mult] = g.stats
   const speed =
-    value(1) + value(9) * colors + 0.2 * triple + 0.6 * support +
+    talentStats(s).speed + value(1) + value(9) * colors + 0.2 * triple + 0.6 * support +
     0.2 * vacant + 0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
   const boost =
-    value(0) + value(8) * same.length + value(17) + aura +
+    talentStats(s).damage + value(0) + value(8) * same.length + value(17) + aura +
     0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02
   // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
   const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12))

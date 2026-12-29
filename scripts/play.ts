@@ -1,3 +1,4 @@
+import type { Talents } from '../src/game/talents.ts'
 import { pathToFileURL } from 'node:url'
 import { Lesson } from '../src/game/tutorial.ts'
 import { validate } from '../src/game/save.ts'
@@ -6,7 +7,7 @@ import { empty, start, waveLimit, skill, make, type Mode, type Run } from '../sr
 import { steer } from './evade.ts'
 import { Battle } from '../src/game/battle.ts'
 import { collect } from '../src/game/inventory.ts'
-import { depart, choose, spin, spinCost, evolve, merge, buy, price, equip, nudgePreview, nudge, nudgeCost } from '../src/game/prep.ts'
+import { openRun, depart, choose, spin, spinCost, evolve, merge, buy, price, equip, nudgePreview, nudge, nudgeCost } from '../src/game/prep.ts'
 function prepareLesson(s: Run) {
   const l = new Lesson(s)
   while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
@@ -28,14 +29,15 @@ export type PlayPolicy = {
   beforeWave?: (battle: Battle) => void
   reactionFrames?: number
 }
-export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0, policy?: PlayPolicy) {
+export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0, policy?: PlayPolicy, talents?: Talents) {
   const p = empty()
-  const opening = (p.active = start(seed, String(seed), mode, difficulty))
+  const opening = (p.active = openRun(seed, String(seed), mode, difficulty, talents))
   if (opening.guide) prepareLesson(opening)
   else {
-    spin(opening)
+    if (opening.phase === 'choose') choose(opening, opening.options[0]!)
+    for (let i = 0; i < 3 && opening.gold >= spinCost(opening); i++) spin(opening)
     for (const g of [...opening.tray]) collect(opening, g.id)
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < opening.slots.length; i++) {
       const g = opening.bag.find(Boolean)
       if (g) equip(opening, g.id, i)
     }
@@ -95,7 +97,7 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
         : s.slots.findIndex((x) => x && x.l <= g.l && x.quality < g.quality)
       if (slot >= 0) equip(s, g.id, slot)
     }
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < s.slots.length; i++)
       if (!s.slots[i]) {
         const g = s.bag.find(Boolean)
         if (g) equip(s, g.id, i)

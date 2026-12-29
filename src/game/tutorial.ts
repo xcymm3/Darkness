@@ -293,7 +293,7 @@ export function guidance(lesson: Lesson): [string, string] {
         '右下角的短剑表示伤害提高 8%。「强攻」只强化这枚火弹。新获得的词条数值会不同。',
       ]
     case 'equip':
-      return ['放入出战栏', '点仓库里的元素上阵。最多同时出战三枚，各自自动攻击。']
+      return ['放入出战栏', '点仓库里的元素上阵。序章可出战三枚，正式战役可通过天赋扩展至六枚。']
     case 'go':
       return s.done === 2
         ? [

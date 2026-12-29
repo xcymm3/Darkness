@@ -32,6 +32,8 @@ import {
   type WindForm,
   type ShadowForm,
   crownStacks,
+  BASE_HP,
+  maxHealth,
   cfg,
   end,
   gears,
@@ -170,7 +172,7 @@ export type Missile = Point &
     landing?: { distance: number; point: Point; burst: (p: Point) => void }
   }
 export const PICKUP_RADIUS = 80
-export const MAX_HP = 30
+export const MAX_HP = BASE_HP
 export const FLINCH_COOLDOWN = 0.6
 // Only direct hits roll for a critical strike and an elemental status.
 type DamageOptions = { roll?: number; secondary?: boolean; cap?: number }
@@ -180,7 +182,8 @@ export class Battle {
   report: WaveStats
   tick = 0
   time = 0
-  hp: number = MAX_HP
+  readonly maxHP: number
+  hp: number
   player: Point = { ...center }
   cam = cameraAt(this.player)
   face = 2
@@ -210,10 +213,10 @@ export class Battle {
   schedule: { time: number; k: number; tier: Tier; phase: number; expires: number }[] = []
   events: { time: number; fn: () => void }[] = []
   uid = 0
-  cool = [0, 0, 0]
-  rounds = [0, 0, 0]
+  cool: number[]
+  rounds: number[]
   // Per-slot fractional recovery survives a stat rebuild, never a change of wave.
-  private readonly drains = seq(3).map(() => ({ stored: 0, ready: 0 }))
+  private readonly drains: { stored: number; ready: number }[]
   private readonly received: number
   builds: (Build | null)[]
   boss: Mob | null = null
@@ -249,6 +252,11 @@ export class Battle {
   constructor(run: Run) {
     this.practice = !!run.guide
     this.run = structuredClone(run)
+    this.cool = run.slots.map(() => 0)
+    this.rounds = run.slots.map(() => 0)
+    this.drains = run.slots.map(() => ({ stored: 0, ready: 0 }))
+    this.maxHP = maxHealth(run)
+    this.hp = this.maxHP
     this.wave = run.done + 1
     const bossDrill = this.practice && this.wave === 3
     const table = wavePlan(this.wave, this.practice)
@@ -286,8 +294,8 @@ export class Battle {
       missed: 0,
       income: 0,
       slots: run.slots.map((g) => (g ? skill(g) + ' #' + g.id : '空槽')),
-      damage: [0, 0, 0],
-      boss: [0, 0, 0],
+      damage: run.slots.map(() => 0),
+      boss: run.slots.map(() => 0),
       cause: '',
       mobGold: 0,
       boxGold: 0,
@@ -666,11 +674,11 @@ export class Battle {
     e.until = Math.max(e.until, this.time + duration)
   }
   private heal(amount: number) {
-    this.hp = Math.min(MAX_HP, this.hp + amount)
-    if (this.hp === MAX_HP) for (const drain of this.drains) drain.stored = 0
+    this.hp = Math.min(this.maxHP, this.hp + amount)
+    if (this.hp === this.maxHP) for (const drain of this.drains) drain.stored = 0
   }
   private leech(c: Cast, loss: number) {
-    if (this.hp <= 0 || this.hp >= MAX_HP || loss <= 0) return
+    if (this.hp <= 0 || this.hp >= this.maxHP || loss <= 0) return
     const drain = this.drains[c.slot]!
     if (this.time + 1e-6 < drain.ready) return
     drain.stored += c.b.leech * loss
@@ -691,8 +699,8 @@ export class Battle {
     const crit = roll !== undefined && roll < Math.round(b.crit * 10000)
     if (crit) amount *= b.mult
     const conditional =
-      (1 + b.wounded * (1 - this.hp / MAX_HP)) *
-      (this.hp === MAX_HP ? 1 + b.full : 1) *
+      (1 + b.wounded * (1 - this.hp / this.maxHP)) *
+      (this.hp === this.maxHP ? 1 + b.full : 1) *
       (e.hp < e.max * 0.3 ? 1 + b.execute : e.hp > e.max * 0.7 ? 1 + b.high : 1)
     const attempted = Math.min(cap ?? Infinity, amount * amp * conditional)
     const absorbed = Math.min(e.ward ?? 0, attempted)
@@ -769,7 +777,7 @@ export class Battle {
     if (!this.boss && ((kills - 1) * this.coinDrops) % this.population < this.coinDrops) {
       this.coins.push({ ...at(e), box: false, pulled: false, born: this.time })
     }
-    if (kills % 15 === 0 && this.item('G4')) this.heal(this.hp < MAX_HP / 2 ? 6 : 3)
+    if (kills % 15 === 0 && this.item('G4')) this.heal(this.hp < this.maxHP / 2 ? 6 : 3)
     if (e.k === 6) {
       const offsets = splitOffsets(e.elite, e.tier)
       const spread = offsets.at(-1)!

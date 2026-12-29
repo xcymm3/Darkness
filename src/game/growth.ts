@@ -7,7 +7,8 @@ export const venom = { hits: 5, perLayer: 0.08 } as const
 export function qualityRoll(n: number) {
   return qualityRates.findIndex((rate) => (n -= rate) < 0)
 }
-export const traitRoll = (n: number) => (n < 70 ? 0 : n < 92 ? 1 : n < 99 ? 2 : 3)
+export const traitRates = [70, 22, 7, 1]
+export const traitRoll = (n: number) => traitRates.findIndex(rate => (n -= rate) < 0)
 // The early milestones still cost 2, 6 and 18. From Lv.4 the next
 // imprint costs 20 XP. Keep this tail linear, including for large feeds.
 const lateCost = 20
@@ -39,7 +40,7 @@ export function growth(g: Gem, gain = 0) {
 export function progress(g: Gem) {
   return '经验 ' + g.xp + '/' + costFor(g.l)
 }
-export const learnedLevel = (g: Gem) => g.aff.length + (g.legacySkipped ?? 0)
+export const learnedLevel = (g: Gem) => g.aff.length - Number(!!g.bonusTrait) + (g.legacySkipped ?? 0)
 
 // The sign of the form index selects the original / advanced animation.
 // 0 is the basic attack, 1..4 are the four existing attack families.

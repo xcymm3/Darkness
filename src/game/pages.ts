@@ -1,3 +1,4 @@
+import { talentStats } from './talents.ts'
 import { disables, constellation, traitFamilies, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
@@ -116,8 +117,8 @@ export function evolutionPage(s: Run) {
         <div class="evo-trait">${traitLine(choice)}${warning ? ` · ${warning}` : ''}</div>
         ${btn('选择', 'evolve ' + i, 'swipe', false, '选择' + name + '，' + effect + '，新增' + traitText(choice) + (warning ? '，' + warning : ''))}</article>`
     }).join('')}</div>
-    ${g.l >= 3 ? '<p class="next-imprint">选好技能后，' + (g.l === 3 ? '再选第三条词条' : '再逐级铭刻 ' + (g.l - 2) + ' 条词条') + '</p>' : ''}
-    <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按首个空位、满阵试放第 3 位'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
+    ${g.l >= 3 ? '<p class="next-imprint">选好技能后，' + (g.l === 3 ? (g.bonusTrait ? '再选第四条词条' : '再选第三条词条') : '再逐级铭刻 ' + (g.l - 2) + ' 条词条') + '</p>' : ''}
+    <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按首个空位、满阵试放第 ' + s.slots.length + ' 位'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
   </section>`
 }
 export const cards = (s: Run) =>
@@ -167,7 +168,10 @@ export class Panel {
     <nav aria-label="主菜单">
       ${s ? btn(s.elementVersion ? '继续游戏' : '结算旧局', 'resume', 'primary') : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
-      ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
+      <div class="garden-links">
+        ${btn('天赋星图', 'talents')}
+        ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
+      </div>
     </nav>
     <small>水晶 ${p.crystal}<span>${progress}</span></small>
   </div></section>`
@@ -178,7 +182,7 @@ export class Panel {
         <div class="kicker">PROLOGUE</div>
         <h2>要进行新手教程吗？</h2>${moons}
         <p>序章共 ${WAVE_LIMIT} 波。前三波学习抽牌、吞噬<br>和战斗，生命最低保留 1 点。</p>
-        <p>第四波起保留全部收获，自由战备。</p>
+        <p>第四波起自由战备，天赋仅在正式战役生效。</p>
         <nav aria-label="选择新局模式">
           ${btn('进入教程', 'tutorial', 'primary')}
           ${btn('跳过教程，选择难度', 'campaign')}
@@ -223,16 +227,16 @@ export class Panel {
     )
   }
   choose(s: Run) {
-    const w = s.waves.at(-1)!
+    const w = s.waves.at(-1)
     const transition = s.mode === 'prologue' && s.done === 3
-    const result = this.lesson ? '序章 · 第一波完成' : transition ? '序章 · 庭主幻影已击败' : stageName(s) + ' · 第 ' + s.done + ' 波守住了'
+    const result = !w ? '先知 · 开局占卜' : this.lesson ? '序章 · 第一波完成' : transition ? '序章 · 庭主幻影已击败' : stageName(s) + ' · 第 ' + s.done + ' 波守住了'
     const prompt = this.lesson ? '奇数波结束时选择强化，持续整局' : transition
       ? '保留阵容、装备、强化与金币 · 第 4 波起自由战备，生命不再锁定'
-      : '本局强化 ' + (s.cards.length + 1) + ' / ' + waveLimit(s) / 2 + '　·　持续至本局结束'
+      : '本局强化 ' + (s.cards.length + 1) + ' / ' + (waveLimit(s) / 2 + talentStats(s).draft) + '　·　持续至本局结束'
     return `<section class="blessings folio">
       ${watchers}${fallenLeaves}
       <div class="wave-result">${this.lesson ? '' : btn('‹ 返回', 'menu')}<span>${result}</span></div>
-      <div class="wave-income">${this.lesson ? '' : btn(starCoin + '收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span></div>
+      <div class="wave-income">${w ? `${this.lesson ? '' : btn(starCoin + '收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills + (w.children ?? 0)} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span>` : `<span>天赋赠予额外强化 · 金币 ${s.gold}</span>`}</div>
       <h1>塔罗强化</h1>
       <div class="one-of-three">${rule}三选一${rule}</div>
       <div class="cards">${s.options.map((id) => {
