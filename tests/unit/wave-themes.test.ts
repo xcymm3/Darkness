@@ -18,7 +18,7 @@ test('十八个普通波的主题各有不同的投放比例，四段名额、�
     assert.equal(plan.duration, base.duration)
     assert.equal(plan.chests, base.chests)
     assert.equal(plan.coinDrops, base.coinDrops)
-    assert.equal(plan.population, base.population)
+    assert.equal(plan.population, wave <= 9 ? base.population : [300,310,320,350,380,430,460,510,560][wave-11])
     assert.equal(plan.peaks.length, 4)
     assert.equal(
       plan.peaks.reduce((n, k) => n + k, 0),
@@ -60,7 +60,7 @@ test('同一主题保持数量配比，随机顺序可按种子重现', () => {
 test('永夜九波各自突出高速、护卫、弓手、冲锋、爆炸、分裂和加速，末波大批敌人压轴', () => {
   const waves = Array.from({ length: 9 }, (_, i) => wavePlan(11 + i))
   for (const [index, kind] of ['bat', 'guard', 'archer', 'horn', 'ember', 'pod', 'bell'].entries()) {
-    const counts = waves.map((wave) => wave.spawn[kind]!)
+    const counts = waves.map((wave) => wave.spawn[kind]! / wave.population)
     assert.equal(counts.indexOf(Math.max(...counts)), index)
   }
   assert.equal(waveTitle(18), '星落前兆')

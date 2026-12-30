@@ -176,7 +176,7 @@ test('第二幕正常刷新、掉落和限时，星裁与空冕按预警形状�
     assert.ok(pool.some(e => e.tier === 2))
     assert.equal(pool.some(e => e.tier === 1), wave < 19)
     assert.equal(b.boss, null)
-    assert.equal(b.mobs.filter(e => e.drop).length + b.schedule.filter(e => e.k < 8).length, 300)
+    assert.equal(b.mobs.filter(e => e.drop).length + b.schedule.filter(e => e.k < 8).length, [300,310,320,350,380,430,460,510,560][wave-11])
     assert.ok(b.spawn(0, b.player).drop)
   }
   const queen = battle(5, 20)

@@ -1,7 +1,8 @@
+import { wavePlan } from '../../src/game/waves.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Battle, PICKUP_RADIUS } from '../../src/game/battle.ts'
-import { cfg, empty, make, start } from '../../src/game/state.ts'
+import { empty, make, start } from '../../src/game/state.ts'
 
 function fight(wave: number) {
   const s = start(1810, 'paced', 'campaign', 5)
@@ -11,13 +12,13 @@ function fight(wave: number) {
   return new Battle(s)
 }
 
-test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波数量稳定', () => {
+test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波总量逐步增加、弓手较原计划减少约15%', () => {
   const times = [15, 20, 20, 25, 25, 30, 30, 35, 35]
   assert.equal(
     times.reduce((n, t) => n + t),
     235,
   )
-  const bows = [0, 0, 3, 5, 8, 10, 13, 16, 20, 0, 18, 20, 32, 20, 20, 21, 22, 23, 26]
+  const bows = [0, 0, 3, 5, 8, 10, 13, 16, 20, 0, 15, 17, 27, 17, 17, 18, 19, 20, 22]
   for (let wave = 1; wave <= 20; wave++) {
     const b = fight(wave)
     const population = [...b.mobs, ...b.schedule].filter((e) => e.k < 8)
@@ -27,7 +28,7 @@ test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波数
       continue
     }
     assert.equal(b.duration, times[wave - 1] ?? 35)
-    assert.equal(population.length, cfg.waves[Math.min(wave, 9) - 1]!.population)
+    assert.equal(population.length, wavePlan(wave).population)
     assert.equal(population.filter((e) => e.k === 4).length, bows[wave - 1])
     if (wave <= 3) assert.ok(population.length < [35, 55, 80][wave - 1]!)
     assert.ok(b.schedule.every((e) => e.time < (b.duration * 56) / 60))
@@ -37,7 +38,7 @@ test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波数
 test('按有效击杀均匀掉整枚金币，分裂物共享进度，宝箱和首领召唤物不挤占掉落', () => {
   for (const wave of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 19]) {
     const b = fight(wave)
-    const { population, coinDrops } = cfg.waves[Math.min(wave, 9) - 1]!
+    const { population, coinDrops } = wavePlan(wave)
     const cast = { slot: 0, b: b.builds[0]!, n: 9999, round: 1 }
     b.mobs = []
     const open = b.spawn(10, b.player)

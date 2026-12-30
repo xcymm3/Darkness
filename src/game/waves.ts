@@ -17,8 +17,25 @@ function theme(
   const sprout = base.population - mix.reduce((n, count) => n + count, 0)
   if (sprout < 0 || peaks.reduce((n, count) => n + count, 0) !== base.population)
     throw new Error('波次人数与配置不符 · ' + title)
-  const spawn = { sprout, bat, guard, horn, archer, ember, pod, bell }
-  return { title, plan: { ...base, spawn, peaks } }
+  const population = [300, 310, 320, 350, 380, 430, 460, 510, 560][wave - 11]!
+  // Round cumulative boundaries so the four packs always sum to the budget.
+  function scale<T extends number[]>(values: T, total: number): T {
+    const sum = values.reduce((a, b) => a + b, 0)
+    let running = 0, previous = 0
+    return values.map(value => {
+      running += value
+      const end = Math.round(running * total / sum)
+      const count = end - previous
+      previous = end
+      return count
+    }) as T
+  }
+  const ranged = Math.round(archer * 0.85)
+  const melee = { sprout, bat, guard, horn, ember, pod, bell }
+  const counts = scale(Object.values(melee), population - ranged)
+  ;(Object.keys(melee) as (keyof typeof melee)[]).forEach((k, i) => { melee[k] = counts[i]! })
+  const spawn = { ...melee, archer: ranged }
+  return { title, plan: { ...base, population, spawn, peaks: scale(peaks, population) } }
 }
 
 const themes = [
