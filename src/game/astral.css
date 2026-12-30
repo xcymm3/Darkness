@@ -1,11 +1,4 @@
-/* Garden navigation and the branching star chart */
-.home .menu .garden-links {
-  display:grid; grid-template-columns:repeat(3,1fr); align-items:center;
-  width:min(42dvmax,79dvmin); margin-top:1.6dvmin; column-gap:1.4dvmin;
-}
-.home .menu .garden-links button { justify-self:center; font-size:clamp(13px,min(3.55dvmin,2.52dvmax),40px); min-height:8.1dvmin; padding:.12em; white-space:nowrap }
-.home .menu .garden-links button::before,.home .menu .garden-links button::after { display:none }
-.home .menu .garden-links [data-do=talents] { color:#b8e3d8 }
+/* Branching star chart */
 .garden main:is(.talents,.awards) { background:radial-gradient(ellipse at 38% 34%,#153035,#0b0c15 68%); position:relative }
 .garden main:is(.talents,.awards)::before { content:none }
 .atlas-wrap {

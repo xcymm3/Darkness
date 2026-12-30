@@ -224,7 +224,7 @@ test('伤害前五聚合同名、区分进化、跨槽跨波，换下仍上榜�
   assert.equal(achievements.length,12)
 })
 
-test('入场顺序为字幕、血条、首领，主菜单和偏好面板提供完整入口', () => {
+test('入场顺序为字幕、血条、首领，主菜单和设置面板提供完整入口', () => {
   assert.equal(arrivalFrame(0).body,0)
   assert.equal(arrivalFrame(.2).subtitle,1)
   assert.equal(arrivalFrame(.2).gauge,0)

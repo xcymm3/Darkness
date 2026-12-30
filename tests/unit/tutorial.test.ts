@@ -17,11 +17,19 @@ test('主菜单只提供一个新局入口，教程询问与续玩入口独立',
   for (const s of [null, start(37)]) {
     p.active = s
     const html = panel.home(p)
-    assert.ok(html.includes(VERSION))
     assert.match(VERSION, /^v\d+\.\d+\.\d+\+[a-f0-9]{8}$/)
+    const tag = '<span class="build-tag">' + VERSION.split('+')[0]!.toUpperCase() + '</span>'
+    for (const page of [html, panel.invitation()]) {
+      assert.ok(page.includes(tag))
+      assert.ok(!page.includes(VERSION))
+    }
     assert.match(html, /<nav aria-label="主菜单">/)
-    for (const cmd of ['history', 'help', 'settings', 'start'])
-      assert.ok(html.includes(`data-do="${cmd}"`))
+    const buttons = [...html.matchAll(/<button [^>]*data-do="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
+    assert.deepEqual(buttons.map(m => m[1]), [
+      ...(s ? ['resume'] : []), 'start', 'talents', 'awards', 'leaderboard', 'history', 'settings',
+    ])
+    assert.equal(buttons.at(-1)?.[2], '设置')
+    assert.doesNotMatch(html, /DARKNESS|玩法说明|偏好|水晶|炼金温室|garden-links|<small>/)
     assert.equal(html.includes('data-do="resume"'), !!s)
     assert.equal(html.match(/data-do="start"/g)?.length, 1)
     assert.match(html, />开始游戏<\/button>/)

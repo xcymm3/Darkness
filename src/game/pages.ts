@@ -36,6 +36,7 @@ import { cardMark, marks, starCoin } from './eclipse-art.ts'
 import { nightGarden, moons, watchers, fallenLeaves, rule, flare, orbit } from './folio.ts'
 import { tarotInk } from './ink-tarot.ts'
 import { routeInk } from './ink-routes.ts'
+const buildTag = `<span class="build-tag">${VERSION.split('+')[0]!.toUpperCase()}</span>`
 export const row = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
 export const title = (name: string, back = 'home', side = '') =>
   `<header>${btn('‹ 返回', back)}<h2>${name}</h2>${side}</header>`
@@ -155,26 +156,26 @@ export class Panel {
     const s = p.active
     const phase = s && (s.phase === 'fight' ? '从波初继续' : s.phase === 'choose' ? '选择强化'
       : s.evolution ? (s.evolution.choices.length === 3 ? '铭刻词条' : '选择进化') : s.feeding?.parts.length ? '核对吞噬' : '战备中')
-    const progress = !s ? '炼金温室' : s.elementVersion
+    const resume = s?.elementVersion ? '继续游戏' : '结算旧局'
+    const progress = !s ? '' : s.elementVersion
       ? stageName(s) + ' · 第 ' + (s.done + 1) + ' / ' + waveLimit(s) + ' 波 · ' + phase
       : '旧局 · 已守住 ' + s.done + ' / ' + waveLimit(s) + ' 波'
-    return `<section class="home">${nightGarden}${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
-  <div class="menu">
-    <div class="kicker">DARKNESS</div>
+    return `<section class="home">${nightGarden}${fullscreenButton('expand')}${buildTag}
+  <div class="menu title-menu">
     <h1>月影庭园</h1>${moons}
     <nav aria-label="主菜单">
-      ${s ? btn(s.elementVersion ? '继续游戏' : '结算旧局', 'resume', 'primary') : ''}
+      ${s ? btn(resume, 'resume', 'primary', false, resume + ' · ' + progress) : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
-      <div class="garden-links">
-        ${btn('天赋星图', 'talents') + btn('成就', 'awards') + btn('排行榜', 'leaderboard')}
-        ${btn('历次战报', 'history') + btn('玩法说明', 'help') + btn('偏好设置', 'settings')}
-      </div>
+      ${btn('天赋星图', 'talents')}
+      ${btn('成就', 'awards')}
+      ${btn('排行榜', 'leaderboard')}
+      ${btn('历次战报', 'history')}
+      ${btn('设置', 'settings')}
     </nav>
-    <small>水晶 ${p.crystal}<span>${progress}</span></small>
   </div></section>`
   }
   invitation() {
-    return `<section class="home">${nightGarden}${fullscreenButton('expand')}<span class="build-tag">${VERSION}</span>
+    return `<section class="home">${nightGarden}${fullscreenButton('expand')}${buildTag}
       <div class="menu invitation">
         <div class="kicker">PROLOGUE</div>
         <h2>要进行新手教程吗？</h2>${moons}
