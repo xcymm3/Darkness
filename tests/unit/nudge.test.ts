@@ -39,7 +39,7 @@ test('三列微调分别只播放一个短转轮，旧横线不再发奖，结�
     spin(s, board)
     nudge(s, col, 1)
     const result = s.rounds[0]!
-    assert.ok(!result.lines.some((l) => l[0] === 0 && l[1] === 1))
+    assert.ok(result.lines.some((l) => l[0] === 0 && l[1] === 1))
     assert.ok(result.lines.some((l) => l[0] === col && l[1] === col + 3))
     assert.equal(result.amount, result.lines.length)
     const panel = new Panel()

@@ -34,12 +34,12 @@ test('铜环是唯一整盘抽牌入口，演出固定 2.5 秒，先拉环再依
   ])
 })
 
-test('微调判定比较原线代表的元素，同系换万能不重复，换系或断开重连可再次得奖', () => {
+test('微调结算经过所调列的中奖线，同系换万能也重复，换系或断开重连可再次得奖', () => {
   const s = start(701)
   s.gold = 500
   spin(s, [0, 0, 0, 1, 2, 3, 4, 4, 1])
   nudge(s, 0, WILD)
-  assert.ok(!s.rounds[0]!.lines.includes(lines[0]!))
+  assert.ok(s.rounds[0]!.lines.includes(lines[0]!))
   nudge(s, 0, 3)
   assert.ok(!s.rounds[0]!.lines.includes(lines[0]!))
   nudge(s, 0, 0)
@@ -49,7 +49,7 @@ test('微调判定比较原线代表的元素，同系换万能不重复，换�
   assert.ok(s.rounds[0]!.lines.includes(lines[0]!))
   assert.equal(s.tray[0]!.t, 1)
   const a = Array<number>(9).fill(2)
-  assert.deepEqual(newNudgeLines(a, a, 1), [])
+  assert.deepEqual(newNudgeLines(a, a, 1), lines.filter(l=>l.some(i=>i%3===1)))
 })
 
 test('对照真实微调校验预览，覆盖万能、趋同、污染、提纯、逆位与三列，预览不改存档', () => {
@@ -102,7 +102,7 @@ test('镜像与星轨交汇先相加再翻倍，黄金法则和双线金币不�
   assert.equal(new Set(s.fresh).size, 11)
 })
 
-test('自然九同只支付八条线与已选强化，刷新恢复或原牌不变的微调都不重复发放', () => {
+test('自然九同只支付八条线与已选强化，刷新恢复不重复，微调重新结算本列发放', () => {
   const s = start(951)
   s.gold = 1000
   s.cards = ['W9', 'W10', 'W5']
@@ -114,7 +114,7 @@ test('自然九同只支付八条线与已选强化，刷新恢复或原牌不�
   assert.doesNotMatch(new Panel().prep(restored), /tarot-award|prize q\d fall/)
   nudge(restored, 1, 4)
   assert.equal(restored.gold, 975)
-  assert.equal(restored.tray.length, 36)
-  assert.deepEqual(restored.rounds[0]!.lines, [])
-  assert.equal(restored.fresh.length, 0)
+  assert.equal(restored.tray.length, 64)
+  assert.equal(restored.rounds[0]!.lines.length, 6)
+  assert.equal(restored.fresh.length, 28)
 })

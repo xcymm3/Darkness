@@ -23,7 +23,7 @@ export function nudgeArtwork(s: Run, column: number, touch: boolean) {
     possible.map((l) => segment(l, 'possible')).join('') + certain.map((l) => segment(l, 'certain')).join('')
   const legend = lines
     ? `<span class="certain">确定 ${certain.length}</span><span class="possible">可能 ${possible.length}</span>`
-    : '本列无新增连线'
+    : '本列无中奖线'
   const fee = nudgeCost(s)
   return {
     strip: `<div class="nudge-forecast" aria-hidden="true"><div>${faces}</div></div>`,

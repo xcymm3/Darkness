@@ -42,8 +42,8 @@ test('微调只演出实际结算的线，未付奖的相邻竖线不重复演�
   assert.deepEqual(s.rounds[0]!.lines, [[0, 3, 6]])
   assert.match(celebration(s), /tarot-award single/)
   nudge(s, 0, 0)
-  assert.equal(celebration(s), '')
-  assert.equal(rewardCue(s), undefined)
+  assert.match(celebration(s), /tarot-award single/)
+  assert.ok(rewardCue(s))
 })
 
 test('只有九张相同的自然元素牌触发全盘魔眼，万能补成八线仍为爆发', () => {

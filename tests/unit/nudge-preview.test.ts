@@ -40,7 +40,7 @@ test('触屏提示松手与移开，展示实际免费机会，无新连线时�
   s.cards = ['E3']
   s.board = [0, 1, 2, 3, 4, 5, 2, 0, 3]
   const { hint, paths } = nudgeArtwork(s, 0, true)
-  assert.match(hint, /无新增连线.*免费.*松手微调，移开取消/)
+  assert.match(hint, /无中奖线.*免费.*松手微调，移开取消/)
   assert.doesNotMatch(paths, /<line /)
   assert.equal(s.nudges, 0)
 })

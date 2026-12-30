@@ -212,10 +212,10 @@ function shiftColumn(before: number[], column: number, top: number) {
   next[column] = top
   return next
 }
-// Compare the represented element, even when a wild moves in or out of the line.
-export function newNudgeLines(before: number[], after: number[], column: number) {
+// The price buys a fresh evaluation of every line touched by this column.
+export function newNudgeLines(_before: number[], after: number[], column: number) {
   return matches(after).filter(
-    (line) => line.some((i) => i % 3 === column) && lineType(before, line) !== lineType(after, line),
+    (line) => line.some((i) => i % 3 === column),
   )
 }
 // Enumerate possible faces, never peek at or consume a future random number.
