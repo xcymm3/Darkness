@@ -1,4 +1,5 @@
 import { center, viewH, viewW, worldH, worldW } from './arena.ts'
+import { touchesWitch } from './witch-body.ts'
 import type { Battle, Point } from './battle.ts'
 
 type Sky = '月蚀之雨' | '星轨交错' | '猩红月轮' | '黑潮'
@@ -207,7 +208,7 @@ export class Nightfall {
         const age = now - s.end
         if (!s.struck && age >= -1e-6) {
           s.struck = true
-          if (Math.hypot(b.player.x - s.x, b.player.y - s.y) <= s.r)
+          if (touchesWitch(b.player, s, s.r))
             b.hurtBy(damage[s.kind], '永夜异象 · ' + s.kind, b.player.x - s.x)
           b.cues?.add(s.kind === '荆棘牢笼' ? 'lunge' : 'quake')
         }
@@ -216,14 +217,14 @@ export class Nightfall {
     if (this.shots.length)
       this.shots = this.shots.filter((s) => {
         if (now + 1e-6 < s.start) return true
+        const from = { x: s.x, y: s.y }
         s.x += s.vx / 60
         s.y += s.vy / 60
-        const d = Math.hypot(b.player.x - s.x, b.player.y - s.y)
-        if (b.shield > now && d < 105) {
+        if (b.shield > now && Math.hypot(b.player.x - s.x, b.player.y - s.y) < 105) {
           b.fx(s, 4, 'block', 16, 0.2, { wind: 'aegis', theta: s.theta })
           return false
         }
-        if (d <= s.radius) {
+        if (touchesWitch(b.player, s, s.radius, from)) {
           b.fx(s, 6, 'shards', 0, 0.32)
           b.hurtBy(damage[s.kind], '永夜异象 · ' + s.kind, s.vx)
           return false

@@ -133,7 +133,7 @@ test('守护每波按最大生命重新计算，破盾只清除已出现在视�
   b.shots.push(shot,{...shot,x:3})
   const shard={...target,kind:'黑潮' as const,theta:0,vx:1,vy:0,radius:1,start:0}
   b.omens.shots.push(shard,{...shard,start:1})
-  b.spawn(0,b.player).touchingTicks=5
+  b.spawn(0,b.player)
   b.advance(0,0)
   assert.equal(b.barrier,0)
   assert.ok(b.hp<400)

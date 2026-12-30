@@ -54,7 +54,7 @@ export const mushroomRadius = (tier: Tier) => threats.mushroom + 10 * tier
 export const antler = { reach: 44, halfAngle: Math.PI / 3, halfWidth: 10, side: 62, delay: 0.36 }
 
 type Point = { x: number; y: number }
-export function antlerHit(origin: Point & { theta: number }, tier: Tier, target: Point) {
+export function antlerHit(origin: Point & { theta: number }, tier: Tier, target: Point, margin = 0) {
   if (!tier) return false
   const x = target.x - origin.x,
     y = target.y - origin.y
@@ -62,7 +62,11 @@ export function antlerHit(origin: Point & { theta: number }, tier: Tier, target:
     sin = Math.sin(origin.theta)
   const forward = x * cos + y * sin,
     side = y * cos - x * sin
-  if (tier === 2 && Math.abs(forward) <= antler.halfWidth && Math.abs(side) <= antler.side) return true
+  if (tier === 2 && Math.hypot(Math.max(0, Math.abs(forward) - antler.halfWidth),
+    Math.max(0, Math.abs(side) - antler.side)) <= margin) return true
   const d = Math.hypot(x, y)
-  return d <= antler.reach && forward + 1e-8 >= d * Math.cos(antler.halfAngle)
+  const c = Math.cos(antler.halfAngle), s = Math.sin(antler.halfAngle)
+  if (forward + 1e-8 >= d * c) return d <= antler.reach + margin
+  const along = Math.max(0, Math.min(antler.reach, forward * c + Math.abs(side) * s))
+  return Math.hypot(forward - along * c, Math.abs(side) - along * s) <= margin
 }

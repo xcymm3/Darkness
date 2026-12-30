@@ -1,14 +1,14 @@
-import { prepare } from '../../scripts/shopping.ts'
+import { prepareSurvival } from '../../scripts/shopping.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { guidance, Lesson } from '../../src/game/tutorial.ts'
 import { Battle } from '../../src/game/battle.ts'
-import { buy, choose, price, spin, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
+import { choose, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
 import { placeGuide } from '../../src/game/guide.ts'
 import { evolutionPage, Panel, terms } from '../../src/game/pages.ts'
-import { type Run, empty, skill, start, end } from '../../src/game/state.ts'
+import { empty, skill, start, end } from '../../src/game/state.ts'
 import { validate } from '../../src/game/save.ts'
-import { play, spendFreeNudges } from '../../scripts/play.ts'
+import { play } from '../../scripts/play.ts'
 import { VERSION } from '../../src/game/version.ts'
 
 test('主菜单只提供一个新局入口，教程询问与续玩入口独立', () => {
@@ -222,7 +222,7 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.equal(fourth.boss, null)
     fourth.hp = 1
     fourth.cool.fill(999)
-    fourth.spawn(0, fourth.player).touchingTicks = 5
+    fourth.spawn(0, fourth.player)
     fourth.advance(0, 0)
     assert.ok(fourth.over && !fourth.win)
     fourth.finish(p)
@@ -356,7 +356,7 @@ test('序章教学保留 1 点生命，正式战役第一波即可阵亡', () =>
     b.hp = 1
     b.schedule = []
     b.cool = [999, 999, 999]
-    b.spawn(0, { ...b.player }).touchingTicks = 5
+    b.spawn(0, { ...b.player })
     b.advance(0, 0)
     assert.equal(b.over, !practice)
     if (practice) assert.equal(b.hp, 1)
@@ -386,22 +386,13 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
 })
 // Deterministic completion fixtures using ordinary shop and battle actions.
 // Bank coins for the crown and prioritize the early healing and critical items.
-function prepareStory(s:Run){
- if(s.phase==='choose')choose(s,['E3','W2','W3','E7','W1','E8','W6','W4'].find(i=>s.options.includes(i))??s.options[0]!)
- for(const id of ['C3','B7','H2','H3','T1','B3','G2','G5','C2','G1','H1','T3','F1','G4']){
-  const i=s.stock.indexOf(id)
-  if(i>=0 && s.owned.length<6 && s.gold>=price(s,id)){ buy(s,i);break }
- }
- const n=s.done>=9 && s.owned.some(o=>o.id==='B7')?2:5
- for(let i=0;i<n && s.gold>=spinCost(s);i++)spin(s)
- spendFreeNudges(s)
-}
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
     const combat = [0,1,3,4,6,7].reduce((mask,i)=>mask|(1<<i),0)
+    const policy = { reactionFrames: 8, prepare: prepareSurvival }
     const report = mode === 'prologue'
-      ? play(33,false,mode,0,{reactionFrames:8, prepare:prepareStory})
-      : play(68,false,mode,0,{reactionFrames:8, prepare:s=>prepare(s,true,45)}, {version:2,paths:[combat,0,0]})
+      ? play(223, false, mode, 0, policy)
+      : play(42, false, mode, 0, policy, { version: 2, paths: [combat, 0, 0] })
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
     assert.equal(report.done, 20)

@@ -80,14 +80,18 @@ test('己方透明度受用户上限与同屏负载共同限制，预警与敌�
   assert.equal(hidden.opacity, 0)
   assert.deepEqual(hidden.enemyShots, b.shots)
 })
-test('离屏绘制实际改变己方风刃与护盾透明度，保留敌弹、主角和脚点原色', () => {
+test('离屏绘制实际改变己方风刃与护盾透明度，保留敌弹和主角原色，腰间不叠加判定标记', () => {
   Object.assign(globalThis, { Path2D })
   const b = new Battle(start(836))
   b.face = 0
   b.shield = 2
   const layer = createCanvas(640, 344)
   const ctx = layer.getContext('2d')
-  const art = { map: createCanvas(640, 344), down: createCanvas(1184, 1920) } as unknown as Atlas
+  const down = createCanvas(1184, 1920)
+  const art = { map: createCanvas(640, 344), down } as unknown as Atlas
+  const ink = down.getContext('2d')
+  ink.fillStyle = '#87abcd'
+  ink.fillRect(0, 0, 148, 240)
   const shot = { until: 2, speed: 100, target: null, theta: 0, apply: () => {} }
   b.shots.push({ ...shot, x: b.cam.x + 140, y: b.cam.y + 188, t: 4 }, { ...shot, x: b.cam.x + 435, y: b.cam.y + 121, t: 6, hostile: 'star' })
   const draw = (skillOpacity: number) => {
@@ -108,7 +112,7 @@ test('离屏绘制实际改变己方风刃与护盾透明度，保留敌弹、�
   assert.notDeepEqual(normal.shield, muted.shield)
   assert.deepEqual(normal.enemy, muted.enemy)
   assert.deepEqual(normal.hero, muted.hero)
-  assert.equal(normal.hero[3], 255)
+  assert.deepEqual([...normal.hero], [135, 171, 205, 255])
   assert.equal(normal.enemy[3], 255)
   assert.equal(b.shots.length, 2)
 })

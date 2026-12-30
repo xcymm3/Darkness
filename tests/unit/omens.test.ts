@@ -113,7 +113,7 @@ test('黑潮从远端横穿地图，缺口可在基础移速下抵达且不随�
     }
 })
 
-test('荆棘逐次锁脚，行走可避开；星落圈可复现，中心受击，边线外安全', () => {
+test('荆棘逐次锁脚，行走可避开；星落圈可复现，全身离开边线后安全', () => {
   const moving = one('荆棘牢笼')
   moving.player.x = 100
   step(moving, 200, 1)
@@ -128,7 +128,7 @@ test('荆棘逐次锁脚，行走可避开；星落圈可复现，中心受击�
     step(copy, 1)
     assert.deepEqual(b.omens.seals, copy.omens.seals)
     const s = b.omens.seals[0]!
-    b.player = { x: s.x + (miss ? s.r + 1 : 0), y: s.y }
+    b.player = { x: s.x + (miss ? s.r + 11 : s.r + 1), y: s.y }
     step(b, 68)
     assert.equal(b.hurt, 0)
     step(b, 1)

@@ -171,7 +171,7 @@ test('温室缩为原来长宽的三分之二，玩家居中，镜头四角不�
   assert.deepEqual([b.player.x - b.cam.x, b.player.y - b.cam.y], [320, 172])
   for (const dx of [-1, 1])
     for (const dy of [-1, 1]) {
-      b.player = { x: dx < 0 ? 10 : worldW - 10, y: dy < 0 ? 10 : worldH - 10 }
+      b.player = { x: dx < 0 ? 10 : worldW - 10, y: dy < 0 ? 20 : worldH - 20 }
       const edge = { ...b.player }
       b.advance(dx, dy, true)
       assert.deepEqual(b.player, edge)
@@ -191,14 +191,14 @@ test('魔女受击闭眼和回弹有独立冷却，持续接触照常扣血，�
   }
   ticks(6, true)
   assert.equal(b.flinchAt, -Infinity)
-  ticks(6)
+  ticks(1)
   const first = b.flinchAt
   assert.equal(first, b.time)
   assert.equal(b.flinchSide, -1)
   assert.equal(recoil(.06, b.flinchSide)?.blink, 35)
   assert.ok(recoil(.06, b.flinchSide)!.angle < 0)
   assert.ok(recoil(.24, b.flinchSide)!.angle > 0)
-  ticks(30)
+  ticks(35)
   assert.equal(b.hp, 234)
   assert.equal(b.flinchAt, first)
   assert.equal(recoil(b.time - first, b.flinchSide), undefined)

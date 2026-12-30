@@ -4,16 +4,6 @@ import { fill, glint, outline, type Brush } from './ink.ts'
 import { voltMark } from './volt.ts'
 
 const ink = '#040911'
-// Kept at the collision origin even as the cloth and sprite recoil.
-export function heartGem(g: Brush, p: Point, hurt: boolean) {
-  g.save()
-  g.translate(p.x, p.y)
-  outline(g, 'M0-5 4 0 0 5-4 0Z', '#ffe4b6', ink, 1.6)
-  fill(g, 'M0-3.9 3 0 0 4-3 0Z', hurt ? '#fff1d3' : '#e11937')
-  fill(g, 'M0-3.5 0 1-2.4 0Z', hurt ? '#ff4060' : '#ff9e85')
-  g.restore()
-}
-
 export function bloodDrop(g: Brush, p: Point, t: number) {
   g.save()
   g.translate(p.x, p.y + 1.4 * Math.sin(t * 4 + p.x))

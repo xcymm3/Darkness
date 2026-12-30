@@ -12,6 +12,6 @@ export function cameraAt(p: Point) {
   }
 }
 
-export function onMap(p: Point, inset: number) {
-  return p.x >= inset && p.x <= worldW - inset && p.y >= inset && p.y <= worldH - inset
+export function onMap(p: Point, inset: number, insetY = inset) {
+  return p.x >= inset && p.x <= worldW - inset && p.y >= insetY && p.y <= worldH - insetY
 }

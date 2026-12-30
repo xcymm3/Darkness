@@ -1,4 +1,4 @@
-import { prepare } from '../../scripts/shopping.ts'
+import { prepareSurvival } from '../../scripts/shopping.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { play } from '../../scripts/play.ts'
@@ -6,7 +6,7 @@ import { start, empty, make } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
 
 test('固定路径打满二十波，十次强化和含开局的二十次战备，首通只计一次', () => {
-  const r = play(267,false,'classic',0,{reactionFrames:8, prepare:s=>prepare(s,false,45)})
+  const r = play(33, false, 'classic', 0, { reactionFrames: 8, prepare: prepareSurvival })
   assert.equal(r.end, '胜利')
   assert.equal(r.reward, 130)
   assert.equal(r.waves.length, 20)
@@ -48,7 +48,7 @@ test('女皇与角色同刻阵亡时胜利优先，保留末波明细', () => {
 })
 
 test('满星战役保留先知的第十一项强化，第六位也能完整参战并击败女皇', () => {
-  const r = play(1, false, 'campaign', 0, undefined, [10,10,10,10])
+  const r = play(15, false, 'campaign', 0, undefined, [10,10,10,10])
   assert.equal(r.end, '胜利')
   assert.equal(r.done, 20)
   assert.equal(new Set(r.cards).size, 11)

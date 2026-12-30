@@ -52,6 +52,7 @@ import { offer } from './prep.ts'
 import { arrowAngles, bellRadius, prepareElite, pursuit, splitOffsets } from './elites.ts'
 
 import { threats } from './threats.ts'
+import { overlapsWitch, touchesWitch, witchHalfHeight, witchHalfWidth } from './witch-body.ts'
 export { threats }
 export type Point = { x: number; y: number }
 export type Coin = Point & {
@@ -76,9 +77,9 @@ const highestHealth = (list: Mob[]) =>
   list.reduce<Mob | undefined>((best, e) => !best || e.hp > best.hp ? e : best, undefined)
 const tau = Math.PI * 2
 const clamp = (v: number, l: number, h: number) => Math.min(h, Math.max(l, v))
-function bound(p: Point) {
-  p.x = clamp(p.x, 10, worldW - 10)
-  p.y = clamp(p.y, 10, worldH - 10)
+function bound(p: Point, insetX = 10, insetY = 10) {
+  p.x = clamp(p.x, insetX, worldW - insetX)
+  p.y = clamp(p.y, insetY, worldH - insetY)
 }
 const step = (p: Point, b: Point, speed: number) => {
   const d = dist(p, b) || 1
@@ -94,17 +95,17 @@ function swept(p: Point, a: Point, b: Point) {
 }
 export type Warning = Point & { cast?: string; phase?: number; end: number; start: number; theta: number; kind: string; length: number }
 
-export function starHit(w: Warning, p: Point) {
+export function starHit(w: Warning, p: Point, margin = 0) {
   const r = dist(w, p)
-  if (w.kind === '空冕') return r >= threats.crownInner && r <= threats.crownOuter
+  if (w.kind === '空冕') return r >= threats.crownInner - margin && r <= threats.crownOuter + margin
   const a = angle(w, p) - w.theta
   const x = Math.abs(r * Math.cos(a)), y = Math.abs(r * Math.sin(a))
-  return Math.min(x, y) <= threats.starWidth && Math.max(x, y) <= threats.starReach
+  return Math.min(x, y) <= threats.starWidth + margin && Math.max(x, y) <= threats.starReach + margin
 }
 type Follow = Point & { kind: '连射' | '挑击'; start: number; end: number; theta: number; returnLength?: number }
 export type Mob = Point & {
   tier: Tier
-  touchingTicks?: number
+  lastContactTick?: number
   follow?: Follow
   elite: boolean
   ward?: number
@@ -248,6 +249,7 @@ export class Battle {
   }
   private strongest = 0
   hurt = 0
+  private lastClawTick = -Infinity
   flinchAt = -Infinity
   flinchSide = 1
   private incomingX = 0
@@ -542,7 +544,7 @@ export class Battle {
       return
     }
     if (e.release) e.release.time = now - antler.delay
-    if (antlerHit(follow, e.tier, this.player))
+    if (overlapsWitch(this.player, (part, r) => antlerHit(follow, e.tier, part, r)))
       this.hurtBy(50, monsterName(e) + ' · 挑击', this.player.x - follow.x)
     this.cues?.add('lunge')
     this.fx(follow, 6, 'antler', antler.reach, 0.26, { theta: follow.theta, tier: e.tier })
@@ -592,7 +594,7 @@ export class Battle {
       Object.assign(e, offset(e, len, a.theta))
       bound(e)
       a.remaining -= len
-      if (!a.struck && swept(p, from, e) <= (k === 8 ? threats.bossCharge : threats.charge)) {
+      if (!a.struck && touchesWitch(p, e, k === 8 ? threats.bossCharge : threats.charge, from)) {
         a.struck = true
         this.hurtBy(k === 8 ? 90 : 70, k === 8 ? '月蚀庭主 · 穿庭' : monsterName(e), Math.cos(a.theta))
       }
@@ -633,7 +635,7 @@ export class Battle {
         e.ready = now + (this.run.difficulty >= 4 ? threats.lateArcherCooldown : threats.archerCooldown)
       } else if (k === 5) {
         const radius = mushroomRadius(e.tier)
-        if (dist(w, p) <= radius) this.hurtBy(90, monsterName(e), p.x - w.x)
+        if (touchesWitch(p, w, radius)) this.hurtBy(90, monsterName(e), p.x - w.x)
         this.cues?.add('quake')
         this.cues?.add('kill')
         this.fx(w, 6, 'bloom', radius, 0.46, { tier: e.tier })
@@ -643,12 +645,12 @@ export class Battle {
         // The matching fields own both the warning geometry and the hit.
         e.ready = Math.max(e.ready, now + 1.05)
       } else if (w.kind === '空冕' || w.kind === '星裁') {
-        if (starHit(w, p)) this.hurtBy(120, this.bossName + ' · ' + w.kind)
+        if (overlapsWitch(p, (part, r) => starHit(w, part, r))) this.hurtBy(120, this.bossName + ' · ' + w.kind)
         this.cues?.add('quake')
         this.fx(w, 6, w.kind, threats.starReach, 0.46, { theta: w.theta, pulse: e.release.phase })
         e.ready = now + (this.second ? 1.05 : 1.25)
       } else {
-        if (moonHit(w, p)) this.hurtBy(120, '月蚀庭主 · ' + w.kind)
+        if (overlapsWitch(p, (part, r) => moonHit(w, part, r))) this.hurtBy(120, '月蚀庭主 · ' + w.kind)
         this.cues?.add('quake')
         this.fx(
           w,
@@ -1023,8 +1025,8 @@ export class Battle {
         this.fx(a, 4, 'block', 16, 0.2, { wind: 'aegis', theta: a.theta })
         return false
       }
-      const hitRadius = a.hostile === 'moon' || a.hostile === 'star' ? 11 : threats.bolt
-      if (swept(this.player, p, a) <= hitRadius) {
+      const hitRadius = a.hostile === 'moon' || a.hostile === 'star' ? 7 : threats.bolt
+      if (touchesWitch(this.player, a, hitRadius, p)) {
         this.fx(a, 6, 'shards', 0, 0.32)
         this.hurtBy(a.harm ?? threats.boltDamage, a.source ?? '灯弓偶', Math.cos(a.theta))
         return false
@@ -1454,7 +1456,7 @@ export class Battle {
       const speed = (137 * (1 + (this.frenzy ? 0.15 : 0) + 0.1 * this.item('G2') + (lit(this.run,0,4) ? 0.1 : 0))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
-      bound(p)
+      bound(p, witchHalfWidth, witchHalfHeight)
     }
     const moved = dist(before, p)
     this.moving = moved > 0
@@ -1493,20 +1495,23 @@ export class Battle {
     let contact = 0, touching: Mob | undefined
     for (const e of this.mobs) {
       if (e.k === 10 || e.freeze > this.time || (e.k === 9 && e.wait > this.time) ||
-        (e.arrivingUntil ?? 0) > this.time || dist(e, p) > (e.k === 8 ? 36 : 19)) {
-        e.touchingTicks = 0
-        continue
-      }
-      e.touchingTicks = (e.touchingTicks ?? 0) + 1
-      if (e.touchingTicks % 6) continue
+        (e.arrivingUntil ?? 0) > this.time) continue
+      // First touch hurts immediately. Brief separation cannot reset the
+      // 0.1 s interval, and another enemy can still hit on the same tick.
+      if (this.tick - (e.lastContactTick ?? -Infinity) < 6) continue
+      const radius = e.k === 8 ? 28 : e.k === 9 ? 7 : 11
+      if (!touchesWitch(p, e, radius)) continue
+      e.lastContactTick = this.tick
       touching = e
       contact += e.k === 8 ? 20 : (e.k === 9 ? [6, 8, 8] : [12, 15, 16])[e.tier]!
     }
     const special = this.incoming
     if (contact + special > 0 && !safe) {
       this.cues?.add('harm')
-      if (contact && touching && touching.touchingTicks! % 18 === 6)
+      if (touching && this.tick - this.lastClawTick >= 18) {
+        this.lastClawTick = this.tick
         this.fx(p, 6, 'claw', 22, 0.17, { theta: angle(touching, p), pulse: touching.k })
+      }
       const beforeHp = this.hp
       const reduced = this.firstWound && legacyLit(this.run,0,3) ? 25 : 0
       this.firstWound = false

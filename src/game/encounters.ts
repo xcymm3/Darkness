@@ -2,6 +2,7 @@ import type { Battle, Mob, Point, Warning } from './battle.ts'
 import { center, onMap } from './arena.ts'
 import { mushroomRadius } from './monster-tiers.ts'
 import { threats } from './threats.ts'
+import { overlapsWitch, touchesWitch, witchHalfHeight, witchHalfWidth } from './witch-body.ts'
 import { beginRitual } from './boss-ritual.ts'
 import { cfg, isBossWave } from './state.ts'
 
@@ -33,8 +34,8 @@ function crescentHit(center: Point & { theta: number }, p: Point, inner: number,
   return Math.hypot(r * Math.sin(edge), along - near) <= threats.pad + margin
 }
 
-export function moonHit(w: Warning, p: Point) {
-  return w.kind === '落月' ? distance(p, w) <= threats.moon : crescentHit(w, p, threats.inner, threats.outer)
+export function moonHit(w: Warning, p: Point, margin = 0) {
+  return w.kind === '落月' ? distance(p, w) <= threats.moon + margin : crescentHit(w, p, threats.inner, threats.outer, margin)
 }
 
 export function fieldHit(f: Field, p: Point, margin = 0) {
@@ -48,6 +49,10 @@ export function fieldHit(f: Field, p: Point, margin = 0) {
     return Math.min(x, y) <= threats.starWidth + margin && Math.max(x, y) <= f.r + margin
   }
   return r >= f.inner - margin && r <= f.r + margin
+}
+
+export function fieldHitsWitch(f: Field, p: Point, clearance = 0) {
+  return overlapsWitch(p, (part, radius) => fieldHit(f, part, radius + clearance))
 }
 
 // Only add a pattern if a player moving at base speed can still walk out of it.
@@ -64,11 +69,11 @@ function reachable(b: Battle, next: Field) {
         y: b.player.y + Math.sin(theta) * dt * speed,
       })
       const p = point(horizon)
-      if (!onMap(p, 12)) continue
+      if (!onMap(p, witchHalfWidth, witchHalfHeight)) continue
       if (
         pending.some((f) => {
           const dt = f.shape === 'embers' ? Math.min(horizon, f.end - b.time) : f.end - b.time
-          return dt >= 0 && dt <= horizon && fieldHit(f, point(dt), 5)
+          return dt >= 0 && dt <= horizon && fieldHitsWitch(f, point(dt), 5)
         })
       )
         continue
@@ -78,7 +83,7 @@ function reachable(b: Battle, next: Field) {
             e.hp > 0 &&
             e.warn?.kind === '自爆' &&
             e.warn.end <= next.end &&
-            distance(e.warn, point(e.warn.end - b.time)) < mushroomRadius(e.tier) + 5,
+            touchesWitch(point(e.warn.end - b.time), e.warn, mushroomRadius(e.tier) + 5),
         )
       )
         continue
@@ -140,7 +145,7 @@ export function resolveFields(b: Battle) {
       if (b.time >= f.end) return false
       if (b.time >= f.nextPulse!) {
         f.nextPulse! += 0.65
-        if (fieldHit(f, b.player)) b.hurtBy(18, f.name)
+        if (fieldHitsWitch(f, b.player)) b.hurtBy(18, f.name)
       }
       return true
     }
@@ -163,7 +168,7 @@ export function resolveFields(b: Battle) {
         })
       b.cues?.add('bow')
     } else {
-      if (fieldHit(f, b.player)) b.hurtBy(b.wave === 18 ? 50 : 120, source)
+      if (fieldHitsWitch(f, b.player)) b.hurtBy(b.wave === 18 ? 50 : 120, source)
       b.cues?.add('quake')
     }
     b.fx(f, 6, 'sealBreak', f.r, 0.32, { field: f })

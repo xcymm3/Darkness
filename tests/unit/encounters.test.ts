@@ -75,7 +75,7 @@ test('风击退三阶自爆怪后，爆炸和余火仍以各自的预警中心�
     const radius = threats.mushroom + tier * 10
     b.warn(e, '自爆', 1.1)
     e.x += 14
-    b.player.x += radius + 4
+    b.player.x += radius + 11
     b.time = 1.1
     b.enemy(e)
     assert.equal(b.incoming, 0)

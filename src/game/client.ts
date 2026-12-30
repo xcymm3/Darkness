@@ -812,7 +812,7 @@ export class Client extends Panel {
     if (this.lesson)
       field.insertAdjacentHTML(
         'beforeend',
-        `<div class="drill-note waiting ${this.options.hand ? 'east' : 'west'}">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 移动<br>腰间红宝石是受击中心 · 最低 1 生命</div>`,
+        `<div class="drill-note waiting ${this.options.hand ? 'east' : 'west'}">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 移动<br>避开碰撞和弹幕 · 教学期间最低 1 生命</div>`,
       )
     this.renderHUD()
     this.arrival = b.boss ? new Arrival(field, b.wave, this.options.speed === 2) : undefined
@@ -1075,7 +1075,7 @@ export class Client extends Panel {
           '庭园守则',
           `<p>每次开始新局时可进入教程，或跳过教程选择正式战役难度。继续游戏直接回到原有进度。</p><p>序章和正式战役均为 ${WAVE_LIMIT} 波。序章前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
     <p>正式战役独立开局，无教学和锁血。小怪基础生命比序章高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 ${cfg.waves[0]!.duration} 秒，普通波逐步延长至 ${cfg.waves.at(-1)!.duration} 秒。</p>
-    <p>第 10 波击败月蚀庭主可得 ${MID_BOSS_REWARD} 金，保留构筑继续战备。第 11 波起进入永夜。第 12 波「金色军团」的精英概率为本难度通常值的两倍，序章和难度 0 无精英。第 ${WAVE_LIMIT} 波击败星葬女皇即通关。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，上阵元素自动施法。魔女腰间的红宝石是受击中心。按 Esc 或 Ⅱ 暂停。</p>
+    <p>第 10 波击败月蚀庭主可得 ${MID_BOSS_REWARD} 金，保留构筑继续战备。第 11 波起进入永夜。第 12 波「金色军团」的精英概率为本难度通常值的两倍，序章和难度 0 无精英。第 ${WAVE_LIMIT} 波击败星葬女皇即通关。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，上阵元素自动施法。魔女全身都会受伤，帽檐和双脚也要避开怪物、弹幕和地面攻击。按 Esc 或 Ⅱ 暂停。</p>
     <p>小怪有基础、进阶、高等三种形态。同一形态的生命固定。前 5 波只有基础怪，第 6 波起逐渐换成进阶怪。第 11 波起少量高等怪混入，第 16 波约占一半，第 19 波起只出现高等怪。</p>
     <p>灯弓偶拉弓时锁定方向，普通箭扣 ${threats.boltDamage} 点生命。双弦弩偶连续射两箭，星弦弩偶扇射三箭。侧移躲开冲锋后，还要避开镰角兽的挑击和灾角兽的侧刺。</p>
     <p>远离膨胀的烬灯菇，击杀可打断自爆。荚壳上的种子提示会分裂出几只小芽。优先击杀铃兰使，能解除周围小怪的加速。</p>

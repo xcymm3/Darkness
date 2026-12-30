@@ -2,7 +2,8 @@
 // enemies and announced hazards. The battle decides damage and collisions.
 import { center, onMap } from '../src/game/arena.ts'
 import { starHit, type Battle, type Point } from '../src/game/battle.ts'
-import { fieldHit, moonHit } from '../src/game/encounters.ts'
+import { overlapsWitch } from '../src/game/witch-body.ts'
+import { fieldHitsWitch, moonHit } from '../src/game/encounters.ts'
 const directions = Array.from({ length: 16 }, (_, i) => ({
   x: Math.cos((i * Math.PI) / 8),
   y: Math.sin((i * Math.PI) / 8),
@@ -37,7 +38,7 @@ export function steer(b: Battle, reactionFrames = 8) {
     }
     if (w && !w.cast && !w.length) {
       const q = path(Math.max(0, w.end - b.time))
-      if (b.wave === 20 ? starHit(w, q) : moonHit(w, q)) score += 430
+      if (overlapsWitch(q, (part, r) => b.wave === 20 ? starHit(w, part, r) : moonHit(w, part, r))) score += 430
     }
     const line = dash ?? (w?.length ? w : null)
     if (line) {
@@ -54,7 +55,7 @@ export function steer(b: Battle, reactionFrames = 8) {
       )
       score += Math.max(0, 42 - Math.hypot(rx + t * vx, ry + t * vy)) * 16
     }
-    for (const f of b.fields) if (fieldHit(f, path(Math.max(0, f.end - b.time)), 7)) score += 430
+    for (const f of b.fields) if (fieldHitsWitch(f, path(Math.max(0, f.end - b.time)), 3)) score += 430
     for (const a of shots) {
       const vx = dx - a.speed * Math.cos(a.theta),
         vy = dy - a.speed * Math.sin(a.theta)

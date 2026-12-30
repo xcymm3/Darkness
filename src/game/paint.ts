@@ -6,7 +6,8 @@ import { ritualFloor, ritualEdge } from './ritual-ink.ts'
 import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
-import { bloodDrop, heartGem, statusMarks } from './battle-marks.ts'
+import { bootOffset, witchScale } from './witch-body.ts'
+import { bloodDrop, statusMarks } from './battle-marks.ts'
 import { drawChest, treasureCompass } from './treasure-ink.ts'
 import { lean, recoil, splinters } from './witch-reaction.ts'
 import { contactShade, greenhouse, scarf } from './greenhouse.ts'
@@ -202,7 +203,7 @@ export function paint(
   if (b.collection && !reduced && !quiet) collectLight(g, p, (now - b.collection.pulse) / .32)
   if (b.item('B1')) treasureCompass(g, b, quiet)
   // Threats must survive a screen full of friendly spells. Place the floor below
-  // actors. Draw the missiles above the witch so they stay visible near her waist.
+  // actors. Draw the missiles above the witch so they stay visible as they cross her silhouette.
   if (b.boss) ritualFloor(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now)
   for (const field of b.fields) drawField(g, field, now, reduced)
@@ -227,8 +228,8 @@ export function paint(
   if (b.ritual) ritualEdge(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now, true)
   for (const field of b.fields) fieldEdge(g, field, now)
-  const zoom = 1.18 * 0.8
-  const bootY = p.y + 19 * zoom
+  const zoom = witchScale
+  const bootY = p.y + bootOffset
   const age = now - b.flinchAt
   const pose = reduced ? undefined : recoil(age, b.flinchSide)
   if (pose) {
@@ -246,7 +247,7 @@ export function paint(
     sprite.x = (pose.blink % 8) * 148
     sprite.y = Math.floor(pose.blink / 8) * 240
   }
-  contactShade(g, p.x, bootY, 15)
+  contactShade(g, p.x, bootY, 16 * zoom)
   const cropX = { down: 22, up: 22, left: 60, right: 18 }[sprite.key]
   const pixel = (pos: number, origin: number, scale: number) =>
     origin + Math.round((pos - origin) * scale) / scale
@@ -264,7 +265,6 @@ export function paint(
     60 * zoom,
   )
   if (pose) g.restore()
-  heartGem(g, p, b.hurt > now)
   omenFront(g, b, quiet)
   for (const a of enemyShots) {
     g.save()

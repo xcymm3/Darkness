@@ -211,7 +211,7 @@ test('烬灯菇预警与爆炸同半径，铃兰光环按阶级扩大，夜翼�
     const { b, spawn, ticks } = arena()
     const mushroom = spawn(5, tier, 40)
     b.enemy(mushroom)
-    b.player.x = mushroom.x - 88
+    b.player.x = mushroom.x - 97
     ticks(66)
     assert.equal(b.incoming, tier === 2 ? 90 : 0)
     assert.equal(b.visuals.find((f) => f.style === 'bloom')?.r, mushroomRadius(tier))
@@ -229,7 +229,7 @@ test('烬灯菇预警与爆炸同半径，铃兰光环按阶级扩大，夜翼�
 
 test('接触致死记录实际阶级名，零生命且无攻击者时保留已知来源', () => {
   const { b, spawn } = arena()
-  spawn(0, 2, 0).touchingTicks = 5
+  spawn(0, 2, 0)
   b.hp = 2
   b.advance(0, 0)
   assert.equal(b.report.cause, '噬月花兽')

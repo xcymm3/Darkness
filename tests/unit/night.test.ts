@@ -135,14 +135,14 @@ test('击杀只产生一次碎片、音效和战利品，宝箱使用独立提�
   assert.ok(b.cues?.has('chest') && !b.cues.has('kill'))
 })
 
-test('蓄力后衔接冲锋、箭矢和自爆，预警圈外不会受到自爆伤害', () => {
+test('蓄力后衔接冲锋、箭矢和自爆，全身移出预警圈不会受到自爆伤害', () => {
   for (const [k, kind, cue] of [
     [3, '冲锋', 'lunge'],
     [4, '瞄准', 'bow'],
     [5, '自爆', 'quake'],
   ] as const) {
     const b = fight()
-    const e = b.spawn(k, { x: b.player.x + threats.mushroom + 1, y: b.player.y })
+    const e = b.spawn(k, { x: b.player.x + threats.mushroom + 11, y: b.player.y })
     b.warn(e, kind, 1, k === 3 ? 200 : 0)
     assert.ok(b.cues?.has('warn'))
     b.time = 1
@@ -157,10 +157,12 @@ test('蓄力后衔接冲锋、箭矢和自爆，预警圈外不会受到自爆�
 
 test('庭主转阶段只触发一次，缺月内圈、缺口与外侧安全，危险区正确结算', () => {
   for (const [x, damage] of [
-    [-threats.inner + 1, 0],
+    [0, 0],
+    [-threats.inner + 1, 120],
     [70, 0],
     [-70, 120],
-    [-threats.outer - 1, 0],
+    [-threats.outer - 1, 120],
+    [-threats.outer - 11, 0],
   ] as const) {
     const b = fight(9),
       e = b.boss!

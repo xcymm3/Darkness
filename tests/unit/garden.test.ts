@@ -148,7 +148,6 @@ test('Independent contact damage, wave deadline wins ties, boss is untimed, defe
   assert.equal(b.hp, 253)
   b.hp = 2
   b.tick = b.duration * 60 - 1
-  for (const m of b.mobs) m.touchingTicks = 5
   b.advance(0, 0)
   assert.ok(b.win && b.over && b.hp <= 0)
   b.finish(p)

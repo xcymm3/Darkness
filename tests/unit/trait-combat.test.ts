@@ -79,7 +79,7 @@ test('禁术加成只给携带元素，接触与特殊伤害均计算受伤代�
   close(b.hp, 301 - 12 * 1.15)
   b.later(0, () => b.hurtBy(5, '试验', 1))
   step(1)
-  close(b.hp, 301 - 17 * 1.15)
+  close(b.hp, 301 - (2 * 12 + 5) * 1.15)
 })
 
 test('每系按目标共享冷却，冰电结束后冷却一秒，风瞬发，未触发不消耗机会', () => {
@@ -159,8 +159,8 @@ test('深化降低移速最多八成，麻痹最多一秒，麻痹中无接触�
     b.hit(e, cast())
     step(59)
     assert.equal(b.hp, 300)
-    step(6)
-    assert.equal(b.hp, 288)
+    step(1)
+    assert.equal(b.hp, 289) // 麻痹结束即受伤，同一帧回复 1 点
   }
 })
 

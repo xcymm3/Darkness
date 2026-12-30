@@ -1,5 +1,5 @@
 import { spendFreeNudges } from './play.ts'
-import { buy, choose, price, spin, spinCost } from '../src/game/prep.ts'
+import { buy, choose, price, refill, spin, spinCost } from '../src/game/prep.ts'
 import type { Run } from '../src/game/state.ts'
 
 export function prepare(s: Run, economy: boolean, reserve: number, onFull?: (s: Run) => void) {
@@ -22,5 +22,24 @@ export function prepare(s: Run, economy: boolean, reserve: number, onFull?: (s: 
   const item = shelf.find(({ id }) => economy === id!.startsWith('B')) ?? shelf[0]
   if (item && s.owned.length < 6) buy(s, item.i)
   while (spinCost(s) <= s.gold) spin(s)
+  spendFreeNudges(s)
+}
+
+// Full-run regression route. Invest in sustain and mobility before the
+// crowded waves, using the free shop refresh and only affordable offers.
+export function prepareSurvival(s: Run) {
+  if (s.phase === 'choose') {
+    const order = ['W2', 'W3', 'W1', 'W7', 'E3', 'E7', 'E8', 'W6', 'W4']
+    choose(s, order.find(id => s.options.includes(id)) ?? s.options[0]!)
+  }
+  const items = ['H2', 'H3', 'B7', 'C3', 'G2', 'H1', 'G4', 'G3', 'B3', 'G1']
+  for (let page = 0; page < 2 && s.owned.length < 6; page++) {
+    if (page) refill(s)
+    const id = items.find((id, i) =>
+      s.stock.includes(id) && s.gold >= price(s, id) && (i < 6 || s.owned.length < 3))
+    if (id) buy(s, s.stock.indexOf(id))
+  }
+  const limit = s.done >= 6 ? 2 : 5
+  for (let i = 0; i < limit && s.gold >= spinCost(s); i++) spin(s)
   spendFreeNudges(s)
 }
