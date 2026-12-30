@@ -4,9 +4,11 @@ export const rarities = ['普通', '稀有', '史诗', '传奇']
 export const qualityRates = [89, 9, 2, 0]
 export const calamityBonus = 0.4
 export const frostInterval = 0.5
-export const poisonRamp = 0.1
+export const poisonLimit = 5
+export const poisonStrength = 0.6
+export const poisonRamp = 0.2
 export const windCrash = { pressure: 0.75, impact: 1.5, wall: 2, targets: 5 } as const
-export const venom = { hits: 5, perLayer: 0.08 } as const
+export const venom = { hits: 5, perLayer: 0.16 } as const
 export function qualityRoll(n: number) {
   return qualityRates.findIndex((rate) => (n -= rate) < 0)
 }

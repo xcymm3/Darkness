@@ -63,12 +63,12 @@ test('毒针附着后随目标移动，每隔 0.2 秒追击，天灾和已有毒
   const { b, spawn, cast, run } = arena()
   const e = spawn(10)
   const c = cast()
-  assert.match(description(c.b.g, ''), /毒针.*5次.*2层.*8%/)
+  assert.match(description(c.b.g, ''), /毒针.*5次.*2层.*16%/)
   assert.match(traitText(c.b.g.aff[0]!), /必定触发异常.*直击伤害 \+40%/)
   b.cast(c, e, [e])
   run(1)
   assert.equal(e.poison?.layers.length, 2)
-  close(e.max - e.hp, 100)
+  close(e.max - e.hp, 100 + 2 * 84)
   const zone = b.visuals.find(v => v.poison === 'venom' && v.style === 'zone')
   assert.equal(zone?.to, e)
   assert.equal(zone?.pulse, 5)
@@ -80,12 +80,12 @@ test('毒针附着后随目标移动，每隔 0.2 秒追击，天灾和已有毒
     close(e.hp, before)
     run(1)
     // 0.6 秒时中毒已就绪，再叠两层。第四针吃不到天灾，第五针按四层计算。
-    close(before - e.hp, 100 * (i === 4 ? 1.32 : 1.16) * (i === 3 ? 1 : 1.4))
+    close(before - e.hp, 100 * (i === 4 ? 1.64 : 1.32) * (i === 3 ? 1 : 1.4) + (i === 3 ? 2 * 108 : 0))
   }
   assert.equal(e.poison?.layers.length, 4)
   const before = e.hp
   run(12)
-  close(before - e.hp, 84)
+  close(before - e.hp, 2 * 108)
   assert.equal(bystander.hp, bystander.max)
 })
 
@@ -94,11 +94,12 @@ test('目标死亡后停止连击，满毒增伤封顶，过期毒层不会抬�
   const e = spawn(10)
   const c = cast(1)
   c.b.statusChance = 0
-  const other = spawn(35)
+  const other = spawn(35, 8000) // 首跳扣血后原目标仍是生命最高者
   for (let i = 0; i < 6; i++) b.dot(e, c, 3)
+  const afterPoison = e.hp
   b.cast(c, e, [e, other])
   run(1)
-  close(e.max - e.hp, 180)
+  close(afterPoison - e.hp, 180)
   e.poison!.until = b.time + 0.2
   const before = e.hp
   run(12)
@@ -118,7 +119,7 @@ test('天灾仅在同系触发间隔内增强持有者直击，六系到期首�
       b.hit(e, cast(slot))
       close(before - e.hp, 100 * scale * (t === 5 ? 1.2 : 1) + bonus)
     }
-    const initial = [300, 50, 150, 0, 75, 0][t]!
+    const initial = [300, 50, 150, 168, 75, 0][t]!
     // A different slot can open the window. Even a 100% chance cannot grant its bonus.
     cast(1).b.statusChance = 1
     hit(1, 1, initial)
@@ -129,7 +130,7 @@ test('天灾仅在同系触发间隔内增强持有者直击，六系到期首�
     hit(0, 1.4)
     close(e.marks[t]!, expiry)
     b.time = window
-    hit(0, 1, t === 0 ? 0 : initial)
+    hit(0, 1, t === 0 ? 0 : t === 3 ? 216 : initial)
     close(e.marks[t]!, expiry + window)
   }
 })

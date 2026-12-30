@@ -209,10 +209,40 @@ test('风系沿途碰撞击杀计入原槽并正常掉落金币', () => {
   assert.equal(b.coins.length, 1)
 })
 
-test('满十层后反复叠毒仍以每秒六倍攻击跳伤，不推迟旧层时钟', () => {
+test('单层中毒在直击后立即结算，基础五秒共五跳，到期再中毒重新起算', () => {
+  const { b, e, cast, step } = scene(3, [20])
+  b.hit(e, cast())
+  close(e.max - e.hp, 100 + 72)
+  step(59)
+  close(e.max - e.hp, 100 + 72)
+  step(1)
+  close(e.max - e.hp, 100 + 2 * 72)
+  step(240)
+  close(e.max - e.hp, 100 + 5 * 72)
+  b.hit(e, cast())
+  close(e.max - e.hp, 200 + 6 * 72)
+  assert.equal(e.poison?.layers.length, 1)
+})
+
+test('毒针从四层补至五层只结算一次新增伤害，满层刷新不重复结算', () => {
+  const { b, e, cast } = scene(3, [20], false, 1)
+  b.hit(e, cast())
+  b.time = 0.5
+  b.hit(e, cast())
+  const before = e.hp
+  b.time = 1
+  b.hit(e, cast())
+  assert.equal(e.poison?.layers.length, 5)
+  close(before - e.hp, 100 + 120)
+  b.time = 1.5
+  b.hit(e, cast())
+  close(before - e.hp, 200 + 120)
+})
+
+test('满五层后反复叠毒仍以每秒六倍攻击跳伤，不推迟旧层时钟', () => {
   const { b, e, cast, step } = scene(3, [20], false, 1)
-  // 两层一组，连续五次填满，下一次替换时距首组跳伤还剩半秒。
-  for (let i = 0; i < 5; i++) {
+  // 两层一组，连续三次填满，下一次替换时距首组跳伤还剩半秒。
+  for (let i = 0; i < 3; i++) {
     b.hit(e, cast())
     step(30)
   }
@@ -224,19 +254,19 @@ test('满十层后反复叠毒仍以每秒六倍攻击跳伤，不推迟旧层�
   close(before - e.hp, 200 + 600)
 })
 
-test('中毒叠至十层后替换最老层，整组刷新，最后一次伤害后过期', () => {
+test('中毒叠至五层后替换最老层，整组刷新，最后一次伤害后过期', () => {
   const { b, e, cast, step } = scene(3, [20], false, 1)
   for (let n = 1; n <= 6; n++) {
     b.hit(e, cast(0, n))
-    assert.equal(e.poison!.layers.length, Math.min(10, n * 2))
+    assert.equal(e.poison!.layers.length, Math.min(5, n * 2))
     step(60)
   }
-  assert.deepEqual(e.poison!.layers.map((layer) => layer.n), [2,2,3,3,4,4,5,5,6,6])
+  assert.deepEqual(e.poison!.layers.map((layer) => layer.n), [4,5,5,6,6])
   const before = e.hp
   step(240)
-  close(before - e.hp, 96)
+  close(before - e.hp, 3 * 26 * 1.2)
   step(120)
-  close(before - e.hp, 96)
+  close(before - e.hp, 3 * 26 * 1.2)
   b.hit(e, cast(0, 7))
   assert.equal(e.poison!.layers.length, 2)
 })

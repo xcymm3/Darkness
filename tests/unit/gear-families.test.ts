@@ -255,7 +255,7 @@ test('拾金袋只计实际怪物金币，空囊契约和圣杯按出战余额�
 })
 
 test('异常装备与催化、天灾及六系实际效果联动，冰电从效果结束后计算 1 秒同系冷却', () => {
-  for (const [t, strength] of [0.065, 0.65, 0.65, 0.39, 39, 0.26].entries()) {
+  for (const [t, strength] of [0.065, 0.65, 0.65, 0.78, 39, 0.26].entries()) {
     const s = team(['A1', 'A2'], [t, t])
     const first = s.slots[0]!
     first.aff = [trait(4), trait(19)]

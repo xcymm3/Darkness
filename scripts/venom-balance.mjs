@@ -13,7 +13,7 @@ if (snapshot) assert.equal((await load('src/game/version')).VERSION, 'v0.34.0+3a
 const { Battle, MAX_HP } = await load('src/game/battle')
 const { center } = await load('src/game/arena')
 const { make, skill, start } = await load('src/game/state')
-const { rolledTrait, syncForm } = await load('src/game/growth')
+const { rolledTrait, syncForm, poisonLimit = 10 } = await load('src/game/growth')
 const { steer } = await load('scripts/evade')
 const out = new URL('../design/balance/venom-v035/', import.meta.url)
 const conditions = { 无: [], 附魔催化: [4, 19], 天灾: [20] }
@@ -64,9 +64,9 @@ function fixed(i, spec, condition) {
     assert(!b.over && mob.hp > 0)
     if (mob.marks[spec[0]] > b.time) uptime++
     const stacks = mob.marks[3] > b.time ? mob.poison.layers.length : 0
-    assert(stacks <= 10)
+    assert(stacks <= poisonLimit)
     poison += stacks
-    if (stacks === 10) full++
+    if (stacks === poisonLimit) full++
   }
   return { dps: b.report.damage[0] / b.time, uptime: 100 * uptime / b.tick, poison: poison / b.tick, full: 100 * full / b.tick }
 }

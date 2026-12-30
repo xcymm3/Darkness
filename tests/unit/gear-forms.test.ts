@@ -76,7 +76,7 @@ test('瘟疫之源延长整组中毒，毒性爆发每五次施毒触发一次�
   c.b.statusChance = 1
   for (let i = 1; i <= 10; i++) {
     b.hit(e, c)
-    assert.equal(e.poison?.layers.length, i)
+    assert.equal(e.poison?.layers.length, Math.min(5, i))
     assert.equal(e.marks[3], b.time + 10)
     advance(1)
     assert.equal(b.visuals.some((v) => v.poison === 'rupture' && v.r === 65), i % 5 === 0)
@@ -174,38 +174,54 @@ test('雷神之心对孤立首领追加落雷，麻痹免控仍生效，未触�
   assert.equal(b.visuals.filter(f => f.volt === 'bolt').length, 1)
 })
 
-test('瘟疫之源每次连续中毒只在首次十层结算两秒毒伤，分槽计算且不清层', () => {
+test('瘟疫之源每次连续中毒只在首次五层结算两秒毒伤，分槽计算且不清层', () => {
   const { b, cast, mob } = equipped(3)
   const e = mob(140, 5000)
-  for (let i = 0; i < 9; i++) {
+  const totals = () => b.report.damage.map(n => Number(n.toFixed(6)))
+  for (let i = 0; i < 4; i++) {
     b.time = i * 0.5
     b.hit(e, { ...cast, n: 10 })
   }
-  assert.equal(b.report.damage[0], 90)
-  b.time = 4.5
+  // 不推进帧，隔离直击、新增层首跳和满层奖励。
+  assert.deepEqual(totals(), [40 + 36, 0, 0])
+  b.time = 2
   b.hit(e, { ...cast, slot: 1, n: 20 })
-  assert.deepEqual(b.report.damage, [90 + 108, 20 + 24, 0])
-  assert.equal(e.poison!.layers.length, 10)
-  b.time = 5
+  assert.deepEqual(totals(), [76 + 96, 20 + 24 + 48, 0])
+  assert.equal(e.poison!.layers.length, 5)
+  b.time = 2.5
   b.hit(e, cast)
-  assert.deepEqual(b.report.damage, [298, 44, 0])
-  b.time = 15
-  for (let i = 0; i < 10; i++) {
+  assert.deepEqual(totals(), [272, 92, 0])
+  b.time = 12.5
+  for (let i = 0; i < 5; i++) {
     b.hit(e, { ...cast, n: 10 })
     b.time += 0.5
   }
-  assert.equal(b.report.damage[0], 298 + 100 + 120)
+  assert.deepEqual(totals(), [272 + 50 + 48 + 120, 92, 0])
 })
 
-test('瘟疫之源死亡传播可以补足第十层，立即爆发而不刷新正常跳伤时钟', () => {
+test('瘟疫之源死亡传播可以补足第五层，立即爆发而不刷新正常跳伤时钟', () => {
   const { b, cast, mob, advance } = equipped(3)
   const source = mob(100, 10), near = mob(140, 5000)
-  for (let i = 0; i < 9; i++) b.dot(near, cast, 3)
+  for (let i = 0; i < 4; i++) b.dot(near, cast, 3)
+  assert.equal(near.hp, 5000 - 360)
   b.hit(source, cast)
-  assert.equal(near.poison!.layers.length, 10)
-  assert.equal(near.hp, 3800)
+  assert.equal(near.poison!.layers.length, 5)
+  assert.equal(near.hp, 5000 - 360 - 120 - 1200)
   advance(60)
-  assert.equal(near.hp, 3200)
+  assert.equal(near.hp, 2720)
+})
+
+test('中毒首跳致死也能传播，传染的首跳可以连续击杀且不重复计数', () => {
+  const { b, cast, mob, advance } = equipped(3)
+  const first = mob(45, 150), second = mob(95, 60), last = mob(145, 300)
+  b.hit(first, cast)
+  assert.equal(first.hp + second.hp, 0)
+  assert.equal(b.report.kills, 2)
+  assert.equal(last.hp, 300 - 72)
+  assert.equal(last.poison?.layers.length, 1)
+  advance(60)
+  assert.equal(last.hp, 300 - 2 * 72)
+  assert.equal(b.report.kills, 2)
 })
 
 test('风暴之眼同时强化击退与碰撞，仅碰撞掉落的金币远距离飞回并正常结算', () => {

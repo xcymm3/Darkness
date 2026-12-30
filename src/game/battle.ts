@@ -1,7 +1,7 @@
 import { lit, legacyLit } from './talents.ts'
 import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
-import { frostInterval, poisonRamp, venom, windCrash } from './growth.ts'
+import { frostInterval, poisonLimit, poisonRamp, venom, windCrash } from './growth.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Nightfall } from './omens.ts'
@@ -855,9 +855,10 @@ export class Battle {
     if (t === 0 && this.item('F1')) e.spores[0] = () => {
       if (e.marks[0]! > this.time) this.blast(e, c, 48, 0.7, true)
     }
-    if (t === 3 && this.dot(e, c, t, !spread) === 'saturated') {
-      if (!spread) return 'saturated'
-      this.venomSurge(e)
+    if (t === 3) {
+      const firstTick = this.preparePoison(e, c, !spread)
+      if (!spread) return firstTick
+      firstTick()
     }
     if (t === 1) e.chill = status.strength * (e.k === 8 ? 0.5 : e.elite ? 0.7 : 1)
     if (t === 2 && e.k !== 8) e.freeze = e.marks[t]
@@ -923,7 +924,6 @@ export class Battle {
     for (const other of struck) this.damage(other, crash, c, options)
   }
   dot(e: Mob, c: Cast, t: number, primary = true) {
-    const g = c.b.g
     const until = this.time + c.b.status.duration
     e.marks[t] = until
     if (t === 0) {
@@ -951,16 +951,21 @@ export class Battle {
       tick()
       return
     }
-    // One expiry for the whole stack, individual tick clocks and owners. The oldest
-    // layer retires at ten. A spread always gives one layer regardless of its source.
+    this.preparePoison(e, c, primary)()
+  }
+  // Arm the carrier before a potentially lethal hit. Direct damage resolves
+  // before the instant ticks, while a death spread has no direct hit to wait for.
+  private preparePoison(e: Mob, c: Cast, primary: boolean) {
+    const g = c.b.g
+    const until = e.marks[3]!
     if (!e.poison || e.poison.until <= this.time + 1e-6) e.poison = { layers: [], until }
     const poison = e.poison
-    const wasFull = poison.layers.length === 10
+    const before = poison.layers.length
     poison.until = until
     const burst = g.route === 3 && advanced(g)
     const add = primary && g.route === 3 && !burst ? 2 : 1
     for (let i = 0; i < add; i++) {
-      if (poison.layers.length >= 10) {
+      if (poison.layers.length >= poisonLimit) {
         // Keep the outgoing layer's clock. Fast reapplications at the cap
         // would otherwise postpone damage and lower the sustained DPS.
         const oldest = poison.layers.shift()!
@@ -970,9 +975,9 @@ export class Battle {
       const layer = { ...c }
       poison.layers.push(layer)
       const tick = () => {
-        if (e.hp <= 0 || poison.until + 1e-6 < this.time) return
+        if (e.hp <= 0 || e.poison !== poison || poison.until <= this.time + 1e-6) return
         this.poisonTick(e, layer, poison.layers.length)
-        if (poison.until > this.time + 1e-6) this.later(1, tick)
+        if (e.hp > 0) this.later(1, tick)
       }
       this.later(1, tick)
     }
@@ -983,7 +988,7 @@ export class Battle {
     }
     if (this.item('F4') || (primary && g.route === 2)) {
       e.spores[3] = () => {
-        if (poison.until + 1e-6 < this.time) return
+        if (poison.until <= this.time + 1e-6) return
         for (const f of this.near(e, 65).filter((m) => m.k !== 10).slice(0, 4)) {
           this.fx(e, 3, 'infect', 0, 0.36, { spell: spellIndex(g), poison: poisonForm(g), to: at(f) })
           this.applyStatus(f, c, true)
@@ -991,7 +996,13 @@ export class Battle {
         if (g.route === 2 && advanced(g)) this.pool(e, c, 32, 3)
       }
     }
-    if (this.item('F4') && !wasFull && poison.layers.length === 10) return 'saturated'
+    // Both layers of a needle see the same stack count. Only newly filled
+    // slots tick immediately. Replacing a full slot keeps its existing clock.
+    const count = poison.layers.length
+    return () => {
+      for (let i = before; i < count && e.hp > 0; i++) this.poisonTick(e, c, count)
+      if (this.item('F4') && before < poisonLimit && count === poisonLimit) this.venomSurge(e)
+    }
   }
   private poisonTick(e: Mob, layer: Cast, count: number, seconds = 1) {
     const amount = layer.n * layer.b.status.strength * (1 + poisonRamp * count)
@@ -1020,7 +1031,7 @@ export class Battle {
     this.damage(e, c.n * scale, c, { roll })
     // Resolve instant ailment damage after the primary hit so its crit, HP
     // checks and life steal use the original target HP.
-    if (status === 'saturated') this.venomSurge(e)
+    if (typeof status === 'function') return status()
     if (status !== 'applied') return
     if (t === 2) {
       this.damage(e, c.n * c.b.status.attackRatio, c, { dot: true })

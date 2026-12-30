@@ -3,7 +3,7 @@ import { preferences } from './preferences.ts'
 import { achievementList, awardsPage, starMap } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree, lit, reachable } from './talents.ts'
 import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
-import { calamityBonus, venom } from './growth.ts'
+import { calamityBonus, poisonLimit, poisonRamp, poisonStrength, venom } from './growth.ts'
 import { historyPage } from './chronicle.ts'
 import { battleField, bindReadout } from './battle-hud.ts'
 import { fullRack } from './exchange.ts'
@@ -1089,7 +1089,7 @@ export class Client extends Panel {
     <p>每次直接命中有 15% 概率触发异常，多段攻击逐次判定。异常伤害不暴击、不吸血、不会再触发异常。每个敌人的同系异常共享冷却，中毒 0.5 秒，其他 1 秒。寒冷和麻痹在效果结束后开始冷却。</p>
     <p>燃烧持续 3 秒，点燃时立即结算，之后每秒一次。每次造成火系攻击的 50% 加目标最大生命的 5%（首领 0.5%），合计最多为攻击的 3 倍。再次点燃只刷新时长。</p>
     <p>寒冷持续 2 秒，减速 50%，从命中起每 0.5 秒造成冰系攻击的 50%。麻痹让敌人 0.5 秒无法行动，并立即造成电系攻击的 150%。</p>
-    <p>中毒每层每秒造成毒系攻击的 30%，每层还使全部毒伤提高 10%，最多 10 层。叠毒将所有毒层延长至 5 秒。暗系侵蚀使敌人受到的伤害提高 20%，持续 3 秒。</p>
+    <p>新增毒层立即造成首次伤害，之后每秒一次。每层造成毒系攻击的 ${poisonStrength * 100}%，每层还使全部毒伤提高 ${poisonRamp * 100}%，最多 ${poisonLimit} 层。叠毒刷新所有毒层的持续时间，基础 5 秒。满层后替换最早的毒层，不追加首次伤害。暗系侵蚀使敌人受到的伤害提高 20%，持续 3 秒。</p>
     <p>致命毒素锁定屏内当前生命最高的目标，毒针命中后在 1 秒内连击 ${venom.hits} 次。每次触发中毒叠 2 层，每击按命中前的毒层增伤，每层 +${venom.perLayer * 100}%。目标死亡后，剩余连击结束。</p>
     <p>风系击退 30 个单位，碰到其他敌人时，被推者受到 150% 攻击伤害，沿途最多 5 个敌人各受 100%。撞墙另受 200%，什么都没撞到则受 75%。首领不被推动，直接受 150%。</p>
     <p>精英受到的寒冷减速为通常的 70%，麻痹时间和击退距离减半。首领免疫麻痹和击退，寒冷减速减半。控制抗性不减免异常伤害。附魔先增加触发率，再由催化翻倍。深化增强异常效果，寒冷最多减速 80%，麻痹最长 1 秒。</p>

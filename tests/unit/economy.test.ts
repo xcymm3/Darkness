@@ -200,15 +200,17 @@ test('燃烧立即跳伤，刷新只转交后续伤害，不推迟也不重复�
 
 test('中毒刷新全组时间，逐层保留来源和倍率，致命毒素一次两层', () => {
   const { damage, apply, advance } = dotFixture(3, [-1, 3])
-  apply(0, 1, 40)
-  advance(120)
   const tenths = () => damage.map(n => Math.round(n * 10))
-  assert.deepEqual(tenths(), [264, 0, 0]) // 两跳，单层 +10%
+  apply(0, 1, 40)
+  assert.deepEqual(tenths(), [288, 0, 0])
+  advance(120)
+  assert.deepEqual(tenths(), [864, 0, 0]) // 0、1、2 秒各一跳，单层 +20%
   apply(1, 1, 20)
+  assert.deepEqual(tenths(), [864, 384, 0]) // 只有新增两层立即结算，均按三层增伤
   advance(300)
-  assert.deepEqual(tenths(), [1044, 780, 0]) // 三层都获得 +30%，续满五秒
+  assert.deepEqual(tenths(), [2400, 1920, 0]) // 三层再各跳四次，第七秒到期
   advance(60)
-  assert.deepEqual(tenths(), [1044, 780, 0])
+  assert.deepEqual(tenths(), [2400, 1920, 0])
 })
 
 function open(fight: Battle, chest: number) {

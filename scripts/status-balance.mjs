@@ -99,9 +99,9 @@ function target(index, lineup, { health = 0.5, player = 0.5 } = {}) {
     assert(mob.hp > 0 && !b.over)
     if (mob.marks[t] > b.time) covered++
     const count = mob.marks[3] > b.time ? mob.poison?.layers.length ?? 0 : 0
-    assert(count <= 10)
+    assert(count <= growth.poisonLimit)
     stacks += count
-    if (count === 10) full++
+    if (count === growth.poisonLimit) full++
     if (player < 1) healed += b.hp - MAX_HP * player - Number(b.tick % 60 === 0)
   }
   return {

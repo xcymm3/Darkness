@@ -1,4 +1,4 @@
-import { roman } from './growth.ts'
+import { poisonStrength, roman } from './growth.ts'
 import { unlockAchievements } from './achievements.ts'
 import type { LocalRankings } from './leaderboard.ts'
 import { lit, legacyLit, legendaryUnlocked, improvedRoll, talentStats, type Talents } from './talents.ts'
@@ -616,7 +616,7 @@ export function build(s: Run, g: Gem) {
     duration: [3, 2 * (1 + gear('F2')), shock, 5 * (1 + gear('F4')), 0, 3][g.t]!,
     strength: [
       0.05 * burn, Math.min(0.8, 0.5 * statusPower), shock,
-      0.3 * statusPower, (storm ? 60 : 30) * statusPower, 0.2 * statusPower,
+      poisonStrength * statusPower, (storm ? 60 : 30) * statusPower, 0.2 * statusPower,
     ][g.t]!,
     // Per-tick flat burn, frost pulse, shock or one secondary wind collision.
     attackRatio: [0.5 * burn, 0.5 * statusPower, 1.5 * statusPower, 0, statusPower, 0][g.t]!,
