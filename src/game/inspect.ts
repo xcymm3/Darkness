@@ -1,3 +1,4 @@
+import { roman } from './growth.ts'
 import { rarityWeights } from './talents.ts'
 import { progress, yieldXP, qualityRates, schools, traitText } from './growth.ts'
 import { moved, HOLD_MS, viewport } from './viewport.ts'
@@ -182,7 +183,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
   const meta = [elements[g.t] + '系', rarities[q], on ? '出战中' : '试放 ' + position + ' 号位', g.lock && '已锁定'].filter(Boolean).join(' · ')
   const controls = data.locking ? '点按切换锁定' : data.touch ? '拖动元素可调整位置或送入吞噬台' : action()
   return `<div class="read-card read-gem q${q}">
-    ${heading(icon(g), skill(g), meta, 'Lv.' + g.l)}
+    ${heading(icon(g), skill(g), meta, roman(g.l))}
     <p class="read-effect">${highlight(description(g, descriptions[g.t]!))}</p>
     ${measures(stats)}
     ${ailment(stats)}

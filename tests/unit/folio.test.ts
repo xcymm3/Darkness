@@ -1,3 +1,4 @@
+import { roman } from '../../src/game/growth.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../../src/game/battle.ts'
@@ -91,8 +92,8 @@ test('三级铭刻页只展示共同的数值成长和三条可选词条，读�
   evolve(s, 0)
   const before = structuredClone(s)
   const html = evolutionPage(s)
-  assert.match(html, /流星火雨 Lv.2 → Lv.3/)
-  assert.match(html, /2.15 → 3.5 倍/)
+  assert.match(html, /流星火雨 Ⅱ → Ⅲ/)
+  assert.match(html, /2.25 → 3.5 倍/)
   assert.doesNotMatch(html, /骤雨|undefined|NaN/)
   assert.equal(html.match(/data-do="evolve /g)?.length, 3)
   for (const [index, option] of s.evolution!.choices.entries()) {
@@ -113,14 +114,14 @@ test('跨级铭刻只显示当前一级的前后倍率并提示剩余次数，�
     ...make(s, 3), aff: [rolledTrait(0, () => 0)],
   }))
   merge(s, g.id, s.tray.map((a) => a.id))
-  assert.match(evolutionPage(s), /再逐级铭刻 24 条词条/)
+  assert.match(evolutionPage(s), /再逐级铭刻 8 条词条/)
   evolve(s, 0)
   let repeated = 0
-  for (let l = 3; l <= 26; l++) {
+  for (let l = 3; l <= 10; l++) {
     const html = evolutionPage(s)
-    assert.ok(html.includes(`三重火弹 Lv.${l - 1} → Lv.${l}`))
-    if (l < 26) assert.ok(html.includes(`还有 ${26 - l} 次铭刻`))
-    if (l === 5) assert.ok(html.includes('8 → 8.8 倍'))
+    assert.ok(html.includes(`三重火弹 ${roman(l - 1)} → ${roman(l)}`))
+    if (l < 10) assert.ok(html.includes(`还有 ${10 - l} 次铭刻`))
+    if (l === 5) assert.ok(html.includes('4.75 → 5.5 倍'))
     const seals = html.split('<article class="q').slice(1)
     for (const [i, a] of s.evolution!.choices.entries()) {
       const count = g.aff.filter(b => a.kind === b.kind).length

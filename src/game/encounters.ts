@@ -140,7 +140,7 @@ export function resolveFields(b: Battle) {
       if (b.time >= f.end) return false
       if (b.time >= f.nextPulse!) {
         f.nextPulse! += 0.65
-        if (fieldHit(f, b.player)) b.hurtBy(3, f.name)
+        if (fieldHit(f, b.player)) b.hurtBy(18, f.name)
       }
       return true
     }
@@ -157,13 +157,13 @@ export function resolveFields(b: Battle) {
           apply: () => {},
           until: b.time + 3.6,
           hostile: star ? 'star' : 'moon',
-          harm: star ? 6 : 5,
+          harm: star ? 40 : 32,
           speed: star ? 108 : 118,
           source,
         })
       b.cues?.add('bow')
     } else {
-      if (fieldHit(f, b.player)) b.hurtBy(b.wave === 18 ? 8 : 15, source)
+      if (fieldHit(f, b.player)) b.hurtBy(b.wave === 18 ? 50 : 120, source)
       b.cues?.add('quake')
     }
     b.fx(f, 6, 'sealBreak', f.r, 0.32, { field: f })

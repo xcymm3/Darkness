@@ -139,7 +139,7 @@ test('旧档已成型的三级元素保留双词条，仍在选择路线的跨�
   completed.slots[0]!.aff = [legacyTrait(0), legacyTrait(2)]
   completed.slots[0]!.l = 3
   const restored = validate(structuredClone({ ...empty(), active: completed })).active!
-  assert.equal(restored.elementVersion, 6)
+  assert.equal(restored.elementVersion, 7)
   assert.deepEqual(restored.slots[0]!.aff, [0, 2].map(retained))
   assert.deepEqual(restored.rng, completed.rng)
   feed(restored, 18)
@@ -202,16 +202,16 @@ test('新档拒绝元素编号回退、跨容器重号、未声明形态或与�
   assert.deepEqual(validate(snapshot).active, active)
 })
 
-test('一次跨到 40 级，每级都能存档续选，仅普通属性允许重复且不更换技能', () => {
+test('超额吞噬止于Ⅹ级，每级都能存档续选，仅普通属性允许重复且不更换技能', () => {
   let run: Run = start(710)
   run.slots[0] = make(run, 0, { quality: 0 })
   const xp = 26 + 36 * 20 + 13
   feed(run, xp)
-  assert.equal(run.slots[0]!.l, 40)
-  assert.equal(run.slots[0]!.xp, 13)
+  assert.equal(run.slots[0]!.l, 10)
+  assert.equal(run.slots[0]!.xp, 0)
   assert.equal(run.evolution!.choices.length, 2)
   evolve(run, 1)
-  for (let level = 3; level <= 40; level++) {
+  for (let level = 3; level <= 10; level++) {
     const g: Gem = run.slots[0]!
     const options: Trait[] = run.evolution!.choices
     assert.equal(options.length, 3)
@@ -233,15 +233,15 @@ test('一次跨到 40 级，每级都能存档续选，仅普通属性允许重�
     run = restored
   }
   const top = run.slots[0]!
-  assert.equal(top.aff.length, 40)
+  assert.equal(top.aff.length, 10)
   assert.ok(new Set(top.aff.map((a) => a.kind)).size <= 22)
   assert.ok(top.aff.every(validTrait))
   assert.equal(run.evolution, undefined)
-  assert.equal(costFor(top.l), 20)
-  assert.equal(yieldXP(top) + lossXP(top), xp + 1 + feedBonus(top))
+  assert.equal(costFor(top.l), Infinity)
+  assert.equal(yieldXP(top) + lossXP(top), 219 + feedBonus(top))
   assert.ok(Number.isFinite(build(run, top).base))
   assert.ok(build(run, top).interval > 0)
-  assert.deepEqual(growth(top, 20_000_007), { l: 1_000_041, xp: 0 })
+  assert.deepEqual(growth(top, 20_000_007), { l: 10, xp: 0 })
   depart(run)
   validate({ ...empty(), active: run })
 })
@@ -260,15 +260,14 @@ test('已有四级增幅按原攻击力迁移，含不足一级的半档，不�
     old.phase = 'fight'
     const saved = validate(structuredClone({ ...empty(), active: old })).active!
     const gem = saved.slots[0]!
-    assert.equal(gem.l, 4 + Math.floor(xp / 20))
-    assert.equal(gem.xp, xp % 20)
+    assert.deepEqual({ l:gem.l, xp:gem.xp }, growth({ ...gem, l:4, xp }))
     assert.deepEqual(gem.aff, [0, 1, 2].map(retained))
     assert.equal(saved.evolution, undefined)
     assert.deepEqual(saved.rng, old.rng)
-    assert.ok(Math.abs(build(saved, gem).base / before - (1 + 0.05 * Math.floor(xp / 10))) < 1e-10)
+    assert.ok(Math.abs(build(saved, gem).base / before - ((4.75 + (gem.l-4)*0.75 + (gem.xp>=10 ? .4 : 0)) / 4.75)) < 1e-10)
     assert.deepEqual(validate(structuredClone({ ...empty(), active: saved })).active, saved)
     saved.phase = 'prep'
-    feed(saved, 20 - gem.xp)
+    feed(saved, costFor(gem.l) - gem.xp)
     assert.equal(gem.legacyHalf, undefined)
     assert.equal(saved.evolution!.level, gem.l)
     validate(structuredClone({ ...empty(), active: saved }))
@@ -382,7 +381,7 @@ test('升级旧数据库只读取原档，保留水晶和已完成波次，直�
   }
 })
 
-test('四版仓库、出战、掉落和候选的全体词条转为伤害，保留已叠加的层数并处理选项冲突', () => {
+test('四版全体词条转为伤害，超出上限的等级与候选仅迁移至Ⅹ级', () => {
   const old = start(172)
   old.elementVersion = 4
   const legacy = () => ({ kind: 4, q: 0, bind: -2 })
@@ -401,16 +400,14 @@ test('四版仓库、出战、掉落和候选的全体词条转为伤害，保�
   const load = () => validate(structuredClone({ ...empty(), active: old })).active!
   const run = load()
   assert.deepEqual(run.rng, old.rng)
-  assert.equal(run.elementVersion, 6)
-  for (const x of [run.slots[0]!.aff[4], run.bag[0]!.aff[0], run.tray[0]!.aff[0], run.evolution!.choices[0]])
+  assert.equal(run.elementVersion, 7)
+  for (const x of [run.slots[0]!.aff[4], run.bag[0]!.aff[0], run.tray[0]!.aff[0]])
     assert.ok(x && x.kind === 0 && validTrait(x))
-  assert.equal(new Set(run.evolution!.choices.map((a) => a.kind)).size, 3)
-  evolve(run, 0)
-  assert.equal(run.slots[0]!.aff.filter((a) => a.kind === 0).length, 4)
-  run.tray[0]!.l = 4
-  run.tray[0]!.xp = 3
-  merge(run, g.id, [drop.id])
-  assert.ok(run.evolution!.choices.every(validTrait))
+  assert.equal(run.evolution, undefined)
+  assert.equal(run.slots[0]!.l, 10)
+  assert.equal(run.slots[0]!.aff.length, 10)
+  assert.throws(() => merge(run, g.id, [drop.id]))
+  assert.equal(run.tray.length, 1)
   assert.deepEqual(validate(structuredClone({ ...empty(), active: run })).active, run)
   old.elementVersion = 5
   assert.throws(load, /进化|成长/)
@@ -434,7 +431,7 @@ test('五版所有旧词条原位转换，保留成长、锁定和待选，不�
   const load = () => validate(structuredClone({ ...empty(), active: old })).active!
   const run = load()
   assert.deepEqual(run, load())
-  assert.equal(run.elementVersion, 6)
+  assert.equal(run.elementVersion, 7)
   assert.deepEqual(run.rng, old.rng)
   assert.ok(run.bag.every((el) => !el || el.aff.every(validTrait)))
   assert.deepEqual(run.slots[1]!.aff[1], { kind: 6, q: 1, bind: -1, v: 40 })

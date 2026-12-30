@@ -5,7 +5,7 @@ import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
 import { suppressedBy, traitNames } from './choice-art.ts'
 import { traitGems } from './trait-marks.ts'
-import { costFor, traitText, progress } from './growth.ts'
+import { roman, MAX_LEVEL, costFor, traitText, progress } from './growth.ts'
 import { feedProjection } from './feeding.ts'
 import {
   elements,
@@ -247,7 +247,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
 
 // Preserve the first four ranks' old marks. Decimal numerals fit higher levels in small sockets.
 function levelMark(level: number) {
-  return '<b>' + (['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][level] ?? level) + '</b>'
+  return '<b>' + roman(level) + '</b>'
 }
 function tile(s: Run, u: Station, place: Place, i: number, g: Gem | null) {
   const bench = place === 'bench',
@@ -292,14 +292,15 @@ function altar(s: Run, u: Station) {
 
   const parts = materials(u.bench).flatMap((id) => find(s, id) ?? [])
   const { gain, bonus, loss, result, progress: projection } = feedProjection(base, parts)
-  const needed = costFor(base.l)
-  const current = base.xp % needed
+  const full = base.l === MAX_LEVEL
+  const needed = full ? 1 : costFor(base.l)
+  const current = full ? 1 : base.xp
   const summary = '+' + gain + ' 经验' + (bonus ? '（含饲料 +' + bonus + '）' : '') + (loss ? ' · 损失 ' + loss : '')
-  const level = 'Lv.' + base.l + (result.l > base.l ? ' → ' + result.l : '')
-  const hint = offerHint(s.tray.includes(base), u.options?.protectFeed)
+  const level = roman(base.l) + (result.l > base.l ? ' → ' + roman(result.l) : '')
+  const hint = full ? '已达等级上限，可更换主体' : offerHint(s.tray.includes(base), u.options?.protectFeed)
   const review = parts.length
     ? btn('材料 ×' + parts.length, 'ingredients', 'ingredients', false, '查看待确认材料')
-    : btn('填充', 'fill', 'sky', false, '选择自动填充目标')
+    : btn('填充', 'fill', 'sky', full, '选择自动填充目标')
   return `<div class="forgebox parchment">${target}
     <div class="offering">
       <strong><b>${skill(base)}</b><i>${level}</i> <span>${projection}</span></strong>

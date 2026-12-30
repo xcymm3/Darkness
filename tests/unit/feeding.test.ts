@@ -126,7 +126,7 @@ test('三种目标均仅预选，跨级后逐级选择，四级后继续按下�
   assert.match(fillPanel(s), /全部安全材料/)
   for (const [goal, n] of [
     ['next', 2],
-    ['max', 26],
+    ['max', 23],
     ['all', 36],
   ] as const) {
     fillDraft(s, goal)
@@ -140,8 +140,8 @@ test('三种目标均仅预选，跨级后逐级选择，四级后继续按下�
   fillDraft(s, 'max')
   const resumed = reload(s)
   assert.match(new Panel().home({ ...empty(), active: resumed }), /核对吞噬/)
-  assert.match(feedPanel(resumed).body, /Lv\.2.*进化.*2 次词条三选一/)
-  assert.equal(confirmFeed(resumed, base.id, resumed.feeding!.parts), 26)
+  assert.match(feedPanel(resumed).body, /Ⅱ级.*进化.*2 次词条三选一/)
+  assert.equal(confirmFeed(resumed, base.id, resumed.feeding!.parts), 23)
   assert.equal(resumed.slots[0]!.l, 4)
   evolve(resumed, 0)
   assert.equal(resumed.evolution!.choices.length, 3)
@@ -152,14 +152,14 @@ test('三种目标均仅预选，跨级后逐级选择，四级后继续按下�
   evolve(resumed, 1)
   const fourth = resumed.slots[0]!
   assert.equal(fourth.aff.length, 4)
-  assert.doesNotMatch(fillPanel(resumed), /升至 Lv.4/)
+  assert.doesNotMatch(fillPanel(resumed), /升至 Ⅳ级/)
   assert.equal(fill(resumed, fourth, [], 'max').length, 0)
   feedOne(resumed, resumed.bag[26]!.id)
   fillDraft(resumed, 'next')
-  assert.equal(resumed.feeding!.parts.length, 9)
-  assert.match(feedPanel(resumed).body, /经验 10\/20/)
+  assert.equal(resumed.feeding!.parts.length, 12)
+  assert.match(feedPanel(resumed).body, /经验 13\/20/)
   confirmFeed(resumed, fourth.id, resumed.feeding!.parts)
-  assert.equal(reload(resumed).slots[0]!.xp, 10)
+  assert.equal(reload(resumed).slots[0]!.xp, 13)
 })
 
 test('普通饲料和稀有养料分别加 1、2 经验，保护只拦截高价值材料，词条不转移', () => {
@@ -188,7 +188,7 @@ test('普通饲料和稀有养料分别加 1、2 经验，保护只拦截高价�
   }
 })
 
-test('安全填充按实际经验停止，普通饲料一枚可升二级，十三枚可升四级', () => {
+test('安全填充按实际经验停止，普通饲料一枚可升二级，十二枚可升四级', () => {
   const s = setup(18)
   const base = s.slots[0]!
   for (const [i, g] of s.bag.slice(0, 15).entries()) {
@@ -201,18 +201,18 @@ test('安全填充按实际经验停止，普通饲料一枚可升二级，十�
   assert.deepEqual(fill(s, base, [first]), [first])
   assert.deepEqual(fill(s, base, [], 'all'), s.bag.slice(2, 18).map((g) => g!.id))
   const goals = fillPanel(s)
-  assert.match(goals, /下一级.*1 枚.*\+2 经验.*Lv\.2 · 经验 0\/6/)
-  assert.match(goals, /升至 Lv\.4.*13 枚.*\+26 经验.*Lv\.4 · 经验 0\/20/)
+  assert.match(goals, /下一级.*1 枚.*\+2 经验.*Ⅱ · 经验 0\/6/)
+  assert.match(goals, /升至 Ⅳ级.*12 枚.*\+24 经验.*Ⅳ · 经验 1\/20/)
   fillDraft(s, 'max')
   const saved = reload(s)
   const ids = saved.feeding!.parts
-  assert.deepEqual(ids, saved.bag.slice(2, 15).map((g) => g!.id))
-  assert.equal(feedPreview(saved, ids).bonus, 13)
-  assert.match(feedPanel(saved).body, /获得 <b>26<\/b> 经验.*含饲料 \+13/)
-  assert.equal(confirmFeed(saved, base.id, ids), 26)
-  assert.equal(saved.bag.filter(Boolean).length, 5)
+  assert.deepEqual(ids, saved.bag.slice(2, 14).map((g) => g!.id))
+  assert.equal(feedPreview(saved, ids).bonus, 12)
+  assert.match(feedPanel(saved).body, /获得 <b>24<\/b> 经验.*含饲料 \+12/)
+  assert.equal(confirmFeed(saved, base.id, ids), 24)
+  assert.equal(saved.bag.filter(Boolean).length, 6)
   assert.equal(saved.slots[0]!.l, 4)
-  assert.equal(saved.slots[0]!.xp, 0)
+  assert.equal(saved.slots[0]!.xp, 1)
 })
 
 test('已培养饲料先算折损再加固定经验，吞噬台、撤回后的预览和实际进度一致', () => {
@@ -229,7 +229,7 @@ test('已培养饲料先算折损再加固定经验，吞噬台、撤回后的�
   const panel = new Panel()
   panel.bench = feedBench(s)
   assert.match(panel.prep(s), /待确认 · \+7 经验（含饲料 \+4） · 损失 1/)
-  assert.match(feedPanel(s).body, /Lv\.2 · 经验 5\/6/)
+  assert.match(feedPanel(s).body, /Ⅱ · 经验 5\/6/)
   withdraw(s, other.id)
   const { gain, loss, bonus, result } = feedPreview(s, s.feeding.parts)
   assert.deepEqual([gain, loss, bonus], [4, 1, 2])

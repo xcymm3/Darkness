@@ -9,11 +9,12 @@ export function qualityRoll(n: number) {
 }
 export const traitRates = [70, 22, 7, 1]
 export const traitRoll = (n: number) => traitRates.findIndex(rate => (n -= rate) < 0)
-// The early milestones still cost 2, 6 and 18. From Lv.4 the next
-// imprint costs 20 XP. Keep this tail linear, including for large feeds.
-const lateCost = 20
-export const costFor = (level: number) => (level >= 4 ? lateCost : [0, 2, 6, 18][level]!)
-const totalXP = (g: Gem) => (g.l < 4 ? [0, 1, 3, 9][g.l]! : 27 + (g.l - 4) * lateCost) + g.xp
+export const MAX_LEVEL = 10
+export const MAX_TRAITS = 10
+export const roman = (level: number) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][level] ?? 'Ⅹ'
+const fees = [0, 2, 6, 15, 20, 25, 30, 35, 40, 45]
+export const costFor = (level: number) => fees[level] ?? Infinity
+const totalXP = (g: Gem) => fees.slice(1, g.l).reduce((sum, cost) => sum + cost, 1 + g.xp)
 // Feed is a single effect with two strengths, not three stackable kinds.
 const feeds = [13, 14]
 export const feedBonus = (g: Gem) => {
@@ -27,20 +28,19 @@ export const lossXP = (g: Gem) => totalXP(g) - materialXP(g)
 export function growth(g: Gem, gain = 0) {
   let l = g.l,
     xp = g.xp + gain
-  while (l < 4 && xp >= costFor(l)) {
+  while (l < MAX_LEVEL && xp >= costFor(l)) {
     xp -= costFor(l)
     l++
   }
-  if (l >= 4) {
-    l += Math.floor(xp / lateCost)
-    xp %= lateCost
-  }
-  return { l, xp }
+  return { l, xp: l >= MAX_LEVEL ? 0 : xp }
 }
 export function progress(g: Gem) {
-  return '经验 ' + g.xp + '/' + costFor(g.l)
+  return g.l === MAX_LEVEL ? '已满级' : '经验 ' + g.xp + '/' + costFor(g.l)
 }
-export const learnedLevel = (g: Gem) => g.aff.length - Number(!!g.bonusTrait) + (g.legacySkipped ?? 0)
+export const learnedLevel = (g: Gem) =>
+  g.aff.length === MAX_TRAITS && g.l === MAX_LEVEL && g.bonusTrait
+    ? MAX_LEVEL
+    : g.aff.length - Number(!!g.bonusTrait) + (g.legacySkipped ?? 0)
 
 // The sign of the form index selects the original / advanced animation.
 // 0 is the basic attack, 1..4 are the four existing attack families.
@@ -135,14 +135,14 @@ export const traitPool = [
   [7, 10, 12, 16, 17, 19],
   [11, 20, 21, 22],
 ]
-// Ranges are integer ticks. Store the number shown to the player (e.g. 0.15% leech).
+// Percentage values use display units. Recovery rolls in tenths of a percent.
 type Range = [low: number, high: number, divisor?: number]
 type Spec = [value: Range, penalty?: Range]
 const ranges: Record<number, Spec> = {
   0: [[8, 15]], 1: [[8, 15]], 2: [[4, 8]], 3: [[20, 40]], 4: [[5, 10]],
   5: [[6, 12, 10]], 6: [[30, 50]], 7: [[100, 160]], 8: [[10, 18]], 9: [[10, 16]],
   10: [[140, 200], [40, 50]], 11: [[20, 35]], 12: [[140, 200], [40, 50]],
-  15: [[10, 20]], 16: [[80, 130]], 17: [[50, 90], [15, 30]], 18: [[10, 25, 100]],
+  15: [[10, 20]], 16: [[80, 130]], 17: [[50, 90], [15, 30]], 18: [[10, 25, 10]],
   21: [[30, 50]], 22: [[25, 45]],
 }
 export function rolledTrait(kind: number, rand: (n: number) => number): Trait {
@@ -213,7 +213,7 @@ export function traitText(a: Trait) {
     case 15: return `异常效果 +${v}%`
     case 16: return `目标生命高于 70% 时伤害 +${v}%`
     case 17: return `伤害 +${v}%，受到伤害 +${p}%`
-    case 18: return `实际伤害的 ${v}% 转为生命，每秒至多 1 点`
+    case 18: return `直接命中回复 ${v}% 最大生命，每秒一次`
     case 19: return '异常触发概率翻倍'
     case 20: return `必定触发异常，同系触发间隔内直击伤害 +${calamityBonus * 100}%`
     case 21: return `每轮有 ${v}% 概率额外施放一次`

@@ -400,7 +400,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'result':
       return [
         '核对进化结果',
-        '主体留在出战位，保留原词条并新增攻速。元素没有等级上限。三级起每次升级都能从三条词条中选一条，技能保持不变。',
+        '主体留在出战位，保留原词条并新增攻速。最高Ⅹ级，最多 10 条词条。Ⅲ级起升级时三选一，技能保持不变。',
       ]
     default:
       return ['', '']

@@ -28,7 +28,7 @@ test('四档共 23 项。每项可抽到，浮动值覆盖闭区间，正负分�
     assert.ok(validTrait(min(k)) && validTrait(max(k)))
     assert.equal(values.size === 1, [13, 14, 19, 20].includes(k))
   }
-  assert.deepEqual([min(18).v, max(18).v], [0.1, 0.25])
+  assert.deepEqual([min(18).v, max(18).v], [1, 2.5])
   assert.deepEqual([min(5).v, max(5).v], [0.6, 1.2])
   assert.deepEqual([min(10).v, max(10).p], [140, 50])
   assert.equal(validTrait({ ...min(18), v: 0.101 }), false)

@@ -109,7 +109,7 @@ test('最后一帧仍可封印，错过的门从阵心现身并留出接触缓�
   const hp = b.hp
   for (let i = 0; i < 20; i++) b.advance(0, 0)
   assert.equal(b.hp, hp)
-  assert.equal(b.contact, 0)
+  assert.ok(b.mobs.every(e => !e.touchingTicks))
   for (let i = 0; i < 18; i++) b.advance(0, 0)
   assert.ok(b.hp < hp)
 })

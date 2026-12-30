@@ -120,7 +120,7 @@ test('荆棘逐次锁脚，行走可避开；星落圈可复现，中心受击�
   assert.equal(moving.hurt, 0)
   const still = one('荆棘牢笼')
   step(still, 200)
-  assert.equal(still.hp, 13)
+  assert.equal(still.hp, 197)
   for (const miss of [true, false]) {
     const b = one('星落'),
       copy = one('星落')
@@ -132,13 +132,13 @@ test('荆棘逐次锁脚，行走可避开；星落圈可复现，中心受击�
     step(b, 68)
     assert.equal(b.hurt, 0)
     step(b, 1)
-    assert.equal(b.incoming, miss ? 0 : 6)
+    assert.equal(b.incoming, miss ? 0 : 40)
     step(b, 1)
     assert.equal(b.incoming, 0)
   }
 })
 
-test('异象沿用特殊伤害保护和风盾，低特效模式仍显示全部预警与弹幕', () => {
+test('异象可被风盾拦截，命中时没有保护期，低特效模式仍显示全部预警与弹幕', () => {
   Object.assign(globalThis, { Path2D })
   for (const kind of kinds) {
     const b = one(kind)
@@ -167,10 +167,9 @@ test('异象沿用特殊伤害保护和风盾，低特效模式仍显示全部�
     b.player = { x: a.x, y: a.y + 4 }
     b.cam = cameraAt(b.player)
     b.shield = shield ? 3 : 0
-    b.guard = 2
     step(b, 75)
     assert.ok(!b.omens.shots.includes(a))
-    assert.equal(b.hurt, 0)
+    assert.equal(b.hurt > 0, !shield)
     assert.equal(b.source, shield ? '' : '永夜异象 · 月蚀之雨')
   }
 })

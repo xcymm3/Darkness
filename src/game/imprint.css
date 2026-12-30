@@ -60,3 +60,6 @@
 @media (prefers-reduced-motion:reduce) {
   .imprint .seals article {animation:none}
 }
+
+.imprint-powers { position:absolute; right:3%; top:4%; display:grid; gap:1dvmin; z-index:2 }
+.imprint-powers button { min-height:clamp(27px,7dvmin,60px); background:#10272a; color:#a9edde; border:1px solid #649693; font:inherit; padding:.24em .6em }

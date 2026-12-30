@@ -18,12 +18,12 @@ export type Seal = Point & { kind: Ground; start: number; end: number; r: number
 const tau = Math.PI * 2
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi))
 const damage: Record<Omen, number> = {
-  月蚀之雨: 3,
-  星轨交错: 3,
-  猩红月轮: 3,
-  黑潮: 5,
-  荆棘牢笼: 5,
-  星落: 6,
+  月蚀之雨: 18,
+  星轨交错: 18,
+  猩红月轮: 18,
+  黑潮: 32,
+  荆棘牢笼: 32,
+  星落: 40,
 }
 
 // Leave the first ritual clear of omens. Later cues wait for an active

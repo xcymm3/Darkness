@@ -1,7 +1,7 @@
 import { type Bench } from './inventory.ts'
 import { canMerge, check, eligible, fill, merge, needsReview, type FillGoal } from './prep.ts'
 import { find, type Gem, type Run } from './state.ts'
-import { feedBonus, growth, lossXP, progress, yieldXP } from './growth.ts'
+import { MAX_LEVEL, feedBonus, growth, lossXP, progress, yieldXP } from './growth.ts'
 
 // A draft references existing gems. It never reserves an extra slot or awards XP on load.
 export function reconcileFeed(s: Run) {
@@ -78,6 +78,7 @@ export function feedOne(s: Run, id: number, protect = false) {
     return { kind: 'owner' } as const
   }
   const base = owner(s)
+  check(base.l < MAX_LEVEL, '主体已达Ⅹ级')
   check(s.feeding.parts.length === 0, '请先处理已选材料')
   check(eligible(s, base, g), '上阵或锁定的元素只可作为主体')
   s.feeding.parts = [id]

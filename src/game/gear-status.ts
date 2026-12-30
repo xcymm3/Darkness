@@ -126,7 +126,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
       const after = preview()
       const stats = team.map(g => build(after, g))
       if (id === 'C2') return active(`${when}暴击伤害 ${range(stats.map(b => b.mult * 100))}`)
-      if (id === 'H2') return active(`${when}吸血 ${range(stats.map(b => b.leech * 100))} · 每枚独立计时`)
+      if (id === 'H2') return active(`${when}命中回复 ${maxHealth(after) / 100} 点 · 全队共享冷却`)
       if (id === 'C3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 伤害 +${range(stats.map(b => maskPercent(b.crit)))}`)
       if (id === 'G3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 暴伤 ${range(stats.map(b => b.mult * 100))}`)
       const without = { ...after, owned: after.owned.filter(item => item.id !== id) }
@@ -139,7 +139,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
       return affected ? active(`${affected} 枚元素的异常效果增强`) : inactive('全体异常效果已达上限')
     }
     case 'G4':
-      return conditional(`每波重新累计，生命低于 ${maxHealth(preview()) / 2} 时回复 6 点`)
+      return conditional("半血爆发 5 秒 · 回到八成生命后重新就绪")
     case 'H1':
       return active(`${when}生命上限 ${maxHealth(preview())} 点`)
     case 'H3': {

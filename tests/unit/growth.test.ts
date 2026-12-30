@@ -153,15 +153,15 @@ test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且�
   base.aff = plain()
   for (const [i, l] of [1, 2, 3, 4].entries()) {
     const g = { ...base, l }
-    assert.equal(yieldXP(g), [1, 2, 6, 18][i])
-    assert.equal(lossXP(g), [0, 1, 3, 9][i])
+    assert.equal(yieldXP(g), [1, 2, 6, 16][i])
+    assert.equal(lossXP(g), [0, 1, 3, 8][i])
   }
   assert.equal(yieldXP({ ...base, l: 2, xp: 5 }), 5)
   s.bag = s.bag.map(() => ({ ...make(s, 5, { quality: 0 }), aff: plain() }))
   s.bag[0]!.lock = true
   s.bag[1]!.aff = [rolledTrait(11, () => 0)]
   s.bag[2]!.quality = 3
-  for (const n of [2, 6, 18]) {
+  for (const n of [2, 6, 15]) {
     const selected = materials(autoFill(s, [0, base.id, 0]))
     assert.equal(selected.length, n)
     assert.ok(selected.every((id) => id > 4))
@@ -176,14 +176,14 @@ test('自动填充和吞噬损耗维持早期曲线，四级后继续升级且�
     s.tray.map((g) => g.id),
   )
   assert.equal(base.l, 5)
-  assert.match(progress(base), /经验 1\/20/)
+  assert.match(progress(base), /经验 1\/25/)
   assert.equal(s.evolution!.choices.length, 3)
-  assert.ok(Math.abs(build(s, base).base / before.base - 1.1) < 1e-6)
+  assert.ok(Math.abs(build(s, base).base / before.base - 5.5/4.75) < 1e-6)
   evolve(s, 1)
   assert.equal(s.evolution, undefined)
   assert.equal(base.evolution, 0)
   assert.equal(base.aff.length, 5)
-  assert.equal(yieldXP(base) + lossXP(base), 48 + feedBonus(base))
+  assert.equal(yieldXP(base) + lossXP(base), 45 + feedBonus(base))
 })
 test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个品质', () => {
   for (const evolution of [-1, 1]) {
@@ -213,7 +213,7 @@ test('追踪火弹改变弹道，普通火弹保持直线。词条覆盖每个�
       if (kind === 11) assert.equal(b.crit, 1)
       if ([5, 6, 7, 16].includes(kind)) {
         const battle = new Battle(s)
-        battle.hp = kind === 5 ? 15 : 30
+        battle.hp = kind === 5 ? 150 : 300
         const e = battle.spawn(0, { x: battle.player.x + 40, y: battle.player.y })
         e.hp = 100
         e.max = kind === 7 ? 500 : 100

@@ -1,6 +1,7 @@
+import { roman } from './growth.ts'
 import { unlockAchievements } from './achievements.ts'
 import type { LocalRankings } from './leaderboard.ts'
-import { improvedRoll, talentStats, type Talents } from './talents.ts'
+import { lit, improvedRoll, talentStats, type Talents } from './talents.ts'
 import { aspect, calamityBonus, rolledTrait, imprintExclusions, excludeFamilies, qualityRoll, traitPool, traitRoll, syncForm } from './growth.ts'
 export { rarities } from './growth.ts'
 import config from '../catalog/garden.json' with { type: 'json' }
@@ -203,7 +204,13 @@ export type Payline = {
 }
 export type Run = {
   talents?: Talents
-  elementVersion: 2 | 3 | 4 | 5 | 6
+  elementVersion: 2 | 3 | 4 | 5 | 6 | 7
+  omenProgress?: number
+  blessings?: {
+    half?: boolean; free?: boolean; loss?: boolean; combo?: boolean; key?: boolean
+    etched?: boolean; rewritten?: number; copies?: Trait[]; copied?: number; refunds?: number[]
+    firstGem?: boolean; firstCommon?: boolean
+  }
   feeding?: { base: number; parts: number[] }
   evolution?: { id: number; level?: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
   difficulty: number
@@ -290,7 +297,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
   return {
     ...(talents ? { talents } : {}),
     mode,
-    elementVersion: 6,
+    elementVersion: 7,
     difficulty,
     ...(mode === 'prologue' ? { guide: { version: 3 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -413,7 +420,7 @@ export const voltForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => voltForms[
 export const poisonForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => poisonForms[formIndex(g)]!
 export const windForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => windForms[formIndex(g)]!
 export const shadowForm = (g: Pick<Gem, 'route' | 'l' | 'advanced'>) => shadowForms[formIndex(g)]!
-export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' Lv.' + g.l : '空槽')
+export const label = (g: Gem | null | undefined) => (g ? skill(g) + ' ' + roman(g.l) : '空槽')
 export const find = (s: Run, id: number) =>
   [...s.slots, ...s.bag, ...s.tray].find((g) => g?.id === id) ?? null
 export const crystals = (done: number) =>
@@ -458,26 +465,46 @@ export function end(p: Profile, result: Report['end'], at: number) {
   p.active = null
   p.ending = true
 }
-export function trait(s: Run, exclude: number[] = [], key = 'aff'): Trait {
+export function trait(s: Run, exclude: number[] = [], key = 'aff', floor = 0): Trait {
   exclude = excludeFamilies(exclude)
   // Reroll unavailable rarities, preserving the odds among the remaining ones.
   if (exclude.length && !traitPool.some((p) => p.some((k) => !exclude.includes(k))))
     throw Error('没有可选词条')
+  if (floor && !traitPool.slice(floor).some(p => p.some(k => !exclude.includes(k)))) floor = 0
   let q, pool
   do {
     const roll = rand(s, key)
-    q = s.talents?.[3] ? improvedRoll(s, roll, true) : traitRoll(roll)
+    q = Math.max(floor, s.talents ? improvedRoll(s, roll, true) : traitRoll(roll))
+    if (floor && !traitPool[q]!.some(k => !exclude.includes(k))) {
+      q = traitPool.findIndex((p,i) => i >= floor && p.some(k => !exclude.includes(k)))
+    }
     pool = traitPool[q]!.filter((k) => !exclude.includes(k))
   } while (!pool.length)
   const kind = pool[rand(s, key, pool.length)]!
   return rolledTrait(kind, (n) => rand(s, key, n))
 }
 export function make(s: Run, t: number, options: { route?: number; quality?: number } = {}): Gem {
-  const quality =
+  let quality =
     options.quality ??
     (options.route === undefined
-      ? s.talents?.[0] ? improvedRoll(s, rand(s, 'quality'), false) : qualityRoll(rand(s, 'quality'))
+      ? s.talents ? improvedRoll(s, rand(s, 'quality'), false) : qualityRoll(rand(s, 'quality'))
       : Number(options.route >= 0))
+  let twin = false
+  if (options.route === undefined && (lit(s,1,4) || lit(s,1,5))) {
+    const flags = s.blessings ??= {}
+    const qualityPath = lit(s,1,4)
+    const limit = qualityPath ? 5 : 3
+    const extra = qualityPath ? quality === 0 && !flags.firstCommon && lit(s,1,7) :
+      !flags.firstGem && lit(s,1,9)
+    flags.firstGem = true
+    if (!quality) flags.firstCommon = true
+    s.omenProgress = (s.omenProgress ?? 0) + 1 + Number(extra)
+    if (s.omenProgress >= limit) {
+      s.omenProgress -= limit
+      if (qualityPath) quality = Math.max(quality, lit(s,1,6) && rand(s,'quality') < 25 ? 2 : 1)
+      else twin = true
+    }
+  }
   const g: Gem = {
     id: ++s.serial,
     t,
@@ -491,14 +518,14 @@ export function make(s: Run, t: number, options: { route?: number; quality?: num
     aff: [trait(s)],
   }
   const pair = talentStats(s).pair
-  if (pair && rand(s, 'secondAff') < pair) {
+  if (twin || (pair && rand(s, 'secondAff') < pair)) {
     g.bonusTrait = true
     const first = g.aff[0]!.kind
     const blocked = imprintExclusions(new Set([first]), [first])
     // A guaranteed proc must not cancel the first trait on the same drop.
     if (first === 2) blocked.push(11)
     if (first === 4 || first === 19) blocked.push(20)
-    g.aff.push(trait(s, blocked, 'secondAff'))
+    g.aff.push(trait(s, blocked, 'secondAff', lit(s,1,8) ? 1 : 0))
   }
   if (options.route !== undefined && options.route >= 0) {
     g.route = options.route
@@ -514,9 +541,9 @@ export function familiarBonus(s: Run) {
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
-export const BASE_HP = 30
-export const maxHealth = (s: Run) => BASE_HP + talentStats(s).hp + 10 * own(s, 'H1')
-export const armorPercent = (s: Run) => Math.min(40, (maxHealth(s) - BASE_HP) * 2)
+export const BASE_HP = 300
+export const maxHealth = (s: Run) => BASE_HP * (100 + talentStats(s).hp + 30 * own(s, 'H1')) / 100
+export const armorPercent = (s: Run) => Math.min(40, (maxHealth(s) - BASE_HP) / BASE_HP * 60)
 export const maskPercent = (crit: number) => Math.floor(Math.round(crit * 10000) / 1000) * 8
 export const lowBalanceReward = (gold: number) => gold < 50 ? 18 : 0
 
@@ -534,8 +561,7 @@ export function formation(s: Run) {
     vacantThirds: Math.min(2, (3 * (s.slots.length - team.length)) / s.slots.length),
   }
 }
-// Each 20 XP past Lv.4 adds 10% of the Lv.4 base, never compounded.
-export const levelPower = (level: number) => (level >= 4 ? (80 + (level - 4) * 8) / 10 : [0, 1, 2.15, 3.5][level]!)
+export const levelPower = (level: number) => level <= 4 ? 1 + (level - 1) * 1.25 : 4.75 + (level - 4) * 0.75
 export function build(s: Run, g: Gem) {
   const { team, colors, knot, seal, vacantThirds } = formation(s)
   const talents = talentStats(s)
@@ -559,10 +585,11 @@ export function build(s: Run, g: Gem) {
   const crit = hasTrait(11) ? 1 : Math.min(1,
     chance / 100 + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1') + 0.2 * gear('C3'))
   const speed =
+    (lit(s,0,16) && g.id === s.slots[0]?.id ? 0.1 : 0) + (lit(s,0,18) ? colors * 0.02 : 0) +
     talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.6 * support + seal / 100 * gear('P2') +
     0.2 * vacant + 0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
   const boost =
-    talents.damage + value(0) + value(8) * same.length + value(17) + aura +
+    (lit(s,0,14) ? team.length * 0.02 : 0) + talents.damage + value(0) + value(8) * same.length + value(17) + aura +
     0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02 + knot / 100 * gear('P1') +
     maskPercent(crit) / 100 * gear('C3') + (gear('H3') ? armorPercent(s) / 100 : 0)
   // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
@@ -598,9 +625,9 @@ export function build(s: Run, g: Gem) {
     wounded: value(5) * 100, full: value(6), execute: value(7), high: value(16),
     status, statusChance, statusPower, calamity: guaranteed ? calamityBonus : 0,
     received: received * (1 - 0.2 * gear('H3')),
-    leech: value(18) + 0.0015 * gear('H2'), echoChance: value(21),
+    leech: value(18), echoChance: value(21),
     crit,
-    mult: mult / 100 + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11),
+    mult: mult / 100 + (lit(s,0,6) ? 0.2 : 0) + (lit(s,0,17) ? team.length * 0.05 : 0) + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11),
   }
 }
 export type Build = ReturnType<typeof build>

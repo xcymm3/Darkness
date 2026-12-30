@@ -141,7 +141,7 @@ test('火球只能击中沿途第一只怪，毒瓶的落点在抛出后固定',
   for (let i = 0; i < 65 && b.advanceShot(bottle); i++) {}
   assert.equal(pos, x)
 })
-test('30 血上限对回复和装备生效，原有风系存档保留词条和进度', () => {
+test('300 血上限对回复和装备生效，原有风系存档保留词条和进度', () => {
   const p = empty(),
     s = (p.active = start(67)),
     g = make(s, 4, { quality: 0 })
@@ -154,21 +154,21 @@ test('30 血上限对回复和装备生效，原有风系存档保留词条和�
   const data = validate(structuredClone(p)).active!
   assert.deepEqual(data.slots[0]!.stats, statsFor(4))
   assert.ok(data.slots[0]!.stats[0] < 4)
-  assert.equal(data.elementVersion, 6)
+  assert.equal(data.elementVersion, 7)
   assert.equal(data.slots[0]!.xp, 1)
   assert.deepEqual(data.slots[0]!.aff, [{ kind: 0, q: 0, bind: -1, v: 8 }])
   const b = new Battle(data)
-  assert.equal(b.hp, 30)
-  b.hp = 29.5
+  assert.equal(b.hp, 300)
+  b.hp = 299.5
   b.tick = 59
   b.mobs = []
   b.schedule = []
   b.advance(0, 0)
   assert.equal(b.hp, MAX_HP)
   b.report.kills = 14
-  b.hp = 29
+  b.hp = 299
   b.hit(b.spawn(0, { x: 700, y: 340 }), { b: b.builds[0]!, slot: 0, n: 200, round: 1 })
-  assert.equal(b.hp, 30)
+  assert.equal(b.hp, 299)
 })
 test('高分屏采用物理分辨率，同时限制超宽屏开销', () => {
   assert.deepEqual(canvasSize(1280, 688, 1.5), [1920, 1032])

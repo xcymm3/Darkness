@@ -6,7 +6,7 @@ import { ritualFloor, ritualEdge } from './ritual-ink.ts'
 import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
-import { heartGem, statusMarks } from './battle-marks.ts'
+import { bloodDrop, heartGem, statusMarks } from './battle-marks.ts'
 import { drawChest, treasureCompass } from './treasure-ink.ts'
 import { lean, recoil, splinters } from './witch-reaction.ts'
 import { contactShade, greenhouse, scarf } from './greenhouse.ts'
@@ -194,6 +194,7 @@ export function paint(
     g.globalAlpha = 1
   }
   royalHalo(g, b, ending, reduced)
+  for (const drop of b.blood) if (b.visible(drop)) bloodDrop(g, drop, reduced ? 0 : now)
   for (const coin of b.coins) {
     if (!b.visible(coin)) continue
     drawCoin(g, coin, p, now, reduced, quiet)

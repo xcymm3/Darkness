@@ -1,7 +1,7 @@
 import { Arrival } from './arrival.ts'
 import { preferences } from './preferences.ts'
 import { achievementList, awardsPage, starMap } from './star-map.ts'
-import { invest, respec, spent, talentStats, tree } from './talents.ts'
+import { invest, respec, spent, talentStats, tree, lit, reachable } from './talents.ts'
 import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
 import { calamityBonus, venom } from './growth.ts'
 import { historyPage } from './chronicle.ts'
@@ -47,7 +47,7 @@ import {
 } from './state.ts'
 import type { Run, Profile } from './state.ts'
 import { openStore, SAVE } from './save.ts'
-import { buy, check, choose, openRun, refund, sell, payoutText, nudge, evolve, depart, refill, spin } from './prep.ts'
+import { buy, check, choose, openRun, refund, sell, payoutText, nudge, evolve, rewrite, trace, depart, refill, spin } from './prep.ts'
 import { btn, symbols, phases } from './icons.ts'
 import { evolutionPage, row, Panel, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
@@ -1074,7 +1074,7 @@ export class Client extends Panel {
           '庭园守则',
           `<p>每次开始新局时可进入教程，或跳过教程选择正式战役难度。继续游戏直接回到原有进度。</p><p>序章和正式战役均为 ${WAVE_LIMIT} 波。序章前三波固定教学，生命最低 1 点。第三波击败庭主幻影后保留所有收获，从第四波起自由战备，失去生命保护。</p>
     <p>正式战役独立开局，无教学和锁血。小怪基础生命比序章高 25%。从难度 0 开始，每通关一档就解锁下一档，最高难度 5。首波 ${cfg.waves[0]!.duration} 秒，普通波逐步延长至 ${cfg.waves.at(-1)!.duration} 秒。</p>
-    <p>第 10 波击败月蚀庭主可得 ${MID_BOSS_REWARD} 金，保留构筑继续战备。第 11 波起进入永夜。第 12 波「金色军团」的精英概率为本难度通常值的两倍，序章和难度 0 无精英。第 ${WAVE_LIMIT} 波击败星葬女皇即通关。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，上阵元素自动施法。按 Esc 或 Ⅱ 暂停。</p>
+    <p>第 10 波击败月蚀庭主可得 ${MID_BOSS_REWARD} 金，保留构筑继续战备。第 11 波起进入永夜。第 12 波「金色军团」的精英概率为本难度通常值的两倍，序章和难度 0 无精英。第 ${WAVE_LIMIT} 波击败星葬女皇即通关。首领战不限时。</p><p>触屏滑动或用 WASD、方向键移动，上阵元素自动施法。魔女腰间的红宝石是受击中心。按 Esc 或 Ⅱ 暂停。</p>
     <p>小怪有基础、进阶、高等三种形态。同一形态的生命固定。前 5 波只有基础怪，第 6 波起逐渐换成进阶怪。第 11 波起少量高等怪混入，第 16 波约占一半，第 19 波起只出现高等怪。</p>
     <p>灯弓偶拉弓时锁定方向，普通箭扣 ${threats.boltDamage} 点生命。双弦弩偶连续射两箭，星弦弩偶扇射三箭。侧移躲开冲锋后，还要避开镰角兽的挑击和灾角兽的侧刺。</p>
     <p>远离膨胀的烬灯菇，击杀可打断自爆。荚壳上的种子提示会分裂出几只小芽。优先击杀铃兰使，能解除周围小怪的加速。</p>
@@ -1083,7 +1083,8 @@ export class Client extends Panel {
     <p>第 10 波起，永夜异象逐渐变得频繁。留意月蚀之雨与星轨交错的弹道，避开猩红月轮的射线。荆棘牢笼出现时保持移动，星落前离开落点，黑潮袭来时从缺口穿过。</p>
     <p>第 10、20 波的小怪只从首领召唤的法阵中出现。青绿色圆环是倒计时，走进阵内即可封印，踩过就能离开。弓形代表弩偶，角形代表冲锋怪，优先封住威胁最大的那一扇。随从不掉金币，击败首领即过关。</p>
     <p>月蚀庭主冲锋时向侧面躲开，落月后继续走，留意下一次落点。面对星葬女皇时，躲开第一轮星屑后还要寻找第二轮的缺口。女皇生命降至 22% 时停止新召唤，进入永夜终曲。</p>
-    <p>每波回满生命，基础上限 ${MAX_HP} 点，装备和天赋可提高上限，每秒回复 1 点。多只怪物接触伤害不叠加。特殊攻击同时命中只取最高伤害，之后有 0.4 秒的特殊攻击保护。</p>
+    <p>天赋星图从上往下点亮，菱形分支二选一。第四、第五个出战位两条战斗路线都能获得，三个终极天赋仅能选一个。对局结束后可免费重置，返还全部水晶。</p>
+    <p>每波回满生命，基础上限 ${MAX_HP} 点，装备和天赋可提高上限，每 0.1 秒恢复最大生命的 1/300。每只怪接触伤害独立计算，同时命中会叠加。击杀有 1% 概率掉落血滴，生命不高于 80% 时靠近可恢复 20% 最大生命。</p>
     <p>每次技能直接命中有 15% 概率触发对应异常。多段攻击逐次判定，持续掉血不会再触发。每个敌人的每种异常单独冷却 1 秒，同系共享。冰、电、风在效果结束后开始冷却，其余从触发时起算。</p>
     <p>火系燃烧持续 3 秒，每秒扣最大生命的 5%，首领为 0.5%，上限为攻击的 3 倍。毒系中毒每层每秒造成攻击的 25%，最多 10 层，叠毒刷新全部毒层的 4 秒时长。暗系侵蚀使敌人受到的伤害提高 20%，持续 3 秒。</p>
     <p>致命毒素锁定屏内当前生命最高的目标，毒针命中后在 1 秒内连击 ${venom.hits} 次。每次触发中毒叠 2 层，每击按命中前的毒层增伤，每层 +${venom.perLayer * 100}%。目标死亡后，剩余连击结束。</p>
@@ -1091,14 +1092,14 @@ export class Client extends Panel {
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
-    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。默认直接吞噬。可在偏好设置开启吞噬保护，吞噬稀有及以上元素、带稀有及以上词条或已培养的材料时先确认。材料技能和词条不会转移。经验折算后，「饲料」额外提供 1 点经验，「养料」额外提供 2 点，两者互斥。锁定与出战元素只可当主体。</p>
-    <p>「填充」仅预选普通一级、零经验、普通词条的未锁定仓库材料，确认后才消耗。升至二、三、四级分别需 2、6、18 经验，之后每级 20 经验，等级无上限。二级从两个技能和词条组合中选一个，三级起每次升级都保留技能并三选一新增词条，连升多级可依次选择。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
-    <p>点击落地奖励入库，点仓库元素上阵，点出战元素卸下。未领元素本局跨波保留。电脑悬停查看、右键送入吞噬台。手机长按松手后可读详情、送入吞噬台或锁定。点击空白处收起。装备也能悬停或长按查看生效条件和收益。</p>
+    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。凡是经过微调列的中奖线都结算，原线同系也能再中。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。默认直接吞噬。可在偏好设置开启吞噬保护，吞噬稀有及以上元素、带稀有及以上词条或已培养的材料时先确认。材料技能和词条不会转移。经验折算后，「饲料」额外提供 1 点经验，「养料」额外提供 2 点，两者互斥。锁定与出战元素只可当主体。</p>
+    <p>「填充」仅预选普通一级、零经验、普通词条的未锁定仓库材料，确认后才消耗。升至Ⅱ、Ⅲ、Ⅳ分别需 2、6、15 经验，之后每级多需 5 点。最高Ⅹ级，最多 10 条词条。二级从两个技能和词条组合中选一个，三级起每次升级都保留技能并三选一新增词条，连升多级可依次选择。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
+    <p>点击落地奖励入库，点仓库元素上阵，点出战元素卸下。未领元素本局跨波保留。电脑悬停查看、右键送入吞噬台。手机长按查看，拖到吞噬台操作。点仓库右上角的锁，可连续点选锁定或解锁。锁定后仍可当主体，不能被吞噬或销毁。点空白处退出。装备也能悬停或长按查看生效条件和收益。</p>
     <p>商店与塔罗共用金币，装备限 6 件。初始金币够抽一次，天赋可追加金币，正式战役守住第一波解锁商店。点击商品买入，满栏须先出售。点装备栏右侧「出售」，点装备核对返还金额，再点同一件出售。手机长按装备仅查看详情。</p>
     <p>白、蓝、紫、橙分别代表普通、稀有、史诗、传奇。元素与词条分别抽取。未点天赋时，元素品质概率依次为 87%、9%、3%、1%，词条为 70%、22%、7%、1%。升级候选沿用词条概率，无法出现的档位会重抽。</p>
     <p>右下角图标标明词条种类与品质。数值抽定后不再改变，同名词条数值也可能不同。普通属性可重复叠加。悬停或长按查看实际效果。未出战元素按首个空位试算，满阵时按最后一位试算。</p>
     <p>天灾在可以触发异常时必定触发。目标暂时无法再次触发同系异常时，携带天灾的元素对它的直击伤害提高 ${calamityBonus * 100}%，包括寒冷和麻痹生效期间。持续掉血不受加成。</p>
-    <p>天灾让附魔和催化失效，宿命让精准失效，原词条保留。回响有机会额外施放完整技能，追加施法不能再触发回响。元素君主可以叠加，强化全部同系出战元素。禁术会增加玩家承受的伤害。吸血每枚元素每秒最多回复 1 点生命。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，可在天赋星图解锁出战位、双词条和开局强化。仅对新开的正式战役生效。</p>`,
+    <p>天灾让附魔和催化失效，宿命让精准失效，原词条保留。回响有机会额外施放完整技能，追加施法不能再触发回响。元素君主可以叠加，强化全部同系出战元素。禁术会增加玩家承受的伤害。吸血按最大生命恢复，每枚元素独立冷却 1 秒，持续掉血和宝箱不触发。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，可在天赋星图解锁出战位、双词条和开局强化。仅对新开的正式战役生效。</p>`,
         )
       case 'settings':
         return this.settings()
@@ -1147,18 +1148,21 @@ export class Client extends Panel {
       case 'talents':
       case 'branch':
         if (cmd === 'branch' && tree[i]) this.branch = i
-        this.node = Math.min(9, this.profile.talents?.[this.branch] ?? 0)
+        this.node = Math.max(0,tree[this.branch]!.findIndex((_,j) => !lit(this.profile,this.branch,j) && reachable(this.profile,this.branch,j)))
         this.sound.play('page')
         return this.show('talents')
-      case 'node':
-        if (!tree[this.branch]?.[i]) return
-        this.node = i
+      case 'node': {
+        const index = Number(input.split(' ')[2])
+        if (this.page !== 'talents' || !tree[i]?.[index]) return
+        this.branch = i
+        this.node = index
         return this.show()
+      }
       case 'invest': {
         const rank = Number(input.split(' ')[2])
         if (this.page !== 'talents' || this.branch !== i || rank !== this.node) return
         return void this.commit((_, p) => invest(p, i, rank), () => {
-          this.node = Math.min(9, rank + 1)
+          this.node = rank
           this.show()
         }, 'skill')
       }
@@ -1333,6 +1337,10 @@ export class Client extends Panel {
       case 'selectFeed':
         check(arg === 'next' || arg === 'max' || arg === 'all')
         return void this.commit((r) => fillDraft(r, arg), () => this.showDraft(), 'bench')
+      case 'rewrite':
+        return void this.commit(rewrite, () => this.show('prep'), 'page')
+      case 'trace':
+        return void this.commit(r => trace(r,i), () => this.show('prep'), 'forge')
       case 'evolve':
         return void this.commit(
           (r) => evolve(r, i),

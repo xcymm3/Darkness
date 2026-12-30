@@ -46,31 +46,28 @@ test('首击与残血判定读取命中前生命值，满血和狂怒按玩家�
   b.hp = MAX_HP / 2
   close(hit(0.3), 130)
   close(hit(0.29), 260)
-  b.hp = 3
+  b.hp = 30
   close(hit(0.5), 154)
 })
 
-test('吸血按实际扣血蓄积，宝箱、护盾、溢出、满血和一秒冷却中的伤害不储存', () => {
+test('吸血按最大生命触发，宝箱、护盾、持续伤害、满血和一秒冷却中的伤害不储存', () => {
   const { b, e, cast, spawn } = scene(2, [18])
   b.damage(e, 900, cast())
   b.hp = 10
-  const box = spawn(10)
-  b.damage(box, 9999, cast())
+  b.damage(spawn(10), 9999, cast())
   e.ward = 800
-  b.damage(e, 900, cast())
-  const low = spawn()
-  low.hp = 100
-  b.damage(low, 1e5, cast())
-  b.damage(e, 799, cast())
+  b.damage(e, 800, cast())
+  b.damage(e, 100, cast(), {dot:true})
   assert.equal(b.hp, 10)
   b.damage(e, 1, cast())
   b.damage(e, 2000, cast())
-  assert.equal(b.hp, 11)
-  b.time = 1
+  assert.equal(b.hp, 13)
+  b.tick = 59
   b.damage(e, 999, cast())
-  assert.equal(b.hp, 11)
+  assert.equal(b.hp, 13)
+  b.tick = 60
   b.damage(e, 1, cast())
-  assert.equal(b.hp, 12)
+  assert.equal(b.hp, 16)
 })
 
 test('禁术加成只给携带元素，接触与特殊伤害均计算受伤代价', () => {
@@ -79,10 +76,10 @@ test('禁术加成只给携带元素，接触与特殊伤害均计算受伤代�
   close(b.builds[1]!.damage, 0)
   e.x = b.player.x
   step(6)
-  close(b.hp, 30 - 2 * 1.15)
+  close(b.hp, 301 - 12 * 1.15)
   b.later(0, () => b.hurtBy(5, '试验', 1))
   step(1)
-  close(b.hp, 30 - 7 * 1.15)
+  close(b.hp, 301 - 17 * 1.15)
 })
 
 test('每系按目标共享冷却，冰电结束后冷却一秒，风瞬发，未触发不消耗机会', () => {
@@ -161,9 +158,9 @@ test('深化降低移速最多八成，麻痹最多一秒，麻痹中无接触�
     e.x = b.player.x
     b.hit(e, cast())
     step(59)
-    assert.equal(b.hp, 30)
+    assert.equal(b.hp, 300)
     step(6)
-    assert.equal(b.hp, 28)
+    assert.equal(b.hp, 288)
   }
 })
 

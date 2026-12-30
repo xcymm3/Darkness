@@ -16,10 +16,10 @@ import { threats } from '../../src/game/threats.ts'
 test('血条旁只提示吸血实际回复量，合并同帧触发且到时消失', () => {
   const s = start(8)
   const g = s.slots[0] = make(s, 0)
-  g.aff = [{ kind: 18, q: 1, bind: -1, v: 0.25 }]
+  g.aff = [{ kind: 18, q: 1, bind: -1, v: 2.5 }]
   s.slots[1] = { ...g, id: ++s.serial }
   const b = new Battle(s)
-  b.hp = 29
+  b.hp = 299
   const e = b.spawn(0, { x: 740, y: 330 })
   e.hp = e.max = 4000
   const cast = { slot: 0, b: b.builds[0]!, n: 400, round: 1 }
@@ -27,11 +27,12 @@ test('血条旁只提示吸血实际回复量，合并同帧触发且到时消�
   assert.equal(battleReadout(b, false).siphon, '+1')
   b.time += 0.7
   assert.equal(battleReadout(b, false).siphon, '')
+  b.tick += 240
   b.time += 4
   b.hp = 20
   b.hit(e, cast)
   b.hit(e, { ...cast, slot: 1, b: b.builds[1]! })
-  assert.equal(battleReadout(b, false).siphon, '+2')
+  assert.equal(battleReadout(b, false).siphon, '+15')
 })
 
 test('温室顶栏分开显示生命、波次、倒计时、金币及待加倍数量', () => {
@@ -40,10 +41,10 @@ test('温室顶栏分开显示生命、波次、倒计时、金币及待加倍�
   s.gold = 128
   s.carry = 4
   const b = new Battle(s)
-  b.hp = 24
+  b.hp = 240
   b.time = b.duration - 17.2
   const view = battleReadout(b, false)
-  assert.equal(view.health, '24 / 30')
+  assert.equal(view.health, '240 / 300')
   assert.equal(view.life, 80)
   assert.equal(view.wave, '第 7 / 20 波')
   assert.equal(view.timer, '00:18')
@@ -198,20 +199,19 @@ test('魔女受击闭眼和回弹有独立冷却，持续接触照常扣血，�
   assert.ok(recoil(.06, b.flinchSide)!.angle < 0)
   assert.ok(recoil(.24, b.flinchSide)!.angle > 0)
   ticks(30)
-  assert.equal(b.hp, 18)
+  assert.equal(b.hp, 234)
   assert.equal(b.flinchAt, first)
   assert.equal(recoil(b.time - first, b.flinchSide), undefined)
   enemy.x = b.player.x - 12
   ticks(6)
   assert.ok(Math.abs(b.flinchAt - first - FLINCH_COOLDOWN) < 1e-6)
   assert.equal(b.flinchSide, 1)
-  assert.equal(b.hp, 16)
-  assert.equal(b.guard, 0)
+  assert.equal(b.hp, 223)
   b.advance(1, 0)
   assert.ok(b.player.x > center.x)
 })
 
-test('远程攻击推动受击姿势，特殊保护与动画冷却分别结算', () => {
+test('远程攻击推动受击姿势，动画冷却不阻挡连续命中', () => {
   const b = new Battle(start(913))
   b.mobs = []
   b.schedule = []
@@ -224,10 +224,10 @@ test('远程攻击推动受击姿势，特殊保护与动画冷却分别结算',
   assert.equal(first, b.time)
   assert.equal(b.flinchSide, 1)
   hit()
-  assert.equal(b.hp, 26)
+  assert.equal(b.hp, 244)
   for (let i = 0; i < 23; i++) b.advance(0, 0)
   hit()
-  assert.equal(b.hp, 22)
+  assert.equal(b.hp, 220)
   assert.equal(b.flinchAt, first)
   assert.deepEqual(b.player, center)
 })

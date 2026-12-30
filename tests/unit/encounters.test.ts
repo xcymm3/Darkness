@@ -97,7 +97,7 @@ test('普通难度与高难度弓手均先瞄准，难度 4 起缩短冷却，�
     assert.equal(b.shots.length, 0)
     b.time = 0.8
     b.enemy(bow)
-    assert.equal(b.shots[0]?.harm, 4)
+    assert.equal(b.shots[0]?.harm, 28)
     assert.ok(Math.abs(bow.ready - b.time - (d >= 4 ? 2.6 : 2.8)) < 1e-6)
   }
 })
@@ -154,7 +154,7 @@ test('庭主难度 2 解锁强化轮换，半血追加折返月刃和残月领�
   }
   for (const hp of [1, 0.45]) {
     const { skills, harm } = rotation(10, hp, 2)
-    assert.deepEqual(harm, new Set([5]))
+    assert.deepEqual(harm, new Set([32]))
     for (const name of ['连环落月', '月刃扩散']) assert.ok(skills.has(name), name)
     for (const name of ['蚀月穿庭', '残月领域']) assert.equal(skills.has(name), hp < 0.5, name)
   }
@@ -168,7 +168,7 @@ test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接�
   ] as const) {
     const { skills, harm, arrows } = rotation(20, hp)
     assert.deepEqual(arrows, hp > 0.22 ? new Set([threats.fanDamage]) : new Set())
-    assert.deepEqual(harm, new Set([6]))
+    assert.deepEqual(harm, new Set([40]))
     assert.deepEqual(skills, new Set(names))
   }
   for (const wave of [10, 20]) {
@@ -231,7 +231,7 @@ test('离屏后停止发起后续齐射，领域只按倒计时结束时的位�
   assert.equal(b.incoming, 0)
   b.time = field.end
   resolveFields(b)
-  assert.equal(b.incoming, 15)
+  assert.equal(b.incoming, 120)
   b.incoming = 0
   resolveFields(b)
   assert.equal(b.incoming, 0)

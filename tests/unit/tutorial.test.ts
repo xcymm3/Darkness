@@ -1,3 +1,4 @@
+import { prepare } from '../../scripts/shopping.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { guidance, Lesson } from '../../src/game/tutorial.ts'
@@ -220,9 +221,8 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.equal(fourth.wave, 4)
     assert.equal(fourth.boss, null)
     fourth.hp = 1
-    fourth.contact = 5
     fourth.cool.fill(999)
-    fourth.spawn(0, fourth.player)
+    fourth.spawn(0, fourth.player).touchingTicks = 5
     fourth.advance(0, 0)
     assert.ok(fourth.over && !fourth.win)
     fourth.finish(p)
@@ -356,8 +356,7 @@ test('序章教学保留 1 点生命，正式战役第一波即可阵亡', () =>
     b.hp = 1
     b.schedule = []
     b.cool = [999, 999, 999]
-    b.contact = 5
-    b.spawn(0, { ...b.player })
+    b.spawn(0, { ...b.player }).touchingTicks = 5
     b.advance(0, 0)
     assert.equal(b.over, !practice)
     if (practice) assert.equal(b.hp, 1)
@@ -387,7 +386,7 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
 })
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
-    const report = play(mode === 'prologue' ? 27 : 2472, false, mode)
+    const report = play(mode === 'prologue' ? 7171 : 345, false, mode,0,{reactionFrames:8,prepare:s=>prepare(s,mode==='campaign',45)})
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
     assert.equal(report.done, 20)

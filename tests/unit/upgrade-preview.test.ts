@@ -23,7 +23,7 @@ test('全部 48 条进化路线预览按实际技能和两条词条计算，查�
       )
       const snapshot = structuredClone(s)
       const html = evolutionPage(s)
-      assert.ok(html.includes(branch(base).base.name + ' Lv.1 → Lv.2'))
+      assert.ok(html.includes(branch(base).base.name + ' Ⅰ → Ⅱ'))
       assert.equal(html.match(/data-do="evolve /g)?.length, 2)
       for (const i of [0, 1]) {
         const { rows, name, choice, after } = compareEvolution(s, base, i)
@@ -56,7 +56,7 @@ test('预览计入跨级、附魔和新使魔数量，未上阵时按出战位�
     rolledTrait(11, () => 0),
   ]
   const html = evolutionPage(s)
-  assert.match(html, /黑猫使魔 Lv.1 → Lv.3/)
+  assert.match(html, /黑猫使魔 Ⅰ → Ⅲ/)
   assert.match(html, /100%/)
   assert.deepEqual(compareEvolution(s, base, 0).rows[3], ['异常概率', '15%', '20%'])
   assert.equal(Number(compareEvolution(s, base, 0).rows[1]![2]), Number((base.stats[0] * 3.5 * 1.08 * 1.24).toFixed(2)))

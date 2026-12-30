@@ -134,7 +134,7 @@ test('Each basic and evolved form can hit, same seed and inputs reproduce a chec
   assert.deepEqual(run(), run())
   assert.deepEqual(s, copy)
 })
-test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grants once', () => {
+test('Independent contact damage, wave deadline wins ties, boss is untimed, defeat grants once', () => {
   const p = empty(),
     s = (p.active = start(91))
   s.slots[0] = make(s, 0, { route: -1 })
@@ -145,10 +145,10 @@ test('No stacked contact, wave deadline wins ties, boss is untimed, defeat grant
   b.cool[0] = 100
   for (let i = 0; i < 4; i++) b.spawn(0, b.player)
   for (let i = 0; i < 6; i++) b.advance(0, 0)
-  assert.equal(b.hp, 28)
+  assert.equal(b.hp, 253)
   b.hp = 2
   b.tick = b.duration * 60 - 1
-  b.contact = 5
+  for (const m of b.mobs) m.touchingTicks = 5
   b.advance(0, 0)
   assert.ok(b.win && b.over && b.hp <= 0)
   b.finish(p)

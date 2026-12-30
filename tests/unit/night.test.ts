@@ -159,7 +159,7 @@ test('庭主转阶段只触发一次，缺月内圈、缺口与外侧安全，�
   for (const [x, damage] of [
     [-threats.inner + 1, 0],
     [70, 0],
-    [-70, 15],
+    [-70, 120],
     [-threats.outer - 1, 0],
   ] as const) {
     const b = fight(9),

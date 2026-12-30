@@ -21,33 +21,40 @@ import { rankSettlement } from '../../src/game/leaderboard.ts'
 const full: Talents = [10,10,10,10]
 const restore = (p: Profile) => validate(JSON.parse(JSON.stringify(p)))
 
-test('四条星轨按前置逐级点亮，局外免费洗点，存档不重复退款', () => {
+test('三棵树八层互斥分支，终极只能选一个，重置与旧版退款均不重复', () => {
   const p = empty()
-  assert.equal(tree.length, 4)
-  assert.ok(tree.every(b => b.length === 10))
+  assert.equal(tree.length, 3)
+  assert.ok(tree.every(b => b.length === 20))
   assert.ok(cost.every((n,i) => n > (cost[i-1] ?? 0)))
   assert.throws(() => invest(p,0,0))
   p.crystal = 1000
   assert.throws(() => invest(p,0,1))
   assert.throws(() => invest(p,-1,0))
-  for (const [b, nodes] of tree.entries()) {
-    for (const index of nodes.keys()) {
+  for (const b of [0,1,2]) {
+    for (const index of [0,2,4,7,11,14,17]) {
       const current = restore(p)
       invest(p,b,index)
       p.rev++
       assert.ok(verifyWrite(current,p))
       assert.throws(() => invest(p,b,index))
       const ui = starMap(p,b,index)
-      assert.ok(ui.includes(nodes[index]![0]))
+      assert.ok(ui.includes(tree[b]![index]![0]))
       assert.doesNotMatch(ui,/NaN|undefined/)
     }
+    assert.throws(() => invest(p,b,5))
+    assert.throws(() => invest(p,b,13))
   }
-  assert.equal(spent(p),1000)
-  assert.equal(p.crystal,0)
-  assert.deepEqual(p.talents,full)
-  assert.deepEqual(rarityWeights(p,false),[68,21,7,4])
-  assert.deepEqual(rarityWeights(p,true),[51,34,11,4])
-  assert.equal(talentStats(p).pair,20)
+  assert.equal(talentStats(p).slots,5)
+  invest(p,0,19)
+  assert.equal(talentStats(p).slots,6)
+  assert.throws(() => invest(p,1,19))
+  assert.throws(() => invest(p,2,19))
+  assert.equal(p.crystal + spent(p),1000)
+  const legacy = restore({...empty(),talents:full})
+  assert.equal(restore(legacy).crystal,1000)
+  assert.equal(spent(legacy),0)
+  assert.deepEqual(rarityWeights(p,false),[84,11,4,1])
+  assert.deepEqual(rarityWeights(p,true),[69,22,7,2])
   p.active = openRun(5,'lock','campaign',0,p.talents)
   assert.throws(() => respec(p))
   assert.throws(() => invest(p,0,0))
@@ -158,7 +165,7 @@ test('解锁第 4/5/6 格，出战、预览、战斗、存档、主动结束和�
     s.done = 9
     depart(s)
     const b = new Battle(s)
-    assert.equal(b.hp,30+talentStats(s).hp)
+    assert.equal(b.hp,300+3*talentStats(s).hp)
     assert.equal(battleReadout(b,false).life,100)
     assert.equal(battleField(b,false).match(/data-id="/g)?.length,size)
     for(let i=0; i<128; i++) b.advance(0,0)

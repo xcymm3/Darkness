@@ -13,7 +13,7 @@ function prepareLesson(s: Run) {
   while (l.step !== 'move') if (!l.act(l.command)) throw Error(l.step)
 }
 export function spendFreeNudges(s: Run) {
-  // Spend free nudges last. Only use visible symbols, counting newly aligned rows/diagonals.
+  // Spend free nudges last. Only use visible symbols, counting all payable lines through the moved column.
   while (s.spins && !nudgeCost(s)) {
     const scores = [0, 1, 2].map((col) => {
       const { certain, possible } = nudgePreview(s, col)
@@ -107,7 +107,8 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
       if (!g || !targets.length) continue
       // First unlock all routes, then raise each to the early Lv.4
       // breakpoint before investing the rest in the main carry.
-      const base = targets.find((x) => x.l === 1) ?? targets.find((x) => x.l < 4) ?? targets[0]!
+      const base = targets.find((x) => x.l === 1) ?? targets.find((x) => x.l < 4) ?? targets.find(x => x.l < 10)
+      if (!base) break
       merge(s, base.id, [g.id])
       while (s.evolution) evolve(s, 0)
     }

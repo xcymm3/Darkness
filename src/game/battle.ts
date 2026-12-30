@@ -1,3 +1,4 @@
+import { lit } from './talents.ts'
 import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
 import { venom } from './growth.ts'
@@ -102,6 +103,7 @@ export function starHit(w: Warning, p: Point) {
 type Follow = Point & { kind: '连射' | '挑击'; start: number; end: number; theta: number; returnLength?: number }
 export type Mob = Point & {
   tier: Tier
+  touchingTicks?: number
   follow?: Follow
   elite: boolean
   ward?: number
@@ -173,10 +175,17 @@ export type Missile = Point &
     landing?: { distance: number; point: Point; burst: (p: Point) => void }
   }
 export const PICKUP_RADIUS = 80
+// Independent rolls keep loot and attack sequences stable across resumes.
+export function bloodRoll(seed: number, wave: number, id: number) {
+  let n = seed ^ Math.imul(wave, 0x17a9bd7) ^ Math.imul(id, 0x1a2e675)
+  n = Math.imul(n ^ (n >>> 16), 0x7feb352d)
+  n = Math.imul(n ^ (n >>> 15), 0x846ca68b)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+}
 export const MAX_HP = BASE_HP
 export const FLINCH_COOLDOWN = 0.6
 // Only direct hits roll for a critical strike and an elemental status.
-type DamageOptions = { roll?: number; secondary?: boolean; cap?: number }
+type DamageOptions = { roll?: number; secondary?: boolean; cap?: number; dot?: boolean }
 export class Battle {
   run: Run
   wave: number
@@ -216,8 +225,7 @@ export class Battle {
   uid = 0
   cool: number[]
   rounds: number[]
-  // Per-slot fractional recovery survives a stat rebuild, never a change of wave.
-  private readonly drains: { stored: number; ready: number }[]
+  private readonly drains: number[]
   private readonly received: number
   builds: (Build | null)[]
   boss: Mob | null = null
@@ -225,8 +233,18 @@ export class Battle {
   transformedAt = -Infinity
   ritual: Ritual | undefined
   lastRitual?: Ritual
-  guard = 0
-  contact = 0
+  readonly blood: Point[] = []
+  private roseReady = 0
+  private pactReady = 0
+  private pursuitUntil = 0
+  private firstWound = true
+  barrier = 0
+  private interval(b: Build) {
+    return b.interval / (this.tick < this.pursuitUntil ? 1.08 : 1)
+  }
+  private fangReady = true
+  frenzyUntil = 0
+  private strongest = 0
   hurt = 0
   flinchAt = -Infinity
   flinchSide = 1
@@ -255,7 +273,7 @@ export class Battle {
     this.run = structuredClone(run)
     this.cool = run.slots.map(() => 0)
     this.rounds = run.slots.map(() => 0)
-    this.drains = run.slots.map(() => ({ stored: 0, ready: 0 }))
+    this.drains = run.slots.map(() => 0)
     this.maxHP = maxHealth(run)
     this.hp = this.maxHP
     this.wave = run.done + 1
@@ -461,8 +479,9 @@ export class Battle {
     this.events.push({ time: this.time + delay, fn })
   }
   hurtBy(n: number, cause: string, impulseX = 0) {
-    if (n > this.incoming) {
-      this.incoming = n
+    this.incoming += n
+    if (n > this.strongest) {
+      this.strongest = n
       this.incomingX = impulseX
       this.source = cause
     }
@@ -520,7 +539,7 @@ export class Battle {
     }
     if (e.release) e.release.time = now - antler.delay
     if (antlerHit(follow, e.tier, this.player))
-      this.hurtBy(8, monsterName(e) + ' · 挑击', this.player.x - follow.x)
+      this.hurtBy(50, monsterName(e) + ' · 挑击', this.player.x - follow.x)
     this.cues?.add('lunge')
     this.fx(follow, 6, 'antler', antler.reach, 0.26, { theta: follow.theta, tier: e.tier })
     if (follow.returnLength && this.visible(e)) {
@@ -571,7 +590,7 @@ export class Battle {
       a.remaining -= len
       if (!a.struck && swept(p, from, e) <= (k === 8 ? threats.bossCharge : threats.charge)) {
         a.struck = true
-        this.hurtBy(k === 8 ? 12 : 10, k === 8 ? '月蚀庭主 · 穿庭' : monsterName(e), Math.cos(a.theta))
+        this.hurtBy(k === 8 ? 90 : 70, k === 8 ? '月蚀庭主 · 穿庭' : monsterName(e), Math.cos(a.theta))
       }
       if (a.remaining < 0.0001 || dist(from, e) < len - 0.001) {
         e.release = { kind: a.kind, time: now, theta: a.theta, phase: this.second ? 2 : 1 }
@@ -610,7 +629,7 @@ export class Battle {
         e.ready = now + (this.run.difficulty >= 4 ? threats.lateArcherCooldown : threats.archerCooldown)
       } else if (k === 5) {
         const radius = mushroomRadius(e.tier)
-        if (dist(w, p) <= radius) this.hurtBy(12, monsterName(e), p.x - w.x)
+        if (dist(w, p) <= radius) this.hurtBy(90, monsterName(e), p.x - w.x)
         this.cues?.add('quake')
         this.cues?.add('kill')
         this.fx(w, 6, 'bloom', radius, 0.46, { tier: e.tier })
@@ -620,12 +639,12 @@ export class Battle {
         // The matching fields own both the warning geometry and the hit.
         e.ready = Math.max(e.ready, now + 1.05)
       } else if (w.kind === '空冕' || w.kind === '星裁') {
-        if (starHit(w, p)) this.hurtBy(15, this.bossName + ' · ' + w.kind)
+        if (starHit(w, p)) this.hurtBy(120, this.bossName + ' · ' + w.kind)
         this.cues?.add('quake')
         this.fx(w, 6, w.kind, threats.starReach, 0.46, { theta: w.theta, pulse: e.release.phase })
         e.ready = now + (this.second ? 1.05 : 1.25)
       } else {
-        if (moonHit(w, p)) this.hurtBy(15, '月蚀庭主 · ' + w.kind)
+        if (moonHit(w, p)) this.hurtBy(120, '月蚀庭主 · ' + w.kind)
         this.cues?.add('quake')
         this.fx(
           w,
@@ -675,35 +694,47 @@ export class Battle {
     e.until = Math.max(e.until, this.time + duration)
   }
   private heal(amount: number) {
+    if (this.hp <= 0) return
     this.hp = Math.min(this.maxHP, this.hp + amount)
-    if (this.hp === this.maxHP) for (const drain of this.drains) drain.stored = 0
+    if (this.hp >= this.maxHP * 0.8) this.fangReady = true
   }
   private leech(c: Cast, loss: number) {
-    if (this.hp <= 0 || this.hp >= this.maxHP || loss <= 0) return
-    const drain = this.drains[c.slot]!
-    if (this.time + 1e-6 < drain.ready) return
-    drain.stored += c.b.leech * loss
-    if (drain.stored + 1e-9 < 1) return
-    drain.stored = 0
-    drain.ready = this.time + 1
+    if (loss <= 0 || this.hp <= 0) return
     const before = this.hp
-    this.heal(1)
+    if (lit(this.run,0,5) && this.tick >= this.pactReady) {
+      const amount = this.maxHP * 0.02
+      if (lit(this.run,0,9)) this.barrier = Math.min(this.maxHP * 0.1, this.barrier + Math.max(0, this.hp + amount - this.maxHP))
+      if (this.hp < this.maxHP || lit(this.run,0,9)) {
+        this.heal(amount)
+        this.pactReady = this.tick + (lit(this.run,0,8) ? 90 : 120)
+      }
+    }
+    if (this.hp === this.maxHP && before === this.maxHP) return
+    if (this.hp < this.maxHP && c.b.leech && this.tick >= this.drains[c.slot]!) {
+      this.heal(this.maxHP * c.b.leech)
+      this.drains[c.slot] = this.tick + 60
+    }
+    if (this.hp < this.maxHP && this.item('H2') && this.tick >= this.roseReady) {
+      this.heal(this.maxHP * 0.01)
+      this.roseReady = this.tick + 15
+    }
+    if (this.hp === before) return
     const prior = this.siphon && this.time - this.siphon.time < 0.25 ? this.siphon.amount : 0
     this.siphon = { amount: prior + this.hp - before, time: this.time }
   }
-  damage(e: Mob, amount: number, c: Cast, { roll, secondary, cap }: DamageOptions = {}) {
+  damage(e: Mob, amount: number, c: Cast, { roll, secondary, cap, dot }: DamageOptions = {}) {
     if (e.hp <= 0) return
     const t = c.b.g.t
     const count = this.item('T3') ? Object.values(e.marks).filter((v) => v > this.time).length : 0
     const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.2
     const b = c.b
-    const crit = roll !== undefined && roll < Math.round(b.crit * 10000)
+    const crit = roll !== undefined && (roll < Math.round(b.crit * 10000) || (e.hp === e.max && lit(this.run,0,4)))
     if (crit) amount *= b.mult
     const conditional =
       (1 + b.wounded * (1 - this.hp / this.maxHP)) *
       (this.hp === this.maxHP ? 1 + b.full : 1) *
       (e.hp < e.max * 0.3 ? 1 + b.execute : e.hp > e.max * 0.7 ? 1 + b.high : 1)
-    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional)
+    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional * (this.tick < this.frenzyUntil ? 1.4 : 1))
     const absorbed = Math.min(e.ward ?? 0, attempted)
     if (absorbed) e.ward = e.ward! - absorbed
     const loss = Math.min(e.hp, attempted - absorbed)
@@ -732,8 +763,9 @@ export class Battle {
       this.cues?.add('eclipse')
       this.transformedAt = e.warn || e.dash || this.ritual ? Infinity : this.time
     }
-    if (e.k !== 10 && b.leech) this.leech(c, loss)
+    if (e.k !== 10 && !dot) this.leech(c, loss)
     if (e.hp > 0) return
+    if (crit && e.k !== 10 && lit(this.run,0,7)) this.pursuitUntil = this.tick + 180
     if (e.k !== 8) {
       this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
       this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, {
@@ -778,7 +810,6 @@ export class Battle {
     if (!this.boss && ((kills - 1) * this.coinDrops) % this.population < this.coinDrops) {
       this.coins.push({ ...at(e), box: false, pulled: false, born: this.time })
     }
-    if (kills % 15 === 0 && this.item('G4')) this.heal(this.hp < this.maxHP / 2 ? 6 : 3)
     if (e.k === 6) {
       const offsets = splitOffsets(e.elite, e.tier)
       const spread = offsets.at(-1)!
@@ -823,7 +854,7 @@ export class Battle {
         const tick = () => {
           if (e.hp <= 0 || e.burn !== burn || burn.until + 1e-6 < this.time) return
           const { cast } = burn, { strength, cap } = cast.b.status
-          this.damage(e, e.max * strength * (e.k === 8 ? 0.1 : 1), cast, { cap: cast.n * cap })
+          this.damage(e, e.max * strength * (e.k === 8 ? 0.1 : 1), cast, { cap: cast.n * cap, dot: true })
           if (burn.until > this.time + 1e-6) this.later(1, tick)
           else delete e.burn
         }
@@ -847,7 +878,7 @@ export class Battle {
       poison.layers.push(layer)
       const tick = () => {
         if (e.hp <= 0 || poison.until + 1e-6 < this.time || !poison.layers.includes(layer)) return
-        this.damage(e, layer.n * layer.b.status.strength, layer)
+        this.damage(e, layer.n * layer.b.status.strength, layer, { dot: true })
         if (poison.until > this.time + 1e-6) this.later(1, tick)
       }
       this.later(1, tick)
@@ -1283,11 +1314,11 @@ export class Battle {
     const range = route === 1 ? 35 : route === 3 ? 56 : route === 2 ? 92 : Infinity
     if (dist(lead, target) > range) return
     const round = ++this.rounds[slot]!
-    const c = { b, slot, round, n: b.base * (1 + b.damage) }
-    this.cool[slot] = this.time + b.interval
+    this.cool[slot] = this.time + this.interval(b)
     this.noteCast(b)
     const approach = lead.side
-    const strike = (mirror = false) => {
+    const strike = (mirror = false, scale = 1) => {
+      const c = { b, slot, round, n: b.base * (1 + b.damage) * scale }
       // Repeats must respect the familiar's reach and its targeting rule.
       let victim: Mob | undefined = target
       if (target.hp <= 0 || !this.visible(target) || dist(lead, target) > range) {
@@ -1333,6 +1364,11 @@ export class Battle {
       }
     }
     strike()
+    if (!slot && !(round % 3) && lit(this.run,0,13)) {
+      const scale = lit(this.run,0,15) ? 1.25 : 1
+      this.later(0.18, () => strike(false, scale))
+      if (b.mode === 'echo') this.later(0.31, () => strike(flank, scale))
+    }
     const copies = this.copies(b, round)
     for (let i = 0; i < copies; i++) {
       const delay = i * (b.mode === 'echo' ? 0.18 : 0.08)
@@ -1384,8 +1420,8 @@ export class Battle {
         )
       const list = targets()
       if (!list.length) return
-      if (orbit) for (const e of list) e.counts['orbit' + slot] = this.time + b.interval
-      this.cool[slot] = this.time + b.interval
+      if (orbit) for (const e of list) e.counts['orbit' + slot] = this.time + this.interval(b)
+      this.cool[slot] = this.time + this.interval(b)
       const round = ++this.rounds[slot]!
       // A repeated cast inherits the original volley, without paying travel twice.
       const volley = t === 4 && r === 3 && advanced(b.g) && this.travel >= 75
@@ -1393,12 +1429,14 @@ export class Battle {
       const c = { b, slot, n: b.base * (1 + b.damage), round, volley }
       this.noteCast(b)
       this.cast(c, list[0]!, list)
-      const extra = this.copies(b, round) * (b.mode === 'echo' ? 2 : 1) - 1
+      const solo = !slot && !(round % 3) && lit(this.run,0,13)
+      const count = b.mode === 'echo' ? 2 : 1
+      const extra = (this.copies(b, round) + Number(solo)) * count - 1
       for (let i = 0; i < extra; i++)
         this.later(0.08 * (i + 1), () => {
           // Orbit repeats the contact that just triggered it, not a new collision.
           const live = orbit ? list.filter((e) => e.hp > 0 && this.visible(e)) : targets()
-          if (live.length) this.cast(c, live[0]!, live)
+          if (live.length) this.cast(solo && i < count && lit(this.run,0,15) ? { ...c, n: c.n * 1.25 } : c, live[0]!, live)
         })
     })
   }
@@ -1409,7 +1447,7 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed = (137 * (1 + 0.1 * this.item('G2'))) / 60 / Math.max(1, m)
+      const speed = (137 * (1 + (this.tick < this.frenzyUntil ? 0.15 : 0) + 0.1 * this.item('G2'))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p)
@@ -1428,7 +1466,7 @@ export class Battle {
     }
     this.cam = cameraAt(p)
     this.populate()
-    this.incoming = 0
+    this.strongest = this.incoming = 0
     this.visuals = this.visuals.filter((v) => v.end > this.time)
     for (const e of this.mobs) this.enemy(e)
     if (this.boss && !this.boss.warn && !this.boss.dash && !this.ritual && this.transformedAt === Infinity)
@@ -1442,26 +1480,41 @@ export class Battle {
     const due = this.events.filter((e) => e.time <= this.time + 0.000001)
     this.events = this.events.filter((e) => e.time > this.time + 0.000001)
     due.sort((a, b) => a.time - b.time).forEach((e) => e.fn())
-    this.mobs = this.mobs.filter((e) => e.hp > 0)
+    this.mobs = this.mobs.filter(e => {
+      if (e.hp > 0) return true
+      if (e.k !== 10 && bloodRoll(this.run.seed, this.wave, e.id) < 0.01) this.blood.push(at(e))
+      return false
+    })
     this.pickup()
-    const touching = this.mobs.find(
-      (e) => e.k !== 10 && e.freeze <= this.time && !(e.k === 9 && e.wait > this.time) &&
-        (e.arrivingUntil ?? 0) <= this.time && dist(e, p) <= (e.k === 8 ? 36 : 19),
-    )
-    this.contact = touching ? this.contact + 1 : 0
-    const contact = this.contact && this.contact % 6 === 0 ? 2 : 0
-    let special = 0
-    if (this.incoming && this.time >= this.guard - 1e-6) {
-      special = this.incoming
-      this.guard = this.time + 0.4
+    let contact = 0, touching: Mob | undefined
+    for (const e of this.mobs) {
+      if (e.k === 10 || e.freeze > this.time || (e.k === 9 && e.wait > this.time) ||
+        (e.arrivingUntil ?? 0) > this.time || dist(e, p) > (e.k === 8 ? 36 : 19)) {
+        e.touchingTicks = 0
+        continue
+      }
+      e.touchingTicks = (e.touchingTicks ?? 0) + 1
+      if (e.touchingTicks % 6) continue
+      touching = e
+      contact += e.k === 8 ? 20 : (e.k === 9 ? [6, 8, 8] : [12, 15, 16])[e.tier]!
     }
+    const special = this.incoming
     if (contact + special > 0 && !safe) {
       this.cues?.add('harm')
-      if (contact && touching && this.contact % 18 === 6)
+      if (contact && touching && touching.touchingTicks! % 18 === 6)
         this.fx(p, 6, 'claw', 22, 0.17, { theta: angle(touching, p), pulse: touching.k })
       const beforeHp = this.hp
-      this.hp = Math.round((this.hp - (contact + special) * this.received) * 100) / 100
+      const reduced = this.firstWound && lit(this.run,0,3) ? 25 : 0
+      this.firstWound = false
+      const hit = Math.max(0, (contact + special) * this.received - reduced)
+      const absorbed = Math.min(hit, this.barrier)
+      this.barrier -= absorbed
+      this.hp = Math.round((this.hp - hit + absorbed) * 1e6) / 1e6
       if (this.practice) this.hp = Math.max(1, this.hp)
+      if (this.hp > 0 && this.hp <= this.maxHP * 0.5 && this.item('G4') && this.fangReady && this.tick >= this.frenzyUntil) {
+        this.fangReady = false
+        this.frenzyUntil = this.tick + 301
+      }
       const taken = beforeHp - Math.max(0, this.hp)
       if (taken > 0) {
         // Repeated contact still drains life every six ticks. Only replay the
@@ -1471,12 +1524,12 @@ export class Battle {
           this.flinchSide = Math.abs(x) > 0.01 ? Math.sign(x) : this.face === 1 ? 1 : -1
           this.flinchAt = this.time
         }
+        this.hurt = this.time + 0.13
         this.suffered = {
           time: this.time,
           amount: taken + (this.suffered && this.time - this.suffered.time < 0.18 ? this.suffered.amount : 0),
         }
       }
-      this.hurt = this.time + 0.13
     }
     this.win = this.boss ? this.boss.hp <= 0 : this.time >= this.duration
     this.over = this.win || this.hp <= 0
@@ -1485,7 +1538,16 @@ export class Battle {
       if (special) this.report.cause = this.source
       else if (touching) this.report.cause = touching.k === 8 ? this.bossName : monsterName(touching)
     }
-    if (this.tick % 60 === 0 && this.hp > 0) this.heal(1)
+    for (let i = this.blood.length - 1; i >= 0 && this.hp > 0 && this.hp <= this.maxHP * 0.8; i--) {
+      const drop = this.blood[i]!
+      if (dist(drop, p) > 80) continue
+      this.blood.splice(i, 1)
+      const amount = this.maxHP * 0.2
+      this.heal(amount)
+      this.siphon = { time: this.time, amount }
+      this.cues?.add('coin')
+    }
+    if (this.tick % 6 === 0) this.heal(this.maxHP / 300)
   }
   pickup() {
     if (!this.coins.length) return

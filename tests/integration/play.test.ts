@@ -1,3 +1,4 @@
+import { prepare } from '../../scripts/shopping.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { play } from '../../scripts/play.ts'
@@ -5,7 +6,7 @@ import { start, empty, make } from '../../src/game/state.ts'
 import { Battle } from '../../src/game/battle.ts'
 
 test('固定路径打满二十波，十次强化和含开局的二十次战备，首通只计一次', () => {
-  const r = play(3109)
+  const r = play(8181,false,'classic',0,{reactionFrames:8, prepare:s=>prepare(s,false,45)})
   assert.equal(r.end, '胜利')
   assert.equal(r.reward, 130)
   assert.equal(r.waves.length, 20)

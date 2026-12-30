@@ -146,29 +146,30 @@ test('坦克装与天赋共用生命上限，减伤和禁术乘算，满血、�
   const cast = { b: stats, slot: 0, n: 100, round: 1 }
   close(stats.received, 1.15 * 0.8)
   close(stats.damage, 0.4 + 0.14 + 0.5)
-  assert.equal(battleReadout(b, false).health, '52 / 52')
+  assert.equal(battleReadout(b, false).health, '510 / 510')
   const e = b.spawn(0, { ...b.player, x: b.player.x + 100 })
   e.hp = e.max = 5000
   b.damage(e, 100, cast)
   close(b.report.damage[0]!, 130)
-  b.hp = 26
+  b.hp = 255
   assert.equal(battleReadout(b, false).life, 50)
   b.damage(e, 100, cast)
   close(b.report.damage[0]!, 260)
   b.later(0, () => b.hurtBy(5, '试验', 1))
   b.advance(0, 0)
-  close(b.hp, 26 - 5 * 0.8 * 1.15)
+  close(b.hp, 255 - 5 * 0.8 * 1.15)
   b.hp = 25
   b.report.kills = 14
   b.damage(e, e.hp, cast)
-  assert.equal(b.hp, 31)
-  b.hp = 51.5
+  assert.equal(b.hp, 25)
+  assert.ok(b.frenzyUntil > b.tick)
+  b.hp = 509.5
   b.tick = 59
   b.advance(0, 0)
-  assert.equal(b.hp, 52)
+  assert.equal(b.hp, 510)
 })
 
-test('饮血蔷薇与词条共用每秒一点限制，末位元素单独累计，仅使用敌人实际失血', () => {
+test('饮血蔷薇全队共享间隔，独立于每枚元素命中吸血', () => {
   const s = team(['H1', 'H2'], seq(6), 10)
   s.slots[5]!.aff = [trait(18)]
   const b = new Battle(s)
@@ -177,17 +178,20 @@ test('饮血蔷薇与词条共用每秒一点限制，末位元素单独累计�
   const cast = (slot: number) => ({ b: b.builds[slot]!, slot, n: 100, round: 1 })
   b.hp = 41
   e.ward = 500
-  b.damage(e, 899, cast(5))
+  b.damage(e, 500, cast(5))
   assert.equal(b.hp, 41)
   b.damage(e, 1, cast(5))
   b.damage(e, 5000, cast(5))
-  assert.equal(b.hp, 42)
+  close(b.hp, 51.2)
   b.damage(e, 667, cast(0))
-  assert.equal(b.hp, 43)
-  assert.equal(battleReadout(b, false).siphon, '+2')
-  b.time = 1
+  close(b.hp, 51.2)
+  assert.equal(battleReadout(b, false).siphon, '+10.2')
+  b.tick = 15
+  b.damage(e, 1, cast(0))
+  close(b.hp, 56.3)
+  b.tick = 60
   b.damage(e, 401, cast(5))
-  assert.equal(b.hp, 44)
+  close(b.hp, 66.5)
 })
 
 test('拾金袋只计实际怪物金币，空囊契约和圣杯按出战余额结算且首领战停发', () => {
@@ -265,8 +269,8 @@ test('手动出售旧件后重算生命、暴击和折后余额，数值与成�
   assert.deepEqual(s, snapshot)
   const armor = structuredClone(s)
   sell(armor, 0)
-  assert.match(facts(armor, { gear: 'H3' }), /生命上限 30 点 · 全体伤害 \+0%/)
-  assert.match(gearStatus(armor, 'G4').detail, /生命低于 15/)
+  assert.match(facts(armor, { gear: 'H3' }), /生命上限 300 点 · 全体伤害 \+0%/)
+  assert.match(gearStatus(armor, 'G4').detail, /半血爆发/)
   buy(armor, 0)
   assert.match(gearStatus(armor, 'B9').detail, /按 40 金出战，守住可得 18 金/)
   sell(s, 2)

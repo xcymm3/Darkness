@@ -236,7 +236,7 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   feedOne(s, valuable.id, true)
   const pending = screen()
   assert.match(pending, /材料 ×1/)
-  assert.match(pending, /Lv\.1 → 2/)
+  assert.match(pending, /Ⅰ → Ⅱ/)
   assert.match(pending, /--held:50%;--projected:100%/)
   assert.match(pending, /待确认 · \+2 经验 · 损失 1/)
   assert.doesNotMatch(pending, /data-do="fill"/)
@@ -244,8 +244,8 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   g.evolution = 0
   g.xp = 8
   s.feeding!.parts = []
-  assert.match(screen(), /经验 8\/20/)
-  assert.match(screen(), /--held:40%;--projected:40%/)
+  assert.match(screen(), /经验 8\/25/)
+  assert.match(screen(), /--held:32%;--projected:32%/)
 })
 
 test('已购装备按阵容显示失效标识，保留可售状态与选中报价', () => {

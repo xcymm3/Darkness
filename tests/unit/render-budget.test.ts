@@ -126,7 +126,7 @@ test('特殊攻击保护期间不在魔女身上额外绘制光圈', () => {
     return Buffer.from(ctx.getImageData(x - 36, y - 60, 72, 72).data)
   }
   const normal = frame()
-  b.guard = b.time + 0.4
+  b.hurt = b.time - 0.4
   assert.ok(normal.equals(frame()))
 })
 

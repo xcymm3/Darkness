@@ -1,5 +1,5 @@
-import { talentStats } from './talents.ts'
-import { growth, imprintExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
+import { lit, talentStats } from './talents.ts'
+import { MAX_LEVEL, MAX_TRAITS, growth, imprintExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
 import {
   trait,
   start,
@@ -57,10 +57,11 @@ export function sell(s: Run, i: number) {
   goldRuleRewards(s, -coins)
   s.owned.splice(i, 1)
 }
-export const spinCost = (s: Run) =>
+const currentPrice = (s: Run) =>
   rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount) - (has(s, 'E9') && s.spins >= 2 ? 5 : 0)
-export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : spinCost(s))
-export const refreshFee = (s: Run) => (has(s, 'E6') && !s.refresh ? 0 : 10 + 5 * s.refresh)
+export const spinCost = (s: Run) => s.blessings?.free ? 0 : Math.max(0,currentPrice(s) - (s.blessings?.half ? 5 : 0))
+export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : currentPrice(s))
+export const refreshFee = (s: Run) => (has(s, 'E6') && !s.refresh ? 0 : 10 + 5 * s.refresh - (!s.refresh && lit(s,2,1) ? 3 : 0))
 const shelves = [
   [55, 30, 13, 2],
   [35, 35, 25, 5],
@@ -150,6 +151,7 @@ export function choose(s: Run, id: string) {
 export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
+  delete s.blessings
   s.firstPurchase = false
   if (has(s, 'E7')) s.gold += 20
   s.spins = s.refresh = s.nudges = 0
@@ -220,12 +222,14 @@ export function newNudgeLines(_before: number[], after: number[], column: number
 }
 // Enumerate possible faces, never peek at or consume a future random number.
 // Keep the moved cards on screen even when convergence might change the middle one.
+const wildTop = (s: Run) => (s.nudges === 0 && lit(s,2,5)) || (s.nudges === 1 && lit(s,2,8))
 export function nudgePreview(s: Run, column: number) {
   check(s.board.length === 9 && [0, 1, 2].includes(column), '请先抽奖一次')
   const board = shiftColumn(s.board, column, -1)
   const faces = seq(elements.length)
   if (has(s, 'W5')) faces.push(WILD + 1, WILD + 2)
   if (has(s, 'W1') || has(s, 'W8') || talentStats(s).wild) faces.push(WILD)
+  if (wildTop(s)) faces.splice(0, faces.length, WILD)
   const outcomes: number[][][] = []
   for (const face of faces) {
     const next = shiftColumn(s.board, column, face)
@@ -239,14 +243,21 @@ export function nudgePreview(s: Run, column: number) {
   const possible = lines.filter(
     (line) => !certain.includes(line) && outcomes.some((wins) => wins.includes(line)),
   )
+  if (wildTop(s)) board[column] = WILD
   return { board, certain, possible }
 }
 export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
   const weights = reelWeights(s)
   const board = seq(9).map((i) =>
-    i === 4 && first && has(s, 'W2') ? WILD : (fixture?.[i] ?? drawSymbol(s, weights)),
+    i === 4 && first && (has(s, 'W2') || lit(s,2,4)) ? WILD : (fixture?.[i] ?? drawSymbol(s, weights)),
   )
   if (has(s, 'W7') && rand(s, 'board') < 40) board[[0, 2, 6, 8][rand(s, 'board', 4)]!] = WILD
+  const corner = () => {
+    const options = [0,2,6,8].filter(i => board[i] !== WILD)
+    if (options.length) board[options[rand(s,'board',options.length)]!] = WILD
+  }
+  if (first && lit(s,2,4) && has(s,'W2')) corner()
+  if (lit(s,2,11) && rand(s,'board') < 15) corner()
   for (const col of seq(3)) converge(s, board, col)
   return board
 }
@@ -285,7 +296,14 @@ export function payoutText(s: Run, r: Payline) {
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   const cost = column < 0 ? spinCost(s) : nudgeCost(s)
   check(s.phase === 'prep' && !s.evolution && s.gold >= cost, '金币不足')
+  const forced = wildTop(s)
+  const flags = s.blessings ??= {}
+  const comeback = column < 0 && flags.free
   if (column >= 0) s.nudges++
+  else {
+    delete flags.free
+    delete flags.half
+  }
   const first = s.spins++ === 0
   let reshuffled = false
   s.total++
@@ -297,9 +315,9 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
       board = rollBoard(s, false)
       reshuffled = true
     }
-    while (first && !matches(board).length) board = rollBoard(s, true)
+    while ((first || (comeback && lit(s,2,17))) && !matches(board).length) board = rollBoard(s, first)
   } else {
-    const face = has(s, 'W8') && rand(s, 'board') < 30 ? WILD : (top ?? drawSymbol(s))
+    const face = forced || (has(s, 'W8') && rand(s, 'board') < 30) ? WILD : (top ?? drawSymbol(s))
     board = shiftColumn(s.board, column, face)
     converge(s, board, column)
   }
@@ -307,8 +325,23 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
   s.board = board
   const n = win.length
   const { factor, multiplier, diagonals } = lineBonuses(s, win)
-  const rebate = !n && has(s, 'E1') ? Math.floor(cost / 2) : 0
-  const coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 8 : 0)
+  const firstMiss = !n && !flags.loss
+  const rebate = Math.min(cost, (!n && has(s, 'E1') ? Math.floor(cost / 2) : 0)
+    + (firstMiss && lit(s,2,12) ? Math.floor(cost / 5) : 0))
+  const combo = !!n && flags.combo && lit(s,2,13)
+  let coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 8 : 0)
+  if (first && lit(s,2,6)) coins += 3 * n
+  if (first && n >= 2 && lit(s,2,7)) flags.half = true
+  if (column >= 0 && n >= 2 && !flags.key && lit(s,2,9)) {
+    coins += 5
+    flags.key = true
+  }
+  if (combo && lit(s,2,15)) coins += 5
+  if (n && comeback && lit(s,2,18)) coins += 5
+  if (lit(s,2,13) && !(firstMiss && lit(s,2,16))) flags.combo = !!n && !combo
+  if (firstMiss && lit(s,2,14)) flags.free = true
+  if (!n && (lit(s,2,12) || lit(s,2,14) || lit(s,2,16))) flags.loss = true
+  if (!Object.keys(flags).length) delete s.blessings
   s.gold += coins
   const awards = goldRuleRewards(s, cost - rebate)
   const prize = awards.length
@@ -318,12 +351,13 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
     for (const line of win) awards.push(make(s, lineType(board, line)))
   for (const line of diagonals)
     for (let copy = 0; copy < multiplier; copy++) awards.push(make(s, lineType(board, line)))
+  if (combo) awards.push(make(s, lineType(board,win[0]!)))
   const amount = awards.length - prize
   s.rounds = [{ board: s.board, lines: win, amount, coins, factor }]
   s.tray.unshift(...awards)
   s.fresh = awards.map((g) => g.id)
   s.note = [
-    reshuffled ? '切牌' : '',
+    combo ? '连庄' : flags.free ? '翻盘 · 下次整盘免费' : reshuffled ? '切牌' : '',
     n ? n + ' 线' : '未中奖',
     prize ? '黄金法则 ×' + prize : '',
     s.fresh.length ? '掉落 ' + s.fresh.length : '',
@@ -333,7 +367,7 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number) {
     .join(' · ')
 }
 export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
-  return !!g && g.id !== base.id && !g.lock && !s.slots.includes(g) && find(s, g.id) === g
+  return base.l < MAX_LEVEL && !!g && g.id !== base.id && !g.lock && !s.slots.includes(g) && find(s, g.id) === g
 }
 export type FillGoal = 'next' | 'max' | 'all'
 export function needsReview(g: Gem) {
@@ -368,16 +402,49 @@ export function canMerge(s: Run, base: Gem, parts: Gem[]) {
 }
 // XP and the target level are committed once. Only roll the next missing
 // choice after the previous one is picked. Rendering and restoring never roll.
-function offerImprint(s: Run, g: Gem) {
+function imprintFloor(s: Run) {
+  if (!lit(s,1,19) || s.blessings?.etched) return 0
+  ;(s.blessings ??= {}).etched = true
+  return 2
+}
+export function rewrites(s: Run) {
+  return !lit(s,1,13) ? 0 : (lit(s,1,15) ? 2 : 1) - (s.blessings?.rewritten ?? 0)
+}
+export function rewrite(s: Run) {
+  check(s.evolution?.choices.length === 3 && s.phase === 'prep' && rewrites(s) > 0)
+  const g = find(s,s.evolution.id)
+  check(g)
+  ;(s.blessings ??= {}).rewritten = (s.blessings?.rewritten ?? 0) + 1
+  offerImprint(s,g,lit(s,1,16) ? 1 : 0)
+}
+export function copiesAvailable(s: Run) {
+  const e = s.evolution, g = e && find(s,e.id)
+  if (!e || !g || e.choices.length !== 3 || !lit(s,1,14) || s.blessings?.copied === e.level) return []
+  const known = new Set(g.aff.map(a=>a.kind))
+  const blocked = imprintExclusions(known,e.choices.slice(0,2).map(a=>a.kind))
+  return (s.blessings?.copies ?? []).filter(a => !blocked.includes(a.kind))
+}
+export function trace(s: Run, index: number) {
+  const a = copiesAvailable(s)[index]
+  check(s.phase === 'prep' && s.evolution?.level && s.blessings && a)
+  s.evolution.choices[2] = { ...a }
+  s.blessings.copied = s.evolution.level
+}
+function offerImprint(s: Run, g: Gem, floor = 0) {
   const level = learnedLevel(g) + 1
-  if (level > g.l) {
+  if (level > g.l || g.aff.length >= MAX_TRAITS) {
     delete s.evolution
+    if (s.blessings) {
+      delete s.blessings.copied
+      delete s.blessings.copies
+    }
     return
   }
+  floor = Math.max(floor, imprintFloor(s))
   const known = new Set(g.aff.map((a) => a.kind))
   const offered: number[] = []
   const draw = () => {
-    const a = trait(s, imprintExclusions(known, offered), 'thirdTrait')
+    const a = trait(s, imprintExclusions(known, offered), 'thirdTrait', offered.length ? 0 : floor)
     offered.push(a.kind)
     return a
   }
@@ -398,9 +465,12 @@ export function merge(s: Run, id: number, ids: number[]) {
   const previous = base.l
   Object.assign(base, next)
   if (base.l > previous) delete base.legacyHalf
+  if (lit(s,1,14) && next.l > previous && next.l >= 3 && base.aff.length < MAX_TRAITS) {
+    ;(s.blessings ??= {}).copies = parts.at(-1)!.aff.slice(0,lit(s,1,17) ? 2 : 1)
+  }
   if (previous === 1 && next.l >= 2) {
     const known = new Set(base.aff.map((a) => a.kind))
-    const first = trait(s, imprintExclusions(known, []), 'merge')
+    const first = trait(s, imprintExclusions(known, []), 'merge', imprintFloor(s))
     const second = trait(s, imprintExclusions(known, [first.kind]), 'merge')
     s.evolution = {
       id,
@@ -433,7 +503,13 @@ export function evolve(s: Run, index: number) {
     g.evolution = index
     syncForm(g)
   }
+  check(g.aff.length < MAX_TRAITS)
   g.aff.push(pending.choices[index]!)
+  if (index === 2 && lit(s,1,18) && s.blessings?.copied === pending.level &&
+      !s.blessings?.refunds?.includes(g.id) && g.l < MAX_LEVEL) {
+    ;(s.blessings!.refunds ??= []).push(g.id)
+    Object.assign(g,growth(g,1))
+  }
   offerImprint(s, g)
 }
 export function equip(s: Run, id: number, slot: number) {

@@ -198,7 +198,7 @@ test('挑击沿冲锋方向预警，只有灾角兽会命中侧方，可击杀�
         ticks(1)
         harm += b.incoming
       }
-      assert.equal(harm, !cancel && rank === 2 ? 8 : 0)
+      assert.equal(harm, !cancel && rank === 2 ? 50 : 0)
       assert.equal(
         b.visuals.some((f) => f.style === 'antler'),
         !cancel && rank > 0,
@@ -213,7 +213,7 @@ test('烬灯菇预警与爆炸同半径，铃兰光环按阶级扩大，夜翼�
     b.enemy(mushroom)
     b.player.x = mushroom.x - 88
     ticks(66)
-    assert.equal(b.incoming, tier === 2 ? 12 : 0)
+    assert.equal(b.incoming, tier === 2 ? 90 : 0)
     assert.equal(b.visuals.find((f) => f.style === 'bloom')?.r, mushroomRadius(tier))
     const bat = spawn(1, tier, 90)
     b.enemy(bat)
@@ -229,9 +229,8 @@ test('烬灯菇预警与爆炸同半径，铃兰光环按阶级扩大，夜翼�
 
 test('接触致死记录实际阶级名，零生命且无攻击者时保留已知来源', () => {
   const { b, spawn } = arena()
-  spawn(0, 2, 0)
+  spawn(0, 2, 0).touchingTicks = 5
   b.hp = 2
-  b.contact = 5
   b.advance(0, 0)
   assert.equal(b.report.cause, '噬月花兽')
   const other = arena().b

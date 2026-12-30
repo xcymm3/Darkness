@@ -1,6 +1,6 @@
-import { validTree, talentStats } from './talents.ts'
+import { validTree, talentStats, spent, unlit, lit } from './talents.ts'
 import { reconcileFeed } from './feeding.ts'
-import { aspect, costFor, growth, imprintExclusions, learnedLevel, rolledTrait, traitPool, validImprints, validTrait } from './growth.ts'
+import { aspect, MAX_LEVEL, MAX_TRAITS, costFor, growth, imprintExclusions, learnedLevel, rolledTrait, traitPool, validImprints, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
 import { goldRuleRewards, stockOffers } from './prep.ts'
 import {
@@ -144,7 +144,7 @@ function migrateGrowth(g: Gem, version: Run['elementVersion'], choosing: boolean
     ![1, 2, 3, 4].includes(g.l) ||
     !Number.isSafeInteger(g.xp) ||
     g.xp < 0 ||
-    (g.l < 4 && g.xp >= costFor(g.l)) ||
+    (g.l < 4 && g.xp >= [0, 2, 6, 18][g.l]!) ||
     (old.legacyPair !== undefined && (old.legacyPair !== true || g.l < 3 || choosing))
   )
     throw Error('元素成长记录异常，已保留存档。')
@@ -165,7 +165,7 @@ function validGrowth(g: Gem, milestone: number) {
     !Number.isInteger(g.t) ||
     !elements[g.t] ||
     !Number.isSafeInteger(g.l) ||
-    g.l < 1 ||
+    g.l < 1 || g.l > MAX_LEVEL || (g.l === MAX_LEVEL && g.xp !== 0) ||
     ![0, 1, 2, 3].includes(g.quality) ||
     !Number.isSafeInteger(g.xp) ||
     g.xp < 0 ||
@@ -176,7 +176,7 @@ function validGrowth(g: Gem, milestone: number) {
     (g.legacyHalf !== undefined && (g.legacyHalf !== true || g.l < 4 || g.xp < 10)) ||
     !(evolved ? [0, 1] : [-1]).includes(g.evolution) ||
     !Array.isArray(g.aff) ||
-    g.aff.length < (evolved ? 2 : 1) ||
+    g.aff.length > MAX_TRAITS || g.aff.length < (evolved ? 2 : 1) ||
     (milestone ? milestone > g.l || learnedLevel(g) !== milestone - 1 : learnedLevel(g) !== g.l) ||
     ![...g.aff].every(storedTrait) ||
     !validImprints(g.aff, []) ||
@@ -201,7 +201,7 @@ function validateElements(s: Run) {
   if (!Number.isSafeInteger(s.serial) || s.serial < 0 || s.serial === Number.MAX_SAFE_INTEGER)
     throw Error('元素编号异常，原数据已保留。')
   const seen = new Set<number>()
-  const pending = s.evolution
+  let pending = s.evolution
   if (
     pending !== undefined &&
     (!pending ||
@@ -209,7 +209,7 @@ function validateElements(s: Run) {
       !Array.isArray(pending.choices) ||
       ![2, 3].includes(pending.choices.length) ||
       (pending.choices.length === 3 && (s.guide || s.elementVersion === 2)) ||
-      (s.elementVersion === 6 && ![...pending.choices].every(storedTrait)))
+      (s.elementVersion === 7 && ![...pending.choices].every(storedTrait)))
   )
     throw Error('进化选项异常，已保留存档。')
   if (pending && pending.choices.length === 3) {
@@ -223,10 +223,31 @@ function validateElements(s: Run) {
     if (!g || !Number.isSafeInteger(g.id) || g.id < 1 || g.id > s.serial || seen.has(g.id))
       throw Error('元素编号异常，原数据已保留。')
     seen.add(g.id)
-    const milestone = pending?.id === g.id ? pending.level ?? 2 : 0
+    let milestone = pending?.id === g.id ? pending.level ?? 2 : 0
     if (s.elementVersion < 6) migrateTraits(g, milestone ? pending!.choices : [], s.elementVersion)
     migrateGrowth(g, s.elementVersion, !!milestone)
-    if (g.bonusTrait !== undefined && (g.bonusTrait !== true || !bonus.pair)) throw Error('额外词条记录异常')
+    if (s.elementVersion < 7 && Array.isArray(g.aff)) {
+      if (s.elementVersion === 6) {
+        for (const a of [...g.aff, ...(milestone ? pending!.choices : [])]) {
+          if (a?.kind === 18 && a.v !== undefined) a.v = Math.round(a.v * 100) / 10
+        }
+      }
+      // Grandfather completed levels. A pending pick beyond either limit is retired.
+      if (g.l >= MAX_LEVEL && Number.isSafeInteger(g.l)) {
+        g.l = MAX_LEVEL
+        g.xp = 0
+        delete g.legacyHalf
+        if (g.legacySkipped && g.legacySkipped > MAX_LEVEL - 2) g.legacySkipped = MAX_LEVEL - 2
+        g.aff = g.aff.slice(0, MAX_TRAITS)
+        if (milestone && (milestone > MAX_LEVEL || g.aff.length === MAX_TRAITS)) {
+          delete s.evolution
+          pending = undefined
+          milestone = 0
+        }
+      }
+      if (g.l === 3 && g.xp >= 15 && g.xp < 18) g.xp = 14
+    }
+    if (g.bonusTrait !== undefined && (g.bonusTrait !== true || (!bonus.pair && !lit(s,1,5)))) throw Error('额外词条记录异常')
     if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
   }
@@ -234,7 +255,7 @@ function validateElements(s: Run) {
     throw Error('元素记录异常，原数据已保留。')
   if (pending && (!owner || !validImprints(owner.aff, pending.choices)))
     throw Error('进化选项异常，已保留存档。')
-  s.elementVersion = 6
+  s.elementVersion = 7
 }
 
 export function validate(p: Profile) {
@@ -250,6 +271,11 @@ export function validate(p: Profile) {
     !Number.isSafeInteger(p.crystal)
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
+  // Refund old linear paths once, without changing an in-flight battle snapshot.
+  if (p.talents?.length === 4) {
+    p.crystal += spent(p)
+    p.talents = unlit()
+  }
   // Older reports did not store the target. Recover it before rebuilding
   // unlocks, without carrying the old target over to an unfinished run.
   for (const r of p.reports) {
@@ -293,7 +319,7 @@ export function validate(p: Profile) {
       throw Error('活动对局无法读取，原数据已保留。')
     // Old active runs are read only. Settlement is an explicit player choice.
     if (s.elementVersion === undefined) return p
-    if (![2, 3, 4, 5, 6].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
+    if (![2, 3, 4, 5, 6, 7].includes(s.elementVersion)) throw Error('未知元素版本，已保留存档。')
     if (
       !['prep', 'fight', 'choose'].includes(s.phase) ||
       s.owned.length > 6 ||
@@ -325,6 +351,16 @@ export function validate(p: Profile) {
     // Older builds kept mandatory tutorial targets in the real run.
     // The prologue tracks its own cursor and bench separately.
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
+    const f = s.blessings
+    if ((s.omenProgress !== undefined && (!Number.isInteger(s.omenProgress) || s.omenProgress < 0 ||
+            s.omenProgress >= (lit(s,1,4) ? 5 : 3))) ||
+        (f !== undefined && (!f || typeof f !== 'object' ||
+          (f.free && !lit(s,2,14)) || (f.half && !lit(s,2,7)) ||
+          (f.copies && (!lit(s,1,14) || !Array.isArray(f.copies) || f.copies.length > (lit(s,1,17) ? 2 : 1) ||
+            !f.copies.every(storedTrait))) ||
+          (f.refunds && (!Array.isArray(f.refunds) || !f.refunds.every(Number.isSafeInteger))) ||
+          (f.rewritten !== undefined && (!Number.isInteger(f.rewritten) || f.rewritten < 0 || f.rewritten > 2)))))
+      throw Error('天赋进度异常，原数据已保留。')
     validateElements(s)
     reconcileFeed(s)
     // Old 120–149 balances already earned one reward at the new price. Redeem

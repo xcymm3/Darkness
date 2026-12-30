@@ -232,10 +232,15 @@ test('旧战役沿用难度 0，高难度中途击杀庭主会存入战备，序
 test('难度 5 从初始抽奖连续打完二十波，双首领、十次强化与水晶正确结算', () => {
   // A rare winning run under the normal shop and draw rules. This is a
   // completion fixture, not a random sample for estimating the clear rate.
-  const r = play(8181, false, 'campaign', 5, {
+  const path = (...nodes: number[]) => nodes.reduce((mask, node) => mask | (1 << node), 0)
+  const r = play(7171, false, 'campaign', 5, {
     reactionFrames: 8,
     prepare: (s) => prepare(s, false, 45),
-  })
+  }, [
+    path(0,1,2,3,4,6,7,10,11,12,14,17,18,19),
+    path(0,1,2,3,5,8,9,10,11,12,13,15,16),
+    path(0,1,2,3,4,6,7,10,11,12,13,15,16),
+  ])
   assert.equal(r.end, '胜利')
   assert.equal(r.difficulty, 5)
   assert.equal(r.done, 20)

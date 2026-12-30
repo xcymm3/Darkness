@@ -46,12 +46,12 @@ test('普通单箭与精英三箭各瞄准 0.8 秒，按起手方向射击，冷
       assert.equal(arrow.target, null)
       assert.equal(arrow.speed, 130)
       assert.equal(arrow.hostile, 'arrow')
-      assert.equal(arrow.harm, elite ? 3 : 4)
+      assert.equal(arrow.harm, elite ? 18 : 28)
     }
     assert.ok(Math.abs(bow.ready - 3.6) < 1e-6)
     for (let i = 0; i < 167; i++) b.advance(0, 0)
     assert.equal(Boolean(bow.warn), false)
-    assert.equal(b.hp, 30)
+    assert.equal(b.hp, 300)
     b.advance(0, 0)
     assert.equal(bow.warn?.start, 3.6)
   }
@@ -85,7 +85,7 @@ test('弓手错峰蓄力，上限四只，阵亡与放箭均让出名额，其�
   assert.equal(bows[6]!.warn, null)
 })
 
-test('灯弓偶单箭扣 4 点，精英扇射每枚 3 点，重叠箭矢共享 0.4 秒特殊伤害保护', () => {
+test('灯弓偶单箭扣 28 点，精英扇射每枚 18 点，重叠箭矢独立命中', () => {
   for (const elite of [false, true]) {
     const b = arena()
     const bow = b.spawn(4, { x: b.player.x + 30, y: b.player.y })
@@ -94,11 +94,11 @@ test('灯弓偶单箭扣 4 点，精英扇射每枚 3 点，重叠箭矢共享 0
     let impact = -1
     for (let i = 0; i < 59; i++) {
       b.advance(0, 0)
-      if (impact < 0 && b.hp < 30) impact = b.time
+      if (impact < 0 && b.hp < 300) impact = b.time
     }
     assert.equal(b.shots.length, 0)
-    assert.equal(b.hp, elite ? 27 : 26)
+    assert.equal(b.hp, elite ? 246 : 272)
     assert.equal(b.source, '灯弓偶')
-    assert.equal(b.guard, impact + 0.4)
+    assert.ok(impact > 0)
   }
 })
