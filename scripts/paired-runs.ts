@@ -1,6 +1,6 @@
 // Compare both priorities on identical initial seeds. Usage: node scripts/paired-runs.ts -1 40 101
 import { readingSteps } from '../src/game/reading.ts'
-import { buy, sell, price, refund, refill, refreshFee } from '../src/game/prep.ts'
+import { buy, sell, price, refund, refill, refreshesLeft } from '../src/game/prep.ts'
 import type { Run } from '../src/game/state.ts'
 import { play } from './play.ts'
 import { prepare } from './shopping.ts'
@@ -48,7 +48,7 @@ function upgrade(s: Run) {
     }
     return false
   }
-  if (!trySwap() && refreshFee(s) + 45 <= s.gold) {
+  if (!trySwap() && refreshesLeft(s) && s.gold >= 45) {
     refill(s)
     trySwap()
   }

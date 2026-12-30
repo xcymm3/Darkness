@@ -134,26 +134,26 @@ test('免费微调推进抽价，退款按实付计算，微调次数每波重�
 })
 test('黄金法则按实付净消费跨波结算，原物奉还退回实际买价', () => {
   const s = prep('E4', 'E5')
-  s.stock[0] = 'B7'
+  s.stock[0] = 'B3'
   buy(s, 0)
-  assert.equal(s.owned[0]!.paid, 100)
+  assert.equal(s.owned[0]!.paid, 80)
   assert.equal(s.tray.length, 0)
-  assert.match(boostProgress(s), /100\/120/)
+  assert.match(boostProgress(s), /80\/120/)
   s.done = 2
   offer(s)
-  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 100)
+  assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 80)
   s.stock[0] = 'G3'
   buy(s, 0)
-  assert.equal(s.netSpent, 20)
+  assert.equal(s.netSpent, 0)
   assert.equal(s.tray[0]!.l, 1)
   sell(s, 0)
   const next = validate(structuredClone({ ...empty(), active: s })).active!
   assert.equal(next.netSpent, -80)
   assert.equal(next.tray.length, 1)
-  next.stock[0] = 'B7'
+  next.stock[0] = 'B3'
   buy(next, 0)
   assert.equal(next.tray.length, 1)
-  assert.equal(next.netSpent, 20)
+  assert.equal(next.netSpent, 0)
 })
 test('强化池覆盖中奖、经济、养成，独立奖励与商店费用按每轮重置', () => {
   assert.deepEqual([...new Set(Object.values(boosts).map((b) => b.family))], ['中奖流', '经济流', '养成'])
@@ -163,11 +163,11 @@ test('强化池覆盖中奖、经济、养成，独立奖励与商店费用按�
   assert.equal(s.gold, 5020)
   s.stock[0] = 'G1'
   buy(s, 0)
-  assert.equal(s.owned[0]!.paid, 20)
+  assert.equal(s.owned[0]!.paid, 25)
   sell(s, 0)
   s.stock[0] = 'G1'
   buy(s, 0)
-  assert.equal(s.owned[0]!.paid, 20)
+  assert.equal(s.owned[0]!.paid, 25)
   const gold = s.gold
   spin(s, Array(9).fill(1))
   assert.equal(s.tray.length, 18)

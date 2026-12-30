@@ -2,7 +2,7 @@
 // Same seed list in every arm. Never inject an item or alter enemy stats.
 import { isMainThread, workerData, Worker } from 'node:worker_threads'
 import { boosts, make, start, type Gem, type Run } from '../src/game/state.ts'
-import { beginPrep, buy, evolve, feedOutcome, merge, nudge, nudgeCost, nudgePreview, price, refill, refreshFee, sell, spin, spinCost } from '../src/game/prep.ts'
+import { beginPrep, buy, evolve, feedOutcome, merge, nudge, nudgeCost, nudgePreview, price, refill, refreshesLeft, sell, spin, spinCost } from '../src/game/prep.ts'
 import { play } from './play.ts'
 
 const ids = ['base', ...Object.keys(boosts), 'P2save']
@@ -15,7 +15,7 @@ const bestColumn = (s:Run) => [0,1,2].map(i => {
 }).sort((a,b)=>b.score-a.score)[0]!
 
 function controlled(id:string) {
-  const sum = {prizes:0, fire:0,lines:0, premium:0, traits:0, gold:0, gain:0, offered:0, extra:0}
+  const sum = {refreshes:0,prizes:0, fire:0,lines:0, premium:0, traits:0, gold:0, gain:0, offered:0, extra:0}
   for(let seed=1;seed<=trials;seed++){
     const s=start(seed*113)
     s.cards = id==='base' ? [] : [id]
@@ -33,11 +33,12 @@ function controlled(id:string) {
     merge(s,base.id,s.tray.map(g=>g.id))
     sum.offered+=Number(s.evolution!.choices.some(a=>a.q>=2))
     while(s.evolution)evolve(s,0)
-    // One 40-gold item already owned at the start, plus two shop refreshes.
+    // Sell a 40-gold item from last wave. Use all free shop refreshes.
     s.owned=[{id:'G3',wave:2,paid:40}]
     if (id==='E5') s.netSpent=60
     sell(s,0)
-    refill(s);refill(s)
+    while(refreshesLeft(s))refill(s)
+    sum.refreshes+=s.refresh
     for(let i=0;i<4;i++){
       if(i%2)nudge(s,bestColumn(s).i)
       else spin(s)
@@ -60,9 +61,9 @@ function campaign(id:string,seed:number) {
       // Replace every scheduled choice with a single experimental card from wave 1 onward.
       if(s.done===1 && id!=='base')s.cards=[id==='P2save'?'P2':id]
       if(s.phase==='choose')beginPrep(s)
-      const priority=['C3','B7','H2','H3','T1','B3','G2','G5','C2','G1','H1','T3','F1','G4']
+      const priority=['C3','B7','H2','H3','T1','B3','G2','G5','C2','G1','H1','T3','F1','G4','B9','B1','P2','C1']
       const best=()=>priority.find(k=>s.stock.includes(k)&&price(s,k)+30<=s.gold)
-      if(!refreshFee(s)||(!best()&&s.gold>=100)){refill(s);rerolls++}
+      while(refreshesLeft(s) && !best()){refill(s);rerolls++}
       const item=best()
       if(item) {
         if(s.owned.length===6){
@@ -114,9 +115,9 @@ function run(id:string){
   const micro=trials && id!=='P2save'?controlled(id):{}
   const sample=Array.from({length:campaigns},(_,i)=>campaign(id, 41701+i*193))
   const avg=Object.fromEntries(Object.keys(sample[0]??{}).map(k=>[k,round(sample.reduce((n,r)=>n+r[k as keyof typeof r],0)/campaigns)]))
-  console.log(JSON.stringify({id,name:boosts[id]?.name??'无强化',micro,avg,done:sample.map(s=>s.done)}))
+  console.log(JSON.stringify({id,name:id==='P2save'?'饕餮（囤料）':boosts[id]?.name??'无强化',micro,avg,done:sample.map(s=>s.done)}))
 }
 if(isMainThread){
-  const count=3
+  const count=2
   for(let i=0;i<count;i++)new Worker(new URL(import.meta.url),{workerData:ids.filter((_,j)=>j%count===i),argv:process.argv.slice(2)})
 }else for(const id of workerData as string[])run(id)

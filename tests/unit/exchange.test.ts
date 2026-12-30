@@ -34,8 +34,8 @@ test('满栏购买不会出售、扣款、解锁或消耗随机数', () => {
 
 test('手动出售再买入只清空和解锁购买格，售款抵扣后刚好达到黄金法则时只赠送一枚', () => {
   const s = full('E5')
-  s.netSpent = 33
-  s.gold = 87
+  s.netSpent = -40
+  s.gold = 160
   const existing = make(s, 0)
   s.tray.push(existing)
   const initial = structuredClone(s)
@@ -45,7 +45,7 @@ test('手动出售再买入只清空和解锁购买格，售款抵扣后刚好�
     s.owned.map((o) => o.id),
     ['G1', 'G2', 'G5', 'G3', 'B1', 'B7'],
   )
-  assert.deepEqual(s.owned[5], { id: 'B7', paid: 100, wave: 5 })
+  assert.deepEqual(s.owned[5], { id: 'B7', paid: 200, wave: 5 })
   assert.deepEqual(s.stock, ['T1', null, 'B3'])
   assert.deepEqual(s.locks, [true, false, false])
   assert.deepEqual([s.gold, s.netSpent], [0, 0])
@@ -60,21 +60,21 @@ test('手动出售再买入只清空和解锁购买格，售款抵扣后刚好�
 test('原物奉还按实付返还，售款加持币必须够支付全价', () => {
   const s = full('E4', 'E5')
   s.netSpent = 95
-  s.gold = 59
+  s.gold = 159
   sell(s, 4)
-  assert.equal(s.gold, 99)
+  assert.equal(s.gold, 199)
   rejectsUnchanged(s, () => buy(s, 1))
   s.gold++
   buy(s, 1)
-  assert.deepEqual([s.gold, s.netSpent, s.tray.length, s.owned[5]!.paid], [0, 35, 1, 100])
+  assert.deepEqual([s.gold, s.netSpent, s.tray.length, s.owned[5]!.paid], [0, 15, 2, 200])
 })
 
 test('沿用旧装备实付价。售款高于售价时余额增加，净消费允许回退至负数', () => {
   const s = full('E4', 'E5')
-  s.owned[5] = { id: 'T3', paid: 150, wave: 1 }
+  s.owned[5] = { id: 'T3', paid: 250, wave: 1 }
   s.gold = 0
   sell(s, 5)
-  assert.equal(s.gold, 150)
+  assert.equal(s.gold, 250)
   buy(s, 1)
-  assert.deepEqual([s.gold, s.netSpent, s.owned[5]!.paid], [50, -50, 100])
+  assert.deepEqual([s.gold, s.netSpent, s.owned[5]!.paid], [50, -50, 200])
 })

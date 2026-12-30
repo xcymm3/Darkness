@@ -35,6 +35,7 @@ import {
   crownStacks,
   BASE_HP,
   maxHealth,
+  interestGold,
   lowBalanceReward,
   cfg,
   end,
@@ -155,7 +156,7 @@ export type Fx = Point &
     end: number
     to?: Point
     text?: string
-    popup?: { id: number; damage: number; crit: boolean; boss: boolean }
+    popup?: { id: number; damage: number; crit: boolean; overload?: boolean; boss: boolean }
     gilded?: boolean
     echoWolf?: boolean
     tier?: Tier
@@ -242,8 +243,9 @@ export class Battle {
   private interval(b: Build) {
     return b.interval / (this.tick < this.pursuitUntil ? 1.08 : 1)
   }
-  private fangReady = true
-  frenzyUntil = 0
+  get frenzy() {
+    return this.hp > 0 && this.hp < this.maxHP / 2 && !!this.item('G4')
+  }
   private strongest = 0
   hurt = 0
   flinchAt = -Infinity
@@ -698,7 +700,6 @@ export class Battle {
   private heal(amount: number) {
     if (this.hp <= 0) return
     this.hp = Math.min(this.maxHP, this.hp + amount)
-    if (this.hp >= this.maxHP * 0.8) this.fangReady = true
   }
   private leech(c: Cast, loss: number) {
     if (loss <= 0 || this.hp <= 0) return
@@ -731,12 +732,13 @@ export class Battle {
     const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.2
     const b = c.b
     const crit = roll !== undefined && (roll < Math.round(b.crit * 10000) || (e.hp === e.max && legacyLit(this.run,0,4)))
-    if (crit) amount *= b.mult
+    const overload = crit && !!this.item('C3') && rand(this.run,'overload',4) === 0
+    if (crit) amount *= overload ? 4 : b.mult
     const conditional =
       (1 + b.wounded * (1 - this.hp / this.maxHP)) *
       (this.hp === this.maxHP ? 1 + b.full : 1) *
       (e.hp < e.max * 0.3 ? 1 + b.execute : e.hp > e.max * 0.7 ? 1 + b.high : 1)
-    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional * (this.tick < this.frenzyUntil ? 1.4 : 1))
+    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional * (this.frenzy ? 1.4 : 1))
     const absorbed = Math.min(e.ward ?? 0, attempted)
     if (absorbed) e.ward = e.ward! - absorbed
     const loss = Math.min(e.hp, attempted - absorbed)
@@ -756,7 +758,7 @@ export class Battle {
     const numberAt = secondary ? { x: e.x + 20, y: e.y + 10 } : e
     this.fx(numberAt, t, 'number', 0, 0.44, {
       text: String(Math.max(1, Math.round(n))),
-      popup: { id: e.id, damage: n, crit, boss: e.k === 8 },
+      popup: { id: e.id, damage: n, crit, ...(overload && {overload}), boss: e.k === 8 },
       ...(t === 2 && c.b.g.route === 3 ? { volt: voltForm(c.b.g) } : {}),
     })
     if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
@@ -1449,7 +1451,7 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed = (137 * (1 + (this.tick < this.frenzyUntil ? 0.15 : 0) + 0.1 * this.item('G2') + (lit(this.run,0,4) ? 0.1 : 0))) / 60 / Math.max(1, m)
+      const speed = (137 * (1 + (this.frenzy ? 0.15 : 0) + 0.1 * this.item('G2') + (lit(this.run,0,4) ? 0.1 : 0))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p)
@@ -1519,10 +1521,6 @@ export class Battle {
       }
       this.hp = Math.round((this.hp - hit + absorbed) * 1e6) / 1e6
       if (this.practice) this.hp = Math.max(1, this.hp)
-      if (this.hp > 0 && this.hp <= this.maxHP * 0.5 && this.item('G4') && this.fangReady && this.tick >= this.frenzyUntil) {
-        this.fangReady = false
-        this.frenzyUntil = this.tick + 301
-      }
       const taken = beforeHp - Math.max(0, this.hp)
       if (taken > 0) {
         // Repeated contact still drains life every six ticks. Only replay the
@@ -1649,7 +1647,7 @@ export class Battle {
     // Only the balance brought into a timed wave earns interest. The lesson grants
     // its own shopping money below, and only the intermediate boss leads to a shop.
     const carried = s.gold - this.income()
-    r.interest = !this.boss && this.item('B3') ? Math.min(40, Math.floor(carried / 5)) : 0
+    r.interest = !this.boss && this.item('B3') ? interestGold(carried) : 0
     const contract = !this.boss && this.item('B9') ? lowBalanceReward(carried) : 0
     if (contract) r.items.B9 = contract
     r.clearGold = (this.practice ? 0 : this.boss ? MID_BOSS_REWARD : WAVE_REWARD) + clearBonus

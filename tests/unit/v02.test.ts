@@ -8,12 +8,13 @@ test('同系、双系主副、三系阵容按上阵元素重新计算', () => {
   const [a, b, c] = [0, 1, 2].map((t) => ({ ...make(s, t), aff: [] }))
   s.owned = ['T1', 'T2'].map((id) => ({ id, paid: 6, wave: 1 }))
   s.slots = [a!, null, null]
-  assert.equal(build(s, a!).damage, 0)
+  assert.ok(Math.abs(build(s, a!).damage - 0.6) < 1e-8)
+  assert.ok(Math.abs(build(s, a!).interval - a!.stats[1] / .4) < 1e-8)
   s.slots[1] = b!
   assert.ok(Math.abs(build(s, a!).damage - 0.6) < 1e-8)
-  assert.ok(Math.abs(build(s, b!).damage + 0.4) < 1e-8)
+  assert.ok(Math.abs(build(s, b!).damage) < 1e-8)
   s.slots[2] = c!
-  assert.ok(Math.abs(build(s, a!).damage - 0.35) < 1e-8)
+  assert.ok(Math.abs(build(s, a!).damage - (1.4 * 1.6 - 1)) < 1e-8)
 })
 test('黑猫可独立攻击角色身后的目标，风刃无法击退首领', () => {
   const s = start(1)
@@ -52,8 +53,8 @@ test('开箱达人翻倍刷新，金币靠近拾取，按出战余额计息一�
   b.finish(p)
   b.finish(p)
   assert.equal(b.report.boxGold, 5)
-  assert.equal(b.report.interest, 40)
-  assert.equal(p.active.gold, 470)
+  assert.equal(b.report.interest, 80)
+  assert.equal(p.active.gold, 510)
 })
 test('火球持续刷新燃烧仍会跳伤，初始只命中单个目标', () => {
   const s = start(7)

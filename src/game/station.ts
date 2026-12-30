@@ -24,7 +24,7 @@ import {
   skill,
 } from './state.ts'
 import type { Gem, Mode, Run, WaveStats } from './state.ts'
-import { price, refreshFee, spinCost, nudgeCost, departureBonus } from './prep.ts'
+import { price, refreshesLeft, spinCost, nudgeCost, departureBonus } from './prep.ts'
 import { materials, qualityOf } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
@@ -68,7 +68,7 @@ function shelf(s: Run, u: Station) {
  <div class="seal"><div>${lockMark(true)}</div><strong>尚未开放</strong><small>守住第 1 波后解锁</small></div>
  <div class="first-guide"><b>初始战备</b><span>${openingTip(s, u)}</span></div></section>`
 
-  const cost = refreshFee(s)
+  const left = refreshesLeft(s)
   return `<section class="shelf parchment">
  <div class="trim">${icon(10)}装备商店</div>
  <div class="offers">${s.stock
@@ -83,7 +83,7 @@ function shelf(s: Run, u: Station) {
  </div>`
    })
    .join('')}</div>
- ${btn(refresh + '刷新 ' + coin + cost, 'refresh', 'sky', s.locks.slice(0, 3).every(Boolean) || s.gold < cost)}
+ ${btn(refresh + (left ? '免费刷新 ×' + left : '刷新已用完'), 'refresh', 'sky', !left || s.locks.slice(0, 3).every(Boolean))}
  </section>`
 }
 function tarotCard(t: number, n: number, count: number, won: boolean) {

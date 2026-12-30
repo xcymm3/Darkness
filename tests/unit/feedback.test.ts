@@ -94,8 +94,8 @@ test('地面可重叠且与顺序无关，元素和装备都提供悬浮信息',
 })
 test('悬停提示显示新售价与已购黄金王冠的实际收益和卖价', () => {
   const s = start(24)
-  assert.match(facts(s, { gear: 'G1' }), /售价 20 金/)
-  assert.match(facts(s, { gear: 'B7' }), /售价 100 金/)
+  assert.match(facts(s, { gear: 'G1' }), /售价 25 金/)
+  assert.match(facts(s, { gear: 'B7' }), /售价 200 金/)
   s.owned = [{ id: 'B7', paid: 100, wave: 1 }]
   s.gold = 14
   assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+0%　暴伤 \+0%/)

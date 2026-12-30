@@ -44,9 +44,9 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, three equipped sl
   assert.equal(new Set(Object.keys(gears).map((id) => gearArt(id))).size, 31)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
 })
-test('用金币买六件唯一装备，卖出才可换装，刷新逐次涨价', () => {
+test('用金币买六件唯一装备，卖出才可换装，免费刷新用尽后禁用', () => {
   const s = fixture()
-  s.gold = 1000
+  s.gold = 1500
   for (const [i, id] of Object.keys(gears).slice(0, 6).entries()) {
     s.stock[0] = id
     buy(s, 0)
@@ -59,10 +59,11 @@ test('用金币买六件唯一装备，卖出才可换装，刷新逐次涨价',
   sell(s, 0)
   buy(s, 0)
   sell(s, 5)
-  assert.equal(s.gold, 543)
+  assert.equal(s.gold, 180)
   refill(s)
-  refill(s)
-  assert.equal(s.gold, 518)
+  assert.throws(()=>refill(s))
+  assert.equal(s.gold, 180)
+  assert.match(new Panel().prep(s), /data-do="refresh"[^>]+disabled[^>]*>[^]*?刷新已用完/)
   assert.ok(s.stock.every((id) => !s.owned.some((o) => o.id === id)))
 })
 test('第十波击败庭主的金币显示在下一次战备，首抽后让位给抽奖结果', () => {

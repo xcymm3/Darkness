@@ -82,14 +82,14 @@ test('31 件装备均提供条件提示，缺系、空主位与满编时不显�
   }
   s.slots = [null, make(s, 0), make(s, 1)]
   assert.equal(gearStatus(s, 'T2').state, 'inactive')
-  assert.match(gearStatus(s, 'G6').detail, /伤害 \+75%/)
+  assert.match(gearStatus(s, 'G6').detail, /伤害 \+55%/)
   s.slots[0] = make(s, 0)
-  assert.match(gearStatus(s, 'T2').detail, /主系火.+副系冰/)
+  assert.match(gearStatus(s, 'T2').detail, /主系火.+攻速 −60%/)
   assert.equal(gearStatus(s, 'T1').state, 'inactive')
   assert.equal(gearStatus(s, 'G6').state, 'inactive')
   s.slots[0] = make(s, 2)
   assert.equal(gearStatus(s, 'T1').state, 'active')
-  assert.equal(gearStatus(s, 'T2').state, 'inactive')
+  assert.equal(gearStatus(s, 'T2').state, 'active')
   assert.equal(gearStatus(s, 'T3').state, 'conditional')
   assert.match(gearStatus(s, 'T3').detail, /易伤 \+60%/)
 })
@@ -98,7 +98,7 @@ test('商店按购入后的余额预估圣杯与王冠，首领战不发利息�
   const s = start(282)
   s.done = 3
   s.cards = ['E4']
-  s.gold = 145
+  s.gold = 245
   s.stock = ['B7', 'B3', 'B1']
   const copy = structuredClone(s)
   buy(copy, 0)
@@ -115,7 +115,7 @@ test('商店按购入后的余额预估圣杯与王冠，首领战不发利息�
 test('满栏需先出售才能买入，王冠按售款和购入后的实际层数显示', () => {
   const s = start(313)
   s.done = 4
-  s.gold = 140
+  s.gold = 235
   s.cards = ['E4']
   s.slots[0] = make(s, 0)
   s.stock = ['B7', 'T1', 'G6']

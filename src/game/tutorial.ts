@@ -45,8 +45,8 @@ const earlierPath = [
 ] as const
 type Step = (typeof path)[number] | (typeof stonePath)[number] | (typeof earlierPath)[number]
 const route = (s: Run) => s.guide?.version === 3 ? path : s.guide?.version === 2 ? stonePath : earlierPath
-// Zero pickups: 10 + 20 for the first purchase, then 10 + 10 + 40 minus the 4 gold sale.
-const grants = (s: Run) => s.guide?.version === 3 ? [0, 30, 56] : s.guide?.version === 2 ? [0, 15, 40] : [0, 45, 10]
+// Zero pickups: 10 + 25 for the first purchase, then 10 + 40 minus the 5 gold sale.
+const grants = (s: Run) => s.guide?.version === 3 ? [0, 35, 50 - refund(s.owned.find(o=>o.id==='C1')?.paid ?? 25,s)] : s.guide?.version === 2 ? [0, 15, 40] : [0, 45, 10]
 
 // The guided prologue fixes the first three boards, then continues with the same run and RNG.
 const boards = [
@@ -347,7 +347,7 @@ export function guidance(lesson: Lesson): [string, string] {
       return [
         '刷新装备商店',
         (s.guide!.version === 2 ? `收到 ${grants(s)[2]} 金教学补助。` : '') +
-          '商店与塔罗共用金币。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。',
+          '点「免费刷新」更换未锁定商品。每轮一次，用完不能花金币继续刷新。「开市」可额外刷新一次。',
       ]
     case 'inspectGear':
       return ['查看磨刀石', '鼠标悬停在磨刀石上，或在手机上按住约半秒，查看装备价格和效果。']
@@ -356,12 +356,12 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'sale':
       return ['出售装备', '自由战备时点「出售」，再点同一件装备两次即可出售。通常返还实付价的 20%。本次保留磨刀石。']
     case 'buyArrow':
-      return ['买下破晓箭', '花 20 金买下破晓箭，全体暴击率提高 12%。装备买入后立即生效。']
+      return ['买下破晓箭', `花 ${price(s,'C1')} 金买下破晓箭，全体暴击率提高 12%。装备买入后立即生效。`]
     case 'inspectEye':
       return ['看看猎人之眼', '悬停或长按查看。花 40 金换上它，暴击率加成从 12% 提高到 15%，暴击伤害再加 30%。']
     case 'startSale': {
       const gap = price(s, 'G3') - s.gold
-      return ['换一件更强的装备', (gap > 0 ? `买猎人之眼还差 ${gap} 金。` : '卖掉破晓箭可以多留 4 金。') + '点装备栏右侧的「出售」。']
+      return ['换一件更强的装备', (gap > 0 ? `买猎人之眼还差 ${gap} 金。` : `卖掉破晓箭可以多留 ${refund(s.owned[0]!.paid,s)} 金。`) + '点装备栏右侧的「出售」。']
     }
     case 'selectArrow':
       return ['选中破晓箭', '点一下破晓箭，查看能收回多少金币。选中时还不会卖出。']

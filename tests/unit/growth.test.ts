@@ -11,7 +11,7 @@ import {
   stageGem,
   type Bench,
 } from '../../src/game/inventory.ts'
-import { depart, spin, evolve, merge, nudge, refill, refreshFee, beginPrep } from '../../src/game/prep.ts'
+import { depart, spin, evolve, merge, nudge, refill, refreshesLeft, beginPrep } from '../../src/game/prep.ts'
 import {
   qualityRoll,
   rolledTrait,
@@ -230,9 +230,9 @@ test('塔罗眼纹牌背、铜环与三列依次翻牌，新增强化只改变�
   s.cards = ['W7', 'W8', 'W6', 'E6']
   s.done = 1
   beginPrep(s)
-  assert.equal(refreshFee(s), 0)
+  assert.equal(refreshesLeft(s), 2)
   refill(s)
-  assert.equal(refreshFee(s), 10)
+  assert.equal(refreshesLeft(s), 1)
   const panel = new Panel()
   const board = panel.prep(s)
   assert.equal(board.match(/class="card-back"/g)?.length, 9)
@@ -290,7 +290,7 @@ test('牌面预告真实中奖形态与概率，原物奉还仅影响出售', ()
   for (const entry of ['火弹', '爆裂火球', '火雨', '陨日', '89%', '9%', '2%', '0%'])
     assert.ok(html.includes(entry))
   s.cards = ['E4']
-  assert.match(facts(s, { gear: 'G1' }), /售价 20 金/)
+  assert.match(facts(s, { gear: 'G1' }), /售价 25 金/)
   assert.doesNotMatch(facts(s, { gear: 'G1' }), /首购需/)
   const panel = new Panel()
   spin(s)

@@ -36,7 +36,7 @@ test("06 十八个普通波投放量、生命总和与配置逐行一致", () =>
 
 test("装备金币档和金币抽价", () => {
   const p = catalog.preparation;
-  assert.deepEqual(p.prices,[20,40,65,100]);
+  assert.deepEqual(p.prices,[25,40,80,200]);
   assert.equal(p.capacity, 36);
   assert.equal(p.goldChance, 15);
   assert.deepEqual(Array.from({length: 5}, (_,i) => p.firstCost + i*p.costStep),

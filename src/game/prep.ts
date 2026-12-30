@@ -58,10 +58,8 @@ const currentPrice = (s: Run) =>
   rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount)
 export const spinCost = (s: Run) => s.blessings?.free ? 0 : Math.max(0,currentPrice(s) - (s.blessings?.half ? 5 : 0))
 export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : currentPrice(s))
-export function refreshFee(s: Run) {
-  const paid = s.refresh - Number(has(s, 'E6'))
-  return paid < 0 ? 0 : 10 + 5 * paid - (!paid && legacyLit(s,2,1) ? 3 : 0)
-}
+export const refreshesLeft = (s: Run) => s.done
+  ? Math.max(0, 1 + Number(has(s, 'E6')) - s.refresh) : 0
 const shelves = [
   [55, 30, 13, 2],
   [35, 35, 25, 5],
@@ -69,14 +67,13 @@ const shelves = [
   [10, 25, 45, 20],
   [5, 15, 50, 30],
 ]
-export function refill(s: Run, paid = true) {
+export function refill(s: Run, manual = true) {
   check(s.done > 0, '守住第一波后商店开放')
-  if (paid) {
+  if (manual) {
     check(
-      s.phase === 'prep' && !s.evolution && !s.locks.every(Boolean) && s.gold >= refreshFee(s),
+      s.phase === 'prep' && !s.evolution && !s.locks.every(Boolean) && refreshesLeft(s) > 0,
       '无法刷新',
     )
-    purchase(s, refreshFee(s))
     s.refresh++
   }
   s.stock = s.stock.map((id, i) => (s.locks[i] ? id : null))

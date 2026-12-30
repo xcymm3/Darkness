@@ -555,28 +555,19 @@ export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 export const BASE_HP = 300
-export const maxHealth = (s: Run) => (BASE_HP + (lit(s,0,0) ? 100 : 0)) * (100 + talentStats(s).hp + 30 * own(s, 'H1')) / 100
-export const armorPercent = (s: Run) => Math.min(40, (maxHealth(s) - BASE_HP) / BASE_HP * 60)
-export const maskPercent = (crit: number) => Math.floor(Math.round(crit * 10000) / 1000) * 8
-export const lowBalanceReward = (gold: number) => gold < 50 ? 18 : 0
+export const maxHealth = (s: Run) => (BASE_HP + (lit(s,0,0) ? 100 : 0)) * (100 + talentStats(s).hp + 30 * own(s, 'H1') + 50 * own(s, 'H3')) / 100
+export const interestGold = (gold: number) => Math.min(100, Math.floor(gold / 5))
+export const lowBalanceReward = (gold: number) => gold < 100 ? 18 : 0
 
-// Only unlocked sockets participate. Keep single-school and vacancy scaling bounded
-// as the party grows, while the prism stays active beyond the third school.
+// Only unlocked slots count as vacancies. Count each same-school ally including the bearer.
 export function formation(s: Run) {
   const team = s.slots.filter((x): x is Gem => !!x)
   const colors = new Set(team.map((x) => x.t)).size
-  const pure = team.length >= 2 && colors === 1
-  const evolved = team.filter((x) => x.l >= 2).length
-  return {
-    team, colors, pure, evolved,
-    knot: pure ? Math.min(4, team.length) * 12 : 0,
-    seal: pure ? Math.min(3, evolved) * 15 : 0,
-    vacantThirds: Math.min(2, (3 * (s.slots.length - team.length)) / s.slots.length),
-  }
+  return { team, colors, vacancies: s.slots.length - team.length }
 }
 export const levelPower = (level: number) => level <= 4 ? 1 + (level - 1) * 1.25 : 4.75 + (level - 4) * 0.75
 export function build(s: Run, g: Gem) {
-  const { team, colors, knot, seal, vacantThirds } = formation(s)
+  const { team, colors, vacancies } = formation(s)
   const talents = talentStats(s)
   // Rolled values use display units. Convert percentage points once at build time.
   const value = (kind: number) => g.aff.reduce((n, a) => n + (a.kind === kind ? a.v ?? 0 : 0), 0) / 100
@@ -590,26 +581,23 @@ export function build(s: Run, g: Gem) {
   const mode = form?.mode ?? 'normal'
   const pattern = form?.pattern ?? 'standard'
   const gear = (id: string) => own(s, id)
-  const triple = colors >= 3 ? gear('T1') : 0
-  const pair = colors === 2 && s.slots[0] ? gear('T2') : 0
-  const support = g.t !== s.slots[0]?.t ? pair : 0
-  const vacant = vacantThirds * gear('G6')
+  const triple = colors === 3 ? gear('T1') : 0
+  const main = g.t === s.slots[0]?.t && gear('T2')
   const [atk, gap, chance, mult] = g.stats
   const crit = hasTrait(11) ? 1 : Math.min(1,
-    chance / 100 + (lit(s,0,2) ? 0.05 : 0) + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1') + 0.2 * gear('C3'))
+    chance / 100 + (lit(s,0,2) ? 0.05 : 0) + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1'))
   const speed =
     (legacyLit(s,0,16) && g.id === s.slots[0]?.id ? 0.1 : 0) + (legacyLit(s,0,18) ? colors * 0.02 : 0) +
-    talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.6 * support + seal / 100 * gear('P2') +
-    0.2 * vacant + 0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
+    talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.1 * same.length * gear('P1') +
+    0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
   const boost =
     (legacyLit(s,0,14) ? team.length * 0.02 : 0) + talents.damage + value(0) + value(8) * same.length + value(17) + aura +
-    0.35 * triple + 0.75 * vacant + crownStacks(s) * 0.02 + knot / 100 * gear('P1') +
-    maskPercent(crit) / 100 * gear('C3') + (gear('H3') ? armorPercent(s) / 100 : 0)
+    0.4 * triple + 0.55 * vacancies * gear('G6') + crownStacks(s) * 0.02 + 0.2 * colors * gear('P2')
   // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
-  const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12))
-  const statusPower = 1 + value(15) + 0.25 * gear('A2')
+  const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12)) * (main ? 0.4 : 1)
+  const statusPower = 1 + value(15) + 0.3 * gear('A2')
   const guaranteed = hasTrait(20)
-  const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4) + 0.1 * gear('A1')) * (hasTrait(19) ? 2 : 1))
+  const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4) + 0.2 * gear('A1')) * (hasTrait(19) ? 2 : 1))
   const burn = 1 + gear('F1')
   const shock = Math.min(1, 0.5 * statusPower)
   const status = {
@@ -630,7 +618,7 @@ export function build(s: Run, g: Gem) {
       (g.t === 5 && gear('F6') ? 1 + familiarBonus(s).percent / 100 : 1) *
       (levelPower(g.l) + (g.legacyHalf ? 0.4 : 0)) *
       (1 + 0.2 * gear('G1')),
-    damage: (1 + boost) * (1 + 0.6 * pair - support) - 1,
+    damage: (1 + boost) * (main ? 1.6 : 1) - 1,
     interval: (gap * (mode === 'rapid' ? 0.65 : 1)) / rate,
     pattern,
     mode,

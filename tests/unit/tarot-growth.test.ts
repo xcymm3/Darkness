@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { boosts, empty, find, make, start, type Run, WILD } from '../../src/game/state.ts'
-import { beginPrep, evolve, feedOutcome, fill, goldRuleRewards, merge, nudge, payoutText, refill, refreshFee, rewrite, spin } from '../../src/game/prep.ts'
+import { beginPrep, evolve, feedOutcome, fill, goldRuleRewards, merge, nudge, payoutText, refill, refreshesLeft, rewrite, spin } from '../../src/game/prep.ts'
 import { confirmFeed, feedOne, feedPreview, fillDraft, withdraw } from '../../src/game/feeding.ts'
 import { batchPanel, batchSummary, feedPanel, fillPanel } from '../../src/game/feed-panel.ts'
 import { improvedRoll, rarityWeights } from '../../src/game/talents.ts'
@@ -42,16 +42,18 @@ test('头号赢家只结算首赢，8 线叠两种加法和两种乘法，共 72
   spin(restored,Array(9).fill(0))
   assert.equal(restored.rounds[0]!.amount,72)
 })
-test('开市独立免费一次，下一次仍从 10 金开始，开局商店仍锁定',()=>{
+test('开市可免费刷新两次，用完禁用，开局商店仍锁定',()=>{
   const s=setup('E6')
-  for(const expected of [0,10,15,20]){
-    assert.equal(refreshFee(s),expected)
+  for(const expected of [2,1]){
+    assert.equal(refreshesLeft(s),expected)
     const old=s.gold
     refill(s)
-    assert.equal(s.gold,old-expected)
+    assert.equal(s.gold,old)
   }
+  assert.throws(()=>refill(s))
+  assert.equal(refreshesLeft(s),0)
   beginPrep(s)
-  assert.equal(refreshFee(s),0)
+  assert.equal(refreshesLeft(s),2)
   s.done=0
   assert.throws(()=>refill(s))
 })

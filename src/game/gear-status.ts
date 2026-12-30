@@ -1,7 +1,7 @@
 import { price } from './prep.ts'
 import {
-  armorPercent, build, crownStacks, elements, familiarBonus, formation, isBossWave,
-  lowBalanceReward, maskPercent, maxHealth, own, type Run,
+  interestGold, build, crownStacks, elements, familiarBonus, formation, isBossWave,
+  lowBalanceReward, maxHealth, own, type Run,
 } from './state.ts'
 
 type GearStatus = { state: 'active' | 'inactive' | 'conditional'; detail: string }
@@ -26,7 +26,7 @@ function projectedGear(s: Run, id: string): Run {
 }
 
 export function gearStatus(s: Run, id: string): GearStatus {
-  const { team, colors, pure, evolved, knot, seal, vacantThirds } = formation(s)
+  const { team, colors, vacancies } = formation(s)
   const count = team.length
   const bought = own(s, id) > 0
   const when = bought ? '当前' : '购入后'
@@ -57,25 +57,20 @@ export function gearStatus(s: Run, id: string): GearStatus {
     }
   }
   switch (id) {
-    case 'P1':
-    case 'P2': {
-      if (!pure) return inactive(count < 2 ? '至少上阵 2 枚同系元素' : `已上阵 ${colors} 系，需全部同系`)
-      const applies = `${count} 枚${elements[team[0]!.t]}系`
-      if (id === 'P1') return active(`${applies} · 全体伤害 +${knot}%`)
-      return seal ? active(`${applies}，其中二级以上 ${evolved} 枚 · 全体攻速 +${seal}%`)
-        : inactive(`${applies}，尚无二级以上元素`)
+    case 'P1': {
+      if (!count) return missing
+      const groups = [...new Set(team.map(g=>g.t))]
+      return active(groups.map(t=>elements[t] + '系攻速 +' + team.filter(g=>g.t===t).length * 10 + '%').join(' · '))
     }
+    case 'P2':
+      return count ? active(`已上阵 ${colors} 系 · 全体伤害 +${colors*20}%`) : missing
     case 'T1':
-      return colors >= 3
-        ? active(`已上阵 ${colors} 系 · 全体伤害 +35%，攻速 +20%`)
-        : inactive(`已上阵 ${colors}/3 系`)
-    case 'T2': {
-      if (colors !== 2) return inactive(`已上阵 ${colors} 系，需恰好 2 系`)
-      if (!s.slots[0]) return inactive('第一出战位为空，须指定主系')
-      const main = s.slots[0].t,
-        other = team.find((g) => g.t !== main)!.t
-      return active(`主系${elements[main]} · 伤害 +60%<br>副系${elements[other]} · 伤害 −40%，攻速 +60%`)
-    }
+      return colors === 3
+        ? active('已上阵 3 系 · 全体伤害 +40%，攻速 +20%')
+        : inactive(`已上阵 ${colors} 系，需恰好 3 系`)
+    case 'T2':
+      return s.slots[0] ? active(`主系${elements[s.slots[0].t]} · 伤害 +60%，攻速 −60%`)
+        : inactive('第一出战位为空，须指定主系')
     case 'T3':
       return count
         ? conditional(
@@ -98,13 +93,13 @@ export function gearStatus(s: Run, id: string): GearStatus {
       const after = preview()
       const gold = after.gold
       if (id === 'B3') {
-        const interest = Math.min(40, Math.floor(gold / 5))
+        const interest = interestGold(gold)
         return conditional(`按 ${gold} 金出战，守住可得 ${interest} 金利息`)
       }
       if (id === 'B9') {
         const reward = lowBalanceReward(gold)
         return reward ? conditional(`按 ${gold} 金出战，守住可得 ${reward} 金`)
-          : inactive(`余额 ${gold} 金，出战时需低于 50 金`)
+          : inactive(`余额 ${gold} 金，出战时需低于 100 金`)
       }
       const stacks = crownStacks({ ...after, gold })
       const line = `${when}伤害 +${stacks * 2}%　暴伤 +${stacks * 10}%`
@@ -126,7 +121,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
       const stats = team.map(g => build(after, g))
       if (id === 'C2') return active(`${when}暴击伤害 ${range(stats.map(b => b.mult * 100))}`)
       if (id === 'H2') return active(`${when}命中回复 ${maxHealth(after) / 100} 点 · 全队共享冷却`)
-      if (id === 'C3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 伤害 +${range(stats.map(b => maskPercent(b.crit)))}`)
+      if (id === 'C3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 超载率 ${range(stats.map(b => b.crit * 25))}（每次直击）`)
       if (id === 'G3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 暴伤 ${range(stats.map(b => b.mult * 100))}`)
       const without = { ...after, owned: after.owned.filter(item => item.id !== id) }
       const before = team.map(g => build(without, g))
@@ -138,12 +133,12 @@ export function gearStatus(s: Run, id: string): GearStatus {
       return affected ? active(`${affected} 枚元素的异常效果增强`) : inactive('全体异常效果已达上限')
     }
     case 'G4':
-      return conditional("半血爆发 5 秒 · 回到八成生命后重新就绪")
+      return conditional("生命低于一半时持续生效 · 恢复至一半时结束")
     case 'H1':
       return active(`${when}生命上限 ${maxHealth(preview())} 点`)
     case 'H3': {
       const after = preview()
-      return active(`减伤 20% · 生命上限 ${maxHealth(after)} 点 · 全体伤害 +${armorPercent(after)}%`)
+      return active(`减伤 20% · 生命上限 ${maxHealth(after)} 点`)
     }
     case 'A3':
       return count ? active(`${colors} 系冷却缩短 0.4 秒，同系仍共享冷却`) : missing
@@ -151,8 +146,8 @@ export function gearStatus(s: Run, id: string): GearStatus {
       return count ? conditional(`${count} 枚元素各自计数，第 5 轮追加施放`) : missing
     case 'G6':
       if (!count) return missing
-      return vacantThirds
-        ? active(`空位 ${s.slots.length - count}/${s.slots.length} · 伤害 +${vacantThirds * 75}%，攻速 +${vacantThirds * 20}%`)
+      return vacancies
+        ? active(`空位 ${s.slots.length - count}/${s.slots.length} · 伤害 +${vacancies * 55}%`)
         : inactive('没有空出战位')
     default:
       return conditional('按装备说明触发')

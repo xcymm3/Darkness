@@ -360,6 +360,13 @@ export function validate(p: Profile) {
     // The prologue tracks its own cursor and bench separately.
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
     if (!Array.isArray(s.options)) throw Error('强化选项异常')
+    // The old first lesson paid 30 for a 10-gold spin and a 20-gold arrow.
+    // Only top up an outstanding scripted purchase, once, including a saved draft.
+    if (s.guide?.version === 3 && s.done === 1 && !s.owned.length && s.waves[0]?.clearGold === 30) {
+      s.gold += 5
+      s.waves[0].clearGold += 5
+      s.waves[0].income += 5
+    }
     if (s.boostVersion === undefined) {
       // Remap both the active hand and any saved draft, exactly once.
       const previous: Record<string,string> = {W6:'W10',W10:'W6',E9:'P1',E10:'P5'}

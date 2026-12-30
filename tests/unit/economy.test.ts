@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../../src/game/battle.ts'
 import { facts } from '../../src/game/inspect.ts'
-import { buy, refill, refreshFee, sell } from '../../src/game/prep.ts'
+import { beginPrep, buy, refill, refreshesLeft, sell } from '../../src/game/prep.ts'
 import { build, crownStacks, empty, gears, make, rules, start } from '../../src/game/state.ts'
 import { validate } from '../../src/game/save.ts'
 import { Lesson } from '../../src/game/tutorial.ts'
@@ -15,13 +15,13 @@ function setup(ids: string[], seed = 11) {
   return s
 }
 
-test('商店保留装备档位和刷新递增，按调整后的价格计算净消费', () => {
-  assert.deepEqual(rules.prices, [20, 40, 65, 100])
+test('商店四档价格覆盖全部装备，每轮刷新一次且不计净消费', () => {
+  assert.deepEqual(rules.prices, [25, 40, 80, 200])
   const tiers = [
-    ['G1', 'G2', 'C1', 'H1', 'B8', 'A1'],
-    ['B1', 'G3', 'G4', 'P1', 'B9', 'A2'],
-    ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'T2', 'B3', 'G5', 'C2', 'H2', 'A3'],
-    ['T1', 'T3', 'B7', 'G6', 'P2', 'C3', 'H3'],
+    ['G1','G2','C1','H1','B8','A1','B9'],
+    ['B1','G3','G4','A2'],
+    ['T2','B3','G5','C2','H2','A3','P1','P2'],
+    ['F1','F2','F3','F4','F5','F6','T1','T3','B7','G6','C3','H3'],
   ]
   assert.equal(Object.keys(gears).length, tiers.flat().length)
   for (const [tier, ids] of tiers.entries())
@@ -32,36 +32,36 @@ test('商店保留装备档位和刷新递增，按调整后的价格计算净�
   const s = setup([])
   s.cards = ['E5']
   s.gold = 25
-  assert.equal(refreshFee(s), 10)
+  assert.equal(refreshesLeft(s), 1)
   refill(s)
-  assert.equal(refreshFee(s), 15)
-  refill(s)
-  assert.deepEqual([s.gold, s.netSpent], [0, 25])
+  assert.equal(refreshesLeft(s), 0)
+  assert.throws(()=>refill(s))
+  assert.deepEqual([s.gold, s.netSpent], [25, 0])
 })
 
 test('旧装备保留实付价，重购时按当前售价，卖出按实付额冲减黄金法则进度', () => {
   const s = setup(['B7'])
   s.owned[0]!.paid = 150
   s.cards = ['E4', 'E5']
-  s.gold = 0
+  s.gold = 50
   const copy = validate({ ...empty(), active: structuredClone(s) }).active!
   assert.match(facts(copy, { gear: 'B7' }), /实付 150 金 · 售出返 150 金/)
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent], [150, -150])
+  assert.deepEqual([copy.gold, copy.netSpent], [200, -150])
   copy.stock[0] = 'B7'
-  assert.match(facts(copy, { gear: 'B7' }), /售价 100 金/)
+  assert.match(facts(copy, { gear: 'B7' }), /售价 200 金/)
   buy(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [50, -50, 100])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [0, 50, 200])
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [150, -150, 0])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [200, -150, 0])
 })
 
-test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 40，中途首领只给 80 金', () => {
+test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 100，中途首领只给 80 金', () => {
   for (const [wave, gold, interest, clearGold] of [
     [1, 74, 14, 25],
-    [9, 400, 40, 25],
+    [9, 700, 100, 25],
     [10, 400, 0, 80],
-    [11, 400, 40, 25],
+    [11, 400, 80, 25],
   ] as const) {
     const s = start(137, 'interest-' + wave, 'campaign', 5)
     s.phase = 'fight'
@@ -110,7 +110,7 @@ test('通关首领和阵亡不结算战备金币或利息', () => {
 
 test('序章前三波零拾取也能完成购买与进化，固定补给不叠加普通波金币', () => {
   const p = { ...empty(), active: start(315, 'lesson', 'prologue') }
-  for (const grant of [30, 56, 0]) {
+  for (const grant of [35, 45, 0]) {
     const step = new Lesson(p.active)
     while (step.step !== 'move') assert.ok(step.act(step.command))
     const before = p.active.gold
@@ -289,4 +289,53 @@ test('五件经济装在售，旧档只退一次下架装备，替换对应货�
   assert.equal(s.netSpent, 39)
   const snapshot = structuredClone(p)
   assert.deepEqual(validate(p), snapshot)
+})
+
+test('刷新保留锁定商品，免费次数和旧档已用次数在读档后保持，全部锁定不消耗次数',()=>{
+  for(const cards of [[],['E6']]){
+    const s=setup([])
+    s.cards=cards
+    s.gold=0
+    beginPrep(s)
+    const locked=s.stock[0]
+    s.locks.fill(true)
+    assert.throws(()=>refill(s))
+    assert.equal(refreshesLeft(s),1+cards.length)
+    s.locks[1]=false
+    refill(s)
+    const copy=validate(structuredClone({...empty(),active:s})).active!
+    assert.equal(copy.stock[0],locked)
+    assert.equal(refreshesLeft(copy),cards.length)
+    if(cards.length)refill(copy)
+    copy.gold=1e5
+    const before=structuredClone(copy)
+    assert.throws(()=>refill(copy))
+    assert.deepEqual(copy,before)
+    copy.refresh=8
+    assert.equal(refreshesLeft(validate({...empty(),active:copy}).active!),0)
+    beginPrep(copy)
+    assert.equal(refreshesLeft(copy),1+cards.length)
+    assert.equal(copy.stock[0],locked)
+  }
+})
+
+test('旧版序章已领取第一波补助时只补一次差价，零拾取仍能买下指定装备',()=>{
+  const p={...empty(), active:start(753,'old-tutorial','prologue')}
+  const l=new Lesson(p.active)
+  while(l.step!=='move')assert.ok(l.act(l.command))
+  const b=new Battle(p.active)
+  b.win=b.over=true
+  b.finish(p)
+  const s=p.active
+  s.waves[0]!.clearGold=30
+  s.waves[0]!.income=30
+  s.gold=30
+  delete s.boostVersion
+  const old=validate(structuredClone(p))
+  assert.equal(old.active!.gold,35)
+  assert.deepEqual(validate(structuredClone(old)),old)
+  const lesson=new Lesson(old.active!)
+  while(lesson.step!=='move')assert.ok(lesson.act(lesson.command))
+  assert.equal(old.active!.owned[0]!.paid,25)
+  assert.equal(old.active!.gold,0)
 })
