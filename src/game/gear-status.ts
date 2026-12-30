@@ -41,18 +41,18 @@ export function gearStatus(s: Run, id: string): GearStatus {
     const applies = `${matching} 枚${elements[school]}系`
     switch (id) {
       case 'F1':
-        return conditional(`${applies} · 固定伤害、生命比例与燃烧上限均翻倍`)
+        return conditional(`${applies} · 燃烧死亡引爆半径 48，点燃周围敌人`)
       case 'F2':
         return conditional(`${applies} · 寒冷 2 → 4 秒`)
       case 'F3':
-        return conditional(`${applies} · 命中时需 110 范围内有第二个目标`)
+        return conditional(`${applies} · 每跳范围 110，孤立目标改受落雷`)
       case 'F4':
         return conditional(`${applies} · 中毒 5 → 10 秒，死亡至多感染 4 个目标`)
       case 'F5':
-        return active(`${applies}享受攻速加成`)
+        return active(`${applies} · 基础击退 30 → 60，落空的风压伤害不变`)
       case 'F6': {
-        const { count, percent } = familiarBonus(s)
-        return active(`上阵使魔 ${count} 只 · ${when}伤害 +${percent}%`)
+        const { count, percent, types, speed } = familiarBonus(s)
+        return active(`上阵使魔 ${types} 种 ${count} 只 · ${when}伤害 +${percent}%，攻速 +${speed}%`)
       }
     }
   }
@@ -142,8 +142,6 @@ export function gearStatus(s: Run, id: string): GearStatus {
       const after = preview()
       return active(`减伤 20% · 生命上限 ${maxHealth(after)} 点`)
     }
-    case 'A3':
-      return count ? active(`${colors} 系异常冷却缩短 40%，同系仍共享冷却`) : missing
     case 'G5':
       return count ? conditional(`${count} 枚元素各自计数，第 5 轮追加施放`) : missing
     case 'G6':

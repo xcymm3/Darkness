@@ -66,7 +66,7 @@ test('预览计入跨级、附魔和新使魔数量，未上阵时按出战位�
   assert.match(evolutionPage(s), /首个空位、满阵试放第 3 位/)
 })
 
-test('31 件装备均提供条件提示，缺系、空主位与满编时不显示虚假加成', () => {
+test('30 件装备均提供条件提示，缺系、空主位与满编时不显示虚假加成', () => {
   const s = start(940)
   s.gold = 170
   for (const id of Object.keys(gears)) {

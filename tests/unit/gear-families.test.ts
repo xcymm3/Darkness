@@ -26,11 +26,11 @@ function team(ids: string[], schools = [0], rank = 0) {
   return s
 }
 
-test('31 件装备保留内部分组，商店和购入前后的详情只展示效果与交易信息', () => {
+test('30 件装备保留内部分组，商店和购入前后的详情只展示效果与交易信息', () => {
   const families: Record<string, number> = {}
   const pool = new Set<string>()
   for (const { family } of Object.values(gears)) families[family] = (families[family] ?? 0) + 1
-  assert.deepEqual(families, { 纯系流: 8, 暴击流: 4, 坦克流: 4, 经济流: 5, 通用型: 6, 异常状态流: 4 })
+  assert.deepEqual(families, { 纯系流: 8, 暴击流: 4, 坦克流: 4, 经济流: 5, 通用型: 6, 异常状态流: 3 })
   const s = team([])
   s.slots[0]!.aff = [trait(0)]
   for (let i = 0; i < 500; i++) {
@@ -242,9 +242,9 @@ test('拾金袋只计实际怪物金币，空囊契约和圣杯按出战余额�
   }
 })
 
-test('异常装备与催化、天灾及六系实际效果联动，冰电从效果结束后计算 0.6 秒同系冷却', () => {
+test('异常装备与催化、天灾及六系实际效果联动，冰电从效果结束后计算 1 秒同系冷却', () => {
   for (const [t, strength] of [0.065, 0.65, 0.65, 0.39, 39, 0.26].entries()) {
-    const s = team(['A1', 'A2', 'A3'], [t, t])
+    const s = team(['A1', 'A2'], [t, t])
     const first = s.slots[0]!
     first.aff = [trait(4), trait(19)]
     close(build(s, first).statusChance, (0.15 + 0.05 + 0.2) * 2)
@@ -257,7 +257,7 @@ test('异常装备与催化、天灾及六系实际效果联动，冰电从效�
     const cast = (slot: number) => ({ b: b.builds[slot]!, slot, round: 1, n: 10 })
     const stats = cast(0).b
     close(stats.status.strength, strength)
-    const cooldown = t === 3 ? 0.3 : 0.6
+    const cooldown = t === 3 ? 0.5 : 1
     close(stats.status.cooldown, cooldown)
     assert.ok(facts(s, { id: String(first.id) }).includes(`冷却 ${cooldown} 秒`))
     b.hit(e, cast(0))

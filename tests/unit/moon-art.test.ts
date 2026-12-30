@@ -37,7 +37,7 @@ test('强化和装备逐项对应独立图标，坐标不超出图集', () => {
   const arts = Object.keys(boosts).map(boostArt)
   assert.equal(new Set(arts).size, 24)
   assert.ok(arts.every(art => art.includes('class="tarot-ink"') && !art.includes('NaN')))
-  check(Object.keys(gears), gearArt, 31)
+  check(Object.keys(gears), gearArt, 30)
 })
 
 test('发布图集可解码，格子尺寸与渲染一致，纹理合计不超过 64 MiB', async () => {

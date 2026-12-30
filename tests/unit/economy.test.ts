@@ -20,7 +20,7 @@ test('商店四档价格覆盖全部装备，每轮刷新一次且不计净消�
   const tiers = [
     ['G1','G2','C1','H1','B8','A1','B9'],
     ['B1','G3','G4','A2'],
-    ['T2','B3','G5','C2','H2','A3','P1','P2'],
+    ['T2','B3','G5','C2','H2','P1','P2'],
     ['F1','F2','F3','F4','F5','F6','T1','T3','B7','G6','C3','H3'],
   ]
   assert.equal(Object.keys(gears).length, tiers.flat().length)
@@ -37,6 +37,27 @@ test('商店四档价格覆盖全部装备，每轮刷新一次且不计净消�
   assert.equal(refreshesLeft(s), 0)
   assert.throws(()=>refill(s))
   assert.deepEqual([s.gold, s.netSpent], [25, 0])
+})
+
+test('噬咒铃下架，旧局只退一次实付价，保留其他购买和锁定记录', () => {
+  assert.equal(gears.A3, undefined)
+  const s = setup(['A1'])
+  s.cards = ['E5']
+  s.gold = 12
+  s.netSpent = 80
+  s.owned.push({ id: 'A3', paid: 60, wave: 1 })
+  const p = validate({ ...empty(), active: s })
+  assert.deepEqual(s.owned.map(o => o.id), ['A1'])
+  assert.deepEqual([s.gold, s.netSpent], [72, 20])
+  validate(p)
+  assert.equal(s.gold, 72)
+  s.stock = ['A3', 'A2', null]
+  s.locks = [true, true, false]
+  validate(p)
+  assert.ok(gears[s.stock[0]!])
+  assert.deepEqual(s.stock.slice(1), ['A2', null])
+  assert.deepEqual(s.locks, [false, true, false])
+  assert.equal(s.gold, 72)
 })
 
 test('旧装备保留实付价，重购时按当前售价，卖出按实付额冲减黄金法则进度', () => {

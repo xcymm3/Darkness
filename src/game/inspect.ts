@@ -87,7 +87,7 @@ function measures(active: Build) {
 
 // Use the same status values as combat, including gear and rolled power.
 function ailment(b: Build) {
-  const { strength, duration, cooldown, cap, attackRatio } = b.status
+  const { strength, duration, cooldown, cap, attackRatio, collision } = b.status
   const t = b.g.t
   const show = (n: number) => String(Number(n.toFixed(3)))
   const percent = show(strength * 100) + '%'
@@ -99,7 +99,7 @@ function ailment(b: Build) {
     `移速降低 ${percent}，首领减半。每 ${frostInterval} 秒造成攻击的 ${hit()}`,
     `无法行动，立即受到 ${hit()} 攻击伤害。首领仅免疫控制`,
     `每层每秒造成攻击的 ${percent}，每层使毒伤 +${poisonRamp * 100}%，最多 10 层，叠加刷新时长`,
-    `击退 ${show(strength)} 个单位。撞敌或对首领造成 ${hit(windCrash.impact)} 攻击伤害，沿途最多 ${windCrash.targets} 敌各受 ${hit()}，撞墙追加 ${hit(windCrash.wall)}，落空 ${hit(windCrash.pressure)}`,
+    `击退 ${show(strength)} 个单位。撞敌或对首领造成 ${hit(windCrash.impact * collision)} 攻击伤害，沿途最多 ${windCrash.targets} 敌各受 ${hit(collision)}，撞墙追加 ${hit(windCrash.wall * collision)}，落空 ${hit(windCrash.pressure)}`,
     `受到伤害 +${percent}`,
   ][t]!
   const timing = duration ? ` · ${show(duration)} 秒` : ''

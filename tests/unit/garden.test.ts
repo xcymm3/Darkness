@@ -73,8 +73,8 @@ test('锁定主体吞噬跨系材料，锁定与出战状态随等级保留', ()
   }
   assert.equal(base.l, 4)
 })
-test('All 31 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
-  assert.equal(Object.keys(gears).length, 31)
+test('All 30 shop entries can be bought, sold-out slots stay empty until refresh, lock persists', () => {
+  assert.equal(Object.keys(gears).length, 30)
   for (const id in gears) {
     const s = prep(),
       other = s.stock[2]

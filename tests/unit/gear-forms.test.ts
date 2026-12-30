@@ -89,11 +89,11 @@ test('万兽之王按全队实际使魔数展示加成，预览与战斗一致',
   const g = s.slots[0]!
   s.slots[1] = make(s, 5, { quality: 1 })
   s.slots[2] = make(s, 0, { quality: 0 })
-  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32 })
+  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32, types: 2, speed: 30 })
   const withGear = build(s, g).base
-  assert.match(facts(s, { gear: 'F6' }), /4 只 · 当前伤害 \+32%/)
+  assert.match(facts(s, { gear: 'F6' }), /2 种 4 只 · 当前伤害 \+32%，攻速 \+30%/)
   s.owned = []
-  assert.match(facts(s, { gear: 'F6' }), /购入后伤害 \+32%/)
+  assert.match(facts(s, { gear: 'F6' }), /购入后伤害 \+32%，攻速 \+30%/)
   assert.ok(Math.abs(withGear / build(s, g).base - 1.32) < 1e-6)
 })
 
@@ -123,4 +123,139 @@ test('永冬王冠和绝对零度只认寒冷，电麻痹不会触发碎冰', ()
     )
     assert.ok(Math.abs(e.max - e.hp - b.builds[0]!.base * (mark === 1 ? 6 : 1.65)) < 1e-6)
   }
+})
+function equipped(school: number) {
+  const scene = setup(school, 0, -1, 'F' + (school + 1))
+  const { b } = scene
+  b.cool[0] = Infinity
+  const stats = b.builds[0]!
+  stats.statusChance = 1
+  return { ...scene, cast: { b: stats, slot: 0, round: 1, n: 100 } }
+}
+
+test('余烬的爆炸点燃相邻敌人，致死传火可连锁，范围外目标不受伤', () => {
+  const { b, mob, cast } = equipped(0)
+  const first = mob(100, 50), second = mob(140, 60), third = mob(180, 400), far = mob(240)
+  b.hit(first, cast)
+  assert.equal(first.hp + second.hp, 0)
+  assert.equal(b.report.kills, 2)
+  assert.equal(third.hp, 400 - 70 - 100 - 40)
+  assert.equal(third.marks[0], 3)
+  assert.equal(far.hp, far.max)
+  assert.equal(b.visuals.filter(f => f.style === 'blast').length, 2)
+})
+
+test('雷神之心随麻痹连锁三跳，拒绝重复弹回、宝箱和二次触发', () => {
+  const { b, mob, cast } = equipped(2)
+  const first = mob(-190)
+  const box = b.spawn(10, { x: first.x + 10, y: first.y })
+  const others = [-90, 10, 110, 210].map(x => mob(x))
+  b.hit(first, cast)
+  assert.equal(first.max - first.hp, 250)
+  assert.deepEqual(others.map(e => e.max - e.hp), [150, 150, 150, 0])
+  assert.ok(others.every(e => !e.marks[2]))
+  assert.equal(box.hp, box.max)
+  assert.equal(b.visuals.filter(f => f.volt === 'chain').length, 3)
+  b.hit(first, cast)
+  assert.equal(b.visuals.filter(f => f.volt === 'chain').length, 3)
+})
+
+test('雷神之心对孤立首领追加落雷，麻痹免控仍生效，未触发时无落雷', () => {
+  const { b, cast } = equipped(2)
+  const boss = b.spawn(8, { x: b.player.x + 100, y: b.player.y })
+  boss.hp = boss.max = 2000
+  cast.b.statusChance = 0
+  b.hit(boss, cast)
+  assert.equal(boss.hp, 1900)
+  cast.b.statusChance = 1
+  b.hit(boss, cast)
+  assert.equal(boss.hp, 1450)
+  assert.equal(boss.freeze, 0)
+  assert.equal(b.visuals.filter(f => f.volt === 'bolt').length, 1)
+})
+
+test('瘟疫之源每次连续中毒只在首次十层结算两秒毒伤，分槽计算且不清层', () => {
+  const { b, cast, mob } = equipped(3)
+  const e = mob(140, 5000)
+  for (let i = 0; i < 9; i++) {
+    b.time = i * 0.5
+    b.hit(e, { ...cast, n: 10 })
+  }
+  assert.equal(b.report.damage[0], 90)
+  b.time = 4.5
+  b.hit(e, { ...cast, slot: 1, n: 20 })
+  assert.deepEqual(b.report.damage, [90 + 108, 20 + 24, 0])
+  assert.equal(e.poison!.layers.length, 10)
+  b.time = 5
+  b.hit(e, cast)
+  assert.deepEqual(b.report.damage, [298, 44, 0])
+  b.time = 15
+  for (let i = 0; i < 10; i++) {
+    b.hit(e, { ...cast, n: 10 })
+    b.time += 0.5
+  }
+  assert.equal(b.report.damage[0], 298 + 100 + 120)
+})
+
+test('瘟疫之源死亡传播可以补足第十层，立即爆发而不刷新正常跳伤时钟', () => {
+  const { b, cast, mob, advance } = equipped(3)
+  const source = mob(100, 10), near = mob(140, 5000)
+  for (let i = 0; i < 9; i++) b.dot(near, cast, 3)
+  b.hit(source, cast)
+  assert.equal(near.poison!.layers.length, 10)
+  assert.equal(near.hp, 3800)
+  advance(60)
+  assert.equal(near.hp, 3200)
+})
+
+test('风暴之眼同时强化击退与碰撞，仅碰撞掉落的金币远距离飞回并正常结算', () => {
+  const { b, cast, mob, advance } = equipped(4)
+  const p = b.player
+  const pushed = mob(160, 1000), victim = mob(210, 180)
+  victim.elite = true
+  assert.ok(Math.abs(cast.b.interval * 1.3 - cast.b.g.stats[1]) < 1e-6)
+  b.hit(pushed, cast)
+  assert.equal(pushed.x, p.x + 220)
+  assert.equal(pushed.hp, 600)
+  assert.equal(victim.hp, 0)
+  assert.equal(b.coins.length, 4)
+  assert.ok(b.coins.every(c => c.pulled))
+  const direct = mob(-150, 90)
+  b.hit(direct, cast)
+  assert.equal(b.report.mobGold, 0)
+  advance(1)
+  assert.ok(b.coins[0]!.pull && b.coins[0]!.x < victim.x + 9)
+  advance(39)
+  assert.equal(b.report.mobGold, 4)
+  assert.equal(b.report.eliteGold, 3)
+  assert.equal(b.coins.length, 1)
+  assert.equal(b.coins[0]!.pulled, false)
+})
+
+test('风暴之眼落空不翻倍，撞墙和免疫击退的首领按强化碰撞伤害结算', () => {
+  const { b, cast, mob } = equipped(4)
+  const alone = mob(80)
+  b.hit(alone, cast)
+  assert.equal(alone.max - alone.hp, 175)
+  const wall = mob(-400, 900)
+  b.hit(wall, cast)
+  assert.equal(wall.hp, 900 - 100 - 400)
+  const boss = b.spawn(8, b.player)
+  boss.hp = boss.max = 1500
+  b.hit(boss, cast)
+  assert.equal(boss.hp, 1100)
+})
+
+test('单猫和猫群共用一种攻速加成，猫狼鸦骑士最多四种，非使魔不受益', () => {
+  const { s } = equipped(5)
+  const cat = s.slots[0]!
+  s.slots[1] = make(s, 5, { route: 0 })
+  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32, types: 1, speed: 15 })
+  s.slots = [cat, ...[0, 0, 1, 2, 3].map(route => ({ ...make(s, 5, { route }), l: 4 }))]
+  assert.deepEqual(familiarBonus(s), { count: 14, percent: 80, types: 4, speed: 60 })
+  const plain = { ...s, owned: [] }
+  assert.ok(Math.abs(build(s, cat).interval * 1.6 - build(plain, cat).interval) < 1e-6)
+  const fire = make(s, 0)
+  assert.equal(build(s, fire).interval, build(plain, fire).interval)
+  assert.equal(build(s, fire).base, build(plain, fire).base)
 })

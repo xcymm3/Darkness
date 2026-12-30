@@ -41,7 +41,7 @@ test('Three shelf slots, nine reels symbols, 36 movable cells, three equipped sl
   assert.equal(html.match(/data-zone="slots"/g)?.length, 3)
   assert.equal(html.match(/data-zone="bench"/g)?.length, 1)
   assert.ok(!html.includes('data-do="work"') && !html.includes('data-do="shop"'))
-  assert.equal(new Set(Object.keys(gears).map((id) => gearArt(id))).size, 31)
+  assert.equal(new Set(Object.keys(gears).map((id) => gearArt(id))).size, 30)
   assert.ok(Object.keys(gears).every((k) => !gearArt(k).includes('-20%')))
 })
 test('用金币买六件唯一装备，卖出才可换装，免费刷新用尽后禁用', () => {

@@ -21,6 +21,7 @@ export const SAVE = 'darkness.garden.v1'
 const PREVIOUS_GOLD_REWARD_COST = 150
 // Retain display names for old reports without putting retired items back in the shop.
 export const retiredGear = new Map([
+  ['A3', '噬咒铃'],
   ['B2', '贪婪之手'],
   ['B4', '黄金磁石'],
   ['B5', '贪欲诅咒'],

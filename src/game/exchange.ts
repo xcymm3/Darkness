@@ -36,7 +36,6 @@ const gearCells: Record<string, number> = {
   B9: 28,
   A1: 15,
   A2: 10,
-  A3: 29,
 }
 export function gearArt(id: string) {
   const n = gearCells[id]!

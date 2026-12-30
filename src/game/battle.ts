@@ -189,7 +189,7 @@ export const MAX_HP = BASE_HP
 export const FLINCH_COOLDOWN = 0.6
 // Only direct hits roll for a critical strike and an elemental status.
 // dot also covers instant ailment damage. Neither kind can trigger life steal.
-type DamageOptions = { roll?: number; secondary?: boolean; cap?: number; dot?: boolean }
+type DamageOptions = { roll?: number; secondary?: boolean; cap?: number; dot?: boolean; windLoot?: boolean }
 export class Battle {
   run: Run
   wave: number
@@ -238,6 +238,7 @@ export class Battle {
   ritual: Ritual | undefined
   lastRitual?: Ritual
   readonly blood: Point[] = []
+  private readonly deathEffects: (() => void)[] = []
   private roseReady = 0
   private pactReady = 0
   private pursuitUntil = 0
@@ -729,7 +730,7 @@ export class Battle {
     const prior = this.siphon && this.time - this.siphon.time < 0.25 ? this.siphon.amount : 0
     this.siphon = { amount: prior + this.hp - before, time: this.time }
   }
-  damage(e: Mob, amount: number, c: Cast, { roll, secondary, cap, dot }: DamageOptions = {}) {
+  damage(e: Mob, amount: number, c: Cast, { roll, secondary, cap, dot, windLoot = false }: DamageOptions = {}) {
     if (e.hp <= 0) return
     const t = c.b.g.t
     const count = this.item('T3') ? Object.values(e.marks).filter((v) => v > this.time).length : 0
@@ -810,13 +811,13 @@ export class Battle {
       for (let i = 0; i < 3; i++) {
         const coin = offset(e, 9, (tau * i) / 3)
         bound(coin)
-        this.coins.push({ ...coin, box: false, elite: true, pulled: false, born: this.time, order: i, source: at(e) })
+        this.coins.push({ ...coin, box: false, elite: true, pulled: windLoot, born: this.time, order: i, source: at(e) })
       }
       this.eliteDrops += 3
     }
     const kills = r.kills + r.children
     if (!this.boss && ((kills - 1) * this.coinDrops) % this.population < this.coinDrops) {
-      this.coins.push({ ...at(e), box: false, pulled: false, born: this.time })
+      this.coins.push({ ...at(e), box: false, pulled: windLoot, born: this.time })
     }
     if (e.k === 6) {
       const offsets = splitOffsets(e.elite, e.tier)
@@ -827,13 +828,23 @@ export class Battle {
         this.spawn(9, { x: x + dx, y: e.y }, false, e.tier)
       }
     }
-    e.spores.forEach((fn) => fn())
+    // Fire and poison can kill the next carrier immediately. Drain newly
+    // appended effects in order, without recursing through an entire wave.
+    if (e.spores.length) {
+      const queue = this.deathEffects
+      const running = queue.length > 0
+      e.spores.forEach(fn => queue.push(fn))
+      if (!running) {
+        for (const effect of queue) effect()
+        queue.length = 0
+      }
+    }
   }
   // All matching sources share the target's cooldown. A miss spends nothing.
   private applyStatus(e: Mob, c: Cast, spread = false) {
     const t = c.b.g.t, { status, statusChance } = c.b
     const now = this.time, key = 'status' + t
-    if (e.k === 10) return
+    if (e.k === 10 || e.hp <= 0) return
     if ((e.counts[key] ?? 0) > now + 1e-6) return 'cooldown'
     if (!spread && rand(this.run, 'proc', 10000) >= Math.round(statusChance * 10000)) return
     const duration = t === 2 && e.elite ? status.duration / 2 : status.duration
@@ -843,9 +854,12 @@ export class Battle {
     e.marks[t] = now + (duration || status.cooldown)
     // Register on-death effects before the hit, including a lethal first hit.
     if (t === 0 && this.item('F1')) e.spores[0] = () => {
-      if (e.marks[0]! > this.time) this.blast(e, c, 48, 0.7)
+      if (e.marks[0]! > this.time) this.blast(e, c, 48, 0.7, true)
     }
-    if (t === 3) this.dot(e, c, t, !spread)
+    if (t === 3 && this.dot(e, c, t, !spread) === 'saturated') {
+      if (!spread) return 'saturated'
+      this.venomSurge(e)
+    }
     if (t === 1) e.chill = status.strength * (e.k === 8 ? 0.5 : e.elite ? 0.7 : 1)
     if (t === 2 && e.k !== 8) e.freeze = e.marks[t]
     if (t === 5) e.erosion = status.strength
@@ -860,11 +874,31 @@ export class Battle {
     }
     pulse()
   }
+  private thunderheart(origin: Mob, c: Cast) {
+    let from = origin
+    const struck = new Set([origin])
+    for (let i = 0; i < 3; i++) {
+      const candidates = this.near(from, 110).filter(f => f.k !== 10 && !struck.has(f))
+      const next = this.closest(from, candidates)[0]
+      if (!next) {
+        if (!i && origin.hp > 0) {
+          this.fx(offset(origin, 155, -1.62), 2, 'ray', 5, 0.25, { to: at(origin), volt: 'bolt' })
+          this.damage(origin, 2 * c.n, c, { dot: true })
+        }
+        return
+      }
+      struck.add(next)
+      this.fx(from, 2, 'ray', 2, 0.21, { to: at(next), volt: 'chain', pulse: i + 1 })
+      this.damage(next, 1.5 * c.n, c, { dot: true })
+      from = next
+    }
+  }
   private knockback(e: Mob, c: Cast) {
-    const { strength, attackRatio } = c.b.status
+    const { strength, attackRatio, collision } = c.b.status
     const damage = c.n * attackRatio
+    const crash = damage * collision
     if (e.k === 8) {
-      this.damage(e, damage * windCrash.impact, c, { dot: true })
+      this.damage(e, crash * windCrash.impact, c, { dot: true })
       return
     }
     const from = at(e)
@@ -881,8 +915,13 @@ export class Battle {
     )).slice(0, windCrash.targets)
     const impact = (struck.length ? windCrash.impact : 0) + (wall ? windCrash.wall : 0)
     this.fx(dest, 4, 'impact', impact ? 20 : 10, 0.18, { theta, to: from })
-    this.damage(e, damage * (impact || windCrash.pressure), c, { dot: true })
-    for (const other of struck) this.damage(other, damage, c, { dot: true })
+    if (!impact) {
+      this.damage(e, damage * windCrash.pressure, c, { dot: true })
+      return
+    }
+    const options = { dot: true, windLoot: !!this.item('F5') }
+    this.damage(e, crash * impact, c, options)
+    for (const other of struck) this.damage(other, crash, c, options)
   }
   dot(e: Mob, c: Cast, t: number, primary = true) {
     const g = c.b.g
@@ -917,6 +956,7 @@ export class Battle {
     // layer retires at ten. A spread always gives one layer regardless of its source.
     if (!e.poison || e.poison.until <= this.time + 1e-6) e.poison = { layers: [], until }
     const poison = e.poison
+    const wasFull = poison.layers.length === 10
     poison.until = until
     const burst = g.route === 3 && advanced(g)
     const add = primary && g.route === 3 && !burst ? 2 : 1
@@ -932,8 +972,7 @@ export class Battle {
       poison.layers.push(layer)
       const tick = () => {
         if (e.hp <= 0 || poison.until + 1e-6 < this.time) return
-        const scale = 1 + poisonRamp * poison.layers.length
-        this.damage(e, layer.n * layer.b.status.strength * scale, layer, { dot: true })
+        this.poisonTick(e, layer, poison.layers.length)
         if (poison.until > this.time + 1e-6) this.later(1, tick)
       }
       this.later(1, tick)
@@ -953,6 +992,18 @@ export class Battle {
         if (g.route === 2 && advanced(g)) this.pool(e, c, 32, 3)
       }
     }
+    if (this.item('F4') && !wasFull && poison.layers.length === 10) return 'saturated'
+  }
+  private poisonTick(e: Mob, layer: Cast, count: number, seconds = 1) {
+    const amount = layer.n * layer.b.status.strength * (1 + poisonRamp * count)
+    this.damage(e, amount * seconds, layer, { dot: true })
+  }
+  private venomSurge(e: Mob) {
+    if (!e.poison || e.hp <= 0) return
+    // Pay each layer to its own slot. The regular tick clocks are untouched.
+    const layers = e.poison.layers
+    this.fx(e, 3, 'blast', 28, 0.36, { poison: 'rupture' })
+    for (const layer of layers) this.poisonTick(e, layer, layers.length, 2)
   }
   hit(e: Mob, c: Cast, scale = 1) {
     if (e.hp <= 0) return
@@ -967,23 +1018,21 @@ export class Battle {
     // Only the direct hit that met an existing cooldown can earn Calamity.
     const status = this.applyStatus(e, c)
     if (status === 'cooldown') scale *= 1 + c.b.calamity
-    if (t === 2 && this.item('F3') && rand(this.run, 'battle') < 30) {
-      const next = this.closest(e, this.near(e, 110).filter((f) => f !== e))[0]
-      if (next) {
-        this.fx(e, t, 'ray', 2, 0.21, { to: at(next), volt: 'chain' })
-        this.damage(next, c.n, c)
-      }
-    }
     this.damage(e, c.n * scale, c, { roll })
     // Resolve instant ailment damage after the primary hit so its crit, HP
     // checks and life steal use the original target HP.
-    if (status !== 'applied' || e.hp <= 0) return
+    if (status === 'saturated') this.venomSurge(e)
+    if (status !== 'applied') return
+    if (t === 2) {
+      this.damage(e, c.n * c.b.status.attackRatio, c, { dot: true })
+      if (this.item('F3')) this.thunderheart(e, c)
+    }
+    if (e.hp <= 0) return
     if (t === 0) this.dot(e, c, t)
     if (t === 1) this.frost(e, c)
-    if (t === 2) this.damage(e, c.n * c.b.status.attackRatio, c, { dot: true })
     if (t === 4) this.knockback(e, c)
   }
-  blast(p: Point, c: Cast, r: number, m: number) {
+  blast(p: Point, c: Cast, r: number, m: number, ignite = false) {
     const echo = c.b.g.t === 0 && fireForm(c.b.g) === 'chain'
     const g = c.b.g
     const art = g.t === 3 ? { poison: poisonForm(g) } : g.t === 5 ? { shadow: shadowForm(g) } : {}
@@ -991,7 +1040,12 @@ export class Battle {
       spell: spellIndex(g),
       ...art,
     })
-    for (const e of this.near(p, r)) this.damage(e, c.n * m, c, { secondary: g.t === 5 })
+    for (const e of this.near(p, r)) {
+      // Register a new carrier even if the burst itself is lethal.
+      const kindled = ignite && this.applyStatus(e, c, true) === 'applied'
+      this.damage(e, c.n * m, c, { secondary: g.t === 5, dot: ignite })
+      if (kindled && e.hp > 0) this.dot(e, c, 0)
+    }
   }
   private attachVenom(e: Mob, c: Cast) {
     this.fx(e, 3, 'zone', e.k === 8 ? 53 : e.elite ? 28 : 22, 1, {
@@ -1324,7 +1378,7 @@ export class Battle {
         }
       } else if (r === 2) {
         area(p, 115, 1.2)
-        for (const e of this.near(p, 115)) if (e.k !== 8 && e.k !== 10) step(e, p, -22)
+        for (const e of this.near(p, 115)) if (e.k !== 8 && e.k !== 10) step(e, p, -22 * c.b.status.collision)
         if (max) this.shield = this.time + c.b.interval + 0.03
       } else if (r === 3) {
         if (c.b.pattern === 'trail') blade(0)
@@ -1624,7 +1678,7 @@ export class Battle {
     this.coins = this.coins.filter((coin) => {
       const d = dist(coin, this.player)
       if (d > PICKUP_RADIUS * (lit(s,0,5) ? 1.25 : 1) && !coin.pulled) return true
-      if (!coin.pulled && d > 10) coin.pull = { ...at(coin), distance: d, time: this.time }
+      if (!coin.pull && d > 10) coin.pull = { ...at(coin), distance: d, time: this.time }
       coin.pulled = true
       if (d > 10 && this.time < this.duration) {
         step(coin, this.player, Math.min(d, 7))

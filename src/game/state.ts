@@ -548,8 +548,15 @@ export function make(s: Run, t: number, options: { route?: number; quality?: num
 }
 export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (advanced(g) ? 5 : 3) : 1)
 export function familiarBonus(s: Run) {
-  const count = s.slots.reduce((n, g) => n + (g ? familiarCount(g) : 0), 0)
-  return { count, percent: Math.min(80, count * 8) }
+  let count = 0
+  const families = new Set<number>()
+  for (const g of s.slots) {
+    if (!g || g.t !== 5) continue
+    count += familiarCount(g)
+    // A single cat (-1) and the clowder (0) share a species.
+    families.add(Math.max(0, g.route))
+  }
+  return { count, percent: Math.min(80, count * 8), types: families.size, speed: families.size * 15 }
 }
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
@@ -583,13 +590,15 @@ export function build(s: Run, g: Gem) {
   const gear = (id: string) => own(s, id)
   const triple = colors === 3 ? gear('T1') : 0
   const main = g.t === s.slots[0]?.t && gear('T2')
+  const pack = g.t === 5 && gear('F6') ? familiarBonus(s) : null
+  const storm = g.t === 4 && gear('F5')
   const [atk, gap, chance, mult] = g.stats
   const crit = hasTrait(11) ? 1 : Math.min(1,
     chance / 100 + (lit(s,0,2) ? 0.05 : 0) + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1'))
   const speed =
     (legacyLit(s,0,16) && g.id === s.slots[0]?.id ? 0.1 : 0) + (legacyLit(s,0,18) ? colors * 0.02 : 0) +
     talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.1 * same.length * gear('P1') +
-    0.15 * gear('G2') + (g.t === 4 ? 0.4 * gear('F5') : 0)
+    0.15 * gear('G2') + (storm ? 0.3 : 0) + (pack?.speed ?? 0) / 100
   const boost =
     (legacyLit(s,0,14) ? team.length * 0.02 : 0) + talents.damage + value(0) + value(8) * same.length + value(17) + aura +
     0.4 * triple + 0.55 * vacancies * gear('G6') + crownStacks(s) * 0.02 + 0.2 * colors * gear('P2')
@@ -604,11 +613,12 @@ export function build(s: Run, g: Gem) {
     duration: [3, 2 * (1 + gear('F2')), shock, 5 * (1 + gear('F4')), 0, 3][g.t]!,
     strength: [
       0.05 * burn, Math.min(0.8, 0.5 * statusPower), shock,
-      0.3 * statusPower, 30 * statusPower, 0.2 * statusPower,
+      0.3 * statusPower, (storm ? 60 : 30) * statusPower, 0.2 * statusPower,
     ][g.t]!,
     // Per-tick flat burn, frost pulse, shock or one secondary wind collision.
     attackRatio: [0.5 * burn, 0.5 * statusPower, 1.5 * statusPower, 0, statusPower, 0][g.t]!,
-    cooldown: (g.t === 3 ? 0.5 : 1) * (gear('A3') ? 0.6 : 1),
+    collision: storm ? 2 : 1,
+    cooldown: g.t === 3 ? 0.5 : 1,
     cap: g.t === 0 ? 3 * burn : 0,
   }
   return {
@@ -617,7 +627,7 @@ export function build(s: Run, g: Gem) {
       atk *
       (mode === 'heavy' ? 1.75 : mode === 'hunt' ? 1.65 : 1) *
       (1 + value(10)) * (1 - penalty(12)) *
-      (g.t === 5 && gear('F6') ? 1 + familiarBonus(s).percent / 100 : 1) *
+      (1 + (pack?.percent ?? 0) / 100) *
       (levelPower(g.l) + (g.legacyHalf ? 0.4 : 0)) *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (main ? 1.6 : 1) - 1,

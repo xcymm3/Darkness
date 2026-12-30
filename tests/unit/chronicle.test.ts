@@ -39,7 +39,9 @@ test('战报按技能累计，切换首领后逐波明细沿用该统计范围',
 
 test('回看保留旧装备和历史名称，无战斗记录时不显示无效数值', () => {
   const r = record()
+  r.gear.push({ id: 'A3', wave: 1, paid: 80 })
   const loadout = resultsPage(r, false, 'loadout', true)
+  assert.match(loadout, /噬咒铃/)
   assert.match(loadout, /贪婪之手/)
   assert.match(loadout, /data-gear="B7"/)
   assert.match(loadout, /命运馈赠/)

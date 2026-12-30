@@ -34,11 +34,11 @@ const defense = [
   'H1+H2+G2',
   'T1',
   'P2',
-  'A1+A2+A3',
+  'A1+A2',
   'T3',
   'T2',
 ]
-const bonus = ['G3+C1+C2', 'G3+C1+C2+C3', 'A1+A2+A3', 'A1+A2+A3+T3', 'T1+P2', 'P2+G5+G3']
+const bonus = ['G3+C1+C2', 'G3+C1+C2+C3', 'A1+A2', 'A1+A2+T3', 'T1+P2', 'P2+G5+G3']
 series(9, 'mix', [...ids, ...bonus, ...defense.filter((a) => a.includes('+') && !bonus.includes(a))])
 series(10, 'mix', [...attack, ...bonus])
 series(12, 'mix', defense, 60, 3, 4)
@@ -51,7 +51,7 @@ for (const wave of [5, 8]) series(wave, 'purse', ['B8', 'B1', 'B3', 'B9'], 60, 3
 series(
   20,
   'final',
-  ['T1', 'P2', 'T2', 'G1', 'B7', 'G3', 'G5', 'H2', 'H3', 'A1+A2+A3', 'T3', 'T1+P2+G3+G5+H2+H3'],
+  ['T1', 'P2', 'T2', 'G1', 'B7', 'G3', 'G5', 'H2', 'H3', 'A1+A2', 'T3', 'T1+P2+G3+G5+H2+H3'],
   150,
   6,
   5,
