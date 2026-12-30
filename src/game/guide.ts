@@ -130,6 +130,32 @@ export function spotlight(app: HTMLElement, lesson: Lesson, spinning: boolean) {
     tip.style.setProperty('--arrow-x', p.arrowX + 'px')
     tip.style.setProperty('--arrow-y', p.arrowY + 'px')
   }
+  // Hidden spans reserve the final line breaks from frame one.
+  const paragraph = tip.querySelector('p')!
+  let timer = 0
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const chars = Array.from(paragraph.textContent ?? '', char => {
+      const span = document.createElement('span')
+      span.textContent = char
+      span.style.visibility = 'hidden'
+      return span
+    })
+    paragraph.setAttribute('aria-label', body)
+    paragraph.replaceChildren(...chars)
+    let index = 0
+    const reveal = () => {
+      const char = chars[index++]
+      if (!char) return
+      char.style.visibility = 'visible'
+      if (index < chars.length) timer = window.setTimeout(reveal, /[，。！？]/.test(char.textContent!) ? 125 : 37)
+    }
+    tip.addEventListener('click', event => {
+      if ((event.target as Element).closest('button')) return
+      clearTimeout(timer)
+      for (const char of chars) char.style.visibility = 'visible'
+    })
+    reveal()
+  }
   target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   position()
   const resize = new ResizeObserver(position)
@@ -139,6 +165,7 @@ export function spotlight(app: HTMLElement, lesson: Lesson, spinning: boolean) {
   resize.observe(tip)
   app.addEventListener('scroll', position, true)
   return () => {
+    clearTimeout(timer)
     resize.disconnect()
     app.removeEventListener('scroll', position, true)
     note.remove()

@@ -806,7 +806,7 @@ export class Client extends Panel {
     if (this.lesson)
       field.insertAdjacentHTML(
         'beforeend',
-        `<div class="drill-note waiting ${this.options.hand ? 'east' : 'west'}">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 开始移动 · 自动攻击 · 最低 1 生命</div>`,
+        `<div class="drill-note waiting ${this.options.hand ? 'east' : 'west'}">${this.options.hand ? '右' : '左'}半屏滑动或用 WASD 移动<br>腰间红宝石是受击中心 · 最低 1 生命</div>`,
       )
     this.renderHUD()
     this.arrival = b.boss ? new Arrival(field, b.wave, this.options.speed === 2) : undefined

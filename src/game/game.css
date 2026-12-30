@@ -714,7 +714,7 @@ dialog.pause-menu {
   color: #ffdf9f;
   border: 1px solid #bba471;
   padding: 0.45em 0.9em;
-  font-size: clamp(12px, 2dvmin, 20px);
+  font-size: clamp(15px, 2.85dvmin, 23px);
 }
 
 .drill-note.waiting {
@@ -758,7 +758,7 @@ dialog.pause-menu {
 #lesson-tip {
   position: absolute;
   margin:0;
-  width:clamp(202px,30dvmax,326px);
+  width:clamp(272px,36dvmax,430px);
   border:1px solid #e0b775;
   border-radius:6px;
   padding:.8em 1em;
@@ -766,7 +766,7 @@ dialog.pause-menu {
   background:linear-gradient(140deg,#102027,#081315);
   box-shadow:0 6px 28px #000a;
   text-align:left;
-  font-size:clamp(12px,1.65dvmax,16px);
+  font-size:clamp(16px,2dvmax,21px);
   line-height:1.5;
   pointer-events:auto;
 }
@@ -793,7 +793,7 @@ dialog.pause-menu {
 #lesson-tip[data-side=above]::before {bottom:-7px;left:calc(var(--arrow-x) - 6px);transform:rotate(-45deg)}
 #lesson-tip[data-side=below]::before {top:-7px;left:calc(var(--arrow-x) - 6px);transform:rotate(135deg)}
 @media (max-height:400px),(max-width:400px){
-  #lesson-tip {font-size:12px;line-height:1.38;padding:.55em .75em}
+  #lesson-tip {font-size:clamp(15px,2.15dvmax,18px);line-height:1.43;padding:.55em .75em}
 }
 
 .garden .dusk-level {
