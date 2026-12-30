@@ -245,7 +245,7 @@ export class Client extends Panel {
         }
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (
-            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|selection|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -276,7 +276,8 @@ export class Client extends Panel {
           else if (this.page === 'party') this.action('prep')
           else if (this.page === 'report') this.action(this.reportTab === 'summary' ? 'back' : 'summary')
           else if (this.page === 'invitation') this.action('campaign')
-          else if (['history', 'selection', 'talents', 'awards'].includes(this.page)) this.show('home')
+          else if (this.page === 'history' || this.page === 'talents') this.action('selection')
+          else if (this.page === 'selection' || this.page === 'awards') this.show('home')
           else if (this.page !== 'home') this.action('menu')
           return
         }
@@ -1225,6 +1226,13 @@ export class Client extends Panel {
         const highest = unlockedDifficulty(this.profile)
         this.selectedDifficulty = s?.mode === 'campaign' ? Math.min(s.difficulty, highest) : highest
         return this.show('selection')
+      }
+      case 'selection': {
+        const source = this.page
+        if (source !== 'talents' && source !== 'history') return
+        this.show('selection')
+        this.app.querySelector<HTMLButtonElement>('[data-do="' + source + '"]')?.focus({ preventScroll: true })
+        return
       }
       case 'map':
         this.app.querySelector<HTMLButtonElement>('.tiers button:enabled')?.focus()

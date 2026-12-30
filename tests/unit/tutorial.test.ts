@@ -26,7 +26,7 @@ test('主菜单只提供一个新局入口，教程询问与续玩入口独立',
     assert.match(html, /<nav aria-label="主菜单">/)
     const buttons = [...html.matchAll(/<button [^>]*data-do="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
     assert.deepEqual(buttons.map(m => m[1]), [
-      ...(s ? ['resume'] : []), 'start', 'talents', 'awards', 'leaderboard', 'history', 'settings',
+      ...(s ? ['resume'] : []), 'start', 'awards', 'leaderboard', 'settings',
     ])
     assert.equal(buttons.at(-1)?.[2], '设置')
     assert.doesNotMatch(html, /DARKNESS|玩法说明|偏好|水晶|炼金温室|garden-links|<small>/)

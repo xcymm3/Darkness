@@ -3,6 +3,17 @@
 const sparks = '<i></i>'.repeat(4)
 export const watchers = `<div aria-hidden="true" class="watchers">${sparks}</div>`
 export const fallenLeaves = `<div aria-hidden="true" class="windfall">${'<i></i>'.repeat(7)}</div>`
+export const starChart = `<svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">
+  <path d="M5 15 18 5 31 13 26 28 10 30Z M10 30 18 16 31 13 M18 5 18 16 26 28" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <path d="M18 0 20 4 24 5 20 7 18 10 16 7 13 5 16 4ZM5 10 7 14 10 15 7 17 5 20 4 17 0 15 4 14ZM31 8 33 12 36 13 33 15 31 19 30 15 26 13 30 12ZM10 25 12 29 15 30 12 32 10 36 8 32 5 30 8 29ZM26 24 30 28 26 32 22 28Z"/>
+  <path fill="var(--paper)" d="M18 8 20 14 26 16 20 18 18 24 16 18 10 16 16 14Z"/>
+</svg>`
+export const journal = `<svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">
+  <path d="M1 8 4 9 4 26Q11 25 18 30 25 25 32 26L32 9 35 8 35 30Q26 28 18 33 10 28 1 30Z"/>
+  <path d="M6 4Q13 4 17 8L17 27Q13 24 6 24ZM30 4Q23 4 19 8L19 27Q23 24 30 24Z"/>
+  <path fill="var(--ink)" d="M11 9 12 14 16 16 12 17 11 22 10 17 7 15 10 14ZM21 12 28 9 28 11 21 14ZM21 16 28 13 28 15 21 18Z"/>
+  <path fill="#ef3547" d="M23 18 28 17 28 33 25 30 23 34Z"/>
+</svg>`
 export const nightGarden = `<div aria-hidden="true" class="portrait">
   <i class="pin-star"></i><i class="pin-star"></i><i class="pin-star"></i>
   <i class="blink"></i><i class="blink"></i><i class="blink"></i>

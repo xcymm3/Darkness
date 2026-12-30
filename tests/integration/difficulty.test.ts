@@ -6,6 +6,8 @@ import { Battle, starHit, threats } from '../../src/game/battle.ts'
 import { collect } from '../../src/game/inventory.ts'
 import { Client } from '../../src/game/client.ts'
 import { Panel } from '../../src/game/pages.ts'
+import { starMap } from '../../src/game/star-map.ts'
+import { historyPage } from '../../src/game/chronicle.ts'
 import { depart, equip, spin } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
 import { CAMPAIGN_HEALTH, cfg, crystals, empty, start, waveLimit, canLaunch, unlockedDifficulty, end } from '../../src/game/state.ts'
@@ -59,6 +61,30 @@ test('每次新局先询问教程，正式局不能从选关或重开绕过锁�
   assert.equal(client.run.mode, 'prologue')
 })
 
+test('选关查看天赋或战报，返回后保留浏览的难度和原存档', () => {
+  const profile = empty()
+  profile.active = start(37, 'keep', 'campaign', 0)
+  const before = structuredClone(profile)
+  const client: Client = Object.assign(Object.create(Client.prototype), {
+    profile, page: 'home', branch: 0, sound: { play() {} },
+    app: { querySelector() { return null } },
+    show(page: string) { client.page = page },
+  })
+  client.action('start')
+  client.action('campaign')
+  client.action('difficulty 1')
+  for (const page of ['talents', 'history']) {
+    client.action(page)
+    assert.equal(client.page, page)
+    const html = page === 'talents' ? starMap(profile, 0, 0) : historyPage(profile.reports)
+    assert.match(html, /data-do="selection"/)
+    client.action('selection')
+    assert.equal(client.page, 'selection')
+    assert.equal(client.selectedDifficulty, 1)
+  }
+  assert.deepEqual(profile, before)
+})
+
 test('序章、放弃、阵亡都不解锁，正式胜利逐档开放并永久保存', () => {
   const p = empty()
   let id = 0
@@ -107,6 +133,10 @@ test('选关仅用左右箭头，显示当前难度和锁定条件', () => {
   for (let i = 0; i <= 5; i++) {
     const html = ui.selection(i, empty())
     assert.match(html, /炼金温室/)
+    for (const action of ['talents', 'history']) {
+      assert.match(html, new RegExp('data-do="' + action + '"[^>]*>'))
+      assert.doesNotMatch(html, new RegExp('data-do="' + action + '"[^>]*disabled'))
+    }
     assert.equal(html.match(/data-do="difficulty /g)?.length, 2)
     assert.equal(/data-do="difficulty -1"[^>]*disabled/.test(html), i === 0)
     assert.equal(/data-do="difficulty 1"[^>]*disabled/.test(html), i === 5)

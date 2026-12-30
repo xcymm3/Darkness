@@ -61,7 +61,7 @@ export function starMap(p: Profile, branch: number, index: number) {
   const tip = deny ? '已选「'+deny+'」，免费重置后可改选' :
     fork(index) ? '与「'+tree[branch]![rival(index)]![0]+'」互斥' : ''
   return watchers + fallenLeaves + `<section class="atlas-wrap oaths">
-    <header>${btn('‹ 庭园','home')}<b>${chronicleIcon('crystal')} ${p.crystal}</b><h1>天赋星图</h1>
+    <header>${btn('‹ 选关','selection')}<b>${chronicleIcon('crystal')} ${p.crystal}</b><h1>天赋星图</h1>
       ${btn('免费重置 · '+spent(p),'respec','',!!p.active || !spent(p))}</header>
     <div class="tree-tabs">${branches.map((name,b)=>btn(name,'branch '+b,branch===b?'current':'')).join('')}</div>
     <div class="oath-garden">${tree.map((_,b)=>paths(p,b,b===branch?index:-1)).join('')}

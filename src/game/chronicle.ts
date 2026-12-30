@@ -188,6 +188,6 @@ export function historyPage(reports: Report[], page = 0) {
         </div>` : ''}
       </div>
     </div>
-    ${btn('回到庭园', 'home', 'book-exit')}
+    ${btn('返回选关', 'selection', 'book-exit')}
   </section>`
 }

@@ -51,7 +51,7 @@
   padding: 2dvmin 0 5dvmin;
   display: grid;
   grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
-  gap: min(5dvmax, 9dvmin);
+  gap: max(12px, 2.6dvmin) min(5dvmax, 9dvmin);
   font-size: clamp(13px, calc(var(--scale) * 2.8dvmin), 29px);
 }
 .journey .map-card {
@@ -59,14 +59,14 @@
   isolation: isolate;
   align-self: center;
   height: 100%;
-  min-height: 65dvmin;
-  max-height: 78dvmin;
+  min-height: 54dvmin;
+  max-height: 67dvmin;
   display: flex;
   flex-direction: column;
   justify-content: end;
   align-items: center;
   gap: 1.1dvmin;
-  padding: 0 0 3.7dvmin;
+  padding: 0 0 2.8dvmin;
   border: 2px solid transparent;
   border-image: var(--thorns);
   background: #04090e;
@@ -81,7 +81,7 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    linear-gradient(#030b1100 55%, #030b1152 70%,#04080fee 91%),
+    linear-gradient(#030b1100 51%, #030b1177 67%,#04080fee 91%),
     url('./conservatory.webp') center 5%/cover no-repeat;
 }
 .glass-cover::after {
@@ -139,7 +139,7 @@
   display: grid;
   align-self: center;
   gap: 2.25dvmin;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto 1fr;
 }
 .path-heading, .edict h3 {
   display: flex;
@@ -200,7 +200,35 @@
 .edict p { margin: .15em 0 }
 .edict .map-lord { color: var(--paper) }
 .edict b { color:#ff6673; white-space:nowrap; font-weight: 500 }
-.journey .paths > .gold {
+.campaign-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3dvmin;
+}
+.campaign-links button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42em;
+  padding: 0;
+  font: 500 clamp(13px, calc(3.12dvmin * var(--scale)), min(3.7dvmin, 2.4dvmax))/1.1 var(--display);
+  letter-spacing: .06em;
+  white-space: nowrap;
+  background: linear-gradient(110deg, #132c30, #0c1b20);
+  border: 0;
+  box-shadow: inset 0 .15em #557e7c, inset 0 -.14em #345454;
+  clip-path: var(--stroke);
+}
+.campaign-links svg {
+  width: 1.4em;
+  flex: none;
+  color: #a2d5c9;
+}
+.campaign-links button:is(:hover,:focus-visible) {
+  background: #214046;
+  box-shadow: inset 0 .15em var(--paper), inset 0 -.14em var(--haze);
+}
+.journey > .gold {
   min-height: max(44px,9dvmin);
   background: linear-gradient(110deg,#a10c26,#d41126 54%,#a10c23);
   border: 0;
@@ -209,20 +237,22 @@
   letter-spacing: .16em;
   clip-path: var(--stroke);
 }
-.journey .paths > .gold:disabled { background:#233237; color:#d6c6b3; opacity:1 }
+.journey > .gold:disabled { background:#233237; color:#d6c6b3; opacity:1 }
 .still .glass-cover::after { animation:none }
 @media(prefers-reduced-motion: reduce) {
   .glass-cover i, .glass-cover::after, .edict .title-moons circle { animation:none }
 }
 @media (max-height: 480px), (max-width: 480px) {
-  .journey { width:min(95%,154dvmin); gap:5dvmin; padding:1dvmin 0 2dvmin }
+  .journey { width:min(95%,154dvmin); column-gap:5dvmin; padding:1dvmin 0 2dvmin }
   .journey .paths { gap:1.35dvmin }
   .journey .edict { min-height:24dvmin; padding:1.2dvmin 2.35dvmin; line-height:1.35 }
   .edict h3 { margin-bottom:.25em }
   .selection header { margin-top:0 }
 }
 @media (max-width: 640px) and (orientation: landscape), (max-height: 640px) and (orientation: portrait) {
-  .journey { width:97%; gap:4dvmin; padding:0; grid-template-columns:34fr 66fr }
+  .journey { width:97%; column-gap:4dvmin; padding:0; grid-template-columns:34fr 66fr }
+  .campaign-links button { gap:.18em; letter-spacing:0 }
+  .campaign-links svg { width:1.2em }
   .journey .paths { gap:1dvmin }
   .journey .edict { line-height:1.26 }
 }

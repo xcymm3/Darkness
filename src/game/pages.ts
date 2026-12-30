@@ -33,7 +33,7 @@ import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt } from './icons.ts'
 import { cardMark, marks, starCoin } from './eclipse-art.ts'
-import { nightGarden, moons, watchers, fallenLeaves, rule, flare, orbit } from './folio.ts'
+import { nightGarden, moons, watchers, fallenLeaves, rule, flare, orbit, starChart, journal } from './folio.ts'
 import { tarotInk } from './ink-tarot.ts'
 import { routeInk } from './ink-routes.ts'
 const buildTag = `<span class="build-tag">${VERSION.split('+')[0]!.toUpperCase()}</span>`
@@ -166,10 +166,8 @@ export class Panel {
     <nav aria-label="主菜单">
       ${s ? btn(resume, 'resume', 'primary', false, resume + ' · ' + progress) : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
-      ${btn('天赋星图', 'talents')}
       ${btn('成就', 'awards')}
       ${btn('排行榜', 'leaderboard')}
-      ${btn('历次战报', 'history')}
       ${btn('设置', 'settings')}
     </nav>
   </div></section>`
@@ -219,8 +217,12 @@ export class Panel {
             <p class="map-lord">第 10 波　月蚀庭主 <b>♥ ${bossLife(10)}</b> · 奖励 ${MID_BOSS_REWARD} 金</p>
             <p class="map-lord">第 ${WAVE_LIMIT} 波　星葬女皇 <b>♥ ${bossLife(WAVE_LIMIT)}</b></p>
           </div>
-          ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
         </div>
+        <nav class="campaign-links" aria-label="战役准备">
+          ${btn(starChart + '天赋星图', 'talents')}
+          ${btn(journal + '历次战报', 'history')}
+        </nav>
+        ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
       </section>`
     )
   }
