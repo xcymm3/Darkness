@@ -1,8 +1,6 @@
 @import './station.css';
 @import './celebration.css';
 @import './nudge-preview.css';
-@import './exchange.css';
-@import './sale.css';
 @import './landscape.css';
 @import './handheld.css';
 @import './ink-title.css';
@@ -19,6 +17,8 @@
 @import './tarot.css';
 @import './battle-hud.css';
 @import './inspection.css';
+@import './exchange.css';
+@import './sale.css';
 @import './living-icons.css';
 @import './leaderboard.css';
 @import './astral.css';

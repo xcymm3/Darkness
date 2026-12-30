@@ -1,91 +1,79 @@
-import { gears, GOLD_REWARD_COST, type Run } from './state.ts'
-import { gearStatus, projectedGear, statusLine } from './gear-status.ts'
-import { exchangePreview, type ExchangeOffer } from './prep.ts'
-import { gearArt } from './station.ts'
+import { starCoin } from './coins.ts'
 import { btn } from './icons.ts'
+import { refund } from './prep.ts'
+import { gears, seq, type Run } from './state.ts'
+import { gearStatus } from './gear-status.ts'
+import { inkGear } from './ink-gear.ts'
 
-function equipment(id: string, action: string, amount: string, s?: Run, balance?: number, sold?: string) {
-  const item = gears[id]!
-  const status = s
-    ? statusLine(gearStatus(s, id, balance, sold), action === '出售' ? '将失去 · ' : '将获得 · ')
-    : ''
-  return `<div class="exchange-gear">
-    ${gearArt(id, balance, sold)}
-    <div><strong><span>${action}</span>${item.name}</strong><b>${amount}</b></div>
-    <p>${item.desc}</p>
-    ${status}
-  </div>`
+const gearCells: Record<string, number> = {
+  F1: 0,
+  F2: 9,
+  F3: 6,
+  F4: 7,
+  F5: 3,
+  F6: 32,
+  T1: 21,
+  T2: 20,
+  T3: 14,
+  B1: 24,
+  B3: 16,
+  B7: 35,
+  G1: 8,
+  G2: 34,
+  G3: 25,
+  G4: 30,
+  G5: 23,
+  G6: 22,
+  P1: 31,
+  P2: 17,
+  C1: 2,
+  C2: 18,
+  C3: 1,
+  H1: 13,
+  H2: 11,
+  H3: 33,
+  B8: 26,
+  B9: 28,
+  A1: 15,
+  A2: 10,
+  A3: 29,
+}
+export function gearArt(id: string) {
+  const n = gearCells[id]!
+  return `<i data-gear="${id}" class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true">${inkGear(id)}</i>`
 }
 
-function choose(offer: ExchangeOffer, incoming: string) {
-  const options = offer.items.map(({ id, credit }, slot) => {
-    const { short } = exchangePreview(offer, slot)
-    const { name, desc } = gears[id]!
-    const label = short ? '还差 ' + short + ' 金' : '选中后查看差额'
-    return btn(
-      gearArt(id) +
-        `<span><strong>${name}</strong><b>售出 +${credit} 金</b></span>` +
-        (short ? `<small>差 ${short} 金</small>` : '') +
-        `<span class="exchange-effect">${desc}</span>`,
-      'exchangePick ' + slot,
-      'exchange-option',
-      false,
-      `${name}，${desc}售出返还 ${credit} 金，${label}`,
-    )
+export function equipmentRack(s: Run, selection: string | null, busy: boolean) {
+  const cells = seq(6).map(i => {
+    const item = s.owned[i]
+    if (!item) return btn('✦', 'emptyGear', 'gear-cell', true, '装备位 ' + (i + 1))
+    const id = item.id
+    const inactive = gearStatus(s, id).state === 'inactive'
+    const selected = selection === id
+    const label = gears[id]!.name + (inactive ? '，未激活' : '')
+    const action = selection === null ? '' : selected ? '，再次点击出售' : '，点击选中'
+    const style = 'gear-cell' + (inactive ? ' dormant' : '') + (selected ? ' sale-selected' : '')
+    return btn(gearArt(id), 'sell ' + id, style, busy, label + action)
   })
-  return `${incoming}
-    <div class="exchange-hint">
-      <span>选一件出售，确认后原位换装</span>
-      <b>持有 ${offer.gold} 金${offer.rebate ? ' · 首购返 ' + offer.rebate + ' 金' : ''}</b>
-    </div>
-    <div class="exchange-options">${options.join('')}</div>`
+  return cells.join('') + saleControls(s, selection, busy)
 }
 
-function confirm(offer: ExchangeOffer, incoming: string, slot: number, s?: Run) {
-  const { item, required, short, net, balance } = exchangePreview(offer, slot)
-  const outgoing = equipment(item.id, '出售', `实付 ${item.paid} 金 · 售出 +${item.credit} 金`, s)
-  const projected = s && !short ? projectedGear(s, offer.id, balance, item.id) : undefined
-  const retained =
-    s && projected
-      ? s.owned
-          .flatMap(({ id }) => {
-            if (id === item.id) return []
-            const after = gearStatus(projected, id)
-            if (gearStatus(s, id).detail === after.detail) return []
-            return [`<span>${gears[id]!.name} · ${after.detail.replace('当前', '换后')}</span>`]
-          })
-          .join('')
-      : ''
-  const bonus = !short && offer.progress !== null && offer.progress + net >= GOLD_REWARD_COST
-  const amount = (label: string, value: number | null) =>
-    `<div><dt>${label}</dt><dd>${value === null ? '—' : value + ' 金'}</dd></div>`
-  const note = offer.rebate ? '先支付 ' + offer.cost + ' 金，成交后返还' : ''
-  return `<div class="exchange-pair">${outgoing}${incoming}</div>
-    <dl>
-      ${amount('持有', offer.gold)}
-      ${amount('需自付', required)}
-      ${amount('首购返还', offer.rebate)}
-      ${amount(net < 0 ? '净收入' : '净支出', Math.abs(net))}
-      ${amount('换后余额', short ? null : balance)}
-    </dl>
-    <div class="exchange-actions">
-      ${btn('重选装备', 'exchangeBack')}
-      <small>${note}${bonus ? '<span>黄金法则赠送稀有以上元素 ×1</span>' : ''}${retained}</small>
-      ${btn(short ? '还差 ' + short + ' 金' : '确认替换', 'exchangeConfirm', 'gold', !!short)}
-    </div>`
+// Normal play keeps the selection outside the save. The tutorial derives it from its cursor.
+function saleControls(s: Run, selection: string | null, busy: boolean) {
+  const active = selection !== null
+  const item = s.owned.find(o => o.id === selection)
+  const text = item
+    ? `再点出售 · ${gears[item.id]!.name} <b>${starCoin}+${refund(item.paid, s)}</b>`
+    : '选择要出售的装备'
+  const hint = active ? `<div class="sale-hint" role="status">${text}</div>` : ''
+  return hint + btn(active ? '取消' : '出售', 'toggleSale', 'sale-toggle', busy || !s.owned.length,
+    active ? '取消出售' : '出售装备')
 }
 
-// The client dialog supplies the title, Escape handling and an always-visible cancel button.
-export function exchangeBody(offer: ExchangeOffer, slot?: number, s?: Run) {
-  const original = gears[offer.id]!.price
-  const quote = slot === undefined ? undefined : exchangePreview(offer, slot)
-  const incoming = equipment(
-    offer.id,
-    '买入',
-    '原价 ' + original + ' 金' + (offer.cost < original ? ' · 折后 ' + offer.cost + ' 金' : ''),
-    quote && !quote.short ? s : undefined,
-    quote && !quote.short ? quote.balance : undefined,
-    quote?.item.id,
-  )
-  return `<section class="exchange">${slot === undefined ? choose(offer, incoming) : confirm(offer, incoming, slot, s)}</section>`
+export function fullRack(app: HTMLElement) {
+  const rack = app.querySelector<HTMLElement>('.pity')
+  if (!rack) return
+  rack.classList.remove('rack-full')
+  void rack.offsetWidth
+  rack.classList.add('rack-full')
 }

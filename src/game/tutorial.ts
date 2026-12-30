@@ -1,7 +1,7 @@
 import { syncForm } from './growth.ts'
 import { gears } from './state.ts'
 import type { Run, Gem } from './state.ts'
-import { buy, choose, beginPrep, depart, evolve, merge, nudge, price, refill, spin } from './prep.ts'
+import { buy, choose, beginPrep, depart, evolve, merge, nudge, price, refill, refund, sell, spin } from './prep.ts'
 import { collect, moveGem, type Bench } from './inventory.ts'
 
 const first = ['spin', 'collect', 'inspect', 'read', 'equip', 'go', 'move'] as const
@@ -9,6 +9,16 @@ const feed = ['spin', 'collect', 'nudge', 'collect', 'main', 'fire', 'ice'] as c
 const second = ['evolve', 'result', 'go', 'move'] as const
 const third = ['spin', 'collect', 'equip', 'go', 'move'] as const
 const path = [
+  ...first,
+  'choose',
+  ...feed,
+  'evolve', 'result', 'buyArrow', 'go', 'move',
+  'spin', 'collect', 'equip',
+  'refresh', 'inspectEye', 'startSale', 'selectArrow', 'sellArrow', 'buyEye',
+  'go', 'move',
+] as const
+// Existing runs keep their original cursor, gear and teaching grants.
+const stonePath = [
   ...first,
   'choose',
   ...feed,
@@ -33,9 +43,10 @@ const earlierPath = [
   ...second,
   ...third,
 ] as const
-type Step = (typeof path)[number] | (typeof earlierPath)[number]
-const route = (s: Run) => (s.guide?.version === 2 ? path : earlierPath)
-const grants = (s: Run) => (s.guide?.version === 2 ? [0, 15, 40] : [0, 45, 10])
+type Step = (typeof path)[number] | (typeof stonePath)[number] | (typeof earlierPath)[number]
+const route = (s: Run) => s.guide?.version === 3 ? path : s.guide?.version === 2 ? stonePath : earlierPath
+// Zero pickups: 10 + 20 for the first purchase, then 10 + 10 + 40 minus the 4 gold sale.
+const grants = (s: Run) => s.guide?.version === 3 ? [0, 30, 56] : s.guide?.version === 2 ? [0, 15, 40] : [0, 45, 10]
 
 // The guided prologue fixes the first three boards, then continues with the same run and RNG.
 const boards = [
@@ -66,6 +77,9 @@ export class Lesson {
   }
   get staging() {
     return this.step === 'main' || this.step === 'fire' || this.step === 'ice'
+  }
+  get selling() {
+    return this.step === 'sellArrow' ? 'C1' : this.step === 'selectArrow' ? '' : null
   }
   acceptsDrop(id: number, index: number) {
     return this.staging && this.benchIndex === index && this.target?.id === id
@@ -98,7 +112,13 @@ export class Lesson {
       case 'inspect':
         return 'inspect ' + this.target!.id
       case 'inspectGear':
+      case 'inspectEye':
         return 'inspectGear'
+      case 'startSale':
+        return 'toggleSale'
+      case 'selectArrow':
+      case 'sellArrow':
+        return 'sell C1'
       case 'legacyConfirm':
       case 'read':
       case 'sale':
@@ -117,6 +137,8 @@ export class Lesson {
       case 'choose':
         return 'choose E3'
       case 'buy':
+      case 'buyArrow':
+      case 'buyEye':
         return 'buy 0'
       case 'move':
         return ''
@@ -125,9 +147,9 @@ export class Lesson {
     }
   }
   get selector() {
-    if (this.step === 'inspectGear') return '[data-do="buy 0"]'
+    if (this.command === 'inspectGear') return '[data-do="buy 0"]'
     if (this.step === 'legacyConfirm') return '[data-zone="bench"][data-index="1"]'
-    if (this.step === 'sale') return '[data-do="sell 0"]'
+    if (this.step === 'sale') return '[data-do="sell G1"]'
     if (this.target && this.step !== 'collect') {
       const zone = this.step === 'main' || this.step === 'result' ? 'slots' : 'bag'
       return '[data-zone="' + zone + '"][data-id="' + this.target.id + '"]'
@@ -182,13 +204,18 @@ export class Lesson {
         break
       case 'choose':
         choose(s, 'E3')
-        s.stock = ['F2', 'G2', 'B1']
+        s.stock = [s.guide!.version === 3 ? 'C1' : 'F2', 'G2', 'B1']
         break
       case 'refresh':
         refill(s)
-        s.stock = ['G1', 'G3', 'F1']
+        s.stock = s.guide!.version === 3 ? ['G3', 'G1', 'F1'] : ['G1', 'G3', 'F1']
+        break
+      case 'sellArrow':
+        sell(s, 0)
         break
       case 'buy':
+      case 'buyArrow':
+      case 'buyEye':
         buy(s, 0)
         break
     }
@@ -231,7 +258,7 @@ export function validGuide(s: Run) {
   if (
     s.mode !== 'prologue' ||
     !Number.isInteger(g.cursor) ||
-    (g.version !== undefined && g.version !== 2) ||
+    (g.version !== undefined && g.version !== 2 && g.version !== 3) ||
     !route(s)[g.cursor] ||
     !Array.isArray(g.bench) ||
     g.bench.length !== 3
@@ -254,6 +281,13 @@ export function validGuide(s: Run) {
   if (l.step === 'ice' && !pendingFire && (s.bag[0] || s.slots[0]?.xp !== 1)) return false
   if (l.step === 'fire' && (!s.bag[1] || s.slots[0]?.xp !== 0)) return false
   if ((l.step === 'inspectGear' || l.step === 'buy') && s.stock[0] !== 'G1') return false
+  if (g.version === 3) {
+    const after = (step: (typeof path)[number]) => g.cursor > path.indexOf(step)
+    const held = after('buyEye') ? 'G3' : after('buyArrow') && !after('sellArrow') ? 'C1' : null
+    if (s.owned.length !== Number(!!held) || (held && s.owned[0]?.id !== held)) return false
+    if (l.step === 'buyArrow' && s.stock[0] !== 'C1') return false
+    if (after('refresh') && !after('buyEye') && s.stock[0] !== 'G3') return false
+  }
   const expected = [
     pendingFire || l.step === 'legacyConfirm' ? s.bag[0]?.id : 0,
     ['fire', 'ice', 'legacyConfirm'].includes(l.step) ? s.slots[0]?.id : 0,
@@ -271,7 +305,7 @@ export function guidance(lesson: Lesson): [string, string] {
         [
           '点击右侧铜环，花 10 金抽奖。每轮首抽必中，横、竖、斜三连都能领奖。下一次操作涨至 15 金。',
           '抽价每轮重置。点击右侧铜环抽取一枚普通火弹。抽奖和微调都会让下次价格增加 5 金。',
-          (s.guide!.version ? '' : `收到 ${grants(s)[2]} 金教学补助。`) +
+          (s.guide!.version === 2 ? '' : `收到 ${grants(s)[2]} 金教学补助。`) +
             '点击铜环，抽取一枚稀有的连锁闪电。',
         ][s.done]!,
       ]
@@ -312,7 +346,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'refresh':
       return [
         '刷新装备商店',
-        (s.guide!.version ? `收到 ${grants(s)[2]} 金教学补助。` : '') +
+        (s.guide!.version === 2 ? `收到 ${grants(s)[2]} 金教学补助。` : '') +
           '商店与塔罗共用金币。点「刷新」花 10 金换一批商品，本轮下次刷新涨至 15 金。',
       ]
     case 'inspectGear':
@@ -320,7 +354,21 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'buy':
       return ['买下磨刀石', `点击磨刀石，花 ${price(s, 'G1')} 金。${gears.G1!.desc}装备自动生效。`]
     case 'sale':
-      return ['出售装备', '自由战备时点已购装备可确认出售，通常返还实付价的 20%。本次保留磨刀石。']
+      return ['出售装备', '自由战备时点「出售」，再点同一件装备两次即可出售。通常返还实付价的 20%。本次保留磨刀石。']
+    case 'buyArrow':
+      return ['买下破晓箭', '花 20 金买下破晓箭，全体暴击率提高 12%。装备买入后立即生效。']
+    case 'inspectEye':
+      return ['看看猎人之眼', '悬停或长按查看。花 40 金换上它，暴击率加成从 12% 提高到 15%，暴击伤害再加 30%。']
+    case 'startSale': {
+      const gap = price(s, 'G3') - s.gold
+      return ['换一件更强的装备', (gap > 0 ? `买猎人之眼还差 ${gap} 金。` : '卖掉破晓箭可以多留 4 金。') + '点装备栏右侧的「出售」。']
+    }
+    case 'selectArrow':
+      return ['选中破晓箭', '点一下破晓箭，查看能收回多少金币。选中时还不会卖出。']
+    case 'sellArrow':
+      return ['再次点击出售', `再点一次破晓箭，收回 ${refund(s.owned[0]!.paid, s)} 金。通常返还实付价的 20%。`]
+    case 'buyEye':
+      return ['买下猎人之眼', '花 40 金买下猎人之眼，带着新的暴击加成迎战首领。']
     case 'nudge':
       return [
         '移动中列，凑齐三冰',

@@ -248,13 +248,14 @@ test('地面主体只展示一个目标，区分已获经验、待确认损失�
   assert.match(screen(), /--held:40%;--projected:40%/)
 })
 
-test('已购装备按阵容显示失效标识，保留可售状态与换装报价', () => {
+test('已购装备按阵容显示失效标识，保留可售状态与选中报价', () => {
   const s = fixture()
   s.owned = [{ id: 'T1', wave: 1, paid: 100 }]
   const view = new Panel()
-  assert.match(view.prep(s), /data-do="sell 0" class="gear-cell dormant".*未激活/)
+  assert.match(view.prep(s), /data-do="sell T1" class="gear-cell dormant".*未激活/)
   s.slots[1] = make(s, 1)
   s.slots[2] = make(s, 2)
-  assert.match(view.prep(s), /data-do="sell 0" class="gear-cell"/)
-  assert.match(gearArt('T1', 25), /data-quote-gold="25"/)
+  assert.match(view.prep(s), /data-do="sell T1" class="gear-cell"/)
+  view.selling = 'T1'
+  assert.match(view.prep(s), /再点出售 · 三相棱镜 .*\+20/)
 })

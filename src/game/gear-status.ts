@@ -15,27 +15,26 @@ function range(values: number[]) {
   return (min === max ? min : min + '%～' + max) + '%'
 }
 
-// Preview both sides of a swap. The sale can change HP, critical chance or
-// the balance that powers another item. Never spend, award a gem or roll RNG.
-export function projectedGear(s: Run, id: string, balance?: number, sold?: string): Run {
+// Read-only projection of a purchase after a free slot becomes available.
+function projectedGear(s: Run, id: string): Run {
   const cost = price(s, id)
   const paid = cost - cashback(s, cost)
   return {
     ...s,
-    gold: balance ?? Math.max(0, s.gold - paid),
-    owned: [...s.owned.filter(item => item.id !== sold), { id, wave: s.done, paid }],
+    gold: Math.max(0, s.gold - paid),
+    owned: [...s.owned, { id, wave: s.done, paid }],
   }
 }
 
-export function gearStatus(s: Run, id: string, balance?: number, sold?: string): GearStatus {
+export function gearStatus(s: Run, id: string): GearStatus {
   const { team, colors, pure, evolved, knot, seal, vacantThirds } = formation(s)
   const count = team.length
   const bought = own(s, id) > 0
   const when = bought ? '当前' : '购入后'
   const boss = isBossWave(s.done + 1) || (!!s.guide && s.done === 2)
   const missing = inactive('尚未上阵元素')
-  const choosing = !bought && s.owned.length >= 6 && sold === undefined
-  const preview = () => bought ? s : projectedGear(s, id, balance, sold)
+  if (!bought && s.owned.length >= 6) return conditional('装备栏已满，先出售一件装备')
+  const preview = () => bought ? s : projectedGear(s, id)
   if (id.startsWith('F')) {
     const school = Number(id.slice(1)) - 1
     const matching = team.filter((g) => g.t === school).length
@@ -96,12 +95,9 @@ export function gearStatus(s: Run, id: string, balance?: number, sold?: string):
     case 'B7': {
       if (id === 'B3' && boss) return inactive('下一波为首领战，无利息')
       if (id === 'B9' && boss) return inactive('下一波为首领战，无契约奖励')
-      if (!bought && balance === undefined) {
-        if (choosing) return conditional('选择替换装备后按新余额计算')
-        if (s.gold < price(s, id)) return conditional('余额不足，需先付清售价')
-      }
+      if (!bought && s.gold < price(s, id)) return conditional('余额不足，需先付清售价')
       const after = preview()
-      const gold = balance ?? after.gold
+      const gold = after.gold
       if (id === 'B3') {
         const interest = Math.min(40, Math.floor(gold / 5))
         return conditional(`按 ${gold} 金出战，守住可得 ${interest} 金利息`)
@@ -127,7 +123,6 @@ export function gearStatus(s: Run, id: string, balance?: number, sold?: string):
     case 'A2':
     case 'H2': {
       if (!count) return missing
-      if (choosing) return conditional('选择替换装备后按新组合计算')
       const after = preview()
       const stats = team.map(g => build(after, g))
       if (id === 'C2') return active(`${when}暴击伤害 ${range(stats.map(b => b.mult * 100))}`)
@@ -144,12 +139,10 @@ export function gearStatus(s: Run, id: string, balance?: number, sold?: string):
       return affected ? active(`${affected} 枚元素的异常效果增强`) : inactive('全体异常效果已达上限')
     }
     case 'G4':
-      if (choosing && own(s, 'H1')) return conditional('选择替换装备后按新生命上限计算')
       return conditional(`每波重新累计，生命低于 ${maxHealth(preview()) / 2} 时回复 6 点`)
     case 'H1':
       return active(`${when}生命上限 ${maxHealth(preview())} 点`)
     case 'H3': {
-      if (choosing && own(s, 'H1')) return conditional('选择替换装备后按新生命上限计算')
       const after = preview()
       return active(`减伤 20% · 生命上限 ${maxHealth(after)} 点 · 全体伤害 +${armorPercent(after)}%`)
     }

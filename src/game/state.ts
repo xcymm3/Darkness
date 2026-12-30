@@ -208,7 +208,7 @@ export type Run = {
   evolution?: { id: number; level?: number; choices: [Trait, Trait] | [Trait, Trait, Trait] }
   difficulty: number
   mode: Mode
-  guide?: { version?: 2; cursor: number; bench: [number, number, number, ...number[]] }
+  guide?: { version?: 2 | 3; cursor: number; bench: [number, number, number, ...number[]] }
   id: string
   seed: number
   rng: Record<string, number>
@@ -292,7 +292,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
     mode,
     elementVersion: 6,
     difficulty,
-    ...(mode === 'prologue' ? { guide: { version: 2 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
+    ...(mode === 'prologue' ? { guide: { version: 3 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
     seed,
     rng: {},

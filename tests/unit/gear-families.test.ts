@@ -2,12 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../../src/game/battle.ts'
 import { battleReadout } from '../../src/game/battle-hud.ts'
-import { exchangeBody } from '../../src/game/exchange.ts'
 import { gearStatus } from '../../src/game/gear-status.ts'
 import { rolledTrait, syncForm } from '../../src/game/growth.ts'
 import { facts } from '../../src/game/inspect.ts'
 import { Panel } from '../../src/game/pages.ts'
-import { buy, exchange, exchangeOffer, refill } from '../../src/game/prep.ts'
+import { buy, sell, refill } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
 import { build, empty, gears, make, seq, start } from '../../src/game/state.ts'
 import { waveIncome } from '../../src/game/station.ts'
@@ -256,23 +255,23 @@ test('异常装备与催化、天灾及六系实际效果联动，冰电从效�
   }
 })
 
-test('换装预览移除旧件后重算生命、暴击和折后余额，数值与成交一致且预览不改存档', () => {
+test('手动出售旧件后重算生命、暴击和折后余额，数值与成交一致且预览不改存档', () => {
   const s = team(['H1', 'G4', 'C1', 'G3', 'B9', 'B3'])
   s.cards = ['E4', 'E10']
   s.gold = 80
   s.stock = ['H3', 'C3', 'T1']
   const snapshot = structuredClone(s)
-  const armor = exchangeOffer(s, 0)
-  const quote = exchangeBody(armor, 0, s)
-  assert.match(quote, /data-quote-sold="H1"/)
-  assert.match(quote, /生命上限 30 点 · 全体伤害 \+0%/)
-  assert.match(quote, /嗜血獠牙 · 每波重新累计，生命低于 15/)
-  assert.match(quote, /空囊契约 · 按 40 金出战，守住可得 18 金/)
-  const mask = exchangeOffer(s, 1)
-  const detail = exchangeBody(mask, 2, s)
-  assert.match(detail, /购入后暴击率 47% · 伤害 \+32%/)
+  assert.match(facts(s, { gear: 'H3' }), /装备栏已满/)
   assert.deepEqual(s, snapshot)
-  exchange(s, mask, 2)
+  const armor = structuredClone(s)
+  sell(armor, 0)
+  assert.match(facts(armor, { gear: 'H3' }), /生命上限 30 点 · 全体伤害 \+0%/)
+  assert.match(gearStatus(armor, 'G4').detail, /生命低于 15/)
+  buy(armor, 0)
+  assert.match(gearStatus(armor, 'B9').detail, /按 40 金出战，守住可得 18 金/)
+  sell(s, 2)
+  assert.match(facts(s, { gear: 'C3' }), /购入后暴击率 47% · 伤害 \+32%/)
+  buy(s, 1)
   assert.equal(s.gold, 40)
   assert.match(gearStatus(s, 'C3').detail, /当前暴击率 47% · 伤害 \+32%/)
 })

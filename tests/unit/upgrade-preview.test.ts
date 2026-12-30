@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { gearStatus } from '../../src/game/gear-status.ts'
-import { exchangeBody } from '../../src/game/exchange.ts'
 import { facts } from '../../src/game/inspect.ts'
 import { compareEvolution } from '../../src/game/evolution.ts'
 import { evolutionPage } from '../../src/game/pages.ts'
 import { branch, rolledTrait, traitText } from '../../src/game/growth.ts'
-import { buy, evolve, exchange, exchangeOffer, merge } from '../../src/game/prep.ts'
+import { buy, evolve, sell, merge } from '../../src/game/prep.ts'
 import { build, crownStacks, gears, make, start } from '../../src/game/state.ts'
 
 test('全部 48 条进化路线预览按实际技能和两条词条计算，查看不重掷', () => {
@@ -113,7 +112,7 @@ test('商店按折扣与首购返还后的余额预估圣杯与王冠，首领�
   assert.equal(gearStatus(s, 'B1').state, 'inactive')
 })
 
-test('满栏换装显示失去与获得的效果，王冠按售款抵扣、首购返还后的实际层数显示', () => {
+test('满栏需先出售才能买入，王冠按售款抵扣、首购返还后的实际层数显示', () => {
   const s = start(313)
   s.done = 4
   s.gold = 100
@@ -121,17 +120,14 @@ test('满栏换装显示失去与获得的效果，王冠按售款抵扣、首�
   s.slots[0] = make(s, 0)
   s.stock = ['B7', 'T1', 'G6']
   s.owned = ['G1', 'G2', 'B3', 'F1', 'T2', 'B1'].map((id) => ({ id, paid: gears[id]!.price, wave: 1 }))
-  const offer = exchangeOffer(s, 0)
   const before = structuredClone(s)
-  const html = exchangeBody(offer, 0, s)
+  assert.match(facts(s, { gear: 'B7' }), /装备栏已满/)
   assert.deepEqual(s, before)
-  assert.match(html, /将失去 · 已激活/)
-  assert.match(html, /将获得 · 已激活/)
-  exchange(s, offer, 0)
+  sell(s, 0)
+  assert.match(facts(s, { gear: 'B7' }), /购入后伤害 \+8%/)
+  buy(s, 0)
   assert.equal(s.gold, 60)
-  assert.match(html, /data-quote-gold="60"/)
-  assert.match(html, /购入后伤害 \+8%/)
-  assert.match(html, /黄金圣杯 · 按 60 金出战，守住可得 12 金利息/)
+  assert.match(gearStatus(s, 'B3').detail, /按 60 金出战，守住可得 12 金利息/)
   assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+8%/)
 })
 

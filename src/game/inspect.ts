@@ -4,6 +4,7 @@ import { moved, HOLD_MS, viewport } from './viewport.ts'
 import { combatPreview } from './practice-stats.ts'
 import { type Build, elements, find, gears, skill, rarities, reelNames } from './state.ts'
 import { gearStatus, statusLine } from './gear-status.ts'
+import { slideTarget } from './sale.ts'
 import type { Gem, Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
 import { description } from './pages.ts'
@@ -141,8 +142,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
   if (id && gears[id]) {
     const item = gears[id]!,
       owned = s?.owned.find((o) => o.id === id)
-    const balance = data.quoteGold === undefined ? undefined : Number(data.quoteGold)
-    const effect = s ? statusLine(gearStatus(s, id, balance, data.quoteSold), owned ? '' : '购入后 · ') : ''
+    const effect = s ? statusLine(gearStatus(s, id), owned ? '' : '购入后 · ') : ''
     const cost = s ? price(s, id) : item.price
     const rebate = s && !owned ? cashback(s, cost) : 0
     const offer = rebate
@@ -154,7 +154,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
       ${heading(gearArt(id), item.name, school + '唯一' + (owned ? ' · 已装备' : ''))}
       <div class="read-effect">${gearEffects(item.desc)}</div>
       ${effect}
-      <div class="read-coins">${starCoin}${cash}</div>
+      <div class="read-coins${owned ? ' sale-price' : ''}">${starCoin}${cash}</div>
     </div>`
   }
   if (data.type !== undefined) {
@@ -198,12 +198,14 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
   const dialog = el.closest('dialog')
   const host = dialog ?? root
   if (tip.parentElement !== host) host.append(tip)
-  const view = viewport(),
-    { width: innerWidth, height: innerHeight } = view,
-    r = view.rect(el.getBoundingClientRect()),
-    w = tip.offsetWidth,
-    h = tip.offsetHeight
-  const gap = 10
+  const view = viewport()
+  const { width: innerWidth, height: innerHeight } = view
+  const r = view.rect(el.getBoundingClientRect())
+  const slide = root.querySelector<HTMLElement>('.sale-slide')
+  const gap = slide ? slide.offsetWidth / 2 + 10 : 10
+  // On compact screens the fallback above the source would cover the slide target.
+  tip.style.maxWidth = slide ? Math.floor(Math.max(r.left, innerWidth - r.right) - gap - 8) + 'px' : ''
+  const w = tip.offsetWidth, h = tip.offsetHeight
   const right = r.right + gap + w <= innerWidth - 6
   const left = r.left - w - gap >= 6
   const side = right ? 'right' : left ? 'left' : r.top >= innerHeight - r.bottom ? 'above' : 'below'
@@ -256,6 +258,7 @@ export function attachInspect(
   cancelDrag: () => void = () => {},
   guideInspect?: (el: HTMLElement) => boolean,
   protectFeed = () => false,
+  sellHeld?: (id: string) => void,
 ) {
   const tip = document.createElement('aside')
   tip.className = 'inspect'
@@ -276,7 +279,10 @@ export function attachInspect(
   let described: HTMLElement | null = null
   let tracking = -1
   let pinned = false
+  let slide: ReturnType<typeof slideTarget> | undefined
   function hide() {
+    slide?.remove()
+    slide = undefined
     tracking = -1
     pinned = false
     window.clearTimeout(timer)
@@ -302,6 +308,15 @@ export function attachInspect(
       trigger.setAttribute('aria-describedby', tip.id)
     }
     tip.className = touch ? 'inspect pinned' : 'inspect'
+    if (
+      touch && sellHeld && run?.phase === 'prep' && !run.guide && !run.evolution &&
+      el.closest('.gear-cell:enabled') && el.dataset.gear
+    ) {
+      const owned = run.owned.find(o => o.id === el.dataset.gear)
+      if (owned) {
+        slide = slideTarget(root, el, refund(owned.paid, run))
+      }
+    }
     tip.role = actions ? 'group' : 'tooltip'
     tip.innerHTML = html + actions
     placeTip(root, el, tip)
@@ -373,6 +388,7 @@ export function attachInspect(
         suppress = true
         cancelDrag()
         show(el, true)
+        if (slide) tracking = e.pointerId
       }, HOLD_MS)
     },
     opts,
@@ -380,6 +396,10 @@ export function attachInspect(
   root.addEventListener(
     'pointermove',
     (e) => {
+      if (slide && tracking === e.pointerId) {
+        slide.inside(e)
+        return
+      }
       if (
         tracking === e.pointerId &&
         !suppress &&
@@ -417,6 +437,18 @@ export function attachInspect(
   window.addEventListener(
     'pointerup',
     (e) => {
+      if (slide && e.pointerId === tracking) {
+        const sell = slide.inside(e)
+        const id = source?.dataset.gear
+        slide.remove()
+        slide = undefined
+        tracking = -1
+        if (sell && id) {
+          hide()
+          sellHeld?.(id)
+        }
+        return
+      }
       if (e.isPrimary && !pinned) hide()
     },
     opts,
@@ -444,6 +476,7 @@ export function attachInspect(
   // Capturing blur here also catches a previously focused button losing focus
   // on the first touch, which would clear the newly scheduled hold timer.
   window.addEventListener('blur', hide, { signal })
+  document.addEventListener('visibilitychange', hide, { signal })
   window.addEventListener('resize', hide, opts)
   window.addEventListener(
     'scroll',

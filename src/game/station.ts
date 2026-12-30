@@ -1,13 +1,12 @@
 import { rarityWeights } from './talents.ts'
 import { marquee, pull, back, downArrow, starCoin, crest, cardMark } from './eclipse-art.ts'
-import { inkGear } from './ink-gear.ts'
+import { equipmentRack, gearArt } from './exchange.ts'
 import { waveTitle } from './waves.ts'
 import { celebration } from './celebration.ts'
 import { suppressedBy, traitNames } from './choice-art.ts'
 import { traitGems } from './trait-marks.ts'
 import { costFor, traitText, progress } from './growth.ts'
 import { feedProjection } from './feeding.ts'
-import { gearStatus } from './gear-status.ts'
 import {
   elements,
   modeName,
@@ -31,55 +30,17 @@ import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
 import { btn, gem } from './icons.ts'
 
-export { traitGems }
+export { gearArt, traitGems }
 
 export type Station = {
   lesson?: Lesson | null
   options?: { protectFeed: boolean }
   bench: Bench
   locking: boolean
+  selling?: string | null
   spinIndex: number
   nudging?: number
   previousBoard?: number[]
-}
-const gearCells: Record<string, number> = {
-  F1: 0,
-  F2: 9,
-  F3: 6,
-  F4: 7,
-  F5: 3,
-  F6: 32,
-  T1: 21,
-  T2: 20,
-  T3: 14,
-  B1: 24,
-  B3: 16,
-  B7: 35,
-  G1: 8,
-  G2: 34,
-  G3: 25,
-  G4: 30,
-  G5: 23,
-  G6: 22,
-  P1: 31,
-  P2: 17,
-  C1: 2,
-  C2: 18,
-  C3: 1,
-  H1: 13,
-  H2: 11,
-  H3: 33,
-  B8: 26,
-  B9: 28,
-  A1: 15,
-  A2: 10,
-  A3: 29,
-}
-export function gearArt(id: string, quoteGold?: number, sold?: string) {
-  const n = gearCells[id]!
-  const quote = (quoteGold === undefined ? '' : ` data-quote-gold="${quoteGold}"`) +
-    (sold === undefined ? '' : ` data-quote-sold="${sold}"`)
-  return `<i data-gear="${id}"${quote} class="gear-art" style="background-position:${(n % 6) * 20}% ${Math.floor(n / 6) * 20}%" aria-hidden="true">${inkGear(id)}</i>`
 }
 export const icon = (i: number | Gem) => gem(i, 'insignia')
 const coin = starCoin
@@ -117,7 +78,7 @@ function shelf(s: Run, u: Station) {
        fee = price(s, id),
        rebate = cashback(s, fee)
      return `<div class="offer rank${o.tier}" data-gear="${id}">
- ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + coin + fee + (rebate ? '<small>返' + rebate + '</small>' : '') + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + fee + (s.owned.length === 6 ? '金币，选择替换装备' : '金币，点击购买'))}
+ ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + coin + fee + (rebate ? '<small>返' + rebate + '</small>' : '') + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + fee + (s.owned.length === 6 ? '金币，装备栏已满，请先出售' : '金币，点击购买'))}
  ${btn(lockMark(s.locks[i]!), 'hold ' + i, 'pin' + (s.locks[i] ? ' held' : ''), false, (s.locks[i] ? '解锁' : '锁定') + o.name)}
  </div>`
    })
@@ -222,6 +183,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
       ? '微调牌列…'
       : '洗牌中…'
     : s.note || reward || '横、竖、斜三连得元素'
+  const selling = u.lesson ? u.lesson.selling : u.selling ?? null
   const progress = busy ? '✦　✦　✦' : boostProgress(s)
   return `<section class="arcade tarot ${busy ? 'rolling' : ''} ${nudging ? 'nudging' : ''}" aria-label="魔女塔罗 · 月蚀牌匣">
  <div class="cabinet">
@@ -275,22 +237,8 @@ function machine(s: Run, u: Station, reveal: boolean) {
  <div class="spin-buttons">${busy ? '' : '<span class="spin-cost">' + coin + fee + '</span>'}</div>
  </div></div>
  ${crest}
- <div class="pity">${
-   s.done
-     ? seq(6)
-         .map((i) => {
-           const o = s.owned[i]
-           const inactive = o && gearStatus(s, o.id).state === 'inactive'
-           return btn(
-             o ? gearArt(o.id) : '✦',
-             o ? 'sell ' + i : 'emptyGear',
-             'gear-cell' + (inactive ? ' dormant' : ''),
-             busy || !o,
-             o ? gears[o.id]!.name + (inactive ? '，未激活' : '') : '装备位 ' + (i + 1),
-           )
-         })
-         .join('')
-     : btn(progress, 'records', 'counter')
+ <div class="pity${s.done ? ' equipped' : ''}${selling !== null ? ' selling' : ''}">${
+   s.done ? equipmentRack(s, selling, busy) : btn(progress, 'records', 'counter')
  }</div>
  ${prizes(s, u, reveal)}
  ${reveal && !busy ? celebration(s) : ''}

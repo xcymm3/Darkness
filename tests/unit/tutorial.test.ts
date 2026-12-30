@@ -75,7 +75,9 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
         'inspectGear',
         'evolve 1',
         'merge',
-        'sell 0',
+        'sell G1',
+        'sell C1',
+        'toggleSale',
         'lessonNext',
         'choose W1',
         'nudge 0',
@@ -113,11 +115,11 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     step('gem 1', 'go')
     step('go', 'move')
     assert.equal(battle().time, 12)
-    assert.equal(s.waves[0]!.clearGold, 15)
-    assert.match(guidance(l)[1], /15 金教学补助/)
+    assert.equal(s.waves[0]!.clearGold, 30)
+    assert.match(guidance(l)[1], /30 金教学补助/)
     assert.deepEqual(s.options, ['E3', 'E2', 'W2'])
     step('choose E3', 'spin')
-    assert.deepEqual(s.stock, ['F2', 'G2', 'B1'])
+    assert.deepEqual(s.stock, ['C1', 'G2', 'B1'])
     assert.equal(s.owned.length, 0)
     step('pay', 'collect')
     step('collect 2', 'nudge')
@@ -153,31 +155,41 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.match(terms(s.slots[0]!), /伤害.*8%/)
     assert.match(terms(s.slots[0]!), /攻速.*8%/)
     assert.doesNotMatch(terms(s.slots[0]!), /冰系/)
-    step('lessonNext', 'go')
+    step('lessonNext', 'buyArrow')
+    step('buy 0', 'go')
+    assert.equal(s.owned[0]?.id, 'C1')
+    assert.equal(s.owned[0]?.paid, 20)
     step('go', 'move')
     assert.equal(battle().time, 16)
-    assert.equal(s.waves[1]!.clearGold, 40)
-    assert.match(guidance(l)[1], /40 金教学补助/)
-    assert.equal(l.step, 'refresh')
+    assert.equal(s.waves[1]!.clearGold, 56)
+    assert.match(guidance(l)[1], /56 金教学补助/)
     assert.deepEqual(s.stock, ['G2', 'B1', 'T1'])
-    step('refresh', 'inspectGear')
-    assert.equal(l.selector, '[data-do="buy 0"]')
-    assert.deepEqual(s.stock, ['G1', 'G3', 'F1'])
-    const beforeInspect = s.gold
-    step('inspectGear', 'buy')
-    assert.match(guidance(l)[1], /花 20 金/)
-    assert.equal(s.gold, beforeInspect)
-    step('buy 0', 'sale')
-    assert.equal(s.owned[0]?.paid, 20)
-    step('lessonNext', 'spin')
-    assert.equal(s.owned[0]?.id, 'G1')
     step('pay', 'collect')
     assert.equal(skill(s.tray[0]!), '连锁闪电')
     assert.equal(s.tray[0]!.quality, 1)
     assert.equal(s.tray[0]!.aff[0]!.q, 0)
     assert.match(guidance(l)[1], /独立随机/)
     step('collect 4', 'equip')
-    step('gem 4', 'go')
+    step('gem 4', 'refresh')
+    step('refresh', 'inspectEye')
+    assert.equal(l.selector, '[data-do="buy 0"]')
+    assert.deepEqual(s.stock, ['G3', 'G1', 'F1'])
+    const beforeInspect = s.gold
+    step('inspectGear', 'startSale')
+    assert.match(guidance(l)[1], beforeInspect < 40 ? /还差/ : /多留/)
+    step('toggleSale', 'selectArrow')
+    assert.equal(l.selling, '')
+    step('sell C1', 'sellArrow')
+    assert.equal(l.selling, 'C1')
+    assert.equal(s.gold, beforeInspect)
+    assert.equal(s.owned[0]?.id, 'C1')
+    assert.match(guidance(l)[1], /收回 4 金/)
+    step('sell C1', 'buyEye')
+    assert.equal(s.gold, beforeInspect + 4)
+    assert.equal(s.owned.length, 0)
+    step('buy 0', 'go')
+    assert.equal(s.owned[0]?.id, 'G3')
+    assert.equal(s.gold, beforeInspect - 36)
     step('go', 'move')
     const beforeBoss = structuredClone(s)
     const phantom = battle()
@@ -192,7 +204,7 @@ test('前三波仅接受指定操作，固定抽奖与货架，逐步读档后�
     assert.equal(s.phase, 'choose')
     assert.equal(s.options.length, 3)
     assert.deepEqual(s.cards, ['E3'])
-    assert.equal(s.owned[0]?.id, 'G1')
+    assert.equal(s.owned[0]?.id, 'G3')
     assert.equal(s.waves.length, 3)
     assert.equal(s.slots[0]?.l, 2)
     assert.equal(skill(s.slots[1]!), '连锁闪电')
@@ -250,7 +262,27 @@ test('教程每一步都有唯一可用的高亮目标，三次拖放都对准�
     counts[s.done]!++
     assert.ok(l.act(l.command))
   }
-  assert.deepEqual(counts, [6, 11, 8])
+  assert.deepEqual(counts, [6, 12, 10])
+})
+
+test('第二版序章断点仍指向磨刀石，保留原补助且不会进入换装教学', () => {
+  const p = { ...empty(), active: start(26, 'v2', 'prologue') }
+  p.active.guide!.version = 2
+  while (p.active.guide) {
+    p.active = validate(structuredClone(p)).active!
+    const lesson = new Lesson(p.active)
+    if (lesson.step === 'move') {
+      const b = new Battle(p.active)
+      b.win = b.over = true
+      b.finish(p)
+    } else {
+      assert.equal(lesson.selling, null)
+      if (lesson.step === 'sale') assert.equal(lesson.selector, '[data-do="sell G1"]')
+      assert.ok(lesson.act(lesson.command))
+    }
+  }
+  assert.deepEqual(p.active.owned.map(item => item.id), ['G1'])
+  assert.deepEqual(p.active.waves.map(w => w.clearGold), [15, 40, 0])
 })
 
 test('旧序章保留已经购买的磨刀石、教学补助和待吞材料，不会重复扣款或吞噬', () => {

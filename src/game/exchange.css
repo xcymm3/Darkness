@@ -1,178 +1,89 @@
-/* Long-edge units also cover the rotated portrait webview. */
-dialog[open]:has(> .exchange) {
-  --space: clamp(5px, 1.45dvmin, 12px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space);
-  width: min(790px, 94dvmax);
-  max-width: calc(100dvmax - var(--safe-left) - var(--safe-right) - 14px);
-  max-height: calc(100dvmin - var(--safe-top) - var(--safe-bottom) - 14px);
-  padding: clamp(9px, 2.5dvmin, 24px) clamp(13px, 3dvmin, 30px);
-  font-size: clamp(13px, min(2.55dvmax, 3.7dvmin), 18px);
-  line-height: 1.32;
-  overscroll-behavior: contain;
+/* Keep six sockets on the metal strip. The tag sits beside the case. */
+.station .tarot .pity.equipped {
+  margin-inline: 19% 1%;
+  gap: 1.5%;
+  justify-content: flex-start;
 }
-dialog:has(> .exchange) > h2,
-dialog:has(> .exchange) > .cancel {
-  grid-area: 1 / 1;
-  margin: 0;
-  align-self: center;
+.station .tarot .pity.equipped .gear-cell {
+  width: 12.4%;
+  flex: none;
+  touch-action: none;
 }
-dialog:has(> .exchange) > h2 {
-  font-size: 1.34em;
+.station .tarot .pity .sale-toggle {
+  height: 100%;
+  width: 16.5%;
+  padding: 0 0 0 4%;
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+  font: 700 max(11px, .92em)/1 var(--display);
+  color: var(--bone);
+  background: radial-gradient(circle at 19% 49%, var(--ink) 0 4%, var(--bone) 5% 7%, transparent 8%),
+    linear-gradient(165deg, #aa3039, #731927 80%);
+  clip-path: polygon(0 50%, 22% 7%, 97% 3%, 100% 92%, 22% 97%);
 }
-dialog:has(> .exchange) > .cancel {
-  min-width: 5em;
-  justify-self: end;
+.station .tarot .pity .sale-toggle:enabled:is(:hover, :focus-visible) { filter: brightness(1.38) }
+.station .tarot .pity.selling .sale-toggle { background-color: var(--ink); background-image: none; clip-path: none; border: 1px solid var(--bone); padding: 0 }
+.station .tarot .pity.selling .gear-cell:enabled {
+  background: #301324;
+  border-color: #f05d64;
 }
-.exchange,
-.exchange-options,
-.exchange-pair,
-.exchange-gear {
-  display: grid;
-  gap: var(--space);
+.station .tarot .pity.selling .gear-cell.sale-selected:enabled {
+  background: #701927;
+  border-color: var(--bone);
+  box-shadow: 0 0 0 .13em #ff3949, 0 0 .85em #e01032;
 }
-.exchange-options {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.pity.selling .gear-cell.sale-selected::before {
+  content: '';
+  position: absolute;
+  top: -23%;
+  left: 32%;
+  width: 36%;
+  height: 24%;
+  background: var(--bone);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
-.exchange-pair {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.exchange-gear {
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  padding: 0.65em;
-  background: linear-gradient(107deg, #183636, #091719);
-  border: 1px solid var(--steel);
-  border-radius: 4px;
-  text-align: left;
-}
-.exchange-pair .exchange-gear:first-child {
-  background: linear-gradient(107deg, #391719, #180f13);
-  border-color: #8c4844;
-}
-.exchange-gear .gear-art {
-  width: 2.65em;
-}
-.exchange-gear strong {
-  font-size: 1.08em;
-}
-.exchange-gear strong span {
-  color: #96e2ca;
-  margin-right: 0.6em;
-  font-size: 0.85em;
-}
-.exchange-pair .exchange-gear:first-child strong span {
-  color: #ff9483;
-}
-.exchange-gear p {
-  grid-column: 1 / -1;
-  align-self: start;
-  margin: 0;
-  font-size: max(12px, 0.93em);
-}
-.exchange b {
-  display: block;
-  font-size: max(12px, 0.92em);
-  color: #f4ce88;
-}
-.exchange-gear .gear-status {
-  font-size: max(12px, 0.9em);
-  line-height: 1.35;
-  padding-block-start: 0.28em;
-  border-block-start: 1px solid #81998352;
-}
-.gear-status.inactive {
-  color: #c9c3be;
-}
-.gear-status b {
-  display: inline;
-  font-size: inherit;
-  color: #fdcf77;
-}
-.gear-status.active b {
-  color: #95ead7;
-}
-.gear-status.inactive b {
-  color: #efafa3;
-}
-.exchange-hint,
-.exchange-actions {
+.sale-hint {
+  position: absolute;
+  left: -14%;
+  bottom: 126%;
+  width: 100%;
+  height: 70%;
+  z-index: 2;
   display: flex;
+  gap: .65em;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space);
+  justify-content: center;
+  background: linear-gradient(90deg, transparent, #0b0a13 10% 90%, transparent);
+  font: 600 max(11px, .94em)/1 var(--display);
+  color: #ffe3cd;
+  white-space: nowrap;
 }
-.exchange-option {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+.tarot:has(.sale-hint) .readout { visibility: hidden }
+.sale-hint b, .inspect .read-gear .read-coins.sale-price {
+  display: flex;
+  gap: .3em;
   align-items: center;
-  gap: var(--space);
-  padding: 0.6em;
-  text-align: left;
-  letter-spacing: 0;
-  line-height: 1.45;
+  color: #ffd68a;
 }
-.exchange-effect {
-  display: none;
+.sale-hint .insignia, .sale-slide .insignia { width: 1.15em; height: 1.15em }
+.station .tarot .pity.rack-full { animation: rack-shake .38s ease-out }
+.station .tarot .pity.rack-full .gear-cell, .station .tarot .pity.rack-full .sale-toggle {
+  animation: rack-flash .7s ease-out;
 }
-.exchange-option small {
-  color: #ffa28e;
+@keyframes rack-shake {
+  15%, 45% { translate: -1.5% }
+  30%, 60% { translate: 1.5% }
+  80% { translate: -.6% }
 }
-.exchange dl {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  background: #03090c;
-  padding: 0.48em 0;
-  margin: 0;
+@keyframes rack-flash {
+  0%, 47% { background: #9a1024; border-color: #ff6b72; box-shadow: 0 0 .7em #e22035 }
 }
-.exchange dl div + div {
-  border-left: 1px solid #284241;
+@media (max-height:530px), (max-width:530px) {
+  .station .tarot .pity.equipped { margin-inline: 16% 0 }
+  .sale-hint { bottom: 111%; height: 79% }
 }
-.exchange dt {
-  color: #bad1c8;
-  font-size: max(12px, 0.9em);
-}
-.exchange dd {
-  margin: 0;
-  font-weight: 800;
-}
-.exchange dl div:last-child dd,
-.exchange-actions small span {
-  display: block;
-  color: #f4ce88;
-}
-.exchange-actions button {
-  min-width: 7.5em;
-}
-@media (max-height: 370px), (max-width: 370px) {
-  dialog:has(> .exchange) > .cancel,
-  .exchange-actions button {
-    min-height: 38px;
-  }
-  .exchange-option,
-  .exchange-gear {
-    padding: 0.4em;
-  }
-}
-@media (max-width: 620px) and (max-height: 620px) {
-  .exchange-option {
-    grid-template-columns: auto 1fr;
-    row-gap: 0;
-  }
-  .exchange-option small {
-    grid-column: 2;
-  }
-}
-@media (min-width: 630px) and (min-height: 630px) {
-  .exchange-option {
-    align-content: start;
-  }
-  .exchange-effect {
-    display: block;
-    grid-column: 1 / -1;
-    color: #bad1c8;
-    font-size: 0.85em;
-    line-height: 1.35;
-  }
+.still .station .tarot .pity.rack-full { animation: none }
+@media (prefers-reduced-motion: reduce) {
+  .station .tarot .pity.rack-full { animation: none }
 }

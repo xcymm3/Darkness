@@ -132,6 +132,7 @@ export class Panel {
   lesson: Lesson | null = null
   page = 'home'
   locking = false
+  selling: string | null = null
   bench: Bench = [0, 0, 0]
   nudging = -1
   previousBoard: number[] = []
@@ -256,7 +257,7 @@ export class Panel {
         })
         .join(
           '',
-        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.map(({ id, paid, wave }, i) => `<p data-gear="${id}">${btn(paid ? '出售 ' + refund(paid, s) + '金' : '移除', 'sell ' + i)} ${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
+        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.length ? btn("管理装备", "manageGear") : ""}${s.owned.map(({ id, paid, wave }) => `<p data-gear="${id}">${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} 金 · 售出返 ${refund(paid, s)} 金 · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
     )
   }
   results(r: Report, archived = false) {

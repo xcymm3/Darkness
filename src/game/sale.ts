@@ -1,37 +1,48 @@
 import { starCoin } from './coins.ts'
-import { btn } from './icons.ts'
-import { inkGear } from './ink-gear.ts'
-import { check, refund } from './prep.ts'
-import { gears, type Run } from './state.ts'
+import { viewport } from './viewport.ts'
 
-const orbit = `<svg class="sale-orbit" viewBox="0 0 150 138" aria-hidden="true">
-  <path fill="#213239" d="M126 46Q113 15 76 12L85 8Q38 13 25 40L29 39Q4 83 46 117L39 108Q72 134 101 118L97 123Q134 107 134 71L124 94Q139 64 126 46Z"/>
-  <path fill="#0b0a13" d="M121 65Q119 17 74 18Q25 23 24 66Q29 114 72 117Q120 116 121 65Z"/>
-  <path fill="none" stroke="#789996" stroke-width="1.4" d="M12 75Q11 24 65 9M38 115Q7 94 18 50M79 9Q140 19 134 79M136 63Q136 119 79 129M86 119Q49 127 24 90"/>
-  <path fill="#f7e9d4" d="M54 6Q63 15 79 12Q57 25 54 6M136 44L139 55L149 58L139 60L136 72L133 60L123 58L133 55ZM31 91L33 98L40 100L33 102L31 109L29 102L22 100L29 98Z"/>
-  <path fill="#f33843" d="M14 39L17 51L29 54L17 57L14 68L11 57L0 54L11 51ZM110 100L114 114L127 118L114 121L110 135L107 121L94 118L107 114Z"/>
-</svg>`
+// Capture the origin before committing. A failed write must never play the reward.
+export function saleFlight(app: HTMLElement, id: string, credit: number) {
+  const at = (selector: string) => {
+    const el = app.querySelector(selector)
+    if (!el) return
+    const r = viewport().rect(el.getBoundingClientRect())
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  }
+  const from = at(`.gear-cell [data-gear="${id}"]`)
+  return () => {
+    const to = at('.purse .insignia')
+    if (!from || !to) return
+    const burst = document.createElement('div')
+    burst.className = 'sale-burst'
+    burst.ariaHidden = 'true'
+    burst.style.cssText = `left:${from.x}px;top:${from.y}px;--dx:${to.x - from.x}px;--dy:${to.y - from.y}px`
+    burst.innerHTML = `<b>+${credit}</b>` +
+      Array.from({ length: 8 }, (_, i) => `<i style="--angle:${i * 45 + 12}deg"></i>`).join('') +
+      (credit ? [0, 1, 2].map(i => `<span style="--trail:${i}">${starCoin}</span>`).join('') : '')
+    app.append(burst)
+    window.setTimeout(() => burst.remove(), 1000)
+  }
+}
 
-// Render a quote only. The existing confirmation command performs the sale.
-export function saleBody(s: Run, slot: number) {
-  const item = s.owned[slot]
-  check(item)
-  const { id, paid } = item
-  const { name, desc } = gears[id]!
-  const credit = refund(paid, s)
-  return `<section class="sale">
-    <div class="sale-item">
-      <div class="sale-seal">${orbit}${inkGear(id)}</div>
-      <div>
-        <div class="sale-name"><strong>${name}</strong><span>实付 ${paid} 金</span></div>
-        <p>${desc}</p>
-      </div>
-    </div>
-    <dl class="sale-gold">
-      <div><dt>当前金币</dt><dd>${starCoin}${s.gold}</dd></div>
-      <div><dt>出售返还</dt><dd>+${credit}</dd></div>
-      <div><dt>售后余额</dt><dd>${starCoin}${s.gold + credit}</dd></div>
-    </dl>
-  </section>
-  ${btn('确认出售', 'sold ' + slot, 'sale-confirm', false, '确认出售' + name + '，返还 ' + credit + ' 金')}`
+// The target lives above the held item in landscape space, even on a rotated phone.
+export function slideTarget(root: HTMLElement, source: HTMLElement, credit: number) {
+  const r = viewport().rect(source.getBoundingClientRect())
+  const target = document.createElement('div')
+  target.className = 'sale-slide'
+  target.style.left = r.left + r.width / 2 + 'px'
+  target.style.top = r.top - 16 + 'px'
+  target.innerHTML = `<b>上滑出售</b>${starCoin}+${credit}`
+  root.append(target)
+  return {
+    remove: () => target.remove(),
+    inside(e: PointerEvent) {
+      const box = target.getBoundingClientRect()
+      const inside = source.isConnected && e.clientX >= box.left && e.clientX <= box.right &&
+        e.clientY >= box.top && e.clientY <= box.bottom
+      target.classList.toggle('armed', inside)
+      target.firstElementChild!.textContent = inside ? '松手出售' : '上滑出售'
+      return inside
+    },
+  }
 }
