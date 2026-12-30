@@ -4,14 +4,14 @@ import { Battle } from '../../src/game/battle.ts'
 import { boosts, make, start } from '../../src/game/state.ts'
 import { choose, evolve, merge } from '../../src/game/prep.ts'
 import { branch, rolledTrait, traitText } from '../../src/game/growth.ts'
-import { evolutionPage, Panel } from '../../src/game/pages.ts'
+import { cards, evolutionPage, Panel } from '../../src/game/pages.ts'
 import { tarotInk } from '../../src/game/ink-tarot.ts'
 import { compareEvolution } from '../../src/game/evolution.ts'
 import { cardMark } from '../../src/game/eclipse-art.ts'
 import { gem } from '../../src/game/icons.ts'
 import { routeInk } from '../../src/game/ink-routes.ts'
 
-test('20 种强化按实际候选顺序绘制，浅底金卡保留流派、完整效果和选择指令', () => {
+test('20 种强化在候选和已选列表只标品质，保留图案和完整效果', () => {
   const ui = new Panel()
   const s = start(36, 'folios', 'campaign', 0)
   s.waves.push(new Battle(s).report)
@@ -28,13 +28,18 @@ test('20 种强化按实际候选顺序绘制，浅底金卡保留流派、完�
     assert.equal(html.match(/class="tarot-ink"/g)?.length, 3)
     const card = html.slice(html.indexOf('<article'), html.indexOf('</article>'))
     assert.ok(card.includes(tarotInk(id)))
-    assert.ok(card.includes(entry.name) && card.includes(entry.family) && card.includes(entry.desc))
-    assert.ok(card.includes('class="omen-frame"') && card.includes('class="suit"'))
+    assert.ok(card.includes(entry.name) && card.includes(entry.desc))
+    assert.ok(card.includes('class="omen-frame"'))
+    assert.ok(card.includes(`<small class="boost-tag">${entry.gold ? '金色' : '白色'}</small>`))
+    assert.doesNotMatch(card, /中奖流|经济流|class="suit"|\b(?:fate|wealth)\b/)
     assert.equal(card.includes('class="flare"'), entry.gold)
     assert.ok(card.split('<p class=')[1]!.split('</p>')[0]!.replace(/<[^>]*>/g, '').endsWith(entry.desc))
     assert.deepEqual(s, old)
     choose(old, id)
     assert.deepEqual(old.cards, [id])
+    const owned = cards(old)
+    assert.ok(owned.includes(entry.name + (entry.gold ? ' · 金' : ' · 白')) && owned.includes(entry.desc))
+    assert.doesNotMatch(owned, /中奖流|经济流/)
   }
 })
 

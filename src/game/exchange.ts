@@ -11,7 +11,7 @@ function equipment(id: string, action: string, amount: string, s?: Run, balance?
     : ''
   return `<div class="exchange-gear">
     ${gearArt(id, balance, sold)}
-    <div><strong><span>${action} · ${item.family}</span>${item.name}</strong><b>${amount}</b></div>
+    <div><strong><span>${action}</span>${item.name}</strong><b>${amount}</b></div>
     <p>${item.desc}</p>
     ${status}
   </div>`

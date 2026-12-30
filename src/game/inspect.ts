@@ -148,10 +148,10 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     const offer = rebate
       ? `首购需 ${cost} 金 · 立即返 ${rebate} 金 · 实付 ${cost - rebate} 金`
       : '售价 ' + cost + ' 金'
-    const family = item.family + (id.startsWith('F') ? ' · ' + elements[Number(id[1]) - 1] + '系' : '')
+    const school = id.startsWith('F') ? elements[Number(id.slice(1)) - 1] + '系 · ' : ''
     const cash = owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : offer
     return `<div class="read-card read-gear">
-      ${heading(gearArt(id), item.name, family + ' · 唯一' + (owned ? ' · 已装备' : ''))}
+      ${heading(gearArt(id), item.name, school + '唯一' + (owned ? ' · 已装备' : ''))}
       <div class="read-effect">${gearEffects(item.desc)}</div>
       ${effect}
       <div class="read-coins">${starCoin}${cash}</div>

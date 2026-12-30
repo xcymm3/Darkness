@@ -26,7 +26,7 @@ function team(ids: string[], schools = [0], rank = 0) {
   return s
 }
 
-test('六类装备各有独立流派标识，31 件均能自然刷到，购买后按原实付价续玩', () => {
+test('31 件装备保留内部分组，商店和购入前后的详情只展示效果与交易信息', () => {
   const families: Record<string, number> = {}
   const pool = new Set<string>()
   for (const { family } of Object.values(gears)) families[family] = (families[family] ?? 0) + 1
@@ -42,11 +42,18 @@ test('六类装备各有独立流派标识，31 件均能自然刷到，购买�
       if (pool.has(id)) continue
       pool.add(id)
       const item = gears[id]!
-      assert.ok(new Panel().prep(s).includes('<small>' + item.family + '</small>' + item.name))
-      assert.ok(facts(s, { gear: id }).includes(item.family))
+      const shelf = new Panel().prep(s)
+      const preview = facts(s, { gear: id })
+      assert.ok(shelf.includes('<strong>' + item.name + '</strong>'))
+      assert.ok(shelf.includes(`aria-label="${item.name}，${item.price}金币`))
+      assert.ok(preview.includes(gearStatus(s, id).detail) && preview.includes('唯一'))
+      assert.ok(!shelf.includes(item.family) && !preview.includes(item.family))
       const copy = structuredClone(s)
       buy(copy, slot)
       const saved = validate({ ...empty(), active: structuredClone(copy) }).active!
+      const equipped = facts(saved, { gear: id })
+      assert.ok(!equipped.includes(item.family) && equipped.includes(gearStatus(saved, id).detail))
+      assert.match(equipped, /已装备[\s\S]*售出返/)
       assert.deepEqual(saved.owned, [{ id, wave: s.done, paid: item.price }])
       assert.equal(saved.gold, 150 - item.price)
       assert.equal(saved.stock[slot], null)

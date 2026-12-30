@@ -1,5 +1,5 @@
 import { talentStats } from './talents.ts'
-import { disables, constellation, traitFamilies, traitNames, omenFrame, suitRibbon, gild } from './choice-art.ts'
+import { disables, constellation, traitFamilies, traitNames, omenFrame, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
 import { aspect, branch, learnedLevel, modeText, patternText, traitText } from './growth.ts'
@@ -123,21 +123,10 @@ export function evolutionPage(s: Run) {
 }
 export const cards = (s: Run) =>
   s.cards
-    .map(
-      (id) =>
-        '<p class="owned-boost ' +
-        (boosts[id]!.gold ? 'gilded' : '') +
-        '">' +
-        boostArt(id) +
-        '<b>' +
-        boosts[id]!.name +
-        ' · ' +
-        boosts[id]!.family +
-        (boosts[id]!.gold ? ' · 金' : ' · 白') +
-        '</b>　' +
-        boosts[id]!.desc +
-        '</p>',
-    )
+    .map((id) => {
+      const { name, gold, desc } = boosts[id]!
+      return `<p class="owned-boost${gold ? ' gilded' : ''}">${boostArt(id)}<b>${name} · ${gold ? '金' : '白'}</b>　${desc}</p>`
+    })
     .join('')
 export class Panel {
   lesson: Lesson | null = null
@@ -241,11 +230,10 @@ export class Panel {
       <div class="one-of-three">${rule}三选一${rule}</div>
       <div class="cards">${s.options.map((id) => {
         const card = boosts[id]!
-        const fate = id.startsWith('W')
-        return `<article class="${card.gold ? 'gilded' : 'ivory'} ${fate ? 'fate' : 'wealth'}">
-          ${card.gold ? flare : ''}${omenFrame}${suitRibbon(fate)}
+        return `<article class="${card.gold ? 'gilded' : 'ivory'}">
+          ${card.gold ? flare : ''}${omenFrame}
           <div class="stamp-art">${tarotInk(id)}</div>
-          <small class="boost-tag">${card.gold ? '金色' : '白色'} · ${card.family}</small>
+          <small class="boost-tag">${card.gold ? '金色' : '白色'}</small>
           <h2>${card.name}</h2>${rule}
           <p class="${card.desc.length > 26 ? 'long' : ''}">${gild(card.desc)}</p>
           ${btn('选择', 'choose ' + id, 'swipe', false, '选择' + card.name + '，' + card.desc)}

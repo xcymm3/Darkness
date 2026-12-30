@@ -80,7 +80,7 @@
 .station .shelf .offer .product {
   display: grid;
   grid-template-columns: 49% minmax(0, 1fr);
-  grid-template-rows: 54% minmax(0, 1fr);
+  grid-template-rows: 48% minmax(0, 1fr);
   gap: 4% 2%;
   padding: 0;
   justify-items: center;
@@ -101,13 +101,6 @@
   align-self: end;
   line-height: 1.12;
   white-space: nowrap;
-}
-.station .shelf .product strong small {
-  display: block;
-  color: #9ed3c9;
-  font-size: max(9px, .74em);
-  margin-bottom: .16em;
-  font-weight: 600;
 }
 .station .shelf .product .fee {
   align-self: start;

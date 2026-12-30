@@ -18,18 +18,6 @@ export const constellation = `<svg class="constellation" viewBox="-100 -100 200 
   <path d="M-64-64 0-46 64-64 46 0 64 64 0 46-64 64-46 0Z" stroke="currentColor" stroke-width="1.6" fill="none" opacity=".45"/>
 </svg>`
 
-const suit = {
-  fate: '<path d="M0-18 4-5 13-10 8-1 18 4 5 5 0 17-4 5-16 6-8-2-13-11-4-5Z"/>',
-  wealth: '<circle r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M0-10 6 0 0 10-6 0Z"/>',
-}
-
-export function suitRibbon(fate: boolean) {
-  return `<svg class="suit" aria-hidden="true" viewBox="-23 -24 46 62">
-    <path d="M-22-23H22L21 36 0 24-21 36Z" fill="var(--thread)" stroke="var(--paper)" stroke-width="2"/>
-    <g fill="#fff1ce">${suit[fate ? 'fate' : 'wealth']}</g>
-  </svg>`
-}
-
 // Match the saved kind IDs. Families describe play styles, not rarity.
 const traitLabels = [
   ['强攻', '攻击'], ['迅捷', '攻速'], ['精准', '暴击'], ['致命', '暴击'],

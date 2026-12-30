@@ -36,10 +36,12 @@ test('满栏购买先挑选再确认，两层预览均不出售、不购买、�
   assert.equal(choices.match(/data-do="exchangePick /g)?.length, 6)
   assert.doesNotMatch(choices, /exchangeConfirm|data-do="(buy|sell|sold) /)
   assert.ok(choices.includes(gears.B7!.desc))
+  assert.ok(!choices.includes(gears.B7!.family))
   for (const [slot, { id }] of s.owned.entries()) {
     assert.ok(choices.includes('data-gear="' + id + '"'))
     assert.ok(choices.includes(gears[id]!.name))
     const detail = exchangeBody(offer, slot)
+    assert.ok(!detail.includes(gears[id]!.family) && !detail.includes(gears.B7!.family))
     assert.ok(detail.includes(gears[id]!.desc))
     assert.ok(detail.includes(gears.B7!.desc))
     assert.match(detail, /data-do="exchangeBack"/)
