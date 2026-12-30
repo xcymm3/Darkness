@@ -20,8 +20,8 @@ test('商店四档价格覆盖全部装备，每轮刷新一次且不计净消�
   const tiers = [
     ['G1','G2','C1','H1','B8','A1','B9'],
     ['B1','G3','G4','A2'],
-    ['T2','B3','G5','C2','H2','P1','P2'],
-    ['F1','F2','F3','F4','F5','F6','T1','T3','B7','G6','C3','H3'],
+    ['T2','B3','G5','C2','H2','P1'],
+    ['F1','F2','F3','F4','F5','F6','T1','T3','B7','G6','C3','H3','P2'],
   ]
   assert.equal(Object.keys(gears).length, tiers.flat().length)
   for (const [tier, ids] of tiers.entries())
@@ -37,6 +37,20 @@ test('商店四档价格覆盖全部装备，每轮刷新一次且不计净消�
   assert.equal(refreshesLeft(s), 0)
   assert.throws(()=>refill(s))
   assert.deepEqual([s.gold, s.netSpent], [25, 0])
+})
+
+test('归一圣印保留旧存档的80金实付记录，商店新购需200金', () => {
+  const s = setup(['P2'])
+  s.owned[0]!.paid = 80
+  const saved = validate({ ...empty(), active: s }).active!
+  assert.equal(saved.owned[0]!.paid, 80)
+  sell(saved, 0)
+  saved.stock[0] = 'P2'
+  saved.gold = 199
+  assert.throws(() => buy(saved, 0), /金币不足/)
+  saved.gold = 200
+  buy(saved, 0)
+  assert.deepEqual([saved.gold, saved.owned[0]!.paid], [0, 200])
 })
 
 test('噬咒铃下架，旧局只退一次实付价，保留其他购买和锁定记录', () => {

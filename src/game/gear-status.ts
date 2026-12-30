@@ -69,7 +69,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
         ? active('已上阵 3 系 · 全体伤害 +40%，攻速 +20%')
         : inactive(`已上阵 ${colors} 系，需恰好 3 系`)
     case 'T2':
-      return s.slots[0] ? active(`主系${elements[s.slots[0].t]} · 伤害 +60%，攻速 −60%`)
+      return s.slots[0] ? active(`主系${elements[s.slots[0].t]} · 伤害 +60%，攻速 −25%`)
         : inactive('第一出战位为空，须指定主系')
     case 'T3':
       return count
@@ -121,8 +121,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
       const stats = team.map(g => build(after, g))
       if (id === 'C2') return active(`${when}暴击伤害 ${range(stats.map(b => b.mult * 100))}`)
       if (id === 'H2') return active(`${when}命中回复 ${maxHealth(after) / 100} 点 · 全队共享冷却`)
-      if (id === 'C3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 超载率 ${range(stats.map(b => b.crit * 25))}（每次直击）`)
-      if (id === 'G3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 暴伤 ${range(stats.map(b => b.mult * 100))}`)
+      if (id === 'C3' || id === 'G3') return active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))} · 暴伤 ${range(stats.map(b => b.mult * 100))}`)
       const without = { ...after, owned: after.owned.filter(item => item.id !== id) }
       const before = team.map(g => build(without, g))
       if (id === 'C1') return before.every(b => b.crit === 1) ? inactive('全体暴击率已满')

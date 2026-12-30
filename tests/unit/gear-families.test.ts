@@ -108,7 +108,7 @@ test('孤星之冠只计算解锁后的空位，每个增加55%伤害且不影�
   }
 })
 
-test('面具不改变暴击率，只有直接暴击能超载，独立显示金色四倍伤害', () => {
+test('赤瞳面具翻倍最终暴伤，保留必暴词条的代价和红色暴击数字', () => {
   const s=team(['G3','C1','C2','C3'])
   const g=s.slots[0]!
   close(build(s,g).crit,.39)
@@ -117,32 +117,44 @@ test('面具不改变暴击率，只有直接暴击能超载，独立显示金�
   const b=new Battle(s)
   const stats=b.builds[0]!
   close(stats.crit,1)
-  close(stats.mult,2.6)
+  close(stats.mult,5.2)
   assert.equal(gearStatus(s,'C1').state,'inactive')
-  assert.match(gearStatus(s,'C3').detail,/暴击率 100% · 超载率 25%/)
+  assert.match(gearStatus(s,'C3').detail,/暴击率 100% · 暴伤 520%/)
   const e=b.spawn(0,{x:b.player.x+100,y:b.player.y})
   e.hp=e.max=1e8
   const cast={b:stats,slot:0,n:100,round:1}
-  let count=0
-  for(let i=0;i<10000;i++){
+  for(let i=0;i<10;i++){
     const before=e.hp
     b.damage(e,100,cast,{roll:9999})
-    const loss=before-e.hp
-    if(loss===400)count++
-    else close(loss,260)
-    if(i>100)b.visuals.length=101
+    close(before-e.hp,520)
   }
-  assert.ok(count>2350 && count<2650)
   const labels=groupHits(b.visuals)
-  assert.equal(labels.length,2)
-  assert.ok(labels[0]!.overload && !labels[1]!.overload)
-  b.visuals=[b.visuals.find(v=>v.popup?.overload)!,b.visuals.find(v=>v.popup && !v.popup.overload)!]
+  assert.equal(labels.length,1)
+  close(labels[0]!.total,5200)
   const text:string[]=[]
   damageText({save(){},restore(){}} as Parameters<typeof damageText>[0],b,6,[],(_x,_y,n,color)=>text.push(n+color),true)
-  assert.deepEqual(text,['400!!#ffcf68','260!#ff354a'])
+  assert.deepEqual(text,['5200!#ff354a'])
   const before=e.hp
   b.damage(e,100,cast)
   close(before-e.hp,100)
+})
+
+test('赤瞳面具从基础170%翻倍到340%，叠加满层王冠后也翻倍且普通命中不变', () => {
+  const plain = team(['C3'])
+  close(build(plain, plain.slots[0]!).mult, 3.4)
+  const s = team(['B7','C2','G3','C3'])
+  s.gold = 750
+  const b = new Battle(s)
+  const stats = b.builds[0]!
+  close(stats.mult, 15.6)
+  close(stats.crit, 0.27)
+  const e = b.spawn(0, b.player)
+  e.hp = e.max = 10000
+  const cast = { b: stats, slot: 0, n: 100, round: 1 }
+  b.damage(e, 100, cast, { roll: 0 })
+  close(e.max - e.hp, 1560)
+  b.damage(e, 100, cast, { roll: 9999 })
+  close(e.max - e.hp, 1660)
 })
 
 test('坦克装与天赋共用生命上限，减伤和禁术乘算，满血、半血与每秒回复均按新上限结算', () => {
@@ -287,10 +299,10 @@ test('手动出售旧件后重算生命、暴击和购入后余额，数值与�
   buy(armor, 0)
   assert.match(gearStatus(armor, 'B9').detail, /按 0 金出战，守住可得 18 金/)
   sell(s, 2)
-  assert.match(facts(s, { gear: 'C3' }), /购入后暴击率 27% · 超载率 6.75%/)
+  assert.match(facts(s, { gear: 'C3' }), /购入后暴击率 27% · 暴伤 400%/)
   buy(s, 1)
   assert.equal(s.gold, 0)
-  assert.match(gearStatus(s, 'C3').detail, /当前暴击率 27% · 超载率 6.75%/)
+  assert.match(gearStatus(s, 'C3').detail, /当前暴击率 27% · 暴伤 400%/)
 })
 
 test('嗜血獠牙低于一半生命持续增伤提速，恰好半血、回复和再次失血实时切换',()=>{

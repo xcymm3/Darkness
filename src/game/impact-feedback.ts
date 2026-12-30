@@ -4,7 +4,7 @@ import { arc, burst, fill, glint, tau, type Brush } from './ink.ts'
 const tones = ['#ff8759', '#b4efff', '#eaafff', '#d4f853', '#83f7d9', '#bb91ff']
 const gold = '#ffcf68'
 const ivory = '#fff1d4'
-type Label = Point & { time: number; total: number; crit: boolean; overload?: boolean; boss: boolean; id: number }
+type Label = Point & { time: number; total: number; crit: boolean; boss: boolean; id: number }
 // Do not change individual hit records or aggregate stats, which also drive
 // replay tests. A sliding group follows the last impact, not the moving actor.
 export function groupHits(visuals: readonly Fx[]) {
@@ -13,7 +13,7 @@ export function groupHits(visuals: readonly Fx[]) {
   for (const v of visuals) {
     const d = v.popup
     if (!d) continue
-    const key = d.id * 3 + (d.overload ? 2 : Number(d.crit))
+    const key = d.id * 2 + Number(d.crit)
     const bucket = buckets.get(key)
     if (bucket && v.start - bucket.time <= 0.16) {
       bucket.total += d.damage
@@ -21,13 +21,13 @@ export function groupHits(visuals: readonly Fx[]) {
       bucket.x = v.x
       bucket.y = v.y
     } else {
-      const label = { x: v.x, y: v.y, time: v.start, crit: d.crit, ...(d.overload && { overload: true }), boss: d.boss, id: d.id, total: d.damage }
+      const label = { x: v.x, y: v.y, time: v.start, crit: d.crit, boss: d.boss, id: d.id, total: d.damage }
       out.push(label)
       buckets.set(key, label)
     }
   }
   return out.sort(
-    (a, b) => Number(!!b.overload) - Number(!!a.overload) || Number(b.boss) - Number(a.boss) || Number(b.crit) - Number(a.crit) || b.time - a.time,
+    (a, b) => Number(b.boss) - Number(a.boss) || Number(b.crit) - Number(a.crit) || b.time - a.time,
   )
 }
 
@@ -68,7 +68,7 @@ export function damageText(g: Brush, b: Battle, limit: number, shots: Point[], p
       )
         continue
       g.globalAlpha = Math.min(1, Math.max(0, (0.44 - age) * 7))
-      print(x, y, d.overload ? s + '!!' : d.crit ? s + '!' : s, d.overload ? gold : d.crit ? '#ff354a' : ivory, size + (d.overload ? 2 : 0))
+      print(x, y, d.crit ? s + '!' : s, d.crit ? '#ff354a' : ivory, size)
       labels.push({ x, y })
       break
     }

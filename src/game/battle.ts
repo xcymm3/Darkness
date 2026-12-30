@@ -158,7 +158,7 @@ export type Fx = Point &
     end: number
     to?: Point
     text?: string
-    popup?: { id: number; damage: number; crit: boolean; overload?: boolean; boss: boolean }
+    popup?: { id: number; damage: number; crit: boolean; boss: boolean }
     gilded?: boolean
     echoWolf?: boolean
     tier?: Tier
@@ -737,8 +737,7 @@ export class Battle {
     const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.2
     const b = c.b
     const crit = roll !== undefined && (roll < Math.round(b.crit * 10000) || (e.hp === e.max && legacyLit(this.run,0,4)))
-    const overload = crit && !!this.item('C3') && rand(this.run,'overload',4) === 0
-    if (crit) amount *= overload ? 4 : b.mult
+    if (crit) amount *= b.mult
     const conditional =
       (1 + b.wounded * (1 - this.hp / this.maxHP)) *
       (this.hp === this.maxHP ? 1 + b.full : 1) *
@@ -763,7 +762,7 @@ export class Battle {
     const numberAt = secondary ? { x: e.x + 20, y: e.y + 10 } : e
     this.fx(numberAt, t, 'number', 0, 0.44, {
       text: String(Math.max(1, Math.round(n))),
-      popup: { id: e.id, damage: n, crit, ...(overload && {overload}), boss: e.k === 8 },
+      popup: { id: e.id, damage: n, crit, boss: e.k === 8 },
       ...(t === 2 && c.b.g.route === 3 ? { volt: voltForm(c.b.g) } : {}),
     })
     if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {

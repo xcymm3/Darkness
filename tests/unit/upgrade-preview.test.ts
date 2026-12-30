@@ -84,7 +84,7 @@ test('30 件装备均提供条件提示，缺系、空主位与满编时不显�
   assert.equal(gearStatus(s, 'T2').state, 'inactive')
   assert.match(gearStatus(s, 'G6').detail, /伤害 \+55%/)
   s.slots[0] = make(s, 0)
-  assert.match(gearStatus(s, 'T2').detail, /主系火.+攻速 −60%/)
+  assert.match(gearStatus(s, 'T2').detail, /主系火.+攻速 −25%/)
   assert.equal(gearStatus(s, 'T1').state, 'inactive')
   assert.equal(gearStatus(s, 'G6').state, 'inactive')
   s.slots[0] = make(s, 2)

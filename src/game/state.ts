@@ -595,6 +595,9 @@ export function build(s: Run, g: Gem) {
   const [atk, gap, chance, mult] = g.stats
   const crit = hasTrait(11) ? 1 : Math.min(1,
     chance / 100 + (lit(s,0,2) ? 0.05 : 0) + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1'))
+  const critMultiplier =
+    mult / 100 + (legacyLit(s,0,6) ? 0.2 : 0) + (legacyLit(s,0,17) ? team.length * 0.05 : 0) +
+    crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11)
   const speed =
     (legacyLit(s,0,16) && g.id === s.slots[0]?.id ? 0.1 : 0) + (legacyLit(s,0,18) ? colors * 0.02 : 0) +
     talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.1 * same.length * gear('P1') +
@@ -603,7 +606,7 @@ export function build(s: Run, g: Gem) {
     (legacyLit(s,0,14) ? team.length * 0.02 : 0) + talents.damage + value(0) + value(8) * same.length + value(17) + aura +
     0.4 * triple + 0.55 * vacancies * gear('G6') + crownStacks(s) * 0.02 + 0.2 * colors * gear('P2')
   // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
-  const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12)) * (main ? 0.4 : 1)
+  const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12)) * (main ? 0.75 : 1)
   const statusPower = 1 + value(15) + 0.3 * gear('A2')
   const guaranteed = hasTrait(20)
   const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4) + 0.2 * gear('A1')) * (hasTrait(19) ? 2 : 1))
@@ -640,7 +643,7 @@ export function build(s: Run, g: Gem) {
     received: received * (1 - 0.2 * gear('H3')),
     leech: value(18), echoChance: value(21),
     crit,
-    mult: mult / 100 + (legacyLit(s,0,6) ? 0.2 : 0) + (legacyLit(s,0,17) ? team.length * 0.05 : 0) + crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11),
+    mult: critMultiplier * (gear('C3') ? 2 : 1),
   }
 }
 export type Build = ReturnType<typeof build>
