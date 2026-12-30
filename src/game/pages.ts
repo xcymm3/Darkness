@@ -33,7 +33,7 @@ import type { Trait, Gem, Profile, Run, Report } from './state.ts'
 import { refund } from './prep.ts'
 import { gem, btn, boostArt } from './icons.ts'
 import { cardMark, marks, starCoin } from './eclipse-art.ts'
-import { nightGarden, moons, watchers, fallenLeaves, rule, flare, orbit, starChart, journal } from './folio.ts'
+import { nightGarden, moons, watchers, fallenLeaves, rule, flare, orbit, journal } from './folio.ts'
 import { tarotInk } from './ink-tarot.ts'
 import { routeInk } from './ink-routes.ts'
 const buildTag = `<span class="build-tag">${VERSION.split('+')[0]!.toUpperCase()}</span>`
@@ -218,11 +218,8 @@ export class Panel {
             <p class="map-lord">第 ${WAVE_LIMIT} 波　星葬女皇 <b>♥ ${bossLife(WAVE_LIMIT)}</b></p>
           </div>
         </div>
-        <nav class="campaign-links" aria-label="战役准备">
-          ${btn(starChart + '天赋星图', 'talents')}
-          ${btn(journal + '历次战报', 'history')}
-        </nav>
-        ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '进入战役　›', 'launch', 'gold', locked)}
+        ${btn(journal + '历次战报', 'history', 'campaign-history')}
+        ${btn(locked ? '通关难度 ' + (level - 1) + ' 后解锁' : '确认难度　›', 'launch', 'gold', locked)}
       </section>`
     )
   }

@@ -119,23 +119,34 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
 
 /* The signs use the painted sheet from the approved garden concept. */
 .oaths { --ember:#ff384b; --ivory:#fff0d6; --old:#557372; --jade:#a2d4c9; gap:1dvmin }
-.oaths header h1 { position:absolute; left:50%; transform:translateX(-50%); color:var(--ivory) }
-.oaths header b { margin-right:auto; color:var(--jade) }
+.oaths header { gap:1dvmin; white-space:nowrap; font-size:clamp(13px,2.6dvmin * var(--scale),3dvmin) }
+.oaths header div,.oaths header h1 { display:flex; align-items:center; gap:1.75dvmin }
+.oaths header h1 { position:absolute; left:50%; translate:-50% 0; color:var(--ivory) }
+.oaths header h1 svg { width:1em; color:var(--jade) }
+.oaths header b { color:var(--jade) }
+.oaths header span { color:var(--jade); letter-spacing:.08em }
+.oaths .begin-campaign {
+  font-size:1.22em; letter-spacing:.12em; min-height:max(40px,7.2dvmin); padding:0 1.35em;
+  color:var(--ivory); border:0; border-radius:0; box-shadow:none;
+  background:linear-gradient(110deg,#9d1026,#d41126 54%,#9d1026);
+  clip-path:polygon(0 6%,28% 0,26% 4%,100% 1%,97% 28%,100% 21%,98% 96%,64% 100%,66% 96%,0 100%,3% 71%,0 77%);
+}
 .oaths header b svg { width:1.45em; height:1.45em }
 .oaths .tree-tabs { display:none }
 .oath-garden { min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) 24%; isolation:isolate; position:relative }
 .oath-garden::before { content:''; position:absolute; inset:0; background:url('./ink-forest.svg') center / cover; opacity:.27; z-index:-1 }
 .oath-path { display:flex; flex-direction:column; text-align:center; border-right:1px solid #61918e59; color:var(--jade); background:linear-gradient(90deg,#020b0d70,#00090bca 50%,#020a0b70) }
 .oath-path.selected { color:var(--ivory); background:radial-gradient(ellipse,#3f101985,#010b0cc4) }
-.oath-path h3 { font-weight:500; font-size:1.22em; letter-spacing:.18em; line-height:1.35 }
+.oath-path h3 { font-weight:500; font-size:min(1.22em,2.5dvmax); white-space:nowrap; letter-spacing:.18em; line-height:1.35 }
 .oath-path h3::before,.oath-path h3::after { content:'✦'; font-size:.67em; padding:.6em; color:var(--ember) }
 .oath-path nav { position:relative; flex:1; margin:0 4% 1.2dvmin; min-height:0; container-type:size }
 .oath-path .threads { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--old); stroke-width:2 }
 .oath-path .threads .ash { stroke-dasharray:5 3; opacity:.6 }
 .oath-path .threads .ready { stroke:var(--ivory) }
 .oath-path .threads .lit { stroke:var(--ember); stroke-width:3 }
-.oaths button.oath-node { position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; padding:0; min-height:0; width:25%; height:12%; color:var(--old); border:none; background:none; box-shadow:none; font-size:inherit }
-.oaths .token { position:relative; width:min(17cqw,9.7cqh); aspect-ratio:1; display:grid; place-items:center; transition:scale .12s }
+.oaths button.oath-node { position:absolute; translate:-50% -50%; display:grid; place-items:center; padding:0; min-height:0; width:25%; height:12%; color:var(--old); border:none; background:none; box-shadow:none; font-size:inherit }
+.oaths button.oath-node:active { transform:none }
+.oaths .token { position:relative; width:min(17cqw,9.7cqh); aspect-ratio:1; display:grid; place-items:center }
 .oaths .knot { width:41%!important }
 .oaths .knot .token { width:min(23cqw,12cqh); aspect-ratio:94/72; margin-bottom:1.8cqh }
 .oaths .knot small { position:absolute; bottom:-.5cqh; white-space:nowrap; font-size:clamp(10px,2.95cqh,28px); letter-spacing:.08em; line-height:1; background:#031014; color:currentColor }
@@ -149,7 +160,7 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
 .oath-node i { position:absolute; bottom:0; right:-.25em; font:900 .92em/1 var(--display); color:var(--ember); text-shadow:0 1px 2px black }
 .oaths button.oath-node.ready { color:var(--ivory) }
 .oaths button.oath-node.lit { color:var(--ember) }
-.oaths .oath-node:is(.picked,:hover,:focus-visible) .token { scale:1.13; color:white; filter:drop-shadow(0 0 .85dvmin #ff3441) }
+.oaths .oath-node:is(.picked,:hover,:active,:focus-visible) .token { color:white; filter:drop-shadow(0 0 .85dvmin #ff3441) }
 .oaths .oath-garden aside { display:flex; flex-direction:column; align-items:center; gap:.64em; padding:1.6dvmin 1.5dvmin; background:#020a10c4; min-height:0; overflow:auto; text-align:center }
 .oaths .oath-emblem { width:min(42%,13dvmin); aspect-ratio:1; flex:none; display:grid; place-items:center; border:1px solid #bb9375; transform:rotate(45deg); margin:3dvmin }
 .oaths .oath-emblem .pict { transform:rotate(-45deg); width:77%; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%) }
@@ -170,6 +181,17 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
   .oaths .knot small { right:3%; bottom:30%; font-size:11px; translate:50% 0 }
   .oaths .knot .token { margin:0 }
   .oaths header h1 { font-size:clamp(16px,4.6dvmin,22px) }
+  .oaths header div { gap:1.2dvmin }
+  .oaths header button { padding-inline:.6em }
+  .oaths header .begin-campaign { padding-inline:1em }
+}
+@media (max-width:700px), (max-height:360px), (orientation:landscape) and (max-aspect-ratio:3/2), (orientation:portrait) and (min-aspect-ratio:2/3) {
+  .oaths header h1 { position:static; translate:none; letter-spacing:.03em }
+  .oaths header h1 svg { display:none }
+}
+@media (max-width:700px), (max-height:360px) {
+  .oaths header { font-size:12px }
+  .oaths header .begin-campaign { padding-inline:.7em; min-height:34px }
 }
 
 /* Six ranks. Labels sit beside the sigils to leave both incoming paths visible. */

@@ -1,9 +1,22 @@
 import { achievements } from './achievements.ts'
 import { chronicleIcon } from './chronicle-art.ts'
-import { watchers, fallenLeaves, rule } from './folio.ts'
+import { watchers, fallenLeaves, rule, starChart } from './folio.ts'
 import { btn } from './icons.ts'
 import { branches, floors, needs, nodeCost, blocker, reachable, lit, fork, rival, spent, tree } from './talents.ts'
 import type { Profile } from './state.ts'
+
+// Hold the decoded image so the CSS crops can all paint on the first frame.
+export async function preloadStarAtlas() {
+  const image = new Image()
+  image.src = new URL('./oaths.webp', import.meta.url).href
+  try {
+    await image.decode()
+    return image
+  } catch {
+    // An unavailable illustration must not block access to the save.
+    return null
+  }
+}
 
 // The atlas is 1672 × 941. Each crop is centre x/y and width in original pixels.
 const centres: (string | [number,number,number])[][] = [
@@ -52,7 +65,7 @@ function paths(p: Profile, b: number, pick: number) {
   return `<article class="oath-path ${pick>=0?'selected':''}"><h3>${branches[b]}</h3>
     <nav><svg class="threads" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true">${threads.join('')}</svg>${buttons.join('')}</nav></article>`
 }
-export function starMap(p: Profile, branch: number, index: number) {
+export function starMap(p: Profile, branch: number, index: number, difficulty: number) {
   const [name,text] = tree[branch]![index]!
   const price = nodeCost(index), deny = blocker(p,branch,index)
   const requirement = needs(branch,index).map(j => tree[branch]![j]![0]).join(' 或 ')
@@ -61,8 +74,12 @@ export function starMap(p: Profile, branch: number, index: number) {
   const tip = deny ? '已选「'+deny+'」，免费重置后可改选' :
     fork(index) ? '与「'+tree[branch]![rival(index)]![0]+'」互斥' : ''
   return watchers + fallenLeaves + `<section class="atlas-wrap oaths">
-    <header>${btn('‹ 选关','selection')}<b>${chronicleIcon('crystal')} ${p.crystal}</b><h1>天赋星图</h1>
-      ${btn('免费重置 · '+spent(p),'respec','',!!p.active || !spent(p))}</header>
+    <header>
+      <div>${btn('‹ 选关','selection')}<b>${chronicleIcon('crystal')} ${p.crystal}</b>
+        ${btn('免费重置 · '+spent(p),'respec','',!!p.active || !spent(p))}</div>
+      <h1>${starChart}天赋星图</h1>
+      <div><span>难度 ${difficulty}</span>${btn('开始游戏','beginCampaign','begin-campaign')}</div>
+    </header>
     <div class="tree-tabs">${branches.map((name,b)=>btn(name,'branch '+b,branch===b?'current':'')).join('')}</div>
     <div class="oath-garden">${tree.map((_,b)=>paths(p,b,b===branch?index:-1)).join('')}
       <aside><div class="oath-emblem">${pict(branch,index)}</div>

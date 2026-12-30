@@ -37,7 +37,7 @@ test('三棵树六层互斥分支，每系可选一个终极，重置与旧版�
       p.rev++
       assert.ok(verifyWrite(current,p))
       assert.throws(() => invest(p,b,index))
-      const ui = starMap(p,b,index)
+      const ui = starMap(p,b,index,0)
       assert.ok(ui.includes(tree[b]![index]![0]))
       assert.doesNotMatch(ui,/NaN|undefined/)
     }

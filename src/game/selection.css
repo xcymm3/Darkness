@@ -200,18 +200,13 @@
 .edict p { margin: .15em 0 }
 .edict .map-lord { color: var(--paper) }
 .edict b { color:#ff6673; white-space:nowrap; font-weight: 500 }
-.campaign-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.3dvmin;
-}
-.campaign-links button {
+.journey .campaign-history {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: .42em;
   padding: 0;
-  font: 500 clamp(13px, calc(3.12dvmin * var(--scale)), min(3.7dvmin, 2.4dvmax))/1.1 var(--display);
+  font: 500 clamp(14px, calc(3.12dvmin * var(--scale)), 3.9dvmin)/1.1 var(--display);
   letter-spacing: .06em;
   white-space: nowrap;
   background: linear-gradient(110deg, #132c30, #0c1b20);
@@ -219,12 +214,12 @@
   box-shadow: inset 0 .15em #557e7c, inset 0 -.14em #345454;
   clip-path: var(--stroke);
 }
-.campaign-links svg {
+.campaign-history svg {
   width: 1.4em;
   flex: none;
   color: #a2d5c9;
 }
-.campaign-links button:is(:hover,:focus-visible) {
+.journey .campaign-history:is(:hover,:focus-visible) {
   background: #214046;
   box-shadow: inset 0 .15em var(--paper), inset 0 -.14em var(--haze);
 }
@@ -251,8 +246,6 @@
 }
 @media (max-width: 640px) and (orientation: landscape), (max-height: 640px) and (orientation: portrait) {
   .journey { width:97%; column-gap:4dvmin; padding:0; grid-template-columns:34fr 66fr }
-  .campaign-links button { gap:.18em; letter-spacing:0 }
-  .campaign-links svg { width:1.2em }
   .journey .paths { gap:1dvmin }
   .journey .edict { line-height:1.26 }
 }

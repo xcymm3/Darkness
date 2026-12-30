@@ -1,6 +1,6 @@
 import { Arrival } from './arrival.ts'
 import { preferences } from './preferences.ts'
-import { achievementList, awardsPage, starMap } from './star-map.ts'
+import { achievementList, awardsPage, starMap, preloadStarAtlas } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree, lit, reachable } from './talents.ts'
 import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
 import { calamityBonus, poisonLimit, poisonRamp, poisonStrength, venom } from './growth.ts'
@@ -66,6 +66,8 @@ type Options = {
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
 export class Client extends Panel {
+  // Start alongside the initial assets in both the web and Phaser entry points.
+  private static readonly starAtlas = typeof Image === 'undefined' ? undefined : preloadStarAtlas()
   root: HTMLElement
   app: HTMLElement
   dialog: HTMLDialogElement
@@ -245,7 +247,7 @@ export class Client extends Panel {
         }
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (
-            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|selection|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|selection|map|difficulty|launch|beginCampaign|tutorial|campaign|new|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -332,7 +334,8 @@ export class Client extends Panel {
   async load() {
     try {
       this.store = await openStore(this.testing ? this.dev!.key : SAVE)
-      this.profile = await this.store.read()
+      const [profile] = await Promise.all([this.store.read(), Client.starAtlas])
+      this.profile = profile
 
       this.report = 0
       this.bossOnly = false
@@ -490,7 +493,7 @@ export class Client extends Panel {
     const s = this.run
     switch (page) {
       case 'talents':
-        this.app.innerHTML = starMap(this.profile, this.branch, this.node)
+        this.app.innerHTML = starMap(this.profile, this.branch, this.node, this.selectedDifficulty)
         break
       case 'awards':
         this.app.innerHTML = awardsPage(this.profile)
@@ -629,15 +632,23 @@ export class Client extends Panel {
   }
   stopRun(next?: 'prologue' | 'campaign') {
     const s = this.run
+    const confirm = next === 'campaign' ? '结算并前往星图' : next === 'prologue' ? '放弃并开始序章' : '确认放弃'
     this.box(
       '放弃' + stageName(s) + '当前进度？',
-      `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '将从第一波重新开始，阵容和金币不会转移。' : ''}</p>` +
-        btn(next ? '放弃并开始' + stageName({ mode: next, difficulty: this.selectedDifficulty }) : '确认放弃', next ? 'new ' + next : 'quit', 'danger'),
+      `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '放弃后无法续玩，阵容和金币不会转移。' : ''}</p>` +
+        btn(confirm, next ? 'new ' + next : 'quit', 'danger'),
     )
+  }
+  private showTalents(branch: number) {
+    this.branch = branch
+    this.node = Math.max(0, tree[branch]!.findIndex((_, j) =>
+      !lit(this.profile, branch, j) && reachable(this.profile, branch, j)))
+    this.sound.play('page')
+    this.show('talents')
   }
   start(mode: 'prologue' | 'campaign') {
     const level = mode === 'prologue' ? 0 : this.selectedDifficulty
-    if (mode === 'campaign' && !canLaunch(this.profile, level)) return
+    if (mode === 'campaign' && (this.page !== 'talents' || this.run || !canLaunch(this.profile, level))) return
     void this.commit(
       (s, p) => {
         if (s) end(p, '放弃', Date.now())
@@ -1150,12 +1161,9 @@ export class Client extends Panel {
       case 'awards':
         this.sound.play('page')
         return this.show('awards')
-      case 'talents':
       case 'branch':
-        if (cmd === 'branch' && tree[i]) this.branch = i
-        this.node = Math.max(0,tree[this.branch]!.findIndex((_,j) => !lit(this.profile,this.branch,j) && reachable(this.profile,this.branch,j)))
-        this.sound.play('page')
-        return this.show('talents')
+        if (this.page !== 'talents' || !tree[i]) return
+        return this.showTalents(i)
       case 'node': {
         const index = Number(input.split(' ')[2])
         if (this.page !== 'talents' || !tree[i]?.[index]) return
@@ -1231,7 +1239,8 @@ export class Client extends Panel {
         const source = this.page
         if (source !== 'talents' && source !== 'history') return
         this.show('selection')
-        this.app.querySelector<HTMLButtonElement>('[data-do="' + source + '"]')?.focus({ preventScroll: true })
+        const target = source === 'talents' ? 'launch' : 'history'
+        this.app.querySelector<HTMLButtonElement>('[data-do="' + target + '"]')?.focus({ preventScroll: true })
         return
       }
       case 'map':
@@ -1245,10 +1254,16 @@ export class Client extends Panel {
       }
       case 'launch':
         if (this.page !== 'selection' || !canLaunch(this.profile, this.selectedDifficulty)) return
-        return s ? this.stopRun('campaign') : this.start('campaign')
+        return s ? this.stopRun('campaign') : this.showTalents(this.branch)
+      case 'beginCampaign':
+        return this.start('campaign')
       case 'new':
         if (!s || !this.dialog.open) return
-        if (arg === 'campaign' && this.page === 'selection') return this.start(arg)
+        if (arg === 'campaign' && this.page === 'selection' && canLaunch(this.profile, this.selectedDifficulty))
+          return void this.commit((_, p) => {
+            end(p, '放弃', Date.now())
+            p.ending = false
+          }, () => this.showTalents(this.branch))
         if (arg === 'prologue' && this.page === 'invitation') return this.start(arg)
         return
       case 'resume':

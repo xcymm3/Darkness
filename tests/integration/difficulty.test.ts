@@ -21,7 +21,7 @@ function battle(level: number, wave = 1) {
 test('每次新局先询问教程，正式局不能从选关或重开绕过锁定', () => {
   const profile = empty()
   const client: Client = Object.assign(Object.create(Client.prototype), {
-    profile, page: 'home', spinIndex: -1, options: { prologue: 'off' }, dialog: { open: false },
+    profile, page: 'home', branch: 0, sound: { play() {} }, spinIndex: -1, options: { prologue: 'off' }, dialog: { open: false },
     show(page: string) { client.page = page },
     commit(change: Parameters<Client['commit']>[0]) { change(profile.active!, profile) },
   })
@@ -43,9 +43,14 @@ test('每次新局先询问教程，正式局不能从选关或重开绕过锁�
   assert.equal(client.selectedDifficulty, 1)
   client.action('launch')
   client.action('new')
+  client.action('beginCampaign')
+  assert.equal(client.page, 'selection')
   assert.equal(profile.active, null)
   client.action('difficulty -1')
   client.action('launch')
+  assert.equal(client.page, 'talents')
+  assert.equal(profile.active, null)
+  client.action('beginCampaign')
   assert.equal(client.run.mode, 'campaign')
   assert.equal(client.run.difficulty, 0)
   let confirm = false
@@ -61,28 +66,86 @@ test('每次新局先询问教程，正式局不能从选关或重开绕过锁�
   assert.equal(client.run.mode, 'prologue')
 })
 
-test('选关查看天赋或战报，返回后保留浏览的难度和原存档', () => {
+test('选关可看战报，已有对局须确认结算后才能进入星图，结算不自动开局', () => {
   const profile = empty()
   profile.active = start(37, 'keep', 'campaign', 0)
   const before = structuredClone(profile)
   const client: Client = Object.assign(Object.create(Client.prototype), {
     profile, page: 'home', branch: 0, sound: { play() {} },
-    app: { querySelector() { return null } },
-    show(page: string) { client.page = page },
+    app: { querySelector() { return null } }, dialog: { open: false },
+    show(page: string) { client.page = page; client.dialog.open = false },
+    box() { client.dialog.open = true },
+    commit(change: Parameters<Client['commit']>[0], after: () => void) {
+      change(profile.active!, profile)
+      after()
+    },
   })
   client.action('start')
   client.action('campaign')
   client.action('difficulty 1')
-  for (const page of ['talents', 'history']) {
-    client.action(page)
-    assert.equal(client.page, page)
-    const html = page === 'talents' ? starMap(profile, 0, 0) : historyPage(profile.reports)
-    assert.match(html, /data-do="selection"/)
-    client.action('selection')
-    assert.equal(client.page, 'selection')
-    assert.equal(client.selectedDifficulty, 1)
-  }
+  client.action('history')
+  assert.equal(client.page, 'history')
+  assert.match(historyPage(profile.reports), /data-do="selection"/)
+  client.action('selection')
+  assert.equal(client.page, 'selection')
+  assert.equal(client.selectedDifficulty, 1)
+  client.action('difficulty -1')
+  client.action('launch')
+  assert.equal(client.dialog.open, true)
+  assert.equal(client.page, 'selection')
   assert.deepEqual(profile, before)
+  client.action('new campaign')
+  assert.equal(client.page, 'talents')
+  assert.equal(profile.active, null)
+  assert.equal(profile.ending, false)
+  assert.equal(profile.reports[0]?.id, 'keep')
+  assert.equal(profile.reports[0]?.end, '放弃')
+  client.action('selection')
+  assert.equal(client.page, 'selection')
+  assert.equal(profile.active, null)
+})
+
+test('确认难度后在星图配点，返回不丢失难度，开始游戏才创建应用新天赋的对局', () => {
+  const profile = empty()
+  profile.clearedDifficulties = [0, 1, 2]
+  profile.crystal = 10
+  const client: Client = Object.assign(Object.create(Client.prototype), {
+    profile, page: 'home', branch: 0, sound: { play() {} },
+    app: { querySelector() { return null } },
+    show(page: string) { if (page) client.page = page },
+    resume() { client.page = 'prep' },
+    commit(change: Parameters<Client['commit']>[0], after: () => void) {
+      change(profile.active!, profile)
+      after()
+    },
+  })
+  client.action('start')
+  client.action('campaign')
+  client.action('difficulty -1')
+  client.action('talents')
+  client.action('branch 1')
+  client.action('beginCampaign')
+  assert.equal(client.page, 'selection')
+  client.action('launch')
+  assert.equal(client.page, 'talents')
+  const html = starMap(profile, 0, 0, client.selectedDifficulty)
+  assert.match(html, /data-do="selection"/)
+  assert.match(html, /难度 2/)
+  assert.match(html, /data-do="beginCampaign"[^>]*>开始游戏<\/button>/)
+  assert.doesNotMatch(html, /下一步/)
+  client.action('branch 2')
+  client.action('invest 2 0')
+  assert.equal(profile.crystal, 0)
+  client.action('selection')
+  assert.equal(client.selectedDifficulty, 2)
+  client.action('launch')
+  assert.equal(profile.active, null)
+  client.action('beginCampaign')
+  assert.equal(client.run.difficulty, 2)
+  assert.equal(client.run.gold, 25)
+  const id = client.run.id
+  client.action('beginCampaign')
+  assert.equal(client.run.id, id)
 })
 
 test('序章、放弃、阵亡都不解锁，正式胜利逐档开放并永久保存', () => {
@@ -133,10 +196,8 @@ test('选关仅用左右箭头，显示当前难度和锁定条件', () => {
   for (let i = 0; i <= 5; i++) {
     const html = ui.selection(i, empty())
     assert.match(html, /炼金温室/)
-    for (const action of ['talents', 'history']) {
-      assert.match(html, new RegExp('data-do="' + action + '"[^>]*>'))
-      assert.doesNotMatch(html, new RegExp('data-do="' + action + '"[^>]*disabled'))
-    }
+    assert.match(html, /data-do="history"/)
+    assert.doesNotMatch(html, /data-do="history"[^>]*disabled|data-do="talents"|天赋星图|beginCampaign/)
     assert.equal(html.match(/data-do="difficulty /g)?.length, 2)
     assert.equal(/data-do="difficulty -1"[^>]*disabled/.test(html), i === 0)
     assert.equal(/data-do="difficulty 1"[^>]*disabled/.test(html), i === 5)
