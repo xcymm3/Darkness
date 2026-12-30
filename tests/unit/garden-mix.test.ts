@@ -159,9 +159,10 @@ test('按敌人合并短时命中，保留暴击和首领优先级，不改伤�
     groupHits(hits).map(({ id, total, crit }) => [id, total, crit]),
     [
       [3, 7, false],
-      [1, 8, true],
+      [1, 3, true],
       [1, 4, false],
       [2, 9, false],
+      [1, 5, false],
     ],
   )
   assert.deepEqual(hits, before)

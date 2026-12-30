@@ -13,17 +13,17 @@ export function groupHits(visuals: readonly Fx[]) {
   for (const v of visuals) {
     const d = v.popup
     if (!d) continue
-    const bucket = buckets.get(d.id)
+    const key = d.id * 2 + Number(d.crit)
+    const bucket = buckets.get(key)
     if (bucket && v.start - bucket.time <= 0.16) {
       bucket.total += d.damage
-      bucket.crit ||= d.crit
       bucket.time = v.start
       bucket.x = v.x
       bucket.y = v.y
     } else {
       const label = { x: v.x, y: v.y, time: v.start, crit: d.crit, boss: d.boss, id: d.id, total: d.damage }
       out.push(label)
-      buckets.set(d.id, label)
+      buckets.set(key, label)
     }
   }
   return out.sort(
@@ -56,7 +56,8 @@ export function damageText(g: Brush, b: Battle, limit: number, shots: Point[], p
     const y = d.y - (d.boss ? 46 : 22) - (still ? 0 : age * 37)
     if (y < cam.y + 43 || y > cam.y + 340 || d.x < cam.x || d.x > cam.x + 640) continue
     const s = String(Math.max(1, Math.round(d.total)))
-    const size = (d.crit ? 17 : 14) + (d.boss ? 1 : 0)
+    const pop = d.crit && !still ? Math.sin(Math.PI * Math.min(1, age / 0.16)) * 5 : 0
+    const size = (d.crit ? 18 + pop : 14) + (d.boss ? 1 : 0)
     const bias = d.id % 2 === 1 ? 1 : -1
     for (const shift of d.crit || d.boss ? [0, 29 * bias, -29 * bias] : [0]) {
       const x = clampX(d.x + shift)
@@ -67,7 +68,7 @@ export function damageText(g: Brush, b: Battle, limit: number, shots: Point[], p
       )
         continue
       g.globalAlpha = Math.min(1, Math.max(0, (0.44 - age) * 7))
-      print(x, y, d.crit ? s + '!' : s, d.crit ? '#fff3dd' : ivory, size)
+      print(x, y, d.crit ? s + '!' : s, d.crit ? '#ff354a' : ivory, size)
       labels.push({ x, y })
       break
     }
