@@ -145,6 +145,15 @@ export function windEffect(g: Brush, v: Fx, now: number, reduced: boolean) {
       arc(g, 96, 0, tau, white, 1.6)
     }
   } else if (!reduced) {
+    // Knockback leaves two short streaks along the clipped path, even at a wall.
+    if (v.style === 'impact' && v.to) {
+      g.save()
+      const dx = v.x - v.to.x, dy = v.y - v.to.y
+      g.rotate(Math.atan2(dy, dx))
+      g.scale(Math.hypot(dx, dy) * (1 - t) / 30, 1)
+      fill(g, 'M-30 -4L-2 -6L1 -3Z M-22 4L-3 1L-4 5Z', mint)
+      g.restore()
+    }
     g.rotate(v.theta ?? 0)
     burst(g, t, v.r + 8, sky)
     if (v.style === 'block') swirl(g, 14, t * 2, 3, white)

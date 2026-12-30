@@ -243,7 +243,7 @@ test('拾金袋只计实际怪物金币，空囊契约和圣杯按出战余额�
 })
 
 test('异常装备与催化、天灾及六系实际效果联动，冰电从效果结束后计算 0.6 秒同系冷却', () => {
-  for (const [t, strength] of [0.065, 0.65, 0.65, 0.325, 39, 0.26].entries()) {
+  for (const [t, strength] of [0.065, 0.65, 0.65, 0.39, 39, 0.26].entries()) {
     const s = team(['A1', 'A2', 'A3'], [t, t])
     const first = s.slots[0]!
     first.aff = [trait(4), trait(19)]
@@ -257,11 +257,12 @@ test('异常装备与催化、天灾及六系实际效果联动，冰电从效�
     const cast = (slot: number) => ({ b: b.builds[slot]!, slot, round: 1, n: 10 })
     const stats = cast(0).b
     close(stats.status.strength, strength)
-    close(stats.status.cooldown, 0.6)
-    assert.match(facts(s, { id: String(first.id) }), /冷却 0\.6 秒/)
+    const cooldown = t === 3 ? 0.3 : 0.6
+    close(stats.status.cooldown, cooldown)
+    assert.ok(facts(s, { id: String(first.id) }).includes(`冷却 ${cooldown} 秒`))
     b.hit(e, cast(0))
     const mark = e.marks[t]!
-    const cd = 0.6 + (t === 1 || t === 2 ? stats.status.duration : 0)
+    const cd = cooldown + (t === 1 || t === 2 ? stats.status.duration : 0)
     b.time = cd - 1 / 60
     b.hit(e, cast(1))
     close(e.marks[t]!, mark)

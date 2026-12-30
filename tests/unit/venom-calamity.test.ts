@@ -79,12 +79,13 @@ test('毒针附着后随目标移动，每隔 0.2 秒追击，天灾和已有毒
     run(11)
     close(e.hp, before)
     run(1)
-    close(before - e.hp, 100 * 1.16 * 1.4)
+    // 0.6 秒时中毒已就绪，再叠两层。第四针吃不到天灾，第五针按四层计算。
+    close(before - e.hp, 100 * (i === 4 ? 1.32 : 1.16) * (i === 3 ? 1 : 1.4))
   }
-  assert.equal(e.poison?.layers.length, 2)
+  assert.equal(e.poison?.layers.length, 4)
   const before = e.hp
   run(12)
-  close(before - e.hp, 50)
+  close(before - e.hp, 84)
   assert.equal(bystander.hp, bystander.max)
 })
 
@@ -109,17 +110,18 @@ test('目标死亡后停止连击，满毒增伤封顶，过期毒层不会抬�
 })
 
 test('天灾仅在同系触发间隔内增强持有者直击，六系到期首击均正常重新施加', () => {
-  for (const [t, window] of [1, 3, 1.5, 1, 1, 1].entries()) {
+  for (const [t, window] of [1, 3, 1.5, 0.5, 1, 1].entries()) {
     const { b, spawn, cast } = arena(t)
     const e = spawn(90)
-    const hit = (slot: number, scale: number) => {
+    const hit = (slot: number, scale: number, bonus = 0) => {
       const before = e.hp
       b.hit(e, cast(slot))
-      close(before - e.hp, 100 * scale * (t === 5 ? 1.2 : 1))
+      close(before - e.hp, 100 * scale * (t === 5 ? 1.2 : 1) + bonus)
     }
+    const initial = [300, 50, 150, 0, 75, 0][t]!
     // A different slot can open the window. Even a 100% chance cannot grant its bonus.
     cast(1).b.statusChance = 1
-    hit(1, 1)
+    hit(1, 1, initial)
     const expiry = e.marks[t]!
     hit(0, 1.4)
     hit(1, 1)
@@ -127,7 +129,7 @@ test('天灾仅在同系触发间隔内增强持有者直击，六系到期首�
     hit(0, 1.4)
     close(e.marks[t]!, expiry)
     b.time = window
-    hit(0, 1)
+    hit(0, 1, t === 0 ? 0 : initial)
     close(e.marks[t]!, expiry + window)
   }
 })
@@ -142,6 +144,7 @@ test('天灾不绕过宝箱免疫，不借用其他系冷却，也不放大派�
   const e = spawn(50)
   e.counts.status3 = 1
   b.hit(e, cast())
+  close(e.max - e.hp, 400) // 直击与燃烧首跳
   b.blast(e, cast(), 10, 1)
-  close(e.max - e.hp, 200)
+  close(e.max - e.hp, 500)
 })

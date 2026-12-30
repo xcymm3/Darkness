@@ -2,13 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle, MAX_HP } from '../../src/game/battle.ts'
 import { rolledTrait, syncForm } from '../../src/game/growth.ts'
-import { make, start } from '../../src/game/state.ts'
+import { gears, make, start } from '../../src/game/state.ts'
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`)
 
-function scene(t: number, kinds: number[], boss = false, evolution = -1) {
+function scene(t: number, kinds: number[], boss = false, evolution = -1, gear: string[] = []) {
   const run = start(319, 'traits', 'campaign')
   run.done = boss ? 19 : 0
+  run.owned = gear.map(id => ({ id, paid: gears[id]!.price, wave: 1 }))
   for (let slot = 0; slot < 2; slot++) {
     const g = run.slots[slot] = make(run, t, { quality: 0 })
     g.l = evolution === -1 ? 1 : 2
@@ -83,7 +84,7 @@ test('禁术加成只给携带元素，接触与特殊伤害均计算受伤代�
 })
 
 test('每系按目标共享冷却，冰电结束后冷却一秒，风瞬发，未触发不消耗机会', () => {
-  for (const [t, cd] of [1, 3, 1.5, 1, 1, 1].entries()) {
+  for (const [t, cd] of [1, 3, 1.5, 0.5, 1, 1].entries()) {
     const { b, cast, e, spawn } = scene(t, [])
     close(cast().b.statusChance, 0.15)
     cast().b.statusChance = 0
@@ -105,16 +106,122 @@ test('每系按目标共享冷却，冰电结束后冷却一秒，风瞬发，�
   }
 })
 
-test('燃烧按生命值并受面板上限约束，常规敌人三跳，首领只受十分之一，跳伤不再触发', () => {
-  for (const [boss, n, tick] of [[false, 1000, 500], [true, 1000, 600], [true, 10, 30]] as const) {
+test('燃烧立即首跳，共三跳，首领仅生命比例部分降至十分之一，总伤害受上限约束', () => {
+  for (const [boss, n, tick] of [[false, 1000, 1000], [true, 1000, 1100], [true, 10, 30]] as const) {
     const { b, e, cast, step } = scene(0, [20], boss)
     b.hit(e, cast(0, n))
+    close(e.max - e.hp, n + tick)
     const rng = b.run.rng.proc
     step(239)
     close(e.max - e.hp, n + tick * 3)
     assert.equal(b.run.rng.proc, rng)
     assert.equal(e.burn, undefined)
   }
+})
+
+test('小怪燃烧固定伤害不看血量，余烬与深化同时提高两部分伤害和上限', () => {
+  for (const hp of [240, 480, 20000]) {
+    const { b, e, cast } = scene(0, [20, 15], false, -1, ['F1'])
+    e.hp = e.max = hp
+    b.hit(e, cast())
+    close(hp - e.hp, 100 + Math.min(660, 110 + hp * 0.11))
+  }
+})
+
+test('寒冷立即及每半秒造成冰伤，王冠延长至八跳，跳伤不触发吸血或额外判定', () => {
+  for (const crown of [false, true]) {
+    const { b, e, cast, step } = scene(1, [20, 18], false, -1, crown ? ['F2'] : [])
+    b.hp = 100
+    b.hit(e, cast())
+    close(e.max - e.hp, 150)
+    const rng = b.run.rng.proc
+    step(29)
+    close(e.max - e.hp, 150)
+    step(1)
+    close(e.max - e.hp, 200)
+    step(240)
+    close(e.max - e.hp, crown ? 500 : 300)
+    close(b.hp, 100 + 3 + 45)
+    assert.equal(b.run.rng.proc, rng)
+  }
+})
+
+test('麻痹在触发帧追加一次电伤，精英只减免控制，暴击仅作用于直击', () => {
+  const { b, e, cast, step } = scene(2, [20])
+  e.elite = true
+  const c = cast()
+  c.b.crit = 1
+  c.b.mult = 2
+  b.hit(e, c)
+  close(e.freeze, 0.25)
+  close(e.max - e.hp, 350)
+  assert.deepEqual(b.visuals.flatMap(v => v.popup ? [v.popup.crit] : []), [true, false])
+  b.hit(e, c)
+  step(60)
+  close(e.max - e.hp, 350 + 280)
+})
+
+test('风压落空、撞墙、撞群分别结算，碰撞不会递归击退、暴击或攻击宝箱', () => {
+  const { b, e, cast, spawn } = scene(4, [20])
+  const c = cast()
+  b.hit(e, c)
+  close(e.max - e.hp, 175)
+  const wall = spawn()
+  wall.hp = wall.max = 1000
+  wall.x = 20
+  b.hit(wall, c)
+  close(wall.x, 10)
+  close(wall.max - wall.hp, 300)
+  const pushed = spawn()
+  pushed.hp = pushed.max = 1000
+  pushed.x = 30
+  const box = spawn(10)
+  box.x = 25
+  const group = Array.from({ length: 6 }, (_, i) => {
+    const other = spawn()
+    other.x = 24 - i
+    other.hp = other.max = 1000
+    return other
+  })
+  const side = spawn()
+  side.x = 25
+  side.y += 23
+  c.b.crit = 1
+  c.b.mult = 2
+  b.hit(pushed, c)
+  close(pushed.max - pushed.hp, 200 + 150 + 200)
+  assert.deepEqual(group.map(m => m.max - m.hp), [100, 100, 100, 100, 100, 0])
+  assert.ok(group.every((m, i) => m.x === 24 - i && !m.marks[4]))
+  assert.equal(side.hp, side.max)
+  assert.equal(box.hp, box.max)
+  assert.equal(wall.marks[4], 1)
+})
+
+test('风系沿途碰撞击杀计入原槽并正常掉落金币', () => {
+  const { b, e, cast, spawn } = scene(4, [20])
+  const victim = spawn()
+  victim.x += 20
+  victim.hp = victim.max = 50
+  b.hit(e, cast())
+  close(e.max - e.hp, 250)
+  close(b.report.damage[0]!, 300)
+  assert.equal(b.report.kills, 1)
+  assert.equal(b.coins.length, 1)
+})
+
+test('满十层后反复叠毒仍以每秒六倍攻击跳伤，不推迟旧层时钟', () => {
+  const { b, e, cast, step } = scene(3, [20], false, 1)
+  // 两层一组，连续五次填满，下一次替换时距首组跳伤还剩半秒。
+  for (let i = 0; i < 5; i++) {
+    b.hit(e, cast())
+    step(30)
+  }
+  const before = e.hp
+  for (let i = 0; i < 2; i++) {
+    b.hit(e, cast())
+    step(30)
+  }
+  close(before - e.hp, 200 + 600)
 })
 
 test('中毒叠至十层后替换最老层，整组刷新，最后一次伤害后过期', () => {
@@ -126,10 +233,10 @@ test('中毒叠至十层后替换最老层，整组刷新，最后一次伤害�
   }
   assert.deepEqual(e.poison!.layers.map((layer) => layer.n), [2,2,3,3,4,4,5,5,6,6])
   const before = e.hp
-  step(180)
-  close(before - e.hp, 30)
+  step(240)
+  close(before - e.hp, 96)
   step(120)
-  close(before - e.hp, 30)
+  close(before - e.hp, 96)
   b.hit(e, cast(0, 7))
   assert.equal(e.poison!.layers.length, 2)
 })
@@ -143,6 +250,8 @@ test('首领保留麻痹与击退标记，免疫控制，寒冷减半，侵蚀�
     assert.equal(e.freeze, 0)
     assert.equal(e.x, start)
     if (t === 1) close(e.chill!, 0.25)
+    close(e.max - e.hp, t === 1 ? 150 : 250)
+    close(b.report.boss[0]!, e.max - e.hp)
   }
   const { b, e, cast } = scene(5, [15, 20])
   b.hit(e, cast())
@@ -208,6 +317,7 @@ test('同系的冷却分敌人独立。普通、精英和首领控制抗性生�
     const { b, e, cast, spawn } = scene(t, [20])
     const elite = spawn()
     elite.elite = true
+    elite.hp = elite.max = 10000
     const start = e.x
     b.hit(e, cast())
     b.hit(elite, cast())

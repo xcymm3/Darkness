@@ -41,13 +41,13 @@ export function gearStatus(s: Run, id: string): GearStatus {
     const applies = `${matching} 枚${elements[school]}系`
     switch (id) {
       case 'F1':
-        return conditional(`${applies} · 每秒燃烧伤害上限从攻击的 3 倍升至 6 倍`)
+        return conditional(`${applies} · 固定伤害、生命比例与燃烧上限均翻倍`)
       case 'F2':
         return conditional(`${applies} · 寒冷 2 → 4 秒`)
       case 'F3':
         return conditional(`${applies} · 命中时需 110 范围内有第二个目标`)
       case 'F4':
-        return conditional(`${applies} · 中毒 4 → 8 秒，死亡至多感染 4 个目标`)
+        return conditional(`${applies} · 中毒 5 → 10 秒，死亡至多感染 4 个目标`)
       case 'F5':
         return active(`${applies}享受攻速加成`)
       case 'F6': {
@@ -129,7 +129,9 @@ export function gearStatus(s: Run, id: string): GearStatus {
         : active(`${when}暴击率 ${range(stats.map(b => b.crit * 100))}`)
       if (id === 'A1') return before.every(b => b.statusChance === 1) ? inactive('全体异常触发率已满')
         : active(`${when}异常触发率 ${range(stats.map(b => b.statusChance * 100))}`)
-      const affected = stats.filter((b, i) => b.status.strength > before[i]!.status.strength).length
+      const affected = stats.filter(({ status }, i) =>
+        status.strength > before[i]!.status.strength || status.attackRatio > before[i]!.status.attackRatio,
+      ).length
       return affected ? active(`${affected} 枚元素的异常效果增强`) : inactive('全体异常效果已达上限')
     }
     case 'G4':
@@ -141,7 +143,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
       return active(`减伤 20% · 生命上限 ${maxHealth(after)} 点`)
     }
     case 'A3':
-      return count ? active(`${colors} 系冷却缩短 0.4 秒，同系仍共享冷却`) : missing
+      return count ? active(`${colors} 系异常冷却缩短 40%，同系仍共享冷却`) : missing
     case 'G5':
       return count ? conditional(`${count} 枚元素各自计数，第 5 轮追加施放`) : missing
     case 'G6':

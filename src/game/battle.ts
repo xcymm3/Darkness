@@ -1,7 +1,7 @@
 import { lit, legacyLit } from './talents.ts'
 import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
-import { venom } from './growth.ts'
+import { frostInterval, poisonRamp, venom, windCrash } from './growth.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Nightfall } from './omens.ts'
@@ -87,6 +87,7 @@ const step = (p: Point, b: Point, speed: number) => {
   p.y += ((b.y - p.y) / d) * speed
   bound(p)
 }
+const bodyRadius = (e: Mob) => e.k === 8 ? 28 : e.k === 9 ? 7 : 11
 function swept(p: Point, a: Point, b: Point) {
   const x = b.x - a.x,
     y = b.y - a.y,
@@ -187,6 +188,7 @@ export function bloodRoll(seed: number, wave: number, id: number) {
 export const MAX_HP = BASE_HP
 export const FLINCH_COOLDOWN = 0.6
 // Only direct hits roll for a critical strike and an elemental status.
+// dot also covers instant ailment damage. Neither kind can trigger life steal.
 type DamageOptions = { roll?: number; secondary?: boolean; cap?: number; dot?: boolean }
 export class Battle {
   run: Run
@@ -839,36 +841,76 @@ export class Battle {
     e.counts[key] = now + status.cooldown + (after ? duration : 0)
     // Wind is instantaneous. Its mark lasts through the cooldown for other effects.
     e.marks[t] = now + (duration || status.cooldown)
-    if (t === 0 || t === 3) this.dot(e, c, t, !spread)
+    // Register on-death effects before the hit, including a lethal first hit.
+    if (t === 0 && this.item('F1')) e.spores[0] = () => {
+      if (e.marks[0]! > this.time) this.blast(e, c, 48, 0.7)
+    }
+    if (t === 3) this.dot(e, c, t, !spread)
     if (t === 1) e.chill = status.strength * (e.k === 8 ? 0.5 : e.elite ? 0.7 : 1)
     if (t === 2 && e.k !== 8) e.freeze = e.marks[t]
-    if (t === 4 && e.k !== 8) step(e, this.player, -status.strength * (e.elite ? 0.5 : 1))
     if (t === 5) e.erosion = status.strength
+    return 'applied'
+  }
+  private frost(e: Mob, c: Cast) {
+    const until = e.marks[1]!
+    const pulse = () => {
+      if (e.hp <= 0 || e.marks[1] !== until || this.time + 1e-6 >= until) return
+      this.damage(e, c.n * c.b.status.attackRatio, c, { dot: true })
+      if (e.hp > 0 && this.time + frostInterval + 1e-6 < until) this.later(frostInterval, pulse)
+    }
+    pulse()
+  }
+  private knockback(e: Mob, c: Cast) {
+    const { strength, attackRatio } = c.b.status
+    const damage = c.n * attackRatio
+    if (e.k === 8) {
+      this.damage(e, damage * windCrash.impact, c, { dot: true })
+      return
+    }
+    const from = at(e)
+    const theta = angle(this.player, e)
+    const dest = offset(e, strength * (e.elite ? 0.5 : 1), theta)
+    const wall = dest.x <= 10 || dest.x >= worldW - 10 || dest.y <= 10 || dest.y >= worldH - 10
+    bound(dest)
+    Object.assign(e, dest)
+    // Sweep the actual, clipped displacement. Only the pushed enemy moves.
+    const radius = bodyRadius(e)
+    const struck = this.closest(from, this.mobs.filter(f =>
+      f !== e && f.hp > 0 && f.k !== 10 &&
+      swept(f, from, dest) <= radius + bodyRadius(f),
+    )).slice(0, windCrash.targets)
+    const impact = (struck.length ? windCrash.impact : 0) + (wall ? windCrash.wall : 0)
+    this.fx(dest, 4, 'impact', impact ? 20 : 10, 0.18, { theta, to: from })
+    this.damage(e, damage * (impact || windCrash.pressure), c, { dot: true })
+    for (const other of struck) this.damage(other, damage, c, { dot: true })
   }
   dot(e: Mob, c: Cast, t: number, primary = true) {
     const g = c.b.g
     const until = this.time + c.b.status.duration
     e.marks[t] = until
     if (t === 0) {
-      // Refresh duration and attribution without postponing an upcoming tick.
-      if (e.burn && e.burn.until + 1e-6 >= this.time) {
+      // First burn at t=0, then 1 and 2. Refresh the owner and expiry, never
+      // reset the clock or pay a second instant tick on an active burn.
+      if (e.burn && e.burn.until > this.time + 1e-6) {
         e.burn.cast = c
         e.burn.until = until
-      } else {
-        const burn = { cast: c, until }
-        e.burn = burn
-        const tick = () => {
-          if (e.hp <= 0 || e.burn !== burn || burn.until + 1e-6 < this.time) return
-          const { cast } = burn, { strength, cap } = cast.b.status
-          this.damage(e, e.max * strength * (e.k === 8 ? 0.1 : 1), cast, { cap: cast.n * cap, dot: true })
-          if (burn.until > this.time + 1e-6) this.later(1, tick)
-          else delete e.burn
+        return
+      }
+      const burn = { cast: c, until }
+      e.burn = burn
+      const tick = () => {
+        if (e.burn !== burn) return
+        if (e.hp <= 0 || burn.until <= this.time + 1e-6) {
+          delete e.burn
+          return
         }
-        this.later(1, tick)
+        const { cast } = burn, { strength, attackRatio, cap } = cast.b.status
+        const amount = cast.n * attackRatio + e.max * strength * (e.k === 8 ? 0.1 : 1)
+        this.damage(e, amount, cast, { cap: cast.n * cap, dot: true })
+        if (e.hp > 0) this.later(1, tick)
+        else delete e.burn
       }
-      if (this.item('F1')) e.spores[0] = () => {
-        if (e.marks[0]! + 1e-6 >= this.time) this.blast(e, c, 48, 0.7)
-      }
+      tick()
       return
     }
     // One expiry for the whole stack, individual tick clocks and owners. The oldest
@@ -879,12 +921,19 @@ export class Battle {
     const burst = g.route === 3 && advanced(g)
     const add = primary && g.route === 3 && !burst ? 2 : 1
     for (let i = 0; i < add; i++) {
+      if (poison.layers.length >= 10) {
+        // Keep the outgoing layer's clock. Fast reapplications at the cap
+        // would otherwise postpone damage and lower the sustained DPS.
+        const oldest = poison.layers.shift()!
+        poison.layers.push(Object.assign(oldest, c))
+        continue
+      }
       const layer = { ...c }
-      if (poison.layers.length >= 10) poison.layers.shift()
       poison.layers.push(layer)
       const tick = () => {
-        if (e.hp <= 0 || poison.until + 1e-6 < this.time || !poison.layers.includes(layer)) return
-        this.damage(e, layer.n * layer.b.status.strength, layer, { dot: true })
+        if (e.hp <= 0 || poison.until + 1e-6 < this.time) return
+        const scale = 1 + poisonRamp * poison.layers.length
+        this.damage(e, layer.n * layer.b.status.strength * scale, layer, { dot: true })
         if (poison.until > this.time + 1e-6) this.later(1, tick)
       }
       this.later(1, tick)
@@ -916,7 +965,8 @@ export class Battle {
       this.fx(e, 1, shatter ? 'shatter' : 'chip', shatter ? 36 : 16, 0.32)
     }
     // Only the direct hit that met an existing cooldown can earn Calamity.
-    if (this.applyStatus(e, c) === 'cooldown') scale *= 1 + c.b.calamity
+    const status = this.applyStatus(e, c)
+    if (status === 'cooldown') scale *= 1 + c.b.calamity
     if (t === 2 && this.item('F3') && rand(this.run, 'battle') < 30) {
       const next = this.closest(e, this.near(e, 110).filter((f) => f !== e))[0]
       if (next) {
@@ -925,6 +975,13 @@ export class Battle {
       }
     }
     this.damage(e, c.n * scale, c, { roll })
+    // Resolve instant ailment damage after the primary hit so its crit, HP
+    // checks and life steal use the original target HP.
+    if (status !== 'applied' || e.hp <= 0) return
+    if (t === 0) this.dot(e, c, t)
+    if (t === 1) this.frost(e, c)
+    if (t === 2) this.damage(e, c.n * c.b.status.attackRatio, c, { dot: true })
+    if (t === 4) this.knockback(e, c)
   }
   blast(p: Point, c: Cast, r: number, m: number) {
     const echo = c.b.g.t === 0 && fireForm(c.b.g) === 'chain'
@@ -1499,8 +1556,7 @@ export class Battle {
       // First touch hurts immediately. Brief separation cannot reset the
       // 0.1 s interval, and another enemy can still hit on the same tick.
       if (this.tick - (e.lastContactTick ?? -Infinity) < 6) continue
-      const radius = e.k === 8 ? 28 : e.k === 9 ? 7 : 11
-      if (!touchesWitch(p, e, radius)) continue
+      if (!touchesWitch(p, e, bodyRadius(e))) continue
       e.lastContactTick = this.tick
       touching = e
       contact += e.k === 8 ? 20 : (e.k === 9 ? [6, 8, 8] : [12, 15, 16])[e.tier]!

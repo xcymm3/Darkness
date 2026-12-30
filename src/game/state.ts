@@ -598,15 +598,17 @@ export function build(s: Run, g: Gem) {
   const statusPower = 1 + value(15) + 0.3 * gear('A2')
   const guaranteed = hasTrait(20)
   const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4) + 0.2 * gear('A1')) * (hasTrait(19) ? 2 : 1))
-  const burn = 1 + gear('F1')
+  const burn = statusPower * (1 + gear('F1'))
   const shock = Math.min(1, 0.5 * statusPower)
   const status = {
-    duration: [3, 2 * (1 + gear('F2')), shock, 4 * (1 + gear('F4')), 0, 3][g.t]!,
+    duration: [3, 2 * (1 + gear('F2')), shock, 5 * (1 + gear('F4')), 0, 3][g.t]!,
     strength: [
-      0.05 * statusPower * burn, Math.min(0.8, 0.5 * statusPower), shock,
-      0.25 * statusPower, 30 * statusPower, 0.2 * statusPower,
+      0.05 * burn, Math.min(0.8, 0.5 * statusPower), shock,
+      0.3 * statusPower, 30 * statusPower, 0.2 * statusPower,
     ][g.t]!,
-    cooldown: gear('A3') ? 0.6 : 1,
+    // Per-tick flat burn, frost pulse, shock or one secondary wind collision.
+    attackRatio: [0.5 * burn, 0.5 * statusPower, 1.5 * statusPower, 0, statusPower, 0][g.t]!,
+    cooldown: (g.t === 3 ? 0.5 : 1) * (gear('A3') ? 0.6 : 1),
     cap: g.t === 0 ? 3 * burn : 0,
   }
   return {

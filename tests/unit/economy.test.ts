@@ -150,27 +150,30 @@ function dotFixture(t: number, routes: number[]) {
   }
 }
 
-test('燃烧刷新转给最新施法者，不推迟第一次跳伤，刷新后三秒熄灭', () => {
+test('燃烧立即跳伤，刷新只转交后续伤害，不推迟也不重复首跳', () => {
   const { damage, apply, advance } = dotFixture(0, [-1, -1])
   apply(0, 1, 40)
+  assert.deepEqual(damage, [70, 0, 0])
   advance(55)
   apply(1, 1, 10)
+  assert.deepEqual(damage, [70, 0, 0])
   advance(5)
-  assert.deepEqual(damage, [0, 30, 0])
+  assert.deepEqual(damage, [70, 30, 0])
   advance(240)
-  assert.deepEqual(damage, [0, 90, 0])
+  assert.deepEqual(damage, [70, 90, 0])
 })
 
 test('中毒刷新全组时间，逐层保留来源和倍率，致命毒素一次两层', () => {
   const { damage, apply, advance } = dotFixture(3, [-1, 3])
   apply(0, 1, 40)
   advance(120)
-  assert.deepEqual(damage, [20, 0, 0])
+  const tenths = () => damage.map(n => Math.round(n * 10))
+  assert.deepEqual(tenths(), [264, 0, 0]) // 两跳，单层 +10%
   apply(1, 1, 20)
-  advance(240)
-  assert.deepEqual(damage, [60, 40, 0])
+  advance(300)
+  assert.deepEqual(tenths(), [1044, 780, 0]) // 三层都获得 +30%，续满五秒
   advance(60)
-  assert.deepEqual(damage, [60, 40, 0])
+  assert.deepEqual(tenths(), [1044, 780, 0])
 })
 
 function open(fight: Battle, chest: number) {

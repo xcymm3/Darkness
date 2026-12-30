@@ -1,6 +1,5 @@
-import { roman } from './growth.ts'
+import { frostInterval, poisonRamp, progress, qualityRates, roman, schools, traitText, windCrash } from './growth.ts'
 import { rarityWeights } from './talents.ts'
-import { progress, qualityRates, schools, traitText } from './growth.ts'
 import { moved, HOLD_MS, viewport } from './viewport.ts'
 import { combatPreview } from './practice-stats.ts'
 import { type Build, elements, find, gears, skill, rarities, reelNames } from './state.ts'
@@ -88,22 +87,24 @@ function measures(active: Build) {
 
 // Use the same status values as combat, including gear and rolled power.
 function ailment(b: Build) {
-  const { strength, duration, cooldown, cap } = b.status
+  const { strength, duration, cooldown, cap, attackRatio } = b.status
   const t = b.g.t
   const show = (n: number) => String(Number(n.toFixed(3)))
   const percent = show(strength * 100) + '%'
+  const hit = (scale = 1) => show(100 * attackRatio * scale) + '%'
+  const flat = show(b.base * (1 + b.damage) * attackRatio)
   const name = ['燃烧', '寒冷', '麻痹', '中毒', '击退', '侵蚀'][t]
   const detail = [
-    `每秒扣最大生命的 ${percent}，首领 ${show(strength * 10)}%，上限为攻击的 ${show(cap)} 倍`,
-    `移速降低 ${percent}，首领减半`,
-    '无法移动或攻击，首领免疫控制',
-    `每层每秒造成攻击的 ${percent}，最多 10 层，叠加刷新全部层数`,
-    `推开敌人 ${show(strength)} 个单位，首领免疫击退`,
+    `点燃时立即结算，每秒造成 ${flat} 点 + 最大生命的 ${percent}，首领 ${show(strength * 10)}%，上限为攻击的 ${show(cap)} 倍`,
+    `移速降低 ${percent}，首领减半。每 ${frostInterval} 秒造成攻击的 ${hit()}`,
+    `无法行动，立即受到 ${hit()} 攻击伤害。首领仅免疫控制`,
+    `每层每秒造成攻击的 ${percent}，每层使毒伤 +${poisonRamp * 100}%，最多 10 层，叠加刷新时长`,
+    `击退 ${show(strength)} 个单位。撞敌或对首领造成 ${hit(windCrash.impact)} 攻击伤害，沿途最多 ${windCrash.targets} 敌各受 ${hit()}，撞墙追加 ${hit(windCrash.wall)}，落空 ${hit(windCrash.pressure)}`,
     `受到伤害 +${percent}`,
   ][t]!
   const timing = duration ? ` · ${show(duration)} 秒` : ''
   const cd = t === 1 || t === 2 ? '结束后' : ''
-  return `<p class="read-ailment"><strong>${show(b.statusChance * 100)}% 触发${name}</strong>${timing} · ${cd}冷却 ${cooldown} 秒<br>${highlight(detail)}</p>`
+  return `<p class="read-ailment"><strong>${show(b.statusChance * 100)}% 触发${name}</strong>${timing} · ${cd}冷却 ${show(cooldown)} 秒<br>${highlight(detail)}</p>`
 }
 
 // Keep wording and values in the gameplay catalogue. Only mark up the numbers.

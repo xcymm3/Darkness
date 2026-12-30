@@ -77,7 +77,7 @@ test('瘟疫之源延长整组中毒，毒性爆发每五次施毒触发一次�
   for (let i = 1; i <= 10; i++) {
     b.hit(e, c)
     assert.equal(e.poison?.layers.length, i)
-    assert.equal(e.marks[3], b.time + 8)
+    assert.equal(e.marks[3], b.time + 10)
     advance(1)
     assert.equal(b.visuals.some((v) => v.poison === 'rupture' && v.r === 65), i % 5 === 0)
     advance(59)

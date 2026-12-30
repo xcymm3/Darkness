@@ -59,6 +59,7 @@ test('激光分别显示一、三、七道光束，目标不足时重复伤害�
     assert.equal(outside.hp, outside.max)
     assert.equal(b.shots.length, 0)
     const single = fight(r, l)
+    single.b.builds[0]!.statusChance = 0 // 单测每道激光的直击次数，麻痹会单独跳伤
     single.enemy(122)
     single.b.advance(0, 0)
     assert.equal(single.rays().length, 1)
