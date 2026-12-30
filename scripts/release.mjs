@@ -184,7 +184,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         '核对吞噬材料',
         '查看磨刀石',
         'trait-gems',
-        'gem-commands',
+        '点击元素锁定或解锁',
         'evo-options',
         '铭刻词条',
         '饲料',

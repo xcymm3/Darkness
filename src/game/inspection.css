@@ -209,12 +209,6 @@
   width: clamp(6px, min(.98dvmax, 1.55dvmin), 18px);
 }
 .inspect[data-scroll] { scrollbar-width: thin; scrollbar-color: #b9a178 #1b1520 }
-.inspect.pinned[data-scroll] .gem-commands {
-  position: sticky;
-  bottom: 0;
-  background: #13111d;
-  padding-block: .3em;
-}
 .read-passives { display: grid; gap: .4em }
 .read-trait, .read-odds {
   display: flex;
@@ -275,13 +269,6 @@
 @media (hover: none) {
   .inspect .mouse-only { display: none }
 }
-.gem-commands { display: flex; gap: .72em; margin-top: .58em }
-.garden .inspect .gem-commands button {
-  flex: 1;
-  min-height: 40px;
-  padding: .3em;
-  font-size: 1.05em;
-}
 @media (max-height: 520px), (max-width: 520px) {
   .garden .inspect {
     font-size: clamp(14px, 4.23dvmin, 17px);
@@ -302,7 +289,6 @@
   .read-trait { gap: .26em }
   .read-trait p { font-size: .85em }
   .inspect .read-card { gap: .26em }
-  .inspect .gem-commands { margin-top: .28em }
 }
 
 @media (max-width: 710px) and (max-height: 710px) {

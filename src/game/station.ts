@@ -45,7 +45,7 @@ export type Station = {
 export const icon = (i: number | Gem) => gem(i, 'insignia')
 const coin = starCoin
 const lockMark = (locked: boolean) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
+  `<svg class="gem-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="${locked ? 'M7 10V7a5 5 0 1 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0'}" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="4" y="9" width="16" height="13" rx="3" fill="currentColor"/><path stroke="#051113" stroke-width="2.5" stroke-linecap="round" d="M12 14v3"/></svg>`
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 4 8 8-8 8M13 4l8 8-8 8"/></svg>'
 const refresh =
@@ -312,8 +312,8 @@ function altar(s: Run, u: Station) {
 function vault(s: Run, u: Station) {
   return `<section class="vault">
  <div class="pack parchment">
- <div class="trim"><strong>元素仓库</strong><small>${s.bag.filter(Boolean).length}/36</small>
- <div class="sorters">${btn(lockMark(u.locking), 'toggleLock', u.locking ? 'crimson' : 'order', false, u.locking ? '结束锁定' : '锁定') + btn('品质', 'sort quality', 'order', false, '按品质排序') + btn('类型', 'sort type', 'order', false, '按类型排序')}</div>
+ <div class="trim${u.locking ? ' lock-mode' : ''}"><strong>${u.locking ? '点击元素锁定或解锁' : '元素仓库'}</strong><small>${s.bag.filter(Boolean).length}/36</small>
+ <div class="sorters">${btn(lockMark(u.locking), 'toggleLock', u.locking ? 'lock-on' : 'order', false, u.locking ? '结束锁定' : '锁定元素') + btn('品质', 'sort quality', 'order', false, '按品质排序') + btn('类型', 'sort type', 'order', false, '按类型排序')}</div>
  </div>
  <div class="pockets">${s.bag.map((g, i) => tile(s, u, 'bag', i, g)).join('')}</div></div>
  <div class="team parchment"><div class="trim"><span>出战</span><span>元素</span></div>

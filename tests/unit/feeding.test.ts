@@ -4,7 +4,7 @@ import { empty, find, make, start, type Run } from '../../src/game/state.ts'
 import { confirmFeed, feedBench, feedOne, feedPreview, fillDraft, withdraw } from '../../src/game/feeding.ts'
 import { feedPanel, fillPanel } from '../../src/game/feed-panel.ts'
 import { lossXP, rolledTrait, syncForm, yieldXP } from '../../src/game/growth.ts'
-import { facts, gemShortcuts } from '../../src/game/inspect.ts'
+import { facts } from '../../src/game/inspect.ts'
 import { depart, evolve, fill, needsReview } from '../../src/game/prep.ts'
 import { validate } from '../../src/game/save.ts'
 import { Panel } from '../../src/game/pages.ts'
@@ -261,7 +261,7 @@ test('按稳定编号恢复选材，换位、重新锁定、无效编号不影�
   assert.equal(saved.feeding!.parts.length, 8)
 })
 
-test('移动端长按只展示合法快捷操作，不隐式修改或消耗，放入前后文案区分风险', () => {
+test('移动端长按只读，不隐式修改或消耗，放入前后文案区分风险', () => {
   const s = setup(4)
   const base = s.slots[0]!,
     g = s.bag[0]!,
@@ -271,7 +271,7 @@ test('移动端长按只展示合法快捷操作，不隐式修改或消耗，�
     bag = { zone: 'bag', id: String(g.id) },
     floor = { prize: String(prize.id) }
   for (const d of [slot, bag, floor]) {
-    assert.match(gemShortcuts(s, d), /放为主体/)
+    assert.doesNotMatch(facts(s, { ...d, touch: '1' }), /button|右键|gem-commands/)
     assert.match(facts(s, d), /右键放为主体/)
   }
   feedOne(s, base.id)
@@ -280,15 +280,9 @@ test('移动端长按只展示合法快捷操作，不隐式修改或消耗，�
   assert.match(facts(s, floor), /右键立即吞噬/)
   assert.match(facts(s, floor, true), /右键预览吞噬/)
   assert.match(facts(s, bag), /右键立即吞噬/)
-  assert.match(gemShortcuts(s, slot), /撤下主体/)
-  assert.match(gemShortcuts(s, floor), /立即吞噬/)
-  assert.match(gemShortcuts(s, floor, false, true), /预览吞噬/)
-  assert.match(gemShortcuts(s, bag), /立即吞噬/)
-  assert.match(gemShortcuts(s, bag), /锁定/)
   assert.deepEqual(s, snapshot)
   g.lock = true
-  assert.match(gemShortcuts(s, bag), /disabled.*仅可作主体/)
-  assert.match(gemShortcuts(s, bag), /解锁/)
+  assert.match(facts(s, bag), /已锁定/)
   assert.doesNotMatch(facts(s, bag), /右键/)
 })
 

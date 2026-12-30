@@ -18,7 +18,7 @@
 .station .vault .pack .trim {
   position: relative;
   display: grid;
-  grid-template-columns: auto auto auto 1fr auto auto;
+  grid-template-columns: auto auto 1fr auto auto auto;
   padding: 0 3% 1%;
   gap: 1.7cqw;
   white-space: nowrap;
@@ -54,14 +54,14 @@
   background: currentColor;
 }
 .station .vault .pack .trim small {
-  grid-column: 3;
+  grid-column: 2;
   font-size: max(10px, .55em);
   color: #a9c0bd;
   font-variant-numeric: tabular-nums;
 }
 .station .vault .sorters { display: contents }
 .station .vault .sorters button {
-  grid-area: 1 / 2;
+  grid-area: 1 / 6;
   min-width: 1.6em;
   padding: 0;
   height: 100%;
@@ -74,8 +74,15 @@
   box-shadow: none;
 }
 .station .vault .sorters button svg { width: 1.25em; height: 1.25em }
-.station .vault .sorters button[data-do='sort quality'] { grid-column: 5 }
-.station .vault .sorters button[data-do='sort type'] { grid-column: 6 }
+.station .vault .sorters button[data-do='sort quality'] { grid-column: 4 }
+.station .vault .sorters button[data-do='sort type'] { grid-column: 5 }
+.station .vault .lock-mode strong { font-size: max(11px,.68em); color:#ffcf72; letter-spacing:0 }
+.station .vault .lock-mode strong::before,.station .vault .lock-mode small { display:none }
+.station .vault .sorters button.lock-on { color:#ffcf72; filter:drop-shadow(0 0 5px #d58935) }
+.station :is(.socket,.prize) > svg.gem-lock {
+  position:absolute; z-index:5; width:32%; height:32%; min-width:10px; min-height:10px;
+  inset:1px 1px auto auto; color:#ffd477; filter:drop-shadow(0 1px 2px black); pointer-events:none;
+}
 .station .vault .sorters button[data-do^='sort']::after {
   content: '';
   width: .66em;

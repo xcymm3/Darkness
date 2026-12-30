@@ -10,7 +10,6 @@ import { description } from './pages.ts'
 import { starCoin } from './coins.ts'
 import { traitMark } from './trait-marks.ts'
 import { suppressedBy, traitNames } from './choice-art.ts'
-import { btn } from './icons.ts'
 import { qualityOf } from './inventory.ts'
 import { cashback, refund, price, needsReview } from './prep.ts'
 
@@ -181,7 +180,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     return glyph('left') + click + second
   }
   const meta = [elements[g.t] + '系', rarities[q], on ? '出战中' : '试放 ' + position + ' 号位', g.lock && '已锁定'].filter(Boolean).join(' · ')
-  const controls = action()
+  const controls = data.locking ? '点按切换锁定' : data.touch ? '拖动元素可调整位置或送入吞噬台' : action()
   return `<div class="read-card read-gem q${q}">
     ${heading(icon(g), skill(g), meta, 'Lv.' + g.l)}
     <p class="read-effect">${highlight(description(g, descriptions[g.t]!))}</p>
@@ -230,27 +229,11 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
       'px'
   }
 }
-// The long press is read-only. Only an explicit tap on one of these buttons moves a gem.
-export function gemShortcuts(s: Run | undefined, data: DOMStringMap, staging = false, protect = false) {
-  if (
-    !s ||
-    s.phase !== 'prep' ||
-    s.evolution ||
-    (!data.prize && !['bag', 'slots', 'bench'].includes(data.zone ?? ''))
-  )
-    return ''
-  const g = find(s, Number(data.prize ?? data.id))
-  if (!g || (s.guide && !staging)) return ''
-  const { action, blocked } = feedAction(s, g, protect)
-  return `<div class="gem-commands">${btn(action, 'stagePrize ' + g.id, 'gold', blocked)}${s.guide ? '' : btn(g.lock ? '解锁' : '锁定', 'lockGem ' + g.id)}</div>`
-}
-
 export function attachInspect(
   root: HTMLElement,
   signal: AbortSignal,
   current: () => Run | undefined,
   stage: (id: number) => void,
-  stageTouch = () => false,
   cancelDrag: () => void = () => {},
   guideInspect?: (el: HTMLElement) => boolean,
   protectFeed = () => false,
@@ -289,9 +272,8 @@ export function attachInspect(
     hide()
     const run = current()
     const protect = protectFeed()
-    const html = facts(run, el.dataset, protect)
+    const html = facts(run, { ...el.dataset, touch: touch ? '1' : '', locking: root.querySelector?.('.vault .lock-mode') ? '1' : '' }, protect)
     if (!html) return
-    const actions = touch ? gemShortcuts(run, el.dataset, stageTouch(), protect) : ''
     pinned = touch
     source = el
     el.dataset.inspecting = ''
@@ -300,8 +282,7 @@ export function attachInspect(
       trigger.setAttribute('aria-describedby', tip.id)
     }
     tip.className = touch ? 'inspect pinned' : 'inspect'
-    tip.role = actions ? 'group' : 'tooltip'
-    tip.innerHTML = html + actions
+    tip.innerHTML = html
     placeTip(root, el, tip)
     tip.scrollTop = 0
     if (document.fonts?.status === 'loading') {
@@ -398,7 +379,6 @@ export function attachInspect(
         e.stopPropagation()
         return
       }
-      // The delegated command handler runs during bubbling and needs a live button.
       if (pinned && e.target instanceof Element && tip.contains(e.target)) return
       hide()
     },

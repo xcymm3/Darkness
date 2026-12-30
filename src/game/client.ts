@@ -179,7 +179,7 @@ export class Client extends Panel {
       this.stop.signal,
       () =>
         this.page === 'prep' &&
-        (!this.lesson || this.lesson.staging) &&
+        !this.locking && (!this.lesson || this.lesson.staging) &&
         !this.busy &&
         !this.reading &&
         !this.dialog.open,
@@ -197,7 +197,6 @@ export class Client extends Panel {
           this.toast((err as Error).message)
         }
       },
-      () => !!this.lesson?.staging,
       this.cancelDrag,
       (el) => {
         if (!this.lesson) return false
@@ -240,6 +239,10 @@ export class Client extends Panel {
       'click',
       (e) => {
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]')
+        if (this.locking && !this.dialog.open && !this.busy && (!b || b.dataset.do?.startsWith('blank'))) {
+          this.action('toggleLock')
+          return
+        }
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (
             /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|map|difficulty|launch|tutorial|campaign|new|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
@@ -267,6 +270,7 @@ export class Client extends Panel {
         if (e.key === 'Escape') {
           e.preventDefault()
           if (this.dialog.open) this.action('close')
+          else if (this.locking) this.action('toggleLock')
           else if (this.selling !== null) this.action('toggleSale')
           else if (this.page === 'battle') this.pause()
           else if (this.page === 'party') this.action('prep')
@@ -461,6 +465,7 @@ export class Client extends Panel {
     this.dialog.scrollTop = scroll
   }
   show(page = this.page, reveal = false, selling: string | null = null) {
+    if (page !== 'prep' || selling !== null) this.locking = false
     this.selling = selling
     this.clearNudge()
     this.clearGuide?.()
@@ -927,8 +932,19 @@ export class Client extends Panel {
     this.show('prep')
     this.ingredients()
   }
+  private rejectLocked(id: number) {
+    if (!find(this.run, id)?.lock) return false
+    this.sound.play('full')
+    for (const mark of this.app.querySelectorAll<HTMLElement>(`[data-id="${id}"] .gem-lock`)) {
+      mark.animate([{ color: '#ff3045', transform: 'rotate(-18deg)' }, { color: '#ff3045', transform: 'rotate(18deg)' },
+        { color: '#ff3045', transform: 'rotate(-10deg)' }, {}], { duration: 330 })
+    }
+    return true
+  }
   private putOnBench(id: number, animate = false) {
     const s = this.run
+    if (this.locking) return this.changeLock(id)
+    if (s.feeding && s.feeding.base !== id && this.rejectLocked(id)) return
     if (s.feeding?.parts.length) return this.ingredients()
     if (s.feeding?.base === id) return this.action('unset 1')
     const fly = animate ? flight(this.app, id, 'bench', this.options.speed) : null
@@ -953,9 +969,9 @@ export class Client extends Panel {
     void this.commit((r) => {
       const g = find(r, id)
       check(g && r.phase === 'prep' && !r.evolution && !r.guide)
-      check(!r.feeding?.parts.includes(id), '请先撤回材料')
+      if (r.feeding?.parts.includes(id)) withdraw(r, id)
       g.lock = !g.lock
-    }, undefined, 'tap')
+    }, undefined, find(this.run, id)?.lock ? 'tap' : 'bench')
   }
   flashFull(zone: Place) {
     this.sound.play('full')
@@ -981,6 +997,7 @@ export class Client extends Panel {
       return
     }
     try {
+      if (zone === 'trash' && this.rejectLocked(id)) return
       if (zone === 'trash') return void this.commit((r) => dismantle(r, id), undefined, 'trash')
       if (zone === 'bench') return this.putOnBench(id)
       if (!fromBench && this.run[zone][index]?.id === id) return
@@ -1245,9 +1262,8 @@ export class Client extends Panel {
         return this.draw()
       case 'stagePrize':
         return this.putOnBench(i, true)
-      case 'lockGem':
-        return this.changeLock(i)
       case 'collect': {
+        if (this.locking) return this.changeLock(i)
         if (!s.bag.includes(null)) return this.flashFull('bag')
         check(!this.bench.includes(i))
         const fly = flight(this.app, i, 'bag', this.options.speed)
