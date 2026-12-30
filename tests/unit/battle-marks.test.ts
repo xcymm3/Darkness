@@ -2,22 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas, Path2D } from '@napi-rs/canvas'
 import { Battle } from '../../src/game/battle.ts'
-import { footStar, statusMarks } from '../../src/game/battle-marks.ts'
+import { heartGem, statusMarks } from '../../src/game/battle-marks.ts'
 import { start } from '../../src/game/state.ts'
 
 Object.assign(globalThis, { Path2D })
 
-test('脚下星芒固定在碰撞中心，受击换色且轮廓不扩成保护圈', () => {
+test('腰间宝石固定在碰撞中心，受击换色且轮廓不扩成保护圈', () => {
   const ctx = createCanvas(64, 64).getContext('2d')
   const g = ctx as unknown as CanvasRenderingContext2D
   const p = { x: 16, y: 16 }
   ctx.scale(2, 2)
   for (const hurt of [false, true]) {
     ctx.clearRect(0, 0, 32, 32)
-    footStar(g, p, hurt)
+    heartGem(g, p, hurt)
     const data = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data
     assert.equal(data(32, 32)[3], 255)
-    assert.equal(data(32, 29)[1]! < 180, hurt)
+    assert.equal(data(32, 29)[1]! < 180, !hurt)
     assert.ok(data(32, 24)[3])
     assert.equal(data(38, 38)[3], 0)
     assert.equal(data(32, 17)[3], 0)

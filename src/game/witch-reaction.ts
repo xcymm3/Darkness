@@ -24,12 +24,12 @@ export function lean(g: Brush, p: Point, pose: NonNullable<ReturnType<typeof rec
 }
 
 // A broken, vermilion crescent and flying ink flecks behind the shoulders.
-// The enemy projectiles, HP labels, and foot collision mark stay unobscured.
+// The enemy projectiles, HP labels, and waist gem stay unobscured.
 export function splinters(g: Brush, p: Point, age: number, side: number) {
   const t = age / 0.32
   const spread = 1 - (1 - t) ** 3
   g.save()
-  g.translate(p.x, p.y - 32)
+  g.translate(p.x, p.y - 10)
   g.scale(-side, 1)
   g.globalAlpha = Math.min(1, (1 - t) * 2)
   g.save()

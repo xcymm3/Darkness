@@ -4,15 +4,22 @@ import { fill, glint, outline, type Brush } from './ink.ts'
 import { voltMark } from './volt.ts'
 
 const ink = '#040911'
-const northStar = 'M0-5.4 Q.7-1.1 4.8 0 Q.9.6 0 5.1 Q-.8.8-4.8 0 Q-.7-.9 0-5.4Z'
-
-// Keep the centre fixed to the collision point, including during a flinch.
-export function footStar(g: Brush, p: Point, hurt: boolean) {
+// Kept at the collision origin even as the cloth and sprite recoil.
+export function heartGem(g: Brush, p: Point, hurt: boolean) {
   g.save()
   g.translate(p.x, p.y)
-  outline(g, northStar, ink, ink, 1.9)
-  fill(g, northStar, hurt ? '#ff3742' : '#fff0cf')
-  if (hurt) glint(g, 0, 0, 1.65, '#fff0cf')
+  outline(g, 'M0-5 4 0 0 5-4 0Z', '#ffe4b6', ink, 1.6)
+  fill(g, 'M0-3.9 3 0 0 4-3 0Z', hurt ? '#fff1d3' : '#e11937')
+  fill(g, 'M0-3.5 0 1-2.4 0Z', hurt ? '#ff4060' : '#ff9e85')
+  g.restore()
+}
+
+export function bloodDrop(g: Brush, p: Point, t: number) {
+  g.save()
+  g.translate(p.x, p.y + 1.4 * Math.sin(t * 4 + p.x))
+  outline(g, 'M0-8Q3-3 5 0C9 10-9 10-5 0Z', '#ffdac2', ink, 2)
+  fill(g, 'M0-6Q3-1 4 1C6 8-6 8-4 1Z', '#bc1134')
+  fill(g, 'M-1-1H1V1H3V3H1V5H-1V3H-3V1H-1Z', '#fffbe9')
   g.restore()
 }
 

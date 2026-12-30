@@ -6,7 +6,7 @@ import { ritualFloor, ritualEdge } from './ritual-ink.ts'
 import { drawCoin, collectLight, drawReceipt } from './coins.ts'
 import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
-import { footStar, statusMarks } from './battle-marks.ts'
+import { heartGem, statusMarks } from './battle-marks.ts'
 import { drawChest, treasureCompass } from './treasure-ink.ts'
 import { lean, recoil, splinters } from './witch-reaction.ts'
 import { contactShade, greenhouse, scarf } from './greenhouse.ts'
@@ -201,7 +201,7 @@ export function paint(
   if (b.collection && !reduced && !quiet) collectLight(g, p, (now - b.collection.pulse) / .32)
   if (b.item('B1')) treasureCompass(g, b, quiet)
   // Threats must survive a screen full of friendly spells. Place the floor below
-  // actors, then the thin contours and incoming missiles directly below the witch.
+  // actors. Draw the missiles above the witch so they stay visible near her waist.
   if (b.boss) ritualFloor(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now)
   for (const field of b.fields) drawField(g, field, now, reduced)
@@ -226,34 +226,29 @@ export function paint(
   if (b.ritual) ritualEdge(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now, true)
   for (const field of b.fields) fieldEdge(g, field, now)
-  omenFront(g, b, quiet)
+  const zoom = 1.18 * 0.8
+  const bootY = p.y + 19 * zoom
   const age = now - b.flinchAt
   const pose = reduced ? undefined : recoil(age, b.flinchSide)
   if (pose) {
     if (!quiet) splinters(g, p, age, b.flinchSide)
     lean(g, p, pose)
   }
-  scarf(g, p.x, p.y, b.face, b.moving, quiet ? 0 : now, pose?.scarf)
+  g.save()
+  g.translate(p.x, bootY)
+  g.scale(zoom, zoom)
+  scarf(g, 0, 0, b.face, b.moving, quiet ? 0 : now, pose?.scarf)
+  g.restore()
   if (pose) g.restore()
-  for (const a of enemyShots) {
-    g.save()
-    g.translate(a.x, a.y)
-    g.rotate(a.theta)
-    if (a.hostile === 'moon' || a.hostile === 'star') hostileShot(g, a.hostile, now, reduced)
-    else arrow(g, now + 3 - a.until)
-    g.restore()
-  }
   const sprite = witchFrame(b.face, b.moving, b.stride, now)
   if (pose?.blink) {
     sprite.x = (pose.blink % 8) * 148
     sprite.y = Math.floor(pose.blink / 8) * 240
   }
-  contactShade(g, p.x, p.y, 19)
+  contactShade(g, p.x, bootY, 15)
   const cropX = { down: 22, up: 22, left: 60, right: 18 }[sprite.key]
   const pixel = (pos: number, origin: number, scale: number) =>
     origin + Math.round((pos - origin) * scale) / scale
-  // Keep the boots registered to the collision point across all four atlases.
-  const zoom = 1.18
   if (pose) lean(g, p, pose)
   g.imageSmoothingQuality = 'high'
   g.drawImage(
@@ -263,18 +258,27 @@ export function paint(
     148,
     240,
     pixel(p.x + (-28 + cropX / 4) * zoom, cam.x, g.canvas.width / 640),
-    pixel(p.y - 57.5 * zoom, cam.y, g.canvas.height / 344),
+    pixel(bootY - 57.5 * zoom, cam.y, g.canvas.height / 344),
     37 * zoom,
     60 * zoom,
   )
   if (pose) g.restore()
+  heartGem(g, p, b.hurt > now)
+  omenFront(g, b, quiet)
+  for (const a of enemyShots) {
+    g.save()
+    g.translate(a.x, a.y)
+    g.rotate(a.theta)
+    if (a.hostile === 'moon' || a.hostile === 'star') hostileShot(g, a.hostile, now, reduced)
+    else arrow(g, now + 3 - a.until)
+    g.restore()
+  }
   if (b.win && b.boss) {
     if (!reduced) drawFoe(g, b.boss, b, false, ending)
     return
   }
   for (const v of b.visuals) if (v.style === 'claw') enemyEffect(g, v, now, reduced)
   if (b.collection) drawReceipt(g, p, cam, b.collection, now, reduced)
-  footStar(g, p, b.hurt > now)
   if (budget.damageNumbers) {
     const hazards = b.omens.shots.length ? [...enemyShots, ...b.omens.shots] : enemyShots
     damageText(g, b, budget.numberLimit, hazards, text, reduced)
