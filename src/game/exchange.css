@@ -66,7 +66,7 @@
   align-items: center;
   color: #ffd68a;
 }
-.sale-hint .insignia, .sale-slide .insignia { width: 1.15em; height: 1.15em }
+.sale-hint .insignia { width: 1.15em; height: 1.15em }
 .station .tarot .pity.rack-full { animation: rack-shake .38s ease-out }
 .station .tarot .pity.rack-full .gear-cell, .station .tarot .pity.rack-full .sale-toggle {
   animation: rack-flash .7s ease-out;

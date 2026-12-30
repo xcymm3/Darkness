@@ -4,7 +4,6 @@ import { moved, HOLD_MS, viewport } from './viewport.ts'
 import { combatPreview } from './practice-stats.ts'
 import { type Build, elements, find, gears, skill, rarities, reelNames } from './state.ts'
 import { gearStatus, statusLine } from './gear-status.ts'
-import { slideTarget } from './sale.ts'
 import type { Gem, Run } from './state.ts'
 import { gearArt, icon } from './station.ts'
 import { description } from './pages.ts'
@@ -201,10 +200,7 @@ export function placeTip(root: HTMLElement, el: HTMLElement, tip: HTMLElement) {
   const view = viewport()
   const { width: innerWidth, height: innerHeight } = view
   const r = view.rect(el.getBoundingClientRect())
-  const slide = root.querySelector<HTMLElement>('.sale-slide')
-  const gap = slide ? slide.offsetWidth / 2 + 10 : 10
-  // On compact screens the fallback above the source would cover the slide target.
-  tip.style.maxWidth = slide ? Math.floor(Math.max(r.left, innerWidth - r.right) - gap - 8) + 'px' : ''
+  const gap = 10
   const w = tip.offsetWidth, h = tip.offsetHeight
   const right = r.right + gap + w <= innerWidth - 6
   const left = r.left - w - gap >= 6
@@ -258,7 +254,6 @@ export function attachInspect(
   cancelDrag: () => void = () => {},
   guideInspect?: (el: HTMLElement) => boolean,
   protectFeed = () => false,
-  sellHeld?: (id: string) => void,
 ) {
   const tip = document.createElement('aside')
   tip.className = 'inspect'
@@ -279,10 +274,7 @@ export function attachInspect(
   let described: HTMLElement | null = null
   let tracking = -1
   let pinned = false
-  let slide: ReturnType<typeof slideTarget> | undefined
   function hide() {
-    slide?.remove()
-    slide = undefined
     tracking = -1
     pinned = false
     window.clearTimeout(timer)
@@ -308,15 +300,6 @@ export function attachInspect(
       trigger.setAttribute('aria-describedby', tip.id)
     }
     tip.className = touch ? 'inspect pinned' : 'inspect'
-    if (
-      touch && sellHeld && run?.phase === 'prep' && !run.guide && !run.evolution &&
-      el.closest('.gear-cell:enabled') && el.dataset.gear
-    ) {
-      const owned = run.owned.find(o => o.id === el.dataset.gear)
-      if (owned) {
-        slide = slideTarget(root, el, refund(owned.paid, run))
-      }
-    }
     tip.role = actions ? 'group' : 'tooltip'
     tip.innerHTML = html + actions
     placeTip(root, el, tip)
@@ -388,7 +371,6 @@ export function attachInspect(
         suppress = true
         cancelDrag()
         show(el, true)
-        if (slide) tracking = e.pointerId
       }, HOLD_MS)
     },
     opts,
@@ -396,10 +378,6 @@ export function attachInspect(
   root.addEventListener(
     'pointermove',
     (e) => {
-      if (slide && tracking === e.pointerId) {
-        slide.inside(e)
-        return
-      }
       if (
         tracking === e.pointerId &&
         !suppress &&
@@ -437,18 +415,6 @@ export function attachInspect(
   window.addEventListener(
     'pointerup',
     (e) => {
-      if (slide && e.pointerId === tracking) {
-        const sell = slide.inside(e)
-        const id = source?.dataset.gear
-        slide.remove()
-        slide = undefined
-        tracking = -1
-        if (sell && id) {
-          hide()
-          sellHeld?.(id)
-        }
-        return
-      }
       if (e.isPrimary && !pinned) hide()
     },
     opts,

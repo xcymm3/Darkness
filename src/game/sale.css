@@ -1,33 +1,3 @@
-.garden .sale-slide {
-  position: fixed;
-  z-index: 1601;
-  pointer-events: none;
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: center;
-  align-items: center;
-  column-gap: .2em;
-  translate: -50% -100%;
-  height: clamp(48px, 13dvmin, 80px);
-  width: clamp(78px, 21dvmin, 114px);
-  font: 500 clamp(14px, 3.8dvmin, 22px)/1 var(--display);
-  color: #fff0d6;
-  background: #72192a;
-  outline: 2px solid #ef5d65;
-  box-shadow: 0 0 .8em #09040d;
-}
-.sale-slide b { grid-column: span 2 }
-.sale-slide::after {
-  content: '';
-  position: absolute;
-  top: 105%;
-  left: 40%;
-  width: 20%;
-  height: 16%;
-  clip-path: polygon(0 100%, 50% 0, 100% 100%);
-  background: #ffeed3;
-}
-.garden .sale-slide.armed { background: #d01735; outline-color: #fff1da }
 .sale-burst {
   position: fixed;
   pointer-events: none;

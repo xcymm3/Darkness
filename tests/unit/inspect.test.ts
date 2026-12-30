@@ -10,10 +10,14 @@ import { Battle } from '../../src/game/battle.ts'
 import { HOLD_MS } from '../../src/game/viewport.ts'
 
 // Isolated listeners and a manual clock. No browser or device input.
-test('商店首次长按可读价，松手不会交易，短按和取消不残留详情', () => {
+test('手机长按商店或已购装备仅查看详情，滑动松手也不触发交易', () => {
   const run = start(123)
   const listeners = new Map<string, (event: object) => void>()
   let pending: (() => void) | undefined
+  function finishHold() {
+    assert.ok(pending)
+    pending()
+  }
   let captureBlur = false
   function register(name: string, listener: (event: object) => void, options: { capture?: boolean }) {
     if (name === 'blur') captureBlur = !!options.capture
@@ -29,17 +33,8 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
       visible = false
     },
   }
-  let visible = false, canSell = false, selling = false
-  const sold: string[] = []
-  const target = {
-    style: {}, offsetWidth: 80,
-    classList: { toggle: (_key: string, on: boolean) => { selling = on } },
-    firstElementChild: { textContent: '' },
-    getBoundingClientRect: () => ({ left: 270, right: 320, top: 12, bottom: 92 }),
-    remove: () => { selling = false },
-  }
+  let visible = false
   const root = {
-    querySelector: () => canSell ? target : null,
     addEventListener: register,
     append() {
       visible = true
@@ -65,7 +60,6 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
       return false
     }
     closest(selector: string) {
-      if (selector === '.gear-cell:enabled' && canSell) return this
       return selector.includes('[data-gear]') ? this : null
     }
     getBoundingClientRect() {
@@ -75,7 +69,7 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
   const previous = new Map(
     ['Element', 'window', 'document'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),
   )
-  Object.assign(globalThis, { Element: Gear, window: host, document: { createElement: (tag: string) => tag === 'aside' ? tip : target, addEventListener: register } })
+  Object.assign(globalThis, { Element: Gear, window: host, document: { createElement: () => tip, addEventListener: register } })
   const signal = new AbortController()
   try {
     attachInspect(
@@ -83,8 +77,6 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
       signal.signal,
       () => run,
       () => assert.fail('装备不能进合成栏'),
-      undefined, undefined, undefined, undefined,
-      (id) => sold.push(id),
     )
     const touch = {
       isPrimary: true,
@@ -101,8 +93,7 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
       emit('pointerdown')
       if (captureBlur) emit('blur')
       emit('focusout')
-      assert.ok(pending)
-      pending()
+      finishHold()
       assert.equal(visible, true)
       assert.match(tip.innerHTML, owned ? /售出返/ : /售价/)
       emit('pointerup')
@@ -127,31 +118,22 @@ test('商店首次长按可读价，松手不会交易，短按和取消不残�
     emit('pointercancel')
     assert.equal(pending, undefined)
     assert.equal(visible, false)
-    canSell = true
-    const zone = { ...touch, clientX: 294 }
-    const hold = () => {
+    // The touch release may also generate a click on the selected equipment.
+    // A hold or a swipe must consume it, even if the same gear is armed for sale.
+    const before = structuredClone(run)
+    const up = { ...touch, clientX: 294 }
+    for (const longPress of [false, true]) {
       emit('pointerdown')
-      assert.ok(pending)
-      pending()
+      if (longPress) finishHold()
+      emit('pointermove', up)
+      emit('pointerup', up)
+      let blocked = false
+      emit('click', { preventDefault() {}, stopPropagation() { blocked = true } })
+      assert.equal(blocked, true)
+      assert.equal(visible, longPress)
+      assert.deepEqual(run, before)
     }
-    hold()
-    emit('pointerup')
-    assert.equal(visible, true)
-    hold()
-    emit('pointermove', zone)
-    assert.ok(selling)
-    emit('pointermove')
-    assert.ok(!selling)
-    emit('pointerup')
-    hold()
     emit('visibilitychange')
-    emit('pointerup', zone)
-    assert.deepEqual(sold, [])
-    hold()
-    emit('pointermove', zone)
-    emit('pointerup', zone)
-    emit('pointerup', zone)
-    assert.deepEqual(sold, ['B7'])
     assert.equal(visible, false)
   } finally {
     signal.abort()

@@ -212,7 +212,6 @@ export class Client extends Panel {
         return true
       },
       () => this.options.protectFeed,
-      (id) => this.completeSale(id),
     )
     this.clearNudge = installNudgePreview(
       this.app,
@@ -428,7 +427,9 @@ export class Client extends Panel {
     this.dialog.close()
     this.dialog.innerHTML = ''
   }
-  private completeSale(id: string) {
+  private completeSale() {
+    const id = this.selling
+    if (!id) return
     const s = this.run
     if (this.busy || this.reading || this.dialog.open || this.page !== 'prep' || !s || s.guide || s.evolution) return
     const index = s.owned.findIndex(o => o.id === id)
@@ -1076,7 +1077,7 @@ export class Client extends Panel {
     <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。仅结算经过该列的新连线，原线换系也算。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。默认直接吞噬。可在偏好设置开启吞噬保护，吞噬稀有及以上元素、带稀有及以上词条或已培养的材料时先确认。材料技能和词条不会转移。经验折算后，「饲料」额外提供 1 点经验，「养料」额外提供 2 点，两者互斥。锁定与出战元素只可当主体。</p>
     <p>「填充」仅预选普通一级、零经验、普通词条的未锁定仓库材料，确认后才消耗。升至二、三、四级分别需 2、6、18 经验，之后每级 20 经验，等级无上限。二级从两个技能和词条组合中选一个，三级起每次升级都保留技能并三选一新增词条，连升多级可依次选择。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
     <p>点击落地奖励入库，点仓库元素上阵，点出战元素卸下。未领元素本局跨波保留。电脑悬停查看、右键送入吞噬台。手机长按松手后可读详情、送入吞噬台或锁定。点击空白处收起。装备也能悬停或长按查看生效条件和收益。</p>
-    <p>商店与塔罗共用金币，装备限 6 件。初始金币够抽一次，天赋可追加金币，正式战役守住第一波解锁商店。点击商品买入，满栏须先出售。点装备栏右侧「出售」，点装备核对返还金额，再点同一件出售。手机也可长按装备，上滑到红色区域松手出售。</p>
+    <p>商店与塔罗共用金币，装备限 6 件。初始金币够抽一次，天赋可追加金币，正式战役守住第一波解锁商店。点击商品买入，满栏须先出售。点装备栏右侧「出售」，点装备核对返还金额，再点同一件出售。手机长按装备仅查看详情。</p>
     <p>白、蓝、紫、橙分别代表普通、稀有、史诗、传奇。元素与词条分别抽取。未点天赋时，元素品质概率依次为 87%、9%、3%、1%，词条为 70%、22%、7%、1%。升级候选沿用词条概率，无法出现的档位会重抽。</p>
     <p>右下角图标标明词条种类与品质。数值抽定后不再改变，同名词条数值也可能不同。普通属性可重复叠加。悬停或长按查看实际效果。未出战元素按首个空位试算，满阵时按最后一位试算。</p>
     <p>天灾在可以触发异常时必定触发。目标暂时无法再次触发同系异常时，携带天灾的元素对它的直击伤害提高 ${calamityBonus * 100}%，包括寒冷和麻痹生效期间。持续掉血不受加成。</p>
@@ -1357,7 +1358,7 @@ export class Client extends Panel {
         return
       case 'sell':
         if (this.page !== 'prep' || this.selling === null || this.dialog.open || !s.owned.some(o => o.id === arg)) return
-        if (this.selling === arg) return this.completeSale(arg)
+        if (this.selling === arg) return this.completeSale()
         this.sound.play('tap')
         return this.show('prep', false, arg)
       default:

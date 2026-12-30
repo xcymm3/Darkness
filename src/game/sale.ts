@@ -24,25 +24,3 @@ export function saleFlight(app: HTMLElement, id: string, credit: number) {
     window.setTimeout(() => burst.remove(), 1000)
   }
 }
-
-// The target lives above the held item in landscape space, even on a rotated phone.
-export function slideTarget(root: HTMLElement, source: HTMLElement, credit: number) {
-  const r = viewport().rect(source.getBoundingClientRect())
-  const target = document.createElement('div')
-  target.className = 'sale-slide'
-  target.style.left = r.left + r.width / 2 + 'px'
-  target.style.top = r.top - 16 + 'px'
-  target.innerHTML = `<b>上滑出售</b>${starCoin}+${credit}`
-  root.append(target)
-  return {
-    remove: () => target.remove(),
-    inside(e: PointerEvent) {
-      const box = target.getBoundingClientRect()
-      const inside = source.isConnected && e.clientX >= box.left && e.clientX <= box.right &&
-        e.clientY >= box.top && e.clientY <= box.bottom
-      target.classList.toggle('armed', inside)
-      target.firstElementChild!.textContent = inside ? '松手出售' : '上滑出售'
-      return inside
-    },
-  }
-}
