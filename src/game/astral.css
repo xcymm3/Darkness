@@ -178,3 +178,36 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
   .oaths .knot .token { margin:0 }
   .oaths header h1 { font-size:clamp(16px,4.6dvmin,22px) }
 }
+
+/* Six ranks. Labels sit beside the sigils to leave both incoming paths visible. */
+.oaths button.oath-node {
+  width:45%; height:16.2%; grid-template-columns:1fr;
+  grid-template-rows:1fr; --sigil:min(21cqw,11.9cqh);
+}
+.oaths button.oath-node .token { width:var(--sigil); margin:0; }
+.oaths button.oath-node.knot .token { width:min(27cqw,16.8cqh); margin:0 }
+.oaths button.oath-node small {
+  position:absolute; left:calc(50% + var(--sigil) * .58); top:50%; bottom:auto; right:auto;
+  translate:0 -50%; font-size:clamp(11px,min(5.65cqw,3.75cqh),28px); color:currentColor;
+  white-space:nowrap; letter-spacing:.03em; line-height:1.25; text-shadow:1px 2px #000912;
+}
+.oaths button.knot small { background:none; left:calc(50% + min(14cqw,9cqh)) }
+.oaths button.knot:nth-child(3n + 1) small {
+  left:auto; right:calc(50% + min(14cqw,9cqh))
+}
+.oaths .oath-node.dim small { color:#81a29f }
+.oaths .oath-node.ready .rim { filter:drop-shadow(0 0 3px #dfcfaa75) }
+.oaths button.oath-node.picked small { color:var(--ivory) }
+.oaths .oath-node.lit .token { filter:drop-shadow(0 0 4px #f92c4775) }
+.oaths .oath-node .pict.crafted { clip-path:none }
+
+@media (min-height:561px) and (min-width:891px) {
+  .oaths button.oath-node.knot .token {width:min(26cqw,14.3cqh); margin-bottom:3.1cqh}
+  .oaths button.oath-node.knot small,.oaths button.oath-node.knot:nth-child(3n + 1) small {
+    inset:auto auto 0 50%; translate:-50% 0; line-height:1.12; font-size:clamp(10px,min(5.65cqw,3.25cqh),26px);
+    background:#041015; padding-inline:.22em
+  }
+}
+@media (max-width:890px),(max-height:560px) {
+  .oaths button.oath-node small { font-size:clamp(11px,3.4dvmin,18px) }
+}

@@ -1,5 +1,5 @@
-import { copiesAvailable, rewrites } from './prep.ts'
-import { talentStats } from './talents.ts'
+import { copiesAvailable, rewrites, refreshes } from './prep.ts'
+import { lit, legendaryUnlocked, talentStats } from './talents.ts'
 import { disables, constellation, traitFamilies, traitNames, omenFrame, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
@@ -71,7 +71,7 @@ function inscribe(s: Run, g: Gem, choices: Trait[]) {
     ${watchers}${fallenLeaves}
     <h1>铭刻词条</h1>
     <div class="imprint-powers">
-      ${rewrites(s) ? btn('改写 ×' + rewrites(s),'rewrite') : ''}
+      ${rewrites(s) ? btn((lit(s,1,4)?'月读 · 重抽词条 ×':'改写 ×') + rewrites(s),'rewrite') : ''}
       ${copiesAvailable(s).map((a,i)=>btn('拓印 · '+traitNames[a.kind],'trace '+i,'',false,traitText(a))).join('')}
     </div>
     <div class="lineage q${g.quality}"><b>${rarities[g.quality]} · ${aspect(g).name} ${roman(previous)} → ${roman(level)}</b>
@@ -101,7 +101,7 @@ export function evolutionPage(s: Run) {
       <span>保留　${terms(g)}</span>
     </div>
     <details class="compare"><summary><span>对比数值</span><span>查看符印</span></summary></details>
-    <h1>元素进化</h1>
+    <h1>元素进化</h1>${rewrites(s) && lit(s,1,4) ? btn('月读 · 重抽词条','rewrite','lunar-rewrite') : ''}
     <div class="ancestor q${g.quality}">
       <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>${marks}</defs></svg>
       ${orbit}${cardMark(g.t)}
@@ -126,10 +126,14 @@ export function evolutionPage(s: Run) {
     <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按首个空位、满阵试放第 ' + s.slots.length + ' 位'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
   </section>`
 }
+function boostText(s:Run,id:string) {
+  return id === 'E5' && !legendaryUnlocked(s) ? '每净消费 120 金获得一枚随机元素，稀有 75%、史诗 25%。出售与退款扣回进度。' : boosts[id]!.desc
+}
 export const cards = (s: Run) =>
   s.cards
     .map((id) => {
-      const { name, gold, desc } = boosts[id]!
+      const { name, gold } = boosts[id]!
+      const desc = boostText(s,id)
       return `<p class="owned-boost${gold ? ' gilded' : ''}">${boostArt(id)}<b>${name} · ${gold ? '金' : '白'}</b>　${desc}</p>`
     })
     .join('')
@@ -140,6 +144,7 @@ export class Panel {
   selling: string | null = null
   bench: Bench = [0, 0, 0]
   nudging = -1
+  upward = false
   previousBoard: number[] = []
   spinIndex = -1
   bossOnly = false
@@ -233,9 +238,9 @@ export class Panel {
       <div class="wave-result">${this.lesson ? '' : btn('‹ 返回', 'menu')}<span>${result}</span></div>
       <div class="wave-income">${w ? `${this.lesson ? '' : btn(starCoin + '收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills + (w.children ?? 0)} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span>` : `<span>天赋赠予额外强化 · 金币 ${s.gold}</span>`}</div>
       <h1>塔罗强化</h1>
-      <div class="one-of-three">${rule}三选一${rule}</div>
+      <div class="one-of-three">${rule}${refreshes(s) ? btn('转运 · 刷新整组 ×'+refreshes(s),'redraw','redraw') : '三选一'}${rule}</div>
       <div class="cards">${s.options.map((id) => {
-        const card = boosts[id]!
+        const card = {...boosts[id]!, desc:boostText(s,id)}
         return `<article class="${card.gold ? 'gilded' : 'ivory'}">
           ${card.gold ? flare : ''}${omenFrame}
           <div class="stamp-art">${tarotInk(id)}</div>

@@ -9,10 +9,11 @@ function segment(line: number[], kind: 'possible' | 'certain') {
   return `<line class="${kind}" x1="${50 + (from % 3) * 100}" y1="${50 + Math.floor(from / 3) * 100}" x2="${50 + (to % 3) * 100}" y2="${50 + Math.floor(to / 3) * 100}"/>`
 }
 
-// The bottom card slides out of view. Keep the actual strip and last-win animation intact.
-export function nudgeArtwork(s: Run, column: number, touch: boolean) {
-  const { board, certain, possible } = nudgePreview(s, column)
-  const faces = [board[column]!, board[column + 3]!, board[column + 6]!, s.board[column + 6]!]
+// The outgoing card slides out of view. Keep the actual strip and last-win animation intact.
+export function nudgeArtwork(s: Run, column: number, touch: boolean, up = false) {
+  const { board, certain, possible } = nudgePreview(s, column, up)
+  const shifted = [board[column]!, board[column + 3]!, board[column + 6]!]
+  const faces = (up ? [s.board[column]!, ...shifted] : [...shifted,s.board[column + 6]!])
     .map((t) =>
       t < 0
         ? '<div class="symbol"><span class="card-face mystery"><i></i><b>?</b></span></div>'
@@ -26,16 +27,16 @@ export function nudgeArtwork(s: Run, column: number, touch: boolean) {
     : '本列无中奖线'
   const fee = nudgeCost(s)
   return {
-    strip: `<div class="nudge-forecast" aria-hidden="true"><div>${faces}</div></div>`,
+    strip: `<div class="nudge-forecast${up?' rising':''}" aria-hidden="true"><div>${faces}</div></div>`,
     paths: `<svg class="win-lines nudge-lines" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${lines}</svg>`,
-    hint: `<div class="nudge-hint" role="status"><div>${legend}</div><div>${fee ? fee + ' 金' : '免费'} · ${touch ? '松手微调，移开取消' : '向下微调一格'}</div></div>`,
+    hint: `<div class="nudge-hint" role="status"><div>${legend}</div><div>${fee ? fee + ' 金' : '免费'} · ${touch ? '松手微调，移开取消' : up ? '向上微调一格' : '向下微调一格'}</div></div>`,
   }
 }
 
 export function installNudgePreview(
   app: HTMLElement,
   getRun: () => Run | null,
-  activate: (column: number) => void,
+  activate: (column: number, up: boolean) => void,
   signal: AbortSignal,
 ) {
   let active: { button: HTMLButtonElement; run: Run; column: number; pointer: number | null } | undefined
@@ -59,7 +60,7 @@ export function installNudgePreview(
     const reel = grid?.querySelectorAll('.reel')[column]
     if (!grid || !casing || !reel || button.disabled || button.closest('.rolling')) return
     if (!run || run.phase !== 'prep' || !run.spins || run.board.length !== 9) return
-    const art = nudgeArtwork(run, column, pointer !== null)
+    const art = nudgeArtwork(run, column, pointer !== null, button.classList.contains('upward'))
     reel.insertAdjacentHTML('beforeend', art.strip)
     grid.insertAdjacentHTML('beforeend', art.paths)
     casing.insertAdjacentHTML('beforeend', art.hint)
@@ -136,7 +137,7 @@ export function installNudgePreview(
       const { button, column, run } = active
       const valid = !button.disabled && app.contains(button) && getRun() === run && inside(e)
       clear()
-      if (valid) activate(column)
+      if (valid) activate(column, button.classList.contains('upward'))
     },
     capture,
   )

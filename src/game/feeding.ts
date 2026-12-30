@@ -1,7 +1,7 @@
 import { type Bench } from './inventory.ts'
-import { canMerge, check, eligible, fill, merge, needsReview, type FillGoal } from './prep.ts'
+import { materialGain, canMerge, check, eligible, fill, merge, needsReview, type FillGoal } from './prep.ts'
 import { find, type Gem, type Run } from './state.ts'
-import { MAX_LEVEL, feedBonus, growth, lossXP, progress, yieldXP } from './growth.ts'
+import { MAX_LEVEL, feedBonus, growth, lossXP, progress } from './growth.ts'
 
 // A draft references existing gems. It never reserves an extra slot or awards XP on load.
 export function reconcileFeed(s: Run) {
@@ -34,12 +34,13 @@ function owner(s: Run) {
   return g
 }
 
-export function feedProjection(base: Gem, parts: Gem[]) {
-  const gain = parts.reduce((n, g) => n + yieldXP(g), 0)
+export function feedProjection(base: Gem, parts: Gem[], s?:Run) {
+  const gain = parts.reduce((n, g) => n + materialGain(s,g), 0)
   const bonus = parts.reduce((n, g) => n + feedBonus(g), 0)
   const loss = parts.reduce((n, g) => n + lossXP(g), 0)
   const result = { ...base, ...growth(base, gain) }
-  return { gain, bonus, loss, result, progress: progress(result) }
+  const extra = gain - parts.reduce((n,g)=>n + materialGain(undefined,g),0)
+  return { gain, bonus, extra, loss, result, progress: progress(result) }
 }
 
 export function feedPreview(s: Run, ids: number[]) {
@@ -50,7 +51,7 @@ export function feedPreview(s: Run, ids: number[]) {
     return g
   })
   check(canMerge(s, base, parts))
-  return { base, parts, ...feedProjection(base, parts), review: parts.some(needsReview) }
+  return { base, parts, ...feedProjection(base, parts, s), review: parts.some(needsReview) }
 }
 
 // Only an explicit confirmation consumes a restored draft, even if it contains

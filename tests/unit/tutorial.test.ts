@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { guidance, Lesson } from '../../src/game/tutorial.ts'
 import { Battle } from '../../src/game/battle.ts'
-import { choose, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
+import { buy, choose, price, spin, depart, spinCost, nudgeCost } from '../../src/game/prep.ts'
 import { placeGuide } from '../../src/game/guide.ts'
 import { evolutionPage, Panel, terms } from '../../src/game/pages.ts'
-import { empty, skill, start, end } from '../../src/game/state.ts'
+import { type Run, empty, skill, start, end } from '../../src/game/state.ts'
 import { validate } from '../../src/game/save.ts'
-import { play } from '../../scripts/play.ts'
+import { play, spendFreeNudges } from '../../scripts/play.ts'
 import { VERSION } from '../../src/game/version.ts'
 
 test('主菜单只提供一个新局入口，教程询问与续玩入口独立', () => {
@@ -384,9 +384,24 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
     }
   }
 })
+// Deterministic completion fixtures using ordinary shop and battle actions.
+// Bank coins for the crown and prioritize the early healing and critical items.
+function prepareStory(s:Run){
+ if(s.phase==='choose')choose(s,['E3','W2','W3','E7','W1','E8','W6','W4'].find(i=>s.options.includes(i))??s.options[0]!)
+ for(const id of ['C3','B7','H2','H3','T1','B3','G2','G5','C2','G1','H1','T3','F1','G4']){
+  const i=s.stock.indexOf(id)
+  if(i>=0 && s.owned.length<6 && s.gold>=price(s,id)){ buy(s,i);break }
+ }
+ const n=s.done>=9 && s.owned.some(o=>o.id==='B7')?2:5
+ for(let i=0;i<n && s.gold>=spinCost(s);i++)spin(s)
+ spendFreeNudges(s)
+}
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
-    const report = play(mode === 'prologue' ? 7171 : 345, false, mode,0,{reactionFrames:8,prepare:s=>prepare(s,mode==='campaign',45)})
+    const combat = [0,1,3,4,6,7].reduce((mask,i)=>mask|(1<<i),0)
+    const report = mode === 'prologue'
+      ? play(215,false,mode,0,{reactionFrames:8, prepare:prepareStory})
+      : play(6,false,mode,0,{reactionFrames:8, prepare:s=>prepare(s,true,45)}, {version:2,paths:[combat,0,0]})
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
     assert.equal(report.done, 20)

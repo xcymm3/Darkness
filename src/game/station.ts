@@ -1,4 +1,4 @@
-import { rarityWeights } from './talents.ts'
+import { rarityWeights, lit } from './talents.ts'
 import { marquee, pull, back, downArrow, starCoin, crest, cardMark } from './eclipse-art.ts'
 import { equipmentRack, gearArt } from './exchange.ts'
 import { waveTitle } from './waves.ts'
@@ -24,7 +24,7 @@ import {
   skill,
 } from './state.ts'
 import type { Gem, Mode, Run, WaveStats } from './state.ts'
-import { cashback, price, refreshFee, spinCost, nudgeCost } from './prep.ts'
+import { cashback, price, refreshFee, spinCost, nudgeCost, departureBonus } from './prep.ts'
 import { materials, qualityOf } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
@@ -40,6 +40,7 @@ export type Station = {
   selling?: string | null
   spinIndex: number
   nudging?: number
+  upward?: boolean
   previousBoard?: number[]
 }
 export const icon = (i: number | Gem) => gem(i, 'insignia')
@@ -97,7 +98,7 @@ export function boostProgress(s: Run) {
     !s.spins ? '首抽必中' : '',
     has(s, 'E5') ? '净消费 ' + s.netSpent + '/' + GOLD_REWARD_COST : '',
     has(s, 'E10') && !s.firstPurchase ? '首购返 20%' : '',
-    '稀有及以上 ' + (100 - rarityWeights(s, false)[0]!) + '%',
+    '稀有及以上 ' + Number((100 - rarityWeights(s, false)[0]!).toFixed(1)) + '%',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -113,12 +114,13 @@ export function waveIncome(w: WaveStats, mode?: Mode) {
     contract = w.items?.B9 ?? 0,
     interest = w.interest ?? 0
   // Earlier prologue reports folded the grant into total income without a separate field.
-  const unassigned = Math.max(0, w.income - mob - box - bonus - interest - oldGear - bag - contract)
+  const unassigned = Math.max(0, w.income - (w.departureGold ?? 0) - mob - box - bonus - interest - oldGear - bag - contract)
   const clear = w.clearGold ?? (tutorial ? unassigned : 0)
-  const reason = tutorial ? '教学补助' : isBossWave(w.wave) ? '击败庭主' : '守波奖励'
+  const reason = tutorial ? '教学补助' : isBossWave(w.wave) ? (w.wave===20 ? '击败女皇' : '击败庭主') : '守波奖励'
   const reward = clear ? reason + ' +' + clear + ' 金' : ''
   const details = [
     reward,
+    w.departureGold && '愚者 +' + w.departureGold,
     mob > elite && '怪物 +' + (mob - elite),
     elite && '精英奖励 +' + elite,
     box && '宝箱 +' + box,
@@ -175,6 +177,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
   const hit = r?.lines ?? [],
     fee = spinCost(s),
     shiftCost = nudgeCost(s)
+  const both = lit(s,2,7)
   const nudging = busy && (u.nudging ?? -1) >= 0
   const last = s.waves.at(-1)
   const reward = last && !s.spins ? waveIncome(last, s.mode).reward : ''
@@ -190,7 +193,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
  ${marquee}
  <div class="casing">
  <div class="reel-area" data-result="${s.done}:${s.total}:${board.join(',')}:${hit.join('-')}">
- <div class="window">
+ <div class="window${both ? ' reversible' : ''}">
  ${seq(3)
    .map((column) => {
      const turns = 8 + column * 3
@@ -199,14 +202,14 @@ function machine(s: Run, u: Station, reveal: boolean) {
      const old = seq(3).map((row) => previous[row * 3 + column]!)
      const shift = nudging && column === u.nudging
      const symbols = shift
-       ? [settled[0]!, ...old]
+       ? u.upward ? [...old, settled[2]!] : [settled[0]!, ...old]
        : busy && !nudging
          ? [...settled, ...seq(2 * turns).map((n) => (n + column * 2 + s.total) % elements.length), ...old]
          : settled
      const cards = symbols.map((t, n) =>
        tarotCard(t, n, symbols.length, !busy && hit.some((l) => l.includes(n * 3 + column))),
      )
-     return `<div class="reel"><div class="strip${shift ? ' shift' : ''}" style="--turns:${turns}">${cards.join('')}</div></div>`
+     return `<div class="reel"><div class="strip${shift ? u.upward ? ' shift rise' : ' shift' : ''}" style="--turns:${turns}">${cards.join('')}</div></div>`
    })
    .join('')}
  ${seq(3)
@@ -220,6 +223,7 @@ function machine(s: Run, u: Station, reveal: boolean) {
      ),
    )
    .join('')}
+ ${both ? seq(3).map(col => btn(downArrow,'nudge '+col+' up','nudge upward', busy || !s.spins || s.gold < shiftCost, '向上微调第'+(col+1)+'列，'+(shiftCost ? shiftCost+' 金币' : '免费'))).join('') : ''}
  <svg class="win-lines${reveal ? ' reveal' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${
    busy
      ? ''
@@ -291,11 +295,11 @@ function altar(s: Run, u: Station) {
       <div class="offering"><strong>吞噬台</strong><small>将要培养的元素拖到这里</small></div></div>`
 
   const parts = materials(u.bench).flatMap((id) => find(s, id) ?? [])
-  const { gain, bonus, loss, result, progress: projection } = feedProjection(base, parts)
+  const { gain, bonus, extra, loss, result, progress: projection } = feedProjection(base, parts, s)
   const full = base.l === MAX_LEVEL
   const needed = full ? 1 : costFor(base.l)
   const current = full ? 1 : base.xp
-  const summary = '+' + gain + ' 经验' + (bonus ? '（含饲料 +' + bonus + '）' : '') + (loss ? ' · 损失 ' + loss : '')
+  const summary = '+' + gain + ' 经验' + (bonus ? '（含饲料 +' + bonus + '）' : '') + (extra ? ' · 汲取 +' + extra : '') + (loss ? ' · 损失 ' + loss : '')
   const level = roman(base.l) + (result.l > base.l ? ' → ' + roman(result.l) : '')
   const hint = full ? '已达等级上限，可更换主体' : offerHint(s.tray.includes(base), u.options?.protectFeed)
   const review = parts.length
@@ -331,7 +335,7 @@ export function station(s: Run, u: Station, reveal = false) {
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
  <strong>战备大厅</strong>
  <span class="wave-next"><small>${next === limit ? '最终挑战' : '第 ' + next + ' / ' + limit + ' 波'}</small><b>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)} · ${name}</b></span>
- <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
+ <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : departureBonus(s) ? '出发 +' + departureBonus(s) : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  ${trash}
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((isBossWave(s.done + 1) || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>

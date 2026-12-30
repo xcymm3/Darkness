@@ -1,13 +1,13 @@
 import type { Gem, Trait } from './state.ts'
 
 export const rarities = ['普通', '稀有', '史诗', '传奇']
-export const qualityRates = [87, 9, 3, 1]
+export const qualityRates = [89, 9, 2, 0]
 export const calamityBonus = 0.4
 export const venom = { hits: 5, perLayer: 0.08 } as const
 export function qualityRoll(n: number) {
   return qualityRates.findIndex((rate) => (n -= rate) < 0)
 }
-export const traitRates = [70, 22, 7, 1]
+export const traitRates = [89, 9, 2, 0]
 export const traitRoll = (n: number) => traitRates.findIndex(rate => (n -= rate) < 0)
 export const MAX_LEVEL = 10
 export const MAX_TRAITS = 10

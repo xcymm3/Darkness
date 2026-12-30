@@ -1,6 +1,6 @@
 import { roman } from './growth.ts'
 import { rarityWeights } from './talents.ts'
-import { progress, yieldXP, qualityRates, schools, traitText } from './growth.ts'
+import { progress, qualityRates, schools, traitText } from './growth.ts'
 import { moved, HOLD_MS, viewport } from './viewport.ts'
 import { combatPreview } from './practice-stats.ts'
 import { type Build, elements, find, gears, skill, rarities, reelNames } from './state.ts'
@@ -12,7 +12,7 @@ import { starCoin } from './coins.ts'
 import { traitMark } from './trait-marks.ts'
 import { suppressedBy, traitNames } from './choice-art.ts'
 import { qualityOf } from './inventory.ts'
-import { cashback, refund, price, needsReview } from './prep.ts'
+import { materialGain, cashback, refund, price, needsReview } from './prep.ts'
 
 const descriptions = [
   '火弹直线飞行，命中第一个敌人。',
@@ -188,7 +188,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     ${measures(stats)}
     ${ailment(stats)}
     <div class="read-passives">${passives(g)}</div>
-    <div class="read-growth"><span>${glyph('spark')}${progress(g)}</span><span>${glyph('feed')}作材料 +${yieldXP(g)} 经验</span></div>
+    <div class="read-growth"><span>${glyph('spark')}${progress(g)}</span><span>${glyph('feed')}作材料 +${materialGain(s,g)} 经验</span></div>
     ${controls ? `<div class="read-input mouse-only">${controls}</div>` : ''}
   </div>`
 }

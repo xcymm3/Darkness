@@ -14,7 +14,7 @@ import { routeInk } from '../../src/game/ink-routes.ts'
 
 test('20 种强化在候选和已选列表只标品质，保留图案和完整效果', () => {
   const ui = new Panel()
-  const s = start(36, 'folios', 'campaign', 0)
+  const s = start(36, 'folios', 'campaign', 0, {version:2, paths:[0,1,0]})
   s.waves.push(new Battle(s).report)
   s.phase = 'choose'
   s.done = 1

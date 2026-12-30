@@ -312,3 +312,12 @@
 @media (prefers-reduced-motion:reduce) {
   .folio *, .windfall i {animation:none!important;transition:none!important}
 }
+
+.folio button:is(.redraw,.lunar-rewrite) {
+  background:#0c1f25; border:1px solid #95b4ab; color:#ebdec2;
+  font-size:clamp(12px,2.75dvmin,27px); line-height:1.18; padding:.3em .9em;
+  box-shadow:0 0 0 .16em #020b0d; min-height:max(26px,5.8dvmin);
+}
+.folio button:is(.redraw,.lunar-rewrite):enabled:hover {color:#fff1d7;border-color:#fa4555;background:#52131c}
+.folio.evolution .lunar-rewrite {position:absolute;z-index:3;right:max(2%,var(--safe-right));top:14.8%}
+.folio .one-of-three:has(.redraw) {top:20%; z-index:3}

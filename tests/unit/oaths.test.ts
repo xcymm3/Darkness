@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Battle, bloodRoll } from '../../src/game/battle.ts'
 import { empty, make, levelPower, WILD, type Run, type Profile } from '../../src/game/state.ts'
-import { invest, lit, validTree, respec, talentStats } from '../../src/game/talents.ts'
+import { invest, legacyLit as lit, validTree, respec, spent, talentStats } from '../../src/game/talents.ts'
 import { arrange, dismantle } from '../../src/game/inventory.ts'
 import { feedOne } from '../../src/game/feeding.ts'
 import { costFor, growth, rolledTrait, roman } from '../../src/game/growth.ts'
@@ -12,8 +12,10 @@ import { validate } from '../../src/game/save.ts'
 
 function profile(branch: number, route: number[]) {
   const p = empty()
-  p.crystal = 2000
-  for (const i of route) invest(p,branch,i)
+  const masks: [number, number, number] = [0,0,0]
+  masks[branch] = route.reduce((v,i)=>v | (1<<i),0)
+  p.talents = masks
+  p.crystal = 2000 - spent(p)
   return p
 }
 function opening(b: number, route: number[]) {
@@ -21,7 +23,7 @@ function opening(b: number, route: number[]) {
 }
 const saved = (s: Run) => validate(structuredClone({ ...empty(), active: s })).active!
 
-test('每个方向各 20 节点都存在合法路线，末层跨树互斥，分支不能跨过前置', () => {
+test('旧版三系天赋存档可退回全部水晶，既有对局保留原有效果', () => {
   for (let b = 0; b < 3; b++) for (const a of [4,5]) for (const c of [13,14]) {
     const p = profile(b,[0,1,2,3,a,...(a === 4 ? [6,7] : [8,9]),10,11,12,c,...(c===13?[15,16]:[17,18]),19])
     assert.ok(validTree(p.talents))

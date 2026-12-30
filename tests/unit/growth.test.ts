@@ -28,15 +28,15 @@ import { Battle } from '../../src/game/battle.ts'
 
 const plain = () => [rolledTrait(0, () => 0)]
 
-test('四档元素独立于四档初始词条，所有品质都只有一条', () => {
+test('未点亮微光时只出前三档，元素与初始词条独立判定', () => {
   const samples = seq(100)
   assert.deepEqual(
     seq(4).map((i) => samples.filter((n) => qualityRoll(n) === i).length),
-    [87, 9, 3, 1],
+    [89, 9, 2, 0],
   )
   assert.deepEqual(
     seq(4).map((i) => samples.filter((n) => traitRoll(n) === i).length),
-    [70, 22, 7, 1],
+    [89, 9, 2, 0],
   )
   const s = start(90123),
     other = start(90123)
@@ -49,8 +49,10 @@ test('四档元素独立于四档初始词条，所有品质都只有一条', ()
   }
   table.forEach((row, i) => {
     const n = row.reduce((a, b) => a + b)
-    assert.ok(Math.abs(n / 100000 - [0.87, 0.09, 0.03, 0.01][i]!) < 0.006)
-    row.forEach((count, k) => assert.ok(Math.abs(count / n - [0.70, 0.22, 0.07, 0.01][k]!) < 0.055))
+    assert.ok(Math.abs(n / 100000 - [0.89, 0.09, 0.02, 0][i]!) < 0.006)
+    assert.equal(row[3],0)
+    if(i===3) return assert.equal(n,0)
+    row.forEach((count, k) => assert.ok(Math.abs(count / n - [0.89, 0.09, 0.02, 0][k]!) < 0.055))
   })
 })
 test('所有 24 种初始形态和 48 个进化分支可在战斗造成伤害，三四级不再换形态', () => {
@@ -284,7 +286,7 @@ test('拖入已占用的材料位继续追加，主体固定，批量可审核�
 test('牌面预告真实中奖形态与概率，满月回馈先报全价，再显示返利与净价', () => {
   const s = start(491)
   const html = facts(s, { type: '0' })
-  for (const entry of ['火弹', '爆裂火球', '火雨', '陨日', '87%', '9%', '3%', '1%'])
+  for (const entry of ['火弹', '爆裂火球', '火雨', '陨日', '89%', '9%', '2%', '0%'])
     assert.ok(html.includes(entry))
   s.cards = ['E10']
   assert.match(facts(s, { gear: 'G1' }), /首购需 20 金.*返 4 金.*实付 16 金/)

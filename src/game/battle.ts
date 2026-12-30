@@ -1,4 +1,4 @@
-import { lit } from './talents.ts'
+import { lit, legacyLit } from './talents.ts'
 import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
 import { venom } from './growth.ts'
@@ -276,6 +276,7 @@ export class Battle {
     this.drains = run.slots.map(() => 0)
     this.maxHP = maxHealth(run)
     this.hp = this.maxHP
+    if (lit(run,0,8)) this.barrier = this.maxHP / 4
     this.wave = run.done + 1
     const bossDrill = this.practice && this.wave === 3
     const table = wavePlan(this.wave, this.practice)
@@ -310,6 +311,7 @@ export class Battle {
       items: {},
       bonusGold: 0,
       clearGold: 0,
+      ...(run.departureGold ? {departureGold:run.departureGold} : {}),
       missed: 0,
       income: 0,
       slots: run.slots.map((g) => (g ? skill(g) + ' #' + g.id : '空槽')),
@@ -701,12 +703,12 @@ export class Battle {
   private leech(c: Cast, loss: number) {
     if (loss <= 0 || this.hp <= 0) return
     const before = this.hp
-    if (lit(this.run,0,5) && this.tick >= this.pactReady) {
+    if (legacyLit(this.run,0,5) && this.tick >= this.pactReady) {
       const amount = this.maxHP * 0.02
-      if (lit(this.run,0,9)) this.barrier = Math.min(this.maxHP * 0.1, this.barrier + Math.max(0, this.hp + amount - this.maxHP))
-      if (this.hp < this.maxHP || lit(this.run,0,9)) {
+      if (legacyLit(this.run,0,9)) this.barrier = Math.min(this.maxHP * 0.1, this.barrier + Math.max(0, this.hp + amount - this.maxHP))
+      if (this.hp < this.maxHP || legacyLit(this.run,0,9)) {
         this.heal(amount)
-        this.pactReady = this.tick + (lit(this.run,0,8) ? 90 : 120)
+        this.pactReady = this.tick + (legacyLit(this.run,0,8) ? 90 : 120)
       }
     }
     if (this.hp === this.maxHP && before === this.maxHP) return
@@ -728,7 +730,7 @@ export class Battle {
     const count = this.item('T3') ? Object.values(e.marks).filter((v) => v > this.time).length : 0
     const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.2
     const b = c.b
-    const crit = roll !== undefined && (roll < Math.round(b.crit * 10000) || (e.hp === e.max && lit(this.run,0,4)))
+    const crit = roll !== undefined && (roll < Math.round(b.crit * 10000) || (e.hp === e.max && legacyLit(this.run,0,4)))
     if (crit) amount *= b.mult
     const conditional =
       (1 + b.wounded * (1 - this.hp / this.maxHP)) *
@@ -765,7 +767,7 @@ export class Battle {
     }
     if (e.k !== 10 && !dot) this.leech(c, loss)
     if (e.hp > 0) return
-    if (crit && e.k !== 10 && lit(this.run,0,7)) this.pursuitUntil = this.tick + 180
+    if (crit && e.k !== 10 && legacyLit(this.run,0,7)) this.pursuitUntil = this.tick + 180
     if (e.k !== 8) {
       this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
       this.fx(e, 6, 'death', e.k === 9 ? 21 : 34, e.k === 10 ? 0.32 : 0.56, {
@@ -1364,8 +1366,8 @@ export class Battle {
       }
     }
     strike()
-    if (!slot && !(round % 3) && lit(this.run,0,13)) {
-      const scale = lit(this.run,0,15) ? 1.25 : 1
+    if (!slot && !(round % 3) && legacyLit(this.run,0,13)) {
+      const scale = legacyLit(this.run,0,15) ? 1.25 : 1
       this.later(0.18, () => strike(false, scale))
       if (b.mode === 'echo') this.later(0.31, () => strike(flank, scale))
     }
@@ -1429,14 +1431,14 @@ export class Battle {
       const c = { b, slot, n: b.base * (1 + b.damage), round, volley }
       this.noteCast(b)
       this.cast(c, list[0]!, list)
-      const solo = !slot && !(round % 3) && lit(this.run,0,13)
+      const solo = !slot && !(round % 3) && legacyLit(this.run,0,13)
       const count = b.mode === 'echo' ? 2 : 1
       const extra = (this.copies(b, round) + Number(solo)) * count - 1
       for (let i = 0; i < extra; i++)
         this.later(0.08 * (i + 1), () => {
           // Orbit repeats the contact that just triggered it, not a new collision.
           const live = orbit ? list.filter((e) => e.hp > 0 && this.visible(e)) : targets()
-          if (live.length) this.cast(solo && i < count && lit(this.run,0,15) ? { ...c, n: c.n * 1.25 } : c, live[0]!, live)
+          if (live.length) this.cast(solo && i < count && legacyLit(this.run,0,15) ? { ...c, n: c.n * 1.25 } : c, live[0]!, live)
         })
     })
   }
@@ -1447,7 +1449,7 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed = (137 * (1 + (this.tick < this.frenzyUntil ? 0.15 : 0) + 0.1 * this.item('G2'))) / 60 / Math.max(1, m)
+      const speed = (137 * (1 + (this.tick < this.frenzyUntil ? 0.15 : 0) + 0.1 * this.item('G2') + (lit(this.run,0,4) ? 0.1 : 0))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p)
@@ -1504,11 +1506,17 @@ export class Battle {
       if (contact && touching && touching.touchingTicks! % 18 === 6)
         this.fx(p, 6, 'claw', 22, 0.17, { theta: angle(touching, p), pulse: touching.k })
       const beforeHp = this.hp
-      const reduced = this.firstWound && lit(this.run,0,3) ? 25 : 0
+      const reduced = this.firstWound && legacyLit(this.run,0,3) ? 25 : 0
       this.firstWound = false
       const hit = Math.max(0, (contact + special) * this.received - reduced)
       const absorbed = Math.min(hit, this.barrier)
       this.barrier -= absorbed
+      if (absorbed > 0 && !this.barrier && lit(this.run,0,8)) {
+        // Only clear visible enemy projectiles. Telegraphs and our own spells persist.
+        this.shots = this.shots.filter(a => a.t !== 6 || !this.visible(a))
+        this.omens.shots = this.omens.shots.filter(a => a.start > this.time || !this.visible(a))
+        this.fx(p,4,'block',95,0.32,{wind:'aegis',theta:0})
+      }
       this.hp = Math.round((this.hp - hit + absorbed) * 1e6) / 1e6
       if (this.practice) this.hp = Math.max(1, this.hp)
       if (this.hp > 0 && this.hp <= this.maxHP * 0.5 && this.item('G4') && this.fangReady && this.tick >= this.frenzyUntil) {
@@ -1540,7 +1548,7 @@ export class Battle {
     }
     for (let i = this.blood.length - 1; i >= 0 && this.hp > 0 && this.hp <= this.maxHP * 0.8; i--) {
       const drop = this.blood[i]!
-      if (dist(drop, p) > 80) continue
+      if (dist(drop, p) > (lit(this.run,0,5) ? 100 : 80)) continue
       this.blood.splice(i, 1)
       const amount = this.maxHP * 0.2
       this.heal(amount)
@@ -1556,7 +1564,7 @@ export class Battle {
       before = this.income()
     this.coins = this.coins.filter((coin) => {
       const d = dist(coin, this.player)
-      if (d > PICKUP_RADIUS && !coin.pulled) return true
+      if (d > PICKUP_RADIUS * (lit(s,0,5) ? 1.25 : 1) && !coin.pulled) return true
       if (!coin.pulled && d > 10) coin.pull = { ...at(coin), distance: d, time: this.time }
       coin.pulled = true
       if (d > 10 && this.time < this.duration) {
@@ -1620,24 +1628,31 @@ export class Battle {
     profile.active = s
     r.time = this.time
     r.missed = this.coins.length
-    r.income = this.income()
+    // The departure grant was already credited before the wave save. Include it in
+    // the report once, without reducing the coins that qualify for interest.
+    r.income = this.income() + (r.departureGold ?? 0)
+    delete s.departureGold
     s.waves.push(r)
     if (!this.win) {
       end(profile, abandon ? '放弃' : '阵亡', Date.now())
       return
     }
     s.done++
+    const clearBonus = (lit(s,2,3) ? 10 : 0) + (this.boss && lit(s,2,6) ? 100 : 0)
     if (s.done === waveLimit(s)) {
+      r.clearGold = clearBonus
+      r.income += clearBonus
+      s.gold += clearBonus
       end(profile, '胜利', Date.now())
       return
     }
     // Only the balance brought into a timed wave earns interest. The lesson grants
     // its own shopping money below, and only the intermediate boss leads to a shop.
-    const carried = s.gold - r.income
+    const carried = s.gold - this.income()
     r.interest = !this.boss && this.item('B3') ? Math.min(40, Math.floor(carried / 5)) : 0
     const contract = !this.boss && this.item('B9') ? lowBalanceReward(carried) : 0
     if (contract) r.items.B9 = contract
-    r.clearGold = this.practice ? 0 : this.boss ? MID_BOSS_REWARD : WAVE_REWARD
+    r.clearGold = (this.practice ? 0 : this.boss ? MID_BOSS_REWARD : WAVE_REWARD) + clearBonus
     s.gold += r.interest + r.clearGold + contract
     r.income += r.interest + r.clearGold + contract
     const nextIsBoss = isBossWave(s.done + 1) || (this.practice && s.done === 2)

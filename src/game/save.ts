@@ -1,4 +1,4 @@
-import { validTree, talentStats, spent, unlit, lit } from './talents.ts'
+import { validTree, talentStats, spent, unlit, lit, legacyLit } from './talents.ts'
 import { reconcileFeed } from './feeding.ts'
 import { aspect, MAX_LEVEL, MAX_TRAITS, costFor, growth, imprintExclusions, learnedLevel, rolledTrait, traitPool, validImprints, validTrait } from './growth.ts'
 import { validGuide } from './tutorial.ts'
@@ -206,6 +206,7 @@ function validateElements(s: Run) {
     pending !== undefined &&
     (!pending ||
       s.phase !== 'prep' ||
+      (pending.rewritten !== undefined && (!lit(s,1,4) || pending.rewritten !== true)) ||
       !Array.isArray(pending.choices) ||
       ![2, 3].includes(pending.choices.length) ||
       (pending.choices.length === 3 && (s.guide || s.elementVersion === 2)) ||
@@ -247,7 +248,7 @@ function validateElements(s: Run) {
       }
       if (g.l === 3 && g.xp >= 15 && g.xp < 18) g.xp = 14
     }
-    if (g.bonusTrait !== undefined && (g.bonusTrait !== true || (!bonus.pair && !lit(s,1,5)))) throw Error('额外词条记录异常')
+    if (g.bonusTrait !== undefined && (g.bonusTrait !== true || (!bonus.pair && !legacyLit(s,1,5) && !(lit(s,1,2) && g.quality >= 2)))) throw Error('额外词条记录异常')
     if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
   }
@@ -272,7 +273,7 @@ export function validate(p: Profile) {
   )
     throw Error('存档格式异常，已停止写入并保留原数据。')
   // Refund old linear paths once, without changing an in-flight battle snapshot.
-  if (p.talents?.length === 4) {
+  if (Array.isArray(p.talents)) {
     p.crystal += spent(p)
     p.talents = unlit()
   }
@@ -304,6 +305,8 @@ export function validate(p: Profile) {
       !Array.isArray(s.slots) ||
       (s.talents !== undefined && (s.mode !== 'campaign' || !validTree(s.talents))) ||
       s.slots.length !== talentStats(s).slots ||
+      (s.departureGold !== undefined && (s.phase !== 'fight' || !lit(s,2,4) || !Number.isInteger(s.departureGold) || s.departureGold < 5 || s.departureGold > 50 || s.departureGold % 5 !== 0)) ||
+      (s.tarotRefreshes !== undefined && (!lit(s,2,1) || ![0,1,2].includes(s.tarotRefreshes))) ||
       !Array.isArray(s.cards) ||
       !Array.isArray(s.owned) ||
       !Array.isArray(s.waves) ||
@@ -353,10 +356,10 @@ export function validate(p: Profile) {
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
     const f = s.blessings
     if ((s.omenProgress !== undefined && (!Number.isInteger(s.omenProgress) || s.omenProgress < 0 ||
-            s.omenProgress >= (lit(s,1,4) ? 5 : 3))) ||
+            s.omenProgress >= (legacyLit(s,1,4) ? 5 : 3))) ||
         (f !== undefined && (!f || typeof f !== 'object' ||
-          (f.free && !lit(s,2,14)) || (f.half && !lit(s,2,7)) ||
-          (f.copies && (!lit(s,1,14) || !Array.isArray(f.copies) || f.copies.length > (lit(s,1,17) ? 2 : 1) ||
+          (f.free && !legacyLit(s,2,14)) || (f.half && !legacyLit(s,2,7)) ||
+          (f.copies && (!legacyLit(s,1,14) || !Array.isArray(f.copies) || f.copies.length > (legacyLit(s,1,17) ? 2 : 1) ||
             !f.copies.every(storedTrait))) ||
           (f.refunds && (!Array.isArray(f.refunds) || !f.refunds.every(Number.isSafeInteger))) ||
           (f.rewritten !== undefined && (!Number.isInteger(f.rewritten) || f.rewritten < 0 || f.rewritten > 2)))))

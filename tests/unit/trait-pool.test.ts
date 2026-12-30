@@ -8,12 +8,12 @@ const max = (k: number) => rolledTrait(k, (n) => n - 1)
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`)
 
 test('四档共 23 项。每项可抽到，浮动值覆盖闭区间，正负分别抽取', () => {
-  const s = start(581)
+  const s = start(581, 'pool', 'campaign', 0, {version:2, paths:[0,1,0]})
   const seen = new Map<number, Set<number | undefined>>()
   const pairs = new Set<string>()
   const weights = [0, 0, 0, 0]
   for (let i = 0; i < 100; i++) weights[traitRoll(i)]!++
-  assert.deepEqual(weights, [70, 22, 7, 1])
+  assert.deepEqual(weights, [89, 9, 2, 0])
   assert.deepEqual(traitPool.map((p) => p.length), [7, 6, 6, 4])
   for (let i = 0; i < 50000; i++) {
     const a = trait(s)

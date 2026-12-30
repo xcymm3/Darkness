@@ -349,3 +349,19 @@
 @media(prefers-reduced-motion:reduce) {
   .tarot .strip.shift {animation:none;transform:translateY(-33.3333%)}
 }
+
+/* 倒悬 adds a second row of keys without changing the win-line coordinate space. */
+.tarot .window.reversible {
+  --keys:14%; --open:calc(100% - 2 * var(--keys));
+  grid-template-rows:var(--keys) minmax(0,1fr) var(--keys);
+}
+.tarot .window.reversible .reel {grid-row:2}
+.tarot .window.reversible .nudge {grid-row:3}
+.tarot .window.reversible .nudge.upward {grid-row:1; color:#b9d9d1}
+.tarot .window.reversible .upward svg {transform:rotate(180deg)}
+.tarot .window.reversible .upward:enabled:is(:hover,:focus-visible,.previewing) {color:#ff514e}
+.tarot .window.reversible .win-lines {top:var(--keys)}
+.tarot .window.reversible .strip.shift.rise,
+.tarot .nudge-forecast.rising > div {animation-name:step-up; transform:translateY(-33.33333%)}
+@keyframes step-up {from{transform:translateY(0)}to{transform:translateY(-33.33333%)}}
+@media (max-height:520px) { .tarot .window.reversible {--keys:16%} }

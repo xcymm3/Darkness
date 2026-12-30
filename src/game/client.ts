@@ -47,7 +47,7 @@ import {
 } from './state.ts'
 import type { Run, Profile } from './state.ts'
 import { openStore, SAVE } from './save.ts'
-import { buy, check, choose, openRun, refund, sell, payoutText, nudge, evolve, rewrite, trace, depart, refill, spin } from './prep.ts'
+import { buy, check, choose, redraw, openRun, refund, sell, payoutText, nudge, evolve, rewrite, trace, depart, refill, spin } from './prep.ts'
 import { btn, symbols, phases } from './icons.ts'
 import { evolutionPage, row, Panel, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
@@ -223,7 +223,7 @@ export class Client extends Panel {
         (!this.lesson || this.lesson.step === 'nudge')
           ? this.run
           : null,
-      (column) => this.action('nudge ' + column),
+      (column, up) => this.action('nudge ' + column + (up ? ' up' : '')),
       this.stop.signal,
     )
     watchFullscreen(root, this.stop.signal)
@@ -659,12 +659,12 @@ export class Client extends Panel {
       this.action('rewards')
     }
   }
-  draw(column = -1) {
+  draw(column = -1, up = false) {
     const previousBoard = this.run.board.slice()
     void this.commit(
       (s) => {
         if (column < 0) spin(s, this.forced)
-        else nudge(s, column)
+        else nudge(s, column, undefined, up)
         const w = s.waves.at(-1)
         if (w) w.spins++
       },
@@ -672,6 +672,7 @@ export class Client extends Panel {
         this.forced = undefined
 
         this.nudging = column
+        this.upward = up
         this.previousBoard = previousBoard
         this.playRoll()
       },
@@ -1083,7 +1084,7 @@ export class Client extends Panel {
     <p>第 10 波起，永夜异象逐渐变得频繁。留意月蚀之雨与星轨交错的弹道，避开猩红月轮的射线。荆棘牢笼出现时保持移动，星落前离开落点，黑潮袭来时从缺口穿过。</p>
     <p>第 10、20 波的小怪只从首领召唤的法阵中出现。青绿色圆环是倒计时，走进阵内即可封印，踩过就能离开。弓形代表弩偶，角形代表冲锋怪，优先封住威胁最大的那一扇。随从不掉金币，击败首领即过关。</p>
     <p>月蚀庭主冲锋时向侧面躲开，落月后继续走，留意下一次落点。面对星葬女皇时，躲开第一轮星屑后还要寻找第二轮的缺口。女皇生命降至 22% 时停止新召唤，进入永夜终曲。</p>
-    <p>天赋星图从上往下点亮，菱形分支二选一。第四、第五个出战位两条战斗路线都能获得，三个终极天赋仅能选一个。对局结束后可免费重置，返还全部水晶。</p>
+    <p>天赋星图从上往下点亮，菱形分支二选一。第四、第五个出战位两条战斗路线都能获得，每系第 Ⅱ、Ⅳ、Ⅵ 层各二选一，三个方向可各选一项终极天赋。对局结束后可免费重置，返还全部水晶。</p>
     <p>每波回满生命，基础上限 ${MAX_HP} 点，装备和天赋可提高上限，每 0.1 秒恢复最大生命的 1/300。每只怪接触伤害独立计算，同时命中会叠加。击杀有 1% 概率掉落血滴，生命不高于 80% 时靠近可恢复 20% 最大生命。</p>
     <p>每次技能直接命中有 15% 概率触发对应异常。多段攻击逐次判定，持续掉血不会再触发。每个敌人的每种异常单独冷却 1 秒，同系共享。冰、电、风在效果结束后开始冷却，其余从触发时起算。</p>
     <p>火系燃烧持续 3 秒，每秒扣最大生命的 5%，首领为 0.5%，上限为攻击的 3 倍。毒系中毒每层每秒造成攻击的 25%，最多 10 层，叠毒刷新全部毒层的 4 秒时长。暗系侵蚀使敌人受到的伤害提高 20%，持续 3 秒。</p>
@@ -1092,11 +1093,11 @@ export class Client extends Panel {
     <p>正式战役每守住一波普通怪物可得 ${WAVE_REWARD} 金。序章前两波发放教学补助，第 4 波起按正式战役规则结算。前期多数怪物掉金币，后期每击杀几只才掉一枚。普通波默认刷新 1～2 次宝箱，击破后掉落 5、10、15 或 20～30 金。</p>
     <p>金币进入 ${PICKUP_RADIUS} 的拾取范围后会自动飞向你。上波漏掉几枚，本波拾取的前几枚就能获得双倍收益。次数只保留一波，进入首领战时清零。</p>
     <p>每个奇数波后选择强化，每项持续整局。每轮战备首抽必中，免费微调同样推进价格。金钱结转，下一波抽价重置。点击塔罗下方的读数可查看上一波收入明细。</p>
-    <p>首抽后，悬停或按住列下箭头预览微调。整列下移一格，顶部随机补牌。实线必中，虚线可能中。手机松手执行，移出取消。凡是经过微调列的中奖线都结算，原线同系也能再中。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。默认直接吞噬。可在偏好设置开启吞噬保护，吞噬稀有及以上元素、带稀有及以上词条或已培养的材料时先确认。材料技能和词条不会转移。经验折算后，「饲料」额外提供 1 点经验，「养料」额外提供 2 点，两者互斥。锁定与出战元素只可当主体。</p>
+    <p>首抽后，悬停或按住列下箭头预览微调。整列移动一格，空位随机补牌。点亮倒悬后也能向上微调。实线必中，虚线可能中。手机松手执行，移出取消。凡是经过微调列的中奖线都结算，原线同系也能再中。默认与抽奖同价，精打细算每轮免前两次微调费用。</p><p>先放主体，再把闲置元素拖到吞噬台。默认直接吞噬。可在偏好设置开启吞噬保护，吞噬稀有及以上元素、带稀有及以上词条或已培养的材料时先确认。材料技能和词条不会转移。经验折算后，「饲料」额外提供 1 点经验，「养料」额外提供 2 点，两者互斥。锁定与出战元素只可当主体。</p>
     <p>「填充」仅预选普通一级、零经验、普通词条的未锁定仓库材料，确认后才消耗。升至Ⅱ、Ⅲ、Ⅳ分别需 2、6、15 经验，之后每级多需 5 点。最高Ⅹ级，最多 10 条词条。二级从两个技能和词条组合中选一个，三级起每次升级都保留技能并三选一新增词条，连升多级可依次选择。点主体撤下，元素仍在原处。拖入红色垃圾桶松手即销毁，无返还。</p>
     <p>点击落地奖励入库，点仓库元素上阵，点出战元素卸下。未领元素本局跨波保留。电脑悬停查看、右键送入吞噬台。手机长按查看，拖到吞噬台操作。点仓库右上角的锁，可连续点选锁定或解锁。锁定后仍可当主体，不能被吞噬或销毁。点空白处退出。装备也能悬停或长按查看生效条件和收益。</p>
     <p>商店与塔罗共用金币，装备限 6 件。初始金币够抽一次，天赋可追加金币，正式战役守住第一波解锁商店。点击商品买入，满栏须先出售。点装备栏右侧「出售」，点装备核对返还金额，再点同一件出售。手机长按装备仅查看详情。</p>
-    <p>白、蓝、紫、橙分别代表普通、稀有、史诗、传奇。元素与词条分别抽取。未点天赋时，元素品质概率依次为 87%、9%、3%、1%，词条为 70%、22%、7%、1%。升级候选沿用词条概率，无法出现的档位会重抽。</p>
+    <p>白、蓝、紫、橙分别代表普通、稀有、史诗、传奇。元素与词条分别抽取。初始概率均为 89%、9%、2%、0%。点亮微光后，元素和词条分别有 0.6% 的传奇概率。升级候选沿用词条概率，无法出现的档位会重抽。</p>
     <p>右下角图标标明词条种类与品质。数值抽定后不再改变，同名词条数值也可能不同。普通属性可重复叠加。悬停或长按查看实际效果。未出战元素按首个空位试算，满阵时按最后一位试算。</p>
     <p>天灾在可以触发异常时必定触发。目标暂时无法再次触发同系异常时，携带天灾的元素对它的直击伤害提高 ${calamityBonus * 100}%，包括寒冷和麻痹生效期间。持续掉血不受加成。</p>
     <p>天灾让附魔和催化失效，宿命让精准失效，原词条保留。回响有机会额外施放完整技能，追加施法不能再触发回响。元素君主可以叠加，强化全部同系出战元素。禁术会增加玩家承受的伤害。吸血按最大生命恢复，每枚元素独立冷却 1 秒，持续掉血和宝箱不触发。</p><p>本机自动保存，重新进入从本波起点继续。结算获得水晶，可在天赋星图解锁出战位、双词条和开局强化。仅对新开的正式战役生效。</p>`,
@@ -1241,6 +1242,8 @@ export class Client extends Panel {
         return
       case 'resume':
         return resume()
+      case 'redraw':
+        return void this.commit(redraw, resume, 'page')
       case 'choose':
         return void this.commit((r) => choose(r, arg), resume, 'boost')
       case 'income': {
@@ -1261,7 +1264,7 @@ export class Client extends Panel {
         )
       }
       case 'nudge':
-        return this.draw(i)
+        return this.draw(i, input.endsWith(' up'))
       case 'pay':
         return this.draw()
       case 'stagePrize':

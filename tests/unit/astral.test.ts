@@ -21,17 +21,17 @@ import { rankSettlement } from '../../src/game/leaderboard.ts'
 const full: Talents = [10,10,10,10]
 const restore = (p: Profile) => validate(JSON.parse(JSON.stringify(p)))
 
-test('三棵树八层互斥分支，终极只能选一个，重置与旧版退款均不重复', () => {
+test('三棵树六层互斥分支，每系可选一个终极，重置与旧版退款均不重复', () => {
   const p = empty()
   assert.equal(tree.length, 3)
-  assert.ok(tree.every(b => b.length === 20))
+  assert.ok(tree.every(b => b.length === 9))
   assert.ok(cost.every((n,i) => n > (cost[i-1] ?? 0)))
   assert.throws(() => invest(p,0,0))
-  p.crystal = 1000
+  p.crystal = 1320
   assert.throws(() => invest(p,0,1))
   assert.throws(() => invest(p,-1,0))
   for (const b of [0,1,2]) {
-    for (const index of [0,2,4,7,11,14,17]) {
+    for (const index of [0,2,3,4,6]) {
       const current = restore(p)
       invest(p,b,index)
       p.rev++
@@ -42,26 +42,28 @@ test('三棵树八层互斥分支，终极只能选一个，重置与旧版退�
       assert.doesNotMatch(ui,/NaN|undefined/)
     }
     assert.throws(() => invest(p,b,5))
-    assert.throws(() => invest(p,b,13))
+    assert.throws(() => invest(p,b,1))
   }
   assert.equal(talentStats(p).slots,5)
-  invest(p,0,19)
+  for (const b of [0,1,2]) {
+    invest(p,b,7)
+    assert.throws(() => invest(p,b,8))
+  }
   assert.equal(talentStats(p).slots,6)
-  assert.throws(() => invest(p,1,19))
-  assert.throws(() => invest(p,2,19))
-  assert.equal(p.crystal + spent(p),1000)
+  assert.equal(p.crystal,0)
+  assert.equal(spent(p),1320)
   const legacy = restore({...empty(),talents:full})
   assert.equal(restore(legacy).crystal,1000)
   assert.equal(spent(legacy),0)
-  assert.deepEqual(rarityWeights(p,false),[84,11,4,1])
-  assert.deepEqual(rarityWeights(p,true),[69,22,7,2])
+  assert.deepEqual(rarityWeights(p,false),[86,9,3,2])
+  assert.deepEqual(rarityWeights(p,true),[87,9,3,1])
   p.active = openRun(5,'lock','campaign',0,p.talents)
   assert.throws(() => respec(p))
   assert.throws(() => invest(p,0,0))
   end(p,'放弃',1)
   respec(p)
   respec(p)
-  assert.equal(p.crystal,1000)
+  assert.equal(p.crystal,1320)
   assert.equal(spent(restore(p)),0)
   assert.throws(() => validate({...p,talents:[1,-1,0,0]}))
   assert.throws(() => validate({...p,talents:[1,11,0,0]}))
