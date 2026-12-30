@@ -35,7 +35,7 @@ test('血条旁只提示吸血实际回复量，合并同帧触发且到时消�
   assert.equal(battleReadout(b, false).siphon, '+15')
 })
 
-test('温室顶栏分开显示生命、波次、倒计时、金币及待加倍数量', () => {
+test('战斗读数分开显示生命、波次、倒计时、金币及待加倍数量', () => {
   const s = start(11, 'hud', 'campaign', 1)
   s.done = 6
   s.gold = 128
@@ -58,7 +58,26 @@ test('温室顶栏分开显示生命、波次、倒计时、金币及待加倍�
   assert.equal(battleReadout(b,false).timer, '00:00')
 })
 
-test('空槽和同系多槽都能定位，左右手切换保留对应元素身份和品质', () => {
+test('低血预警按实际生命上限判断，护盾和显示取整不影响阈值，回到三成即解除', () => {
+  for (const enhanced of [false, true]) {
+    const s = start(94)
+    if (enhanced) s.owned = [{ id: 'H3', paid: 200, wave: 1 }]
+    const b = new Battle(s)
+    assert.equal(b.maxHP, enhanced ? 450 : 300)
+    const threshold = b.maxHP * .3
+    b.barrier = b.maxHP / 4
+    for (const [delta, warning] of [[1, false], [0, false], [-.1, true], [-1, true], [0, false]] as const) {
+      b.hp = threshold + delta
+      assert.equal(battleReadout(b, false).lowLife, warning)
+    }
+    b.hp = 1
+    assert.ok(battleReadout(b, true).lowLife)
+    b.over = true
+    assert.equal(battleReadout(b, true).lowLife, false)
+  }
+})
+
+test('底部血条与元素栏一同换边，空槽和同系多槽都能定位', () => {
   const s = start(39)
   const first = make(s,0,{quality:1})
   const second = make(s,0,{quality:3})
@@ -66,7 +85,8 @@ test('空槽和同系多槽都能定位，左右手切换保留对应元素身�
   const b = new Battle(s)
   for (const west of [true,false]) {
     const html = battleField(b, west)
-    assert.equal(html.includes('slotsHud west'), west)
+    assert.equal(html.includes('battle-status west'), west)
+    assert.match(html, /class="battle-status(?: west)?">\s*<div class="vital">[\s\S]+?<\/div>\s*<div class="slotsHud">/)
     assert.equal(html.match(/data-do="pause"/g)?.length, 1)
     assert.ok(html.includes(gem(first, 'insignia')))
     assert.ok(html.includes(gem(second, 'insignia')))

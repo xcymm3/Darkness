@@ -1,4 +1,4 @@
-/* The space between the life bar, lunar clock and purse stays open to the field. */
+/* The lunar clock and purse stay overhead. Health follows the equipped elements. */
 .garden main.battle, .garden main.battle::before { background: #0b0a13 }
 .field {
   --ivory: #fbedd3;
@@ -10,7 +10,20 @@
   font-variant-numeric: tabular-nums;
   background: #0b0a13;
 }
-.field :is(.vital,.sky-clock,.spoils,.pause,.slotsHud) {
+/* Tint the scene under the readouts. Leave the centre clear for hostile shots. */
+.field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 72% 78% at center, #ed071408 20%, #e0001817 49%, #cc001942 71%, #94001391 92%),
+    linear-gradient(to bottom, #ce001a45, transparent 18% 82%, #ce001a45);
+  opacity: 0;
+}
+.field.low-life::before { opacity: 1 }
+.field :is(.battle-status,.sky-clock,.spoils,.pause) {
   position: absolute;
   z-index: 1;
   pointer-events: none;
@@ -23,11 +36,13 @@
   white-space: nowrap;
 }
 .field .vital {
-  top: max(2.75%, var(--safe-top));
-  left: max(2.1%, var(--safe-left));
-  width: 22.8%;
-  height: 7.9%;
-  padding-top: .28%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(116px,22.8cqw,510px);
+  height: clamp(23px,4.32cqw,97px);
+  padding-top: .28cqw;
   gap: .33em;
   isolation: isolate;
   font: bold clamp(14px,2.22cqw,51px) / 1 var(--counter);
@@ -46,13 +61,19 @@
 }
 .field .siphon {
   position: absolute;
-  left: 100%;
-  top: 31%;
+  bottom: 100%;
+  white-space: nowrap;
   color: #ffbec8;
   text-shadow: 0 .06em .05em #07060b, 0 0 .28em #b61136;
   font-size: .9em;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .garden:not(.still) .field::before { transition: opacity .22s ease-out }
+  .garden:not(.still) .field.low-life .life-heart { animation: low-heart 1.35s ease-in-out infinite }
+  @keyframes low-heart {
+    0%, 34%, 100% { transform: scale(1) }
+    14% { transform: scale(1.24) }
+  }
   .field .siphon:not(:empty) { animation: siphon-rise .28s ease-out }
   @keyframes siphon-rise {
     from { transform: translateY(.35em); opacity: .4 }
@@ -60,7 +81,8 @@
   }
 }
 .field .vital.full::after { clip-path: none }
-.field .vital.critical::after {background:#fa2331}
+.field.low-life .vital::after { background:#fa2331 }
+.field.low-life .thorns { color:#ff6570 }
 .field .thorns, .field .orbit-rim {
   position:absolute;
   inset:0;
@@ -179,13 +201,23 @@
 .field button.pause:enabled:hover { color:#ff5861 }
 .field .pause .pause-mark {width:44%;height:44%}
 .field .pause .orbit-rim {filter:drop-shadow(0 1px 1px #050409)}
-.field .slotsHud {
+.field .battle-status {
   bottom:max(2.7%,var(--safe-bottom));
   right:max(1.45%,var(--safe-right));
+  gap:.9cqw;
+}
+.field .battle-status.west {
+  left:max(1.45%,var(--safe-left));
+  right:auto;
+  flex-direction:row-reverse;
+}
+.field .battle-status.fade .slotsHud {opacity:.38}
+.field .battle-status.fade .vital {opacity:.67}
+.field .slotsHud {
+  display:flex;
+  align-items:center;
   gap:.18cqw;
 }
-.field .slotsHud.west {left:max(1.45%,var(--safe-left));right:auto;}
-.field .slotsHud.fade {opacity:.38}
 .field .slotsHud > div {
   width:clamp(36px,6.98cqw,144px);
   aspect-ratio:1;
@@ -251,7 +283,7 @@
   .field .pause svg {scale:.84}
   .field .sky-clock {width:37%}
   .field .sky-line {width:94%}
-  .field .vital {font-size:max(13px,2.08cqw); width:23.2%;}
+  .field .vital {font-size:max(13px,2.08cqw);}
   .field .reading {gap:.65em;}
 }
 @media (max-width: 660px) and (max-height: 660px) {

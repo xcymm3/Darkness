@@ -1114,7 +1114,7 @@ export class Client extends Panel {
         this.options[cmd] = i
         this.savePrefs()
         this.root.style.setProperty('--scale', String([1, 1.25, 1.5][this.options.scale]))
-        this.app.querySelector('.slotsHud')?.classList.toggle('west', !!this.options.hand)
+        this.app.querySelector('.battle-status')?.classList.toggle('west', !!this.options.hand)
         return this.settings()
       case 'protectFeed': {
         this.options.protectFeed = !this.options.protectFeed

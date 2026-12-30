@@ -704,7 +704,7 @@ dialog.pause-menu {
 /* Real game components remain visible beside the practice notebook. */
 .drill-note {
   position: absolute;
-  bottom: 6%;
+  bottom: max(5%, var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -716,6 +716,18 @@ dialog.pause-menu {
   border: 1px solid #bba471;
   padding: 0.45em 0.9em;
   font-size: clamp(15px, 2.85dvmin, 23px);
+}
+.drill-note:not(.waiting) {
+  left: max(2%, var(--safe-left));
+  transform: none;
+  max-width: calc(46% - var(--safe-left) - var(--safe-right));
+}
+.field:has(.battle-status.west) .drill-note:not(.waiting) {
+  left: auto;
+  right: max(2%, var(--safe-right));
+}
+.field:has(.slotsHud > :nth-child(4)) .drill-note:not(.waiting) {
+  max-width: calc(34% - var(--safe-left) - var(--safe-right));
 }
 
 .drill-note.waiting {

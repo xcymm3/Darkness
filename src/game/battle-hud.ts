@@ -34,11 +34,13 @@ export function battleField(b: Battle, west: boolean) {
   }).join('')
   return `<section class="field${b.boss ? ' boss-fight' : ''}" id="world">
     <canvas id="stage"></canvas>
-    <div class="vital">${thorns}${heart}<span class="health"></span><span class="siphon"></span></div>
     <div class="sky-clock">${lunar}<div class="reading"><span class="waveTitle"></span><svg class="north-star" viewBox="-9 -9 18 18" aria-hidden="true">${star}</svg><time class="timer"></time></div>${underline}<div class="royal-health"></div><span class="cast"></span></div>
     <div class="spoils">${starCoin}<span class="bank"></span><small class="bonus"></small></div>
     ${pause}
-    <div class="slotsHud ${west ? 'west' : ''}">${slots}</div>
+    <div class="battle-status${west ? ' west' : ''}">
+      <div class="vital">${thorns}${heart}<span class="health"></span><span class="siphon"></span></div>
+      <div class="slotsHud">${slots}</div>
+    </div>
     <div id="stick" hidden><i></i></div>
   </section>`
 }
@@ -50,6 +52,7 @@ export function clockText(seconds: number) {
 
 export function battleReadout(b: Battle, lesson: boolean) {
   const boss = b.boss
+  const life = Math.max(0, Math.min(100, (100 * b.hp) / b.maxHP))
   const percent = boss ? Math.max(0, (100 * boss.hp) / boss.max) : 0
   const cast = boss?.warn?.cast ?? boss?.warn?.kind ?? b.fields[0]?.name
   const title = b.omens.title
@@ -61,7 +64,8 @@ export function battleReadout(b: Battle, lesson: boolean) {
   return {
     health: Math.ceil(Math.max(0, b.hp)) + ' / ' + b.maxHP,
     siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + Number(b.siphon.amount.toFixed(2)) : b.barrier ? `护盾 ${Math.ceil(b.barrier)}` : b.frenzy ? "嗜血" : '',
-    life: Math.max(0, Math.min(100, (100 * b.hp) / b.maxHP)),
+    life,
+    lowLife: !b.over && life < 30,
     wave: boss ? b.bossName + ' ' + Math.ceil(percent) + '%' : (lesson ? '序章 ' : '第 ') + b.wave + ' / ' + waveLimit(b.run) + ' 波',
     timer: boss && lesson ? '击败首领' : clockText(boss ? b.time : Math.ceil(b.duration - b.time)),
     bank: String(b.run.gold),
@@ -80,7 +84,7 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
   const wave = get('waveTitle'), timer = get('timer'), cast = get('cast'), healthBar = get('royal-health')
   const spoils = get('spoils'), siphon = get('siphon')
   let receiving = false
-  const slots = get('slotsHud')
+  const status = get('battle-status'), slots = get('slotsHud')
   const cooldowns = [...slots.children].map((node) => node.querySelector('b'))
   const set = (node: Element, value: string) => {
     if (node.textContent !== value) node.textContent = value
@@ -109,7 +113,7 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
     cast.classList.toggle('nightfall', !b.ritual && !!b.omens.title)
     cast.classList.toggle('sealing', !!b.ritual)
     if (vital.style.getPropertyValue('--life') !== v.life + '%') vital.style.setProperty('--life', v.life + '%')
-    vital.classList.toggle('critical', v.life <= 30)
+    field.classList.toggle('low-life', v.lowLife)
     vital.classList.toggle('full', v.life === 100)
     if (b.boss) {
       field.classList.toggle('eclipsed', b.second)
@@ -118,6 +122,6 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
     cooldowns.forEach((el, i) => {
       if (el) set(el, b.cool[i]! > b.time ? (b.cool[i]! - b.time).toFixed(1) : '')
     })
-    slots.classList.toggle('fade', b.player.y - b.cam.y > 260)
+    status.classList.toggle('fade', b.player.y - b.cam.y > 260)
   }
 }
