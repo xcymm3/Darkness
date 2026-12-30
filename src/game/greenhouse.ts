@@ -160,8 +160,10 @@ export function scarf(g: Brush, x: number, y: number, face: number, walking: boo
   const curl = Math.sin(t * 4.5 - 1.7)
   g.save()
   g.translate(x,y - 38)
-  const scale = walking ? 1 : .76
-  g.scale(face === 1 ? -scale : scale, 1)
+  // Attach the moving tips beneath the hair, where the atlas ribbons end.
+  g.scale(face === 1 ? -1 : 1, 1)
+  g.translate(-8.2, 5.6)
+  g.scale(0.25 * (walking ? 1 : 0.76), 0.42)
   if (lift) g.rotate(lift)
   g.beginPath()
   g.moveTo(1,0)

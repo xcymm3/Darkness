@@ -203,19 +203,22 @@ function hair(side, back, wave, drift) {
 
 // Hermite ribbon centerline. Wind and inertia propagate from the knot to the frayed ends.
 function scarf(side, t, walk) {
+  // Keep the span under the hair and shorten only the exposed tails.
+  const covered = side ? 94 : 112
+  const spread = walk ? 1.26 : 1
   for (let i = 0; i < 2; i++) {
-    const len = (side ? 214 : 210) - i * 30
+    const length = ((side ? 214 : 210) - i * 30) * spread
+    const reach = covered + (length - covered) * 0.25
     function point(u, v) {
       const f = t * 2 - u * 3 + i * 0.35
-      const spread = walk ? 1.26 : 1
-      const x = (side ? 20 : 0) + u * len * spread + 10 * sin(PI * u)
+      const x = (side ? 20 : 0) + u * reach + 6 * sin(PI * u)
       const y =
         313 +
-        ((side ? 201 : 191) * u) / spread +
-        29 * sin(PI * u) +
+        ((side ? 148 : 143) * u) / spread +
+        19 * sin(PI * u) +
         12 * sin(TAU * u + 0.6 * i) * u -
-        i * u * 69 +
-        u * ((walk ? 31 : 21) * sin(f) + 12 * sin(t - u * 3)) +
+        i * u * 37 +
+        u * ((walk ? 14 : 10) * sin(f) + 12 * sin(t - u * 3)) +
         v * (15 + u * 4) * (0.9 + 0.13 * cos(f))
       return [side ? x : -x, y].join(' ')
     }
