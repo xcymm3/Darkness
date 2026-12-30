@@ -19,7 +19,7 @@ export const boosts = Object.fromEntries(
     {
       name: name!,
       gold: quality === '金',
-      family: id![0] === 'W' ? '中奖流' : '经济流',
+      family: id![0] === 'W' ? '中奖流' : id![0] === 'P' ? '养成' : '经济流',
       desc: desc!,
     },
   ]),
@@ -49,6 +49,7 @@ export type Trait = { bind: number; q: number; kind: number; v?: number; p?: num
 export type Gem = {
   quality: number
   xp: number
+  mixedFeed?: true
   evolution: number
   bonusTrait?: true
   legacySkipped?: number // Already completed levels that did not award traits in older runs.
@@ -200,22 +201,26 @@ export type Payline = {
   board: number[]
   lines: number[][]
   factor: number
+  firstWin?: true
   amount: number
   coins: number
 }
 export type Run = {
   talents?: Talents
   elementVersion: 2 | 3 | 4 | 5 | 6 | 7
+  boostVersion?: 2
+  fortunes?: number[]
   tarotRefreshes?: number
   departureGold?: number
   omenProgress?: number
   blessings?: {
     half?: boolean; free?: boolean; loss?: boolean; combo?: boolean; key?: boolean
     etched?: boolean; rewritten?: number; copies?: Trait[]; copied?: number; refunds?: number[]
+    fed?: true; winner?: true
     firstGem?: boolean; firstCommon?: boolean
   }
   feeding?: { base: number; parts: number[] }
-  evolution?: { id: number; level?: number; rewritten?: true; choices: [Trait, Trait] | [Trait, Trait, Trait] }
+  evolution?: { id: number; pureFrom?: number; level?: number; rewritten?: true; choices: [Trait, Trait] | [Trait, Trait, Trait] }
   difficulty: number
   mode: Mode
   guide?: { version?: 2 | 3; cursor: number; bench: [number, number, number, ...number[]] }
@@ -236,7 +241,6 @@ export type Run = {
   owned: Item[]
   stock: (string | null)[]
   locks: boolean[]
-  firstPurchase?: boolean
   refresh: number
   spins: number
   total: number
@@ -301,6 +305,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
     ...(talents ? { talents } : {}),
     mode,
     elementVersion: 7,
+    boostVersion: 2,
     difficulty,
     ...(mode === 'prologue' ? { guide: { version: 3 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -470,7 +475,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
 }
 // Preserve the original random streams for ongoing runs. Microglow needs tenths of a percent.
 function rollRarity(s:Run, key:string, isTrait:boolean) {
-  if (!s.talents) return (isTrait ? traitRoll : qualityRoll)(rand(s,key))
+  if (!s.talents && !has(s, isTrait ? 'P6' : 'P5')) return (isTrait ? traitRoll : qualityRoll)(rand(s,key))
   const roll = lit(s,1,0) ? rand(s,key,1000) : rand(s,key) * 10
   return improvedRoll(s,roll,isTrait)
 }
@@ -479,7 +484,7 @@ export function trait(s: Run, exclude: number[] = [], key = 'aff', floor = 0): T
   // Reroll unavailable rarities, preserving the odds among the remaining ones.
   if (exclude.length && !traitPool.some((p,q) => (q < 3 || legendaryUnlocked(s)) && p.some(k => !exclude.includes(k))))
     throw Error('没有可选词条')
-  if (floor && !traitPool.slice(floor).some(p => p.some(k => !exclude.includes(k)))) floor = 0
+  if (floor && !traitPool.slice(floor, legendaryUnlocked(s) ? 4 : 3).some(p => p.some(k => !exclude.includes(k)))) floor = 0
   let q, pool
   do {
     q = Math.max(floor, rollRarity(s,key,true))

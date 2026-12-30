@@ -79,7 +79,7 @@ test('对照真实微调校验预览，覆盖万能、趋同、污染、提纯�
 
 test('镜像与星轨交汇先相加再翻倍，黄金法则和双线金币不翻倍，每枚可以独立收取', () => {
   const s = start(657)
-  s.cards = ['W9', 'W10', 'W5', 'E5', 'E8']
+  s.cards = ['W9', 'W6', 'W5', 'E5', 'E8']
   s.netSpent = 110
   spin(s, [0, 0, 0, 1, 0, 2, 2, 1, 0])
   const round = s.rounds[0]!
@@ -87,13 +87,13 @@ test('镜像与星轨交汇先相加再翻倍，黄金法则和双线金币不�
   assert.equal(round.factor, 4)
   assert.equal(
     payoutText(s, structuredClone(round)),
-    '（连线 2 + 镜像 1 + 星轨交汇 2）× 2 赌博升级 → 10 枚 · +19 金',
+    '（连线 2 + 镜像 1 + 星轨交汇 2）× 2 超级加倍 → 10 枚 · +19 金',
   )
   assert.equal(payoutText(s, { ...round, amount: 7 }), '2 线 · 7 枚 · +19 金')
   assert.equal(round.amount, (2 + 2 + 1) * 2)
   assert.equal(s.fresh.length, 11)
   assert.equal(s.tray.length, 11)
-  assert.ok(s.tray[0]!.quality >= 1)
+  assert.equal(s.tray[0]!.l, 1)
   assert.ok(s.tray.slice(1).every((g) => g.t === 0))
   assert.equal(s.gold, 3 + 2 * 8)
   assert.equal(s.netSpent, 0)
@@ -105,7 +105,7 @@ test('镜像与星轨交汇先相加再翻倍，黄金法则和双线金币不�
 test('自然九同只支付八条线与已选强化，刷新恢复不重复，微调重新结算本列发放', () => {
   const s = start(951)
   s.gold = 1000
-  s.cards = ['W9', 'W10', 'W5']
+  s.cards = ['W9', 'W6', 'W5']
   spin(s, Array(9).fill(4))
   assert.equal(s.rounds[0]!.amount, (8 + 8 + 2) * 2)
   assert.equal(s.gold, 990)

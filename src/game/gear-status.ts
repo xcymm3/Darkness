@@ -1,4 +1,4 @@
-import { cashback, price } from './prep.ts'
+import { price } from './prep.ts'
 import {
   armorPercent, build, crownStacks, elements, familiarBonus, formation, isBossWave,
   lowBalanceReward, maskPercent, maxHealth, own, type Run,
@@ -17,8 +17,7 @@ function range(values: number[]) {
 
 // Read-only projection of a purchase after a free slot becomes available.
 function projectedGear(s: Run, id: string): Run {
-  const cost = price(s, id)
-  const paid = cost - cashback(s, cost)
+  const paid = price(s, id)
   return {
     ...s,
     gold: Math.max(0, s.gold - paid),

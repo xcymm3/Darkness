@@ -259,9 +259,9 @@ test('异常装备与催化、天灾及六系实际效果联动，冰电从效�
   }
 })
 
-test('手动出售旧件后重算生命、暴击和折后余额，数值与成交一致且预览不改存档', () => {
+test('手动出售旧件后重算生命、暴击和购入后余额，数值与成交一致且预览不改存档', () => {
   const s = team(['H1', 'G4', 'C1', 'G3', 'B9', 'B3'])
-  s.cards = ['E4', 'E10']
+  s.cards = ['E4']
   s.gold = 80
   s.stock = ['H3', 'C3', 'T1']
   const snapshot = structuredClone(s)
@@ -272,10 +272,10 @@ test('手动出售旧件后重算生命、暴击和折后余额，数值与成�
   assert.match(facts(armor, { gear: 'H3' }), /生命上限 300 点 · 全体伤害 \+0%/)
   assert.match(gearStatus(armor, 'G4').detail, /半血爆发/)
   buy(armor, 0)
-  assert.match(gearStatus(armor, 'B9').detail, /按 40 金出战，守住可得 18 金/)
+  assert.match(gearStatus(armor, 'B9').detail, /按 0 金出战，守住可得 18 金/)
   sell(s, 2)
   assert.match(facts(s, { gear: 'C3' }), /购入后暴击率 47% · 伤害 \+32%/)
   buy(s, 1)
-  assert.equal(s.gold, 40)
+  assert.equal(s.gold, 0)
   assert.match(gearStatus(s, 'C3').detail, /当前暴击率 47% · 伤害 \+32%/)
 })

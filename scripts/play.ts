@@ -27,6 +27,7 @@ export type PlayPolicy = {
   // Balance sweeps can use a real shopping strategy instead of the regression fixture's four-spin cap.
   prepare: (s: Run) => void
   beforeWave?: (battle: Battle) => void
+  feed?: (s: Run) => void
   reactionFrames?: number
 }
 export function play(seed: number, log = false, mode: Mode = 'classic', difficulty = 0, policy?: PlayPolicy, talents?: Talents) {
@@ -103,7 +104,8 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
         if (g) equip(s, g.id, i)
       }
     const targets = s.slots.filter((g) => g !== null).sort((a, b) => b.quality - a.quality || b.l - a.l)
-    for (const g of s.bag) {
+    if (policy?.feed) policy.feed(s)
+    else for (const g of s.bag) {
       if (!g || !targets.length) continue
       // First unlock all routes, then raise each to the early Lv.4
       // breakpoint before investing the rest in the main carry.

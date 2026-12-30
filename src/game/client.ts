@@ -11,8 +11,8 @@ import { saleFlight } from './sale.ts'
 import { playReading } from './reading.ts'
 import { rewardCue } from './celebration.ts'
 import { installNudgePreview } from './nudge-preview.ts'
-import { confirmFeed, feedBench, feedOne, fillDraft, withdraw } from './feeding.ts'
-import { feedPanel, fillPanel } from './feed-panel.ts'
+import { confirmFeed, feedPreview, feedBench, feedOne, fillDraft, withdraw } from './feeding.ts'
+import { feedPanel, fillPanel, batchPanel, batchSummary } from './feed-panel.ts'
 import { sceneTheme, type TrackUrl } from './music.ts'
 import { SoundBank, type Cue } from './sound.ts'
 import { arrange, collect, dismantle, moveGem } from './inventory.ts'
@@ -1336,7 +1336,27 @@ export class Client extends Panel {
         )
       case 'fill':
         if (s.feeding?.parts.length) return this.ingredients()
-        return this.box('自动填充', fillPanel(s))
+        return this.box('选择材料', fillPanel(s))
+      case 'batchFeed':
+        return this.box('手选吞噬材料', batchPanel(s))
+      case 'pickPart':
+      case 'reviewBatch': {
+        const list = this.dialog.querySelector<HTMLElement>('.batch-list')
+        check(list && s.feeding && !s.feeding.parts.length)
+        const part = list.querySelector<HTMLButtonElement>('[data-do="pickPart ' + i + '"]')
+        if (part) part.ariaPressed = String(part.ariaPressed !== 'true')
+        const ids = [...list.querySelectorAll<HTMLButtonElement>('[aria-pressed="true"]')]
+          .map(b => Number(b.dataset.do!.split(' ')[1]))
+        if (part) {
+          this.dialog.querySelector('[data-batch]')!.textContent = batchSummary(s,ids)
+          this.dialog.querySelector<HTMLButtonElement>('[data-do="reviewBatch"]')!.disabled = !ids.length
+          return
+        }
+        return void this.commit(r => {
+          feedPreview(r,ids)
+          r.feeding!.parts = ids
+        }, () => this.showDraft(), 'bench')
+      }
       case 'selectFeed':
         check(arg === 'next' || arg === 'max' || arg === 'all')
         return void this.commit((r) => fillDraft(r, arg), () => this.showDraft(), 'bench')

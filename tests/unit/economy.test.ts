@@ -39,21 +39,21 @@ test('商店保留装备档位和刷新递增，按调整后的价格计算净�
   assert.deepEqual([s.gold, s.netSpent], [0, 25])
 })
 
-test('旧装备保留实付价，重购时折扣后再返现，卖出按实付额冲减黄金法则进度', () => {
+test('旧装备保留实付价，重购时按当前售价，卖出按实付额冲减黄金法则进度', () => {
   const s = setup(['B7'])
   s.owned[0]!.paid = 150
-  s.cards = ['E4', 'E5', 'E10']
+  s.cards = ['E4', 'E5']
   s.gold = 0
   const copy = validate({ ...empty(), active: structuredClone(s) }).active!
-  assert.match(facts(copy, { gear: 'B7' }), /实付 150 金 · 售出返 120 金/)
+  assert.match(facts(copy, { gear: 'B7' }), /实付 150 金 · 售出返 150 金/)
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent], [120, -120])
+  assert.deepEqual([copy.gold, copy.netSpent], [150, -150])
   copy.stock[0] = 'B7'
-  assert.match(facts(copy, { gear: 'B7' }), /首购需 70 金 · 立即返 14 金 · 实付 56 金/)
+  assert.match(facts(copy, { gear: 'B7' }), /售价 100 金/)
   buy(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [64, -64, 56])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [50, -50, 100])
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [109, -109, 0])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [150, -150, 0])
 })
 
 test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 40，中途首领只给 80 金', () => {

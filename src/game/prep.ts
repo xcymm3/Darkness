@@ -1,5 +1,5 @@
-import { lit, legacyLit, legendaryUnlocked, talentStats } from './talents.ts'
-import { MAX_LEVEL, MAX_TRAITS, growth, imprintExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
+import { lit, legacyLit, talentStats } from './talents.ts'
+import { MAX_LEVEL, MAX_TRAITS, growth, imprintExclusions, pureExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
 import {
   trait,
   start,
@@ -22,10 +22,8 @@ import type { Gem, Payline, Run, Trait } from './state.ts'
 export function check(ok: unknown, msg = '操作已失效，请重新选择'): asserts ok {
   if (!ok) throw Error(msg)
 }
-export const price = (s: Run, id: string) => Math.round(gears[id]!.price * (has(s, 'E4') ? 70 : 100) * (lit(s,2,8) ? 75 : 100) / 10000)
-export const cashback = (s: Run, cost: number) =>
-  has(s, 'E10') && !s.firstPurchase ? Math.floor(cost / 5) : 0
-export const refund = (paid: number, s?: Run) => Math.round(paid * (s && has(s, 'E4') ? 0.8 : 0.2))
+export const price = (s: Run, id: string) => Math.round(gears[id]!.price * (lit(s,2,8) ? 75 : 100) / 100)
+export const refund = (paid: number, s?: Run) => Math.round(paid * (s && has(s, 'E4') ? 1 : 0.2))
 
 // Refunds can take progress below zero, so buying and selling cannot farm the same gold twice.
 export function goldRuleRewards(s: Run, amount: number) {
@@ -34,9 +32,7 @@ export function goldRuleRewards(s: Run, amount: number) {
     s.netSpent += amount
     while (s.netSpent >= GOLD_REWARD_COST) {
       s.netSpent -= GOLD_REWARD_COST
-      const roll = rand(s, 'prize')
-      const quality = roll < 75 ? 1 : roll >= 95 && legendaryUnlocked(s) ? 3 : 2
-      rewards.push(make(s, rand(s, 'prize', elements.length), { quality }))
+      rewards.push(make(s, rand(s, 'prize', elements.length)))
     }
   }
   return rewards
@@ -47,7 +43,7 @@ function purchase(s: Run, cost: number) {
   if (rewards.length) {
     s.tray.unshift(...rewards)
     s.fresh = rewards.map((g) => g.id)
-    s.note = '黄金法则 · 稀有以上 ×' + rewards.length
+    s.note = '黄金法则 ×' + rewards.length
   }
 }
 export function sell(s: Run, i: number) {
@@ -59,10 +55,13 @@ export function sell(s: Run, i: number) {
   s.owned.splice(i, 1)
 }
 const currentPrice = (s: Run) =>
-  rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount) - (has(s, 'E9') && s.spins >= 2 ? 5 : 0)
+  rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount)
 export const spinCost = (s: Run) => s.blessings?.free ? 0 : Math.max(0,currentPrice(s) - (s.blessings?.half ? 5 : 0))
 export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : currentPrice(s))
-export const refreshFee = (s: Run) => (has(s, 'E6') && !s.refresh ? 0 : 10 + 5 * s.refresh - (!s.refresh && legacyLit(s,2,1) ? 3 : 0))
+export function refreshFee(s: Run) {
+  const paid = s.refresh - Number(has(s, 'E6'))
+  return paid < 0 ? 0 : 10 + 5 * paid - (!paid && legacyLit(s,2,1) ? 3 : 0)
+}
 const shelves = [
   [55, 30, 13, 2],
   [35, 35, 25, 5],
@@ -107,16 +106,14 @@ function shopOffer(s: Run, i: number) {
   const id = s.stock[i]
   check(s.phase === 'prep' && !s.evolution && Number.isInteger(i) && id && gears[id] && !own(s, id))
   const cost = price(s, id)
-  return { stock: i, id, cost, rebate: cashback(s, cost) }
+  return { stock: i, id, cost }
 }
 export function buy(s: Run, i: number) {
-  const { id, cost, rebate } = shopOffer(s, i)
+  const { id, cost } = shopOffer(s, i)
   check(s.owned.length < 6, '装备栏已满，请先出售一件装备')
   check(s.gold >= cost, '金币不足')
-  const net = cost - rebate
-  s.firstPurchase = true
-  s.owned.push({ id, paid: net, wave: s.done })
-  purchase(s, net)
+  s.owned.push({ id, paid: cost, wave: s.done })
+  purchase(s, cost)
   s.locks[i] = false
   s.stock[i] = null
 }
@@ -166,7 +163,6 @@ export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
   delete s.blessings
-  s.firstPurchase = false
   if (has(s, 'E7')) s.gold += 20
   s.spins = s.refresh = s.nudges = 0
   s.fresh = []
@@ -274,7 +270,21 @@ export function rollBoard(s: Run, first: boolean, fixture?: number[]) {
   }
   if (first && legacyLit(s,2,4) && has(s,'W2')) corner()
   if (legacyLit(s,2,11) && rand(s,'board') < 15) corner()
-  for (const col of seq(3)) converge(s, board, col)
+  // Reserve three distinct cells even when the opening spin has to be redrawn.
+  const focus = s.fortunes?.[0]
+  const fixed = new Set<number>()
+  if (focus !== undefined) {
+    const vacant = seq(9).filter(i => board[i] !== WILD)
+    // Even an all-wild roll can spare three cells outside the corners and centre.
+    const spare = [1,3,5,7].filter(i => board[i] === WILD)
+    for (let n = 0; n < 3; n++) {
+      const pool = vacant.length ? vacant : spare
+      const i = pool.splice(rand(s, 'fortune', pool.length), 1)[0]!
+      fixed.add(i)
+      board[i] = focus
+    }
+  }
+  for (const col of seq(3)) if (!fixed.has(col + 3)) converge(s, board, col)
   return board
 }
 export const departureBonus = (s:Run) => lit(s,2,4) ? Math.min(50, 5 * Math.floor(s.gold / 20)) : 0
@@ -296,25 +306,26 @@ export function nudge(s: Run, column: number, top?: number, up = false) {
   check(s.spins > 0 && s.board.length === 9 && [0, 1, 2].includes(column), '请先抽奖一次')
   resolveSpin(s, column, undefined, top, up)
 }
-function lineBonuses(s: Run, wins: number[][]) {
+function lineBonuses(s: Run, wins: number[][], firstWin = false) {
   // Use cell positions, since a restored board need not share the original line objects.
   const diagonals = has(s, 'W9')
     ? wins.filter((line) => line[1] === 4 && (line[0] === 0 || line[0] === 2))
     : []
-  const extra = has(s, 'W10') && wins.length >= 2
-  const multiplier = has(s, 'W5') ? 2 : 1
+  const extra = has(s, 'W6') && wins.length >= 2
+  const multiplier = (has(s, 'W5') ? 2 : 1) * (firstWin ? 2 : 1)
   return { diagonals, extra, multiplier, factor: multiplier * (1 + Number(extra)) }
 }
 export function payoutText(s: Run, r: Payline) {
   const n = r.lines.length
-  const { diagonals, extra, multiplier, factor } = lineBonuses(s, r.lines)
+  const { diagonals, extra, multiplier, factor } = lineBonuses(s, r.lines, r.firstWin)
   const result = `${r.amount} 枚 · +${r.coins} 金`
   // Pre-upgrade records are final, even when their old multiplier gives a different total.
   if (!n || r.amount !== n * factor + diagonals.length * multiplier) return `${n} 线 · ${result}`
   const base = [`连线 ${n}`, diagonals.length ? `镜像 ${diagonals.length}` : '', extra ? `星轨交汇 ${n}` : '']
     .filter(Boolean)
     .join(' + ')
-  return (multiplier > 1 ? `（${base}）× 2 赌博升级` : base) + ' → ' + result
+  const doubles = [has(s,'W5') ? '超级加倍' : '', r.firstWin ? '头号赢家' : ''].filter(Boolean)
+  return (doubles.length ? '（' + base + '）× 2 ' + doubles.join(' × 2 ') : base) + ' → ' + result
 }
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, up = false) {
   const cost = column < 0 ? spinCost(s) : nudgeCost(s)
@@ -328,17 +339,17 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, u
     delete flags.half
   }
   const first = s.spins++ === 0
-  let reshuffled = false
+  const fortune = column < 0 ? s.fortunes?.[0] : undefined
   s.total++
   s.gold -= cost
   let board: number[]
   if (column < 0) {
     board = rollBoard(s, first, fixture)
-    if (!first && has(s, 'W6') && !matches(board).length) {
-      board = rollBoard(s, false)
-      reshuffled = true
-    }
     while ((first || (comeback && legacyLit(s,2,17))) && !matches(board).length) board = rollBoard(s, first)
+    if (fortune !== undefined) {
+      s.fortunes!.shift()
+      if (!s.fortunes!.length) delete s.fortunes
+    }
   } else {
     const face = forced || (has(s, 'W8') && rand(s, 'board') < 30) ? WILD : (top ?? drawSymbol(s))
     board = shiftColumn(s.board, column, face, up)
@@ -347,7 +358,9 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, u
   const win = column < 0 ? matches(board) : newNudgeLines(s.board, board, column)
   s.board = board
   const n = win.length
-  const { factor, multiplier, diagonals } = lineBonuses(s, win)
+  const firstWin = !!n && !flags.winner && has(s, 'W10')
+  if (firstWin) flags.winner = true
+  const { factor, multiplier, diagonals } = lineBonuses(s, win, firstWin)
   const firstMiss = !n && !flags.loss
   const rebate = Math.min(cost, (!n && has(s, 'E1') ? Math.floor(cost / 2) : 0)
     + (firstMiss && legacyLit(s,2,12) ? Math.floor(cost / 5) : 0))
@@ -368,7 +381,7 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, u
   s.gold += coins
   const awards = goldRuleRewards(s, cost - rebate)
   const prize = awards.length
-  // W9 and W10 grant additional copies of the original line, then W5 doubles
+  // W9 and W6 add copies of the original line, then W5 and W10 multiply
   // the entire line payout. Neither coins nor E5's spending award are multiplied.
   for (let copy = 0; copy < factor; copy++)
     for (const line of win) awards.push(make(s, lineType(board, line)))
@@ -376,11 +389,11 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, u
     for (let copy = 0; copy < multiplier; copy++) awards.push(make(s, lineType(board, line)))
   if (combo) awards.push(make(s, lineType(board,win[0]!)))
   const amount = awards.length - prize
-  s.rounds = [{ board: s.board, lines: win, amount, coins, factor }]
+  s.rounds = [{ board: s.board, lines: win, amount, coins, factor, ...(firstWin && {firstWin: true}) }]
   s.tray.unshift(...awards)
   s.fresh = awards.map((g) => g.id)
   s.note = [
-    combo ? '连庄' : flags.free ? '翻盘 · 下次整盘免费' : reshuffled ? '切牌' : '',
+    combo ? '连庄' : flags.free ? '翻盘 · 下次整盘免费' : fortune !== undefined ? '转运 · ' + elements[fortune] : '',
     n ? n + ' 线' : '未中奖',
     prize ? '黄金法则 ×' + prize : '',
     s.fresh.length ? '掉落 ' + s.fresh.length : '',
@@ -395,6 +408,22 @@ export function eligible(s: Run, base: Gem, g: Gem | null): g is Gem {
 export function materialGain(s:Run | undefined, g:Gem) {
   return yieldXP(g) + Number(!!s && lit(s,1,5) && g.quality >= 2)
 }
+export function feedBonuses(s: Run | undefined, count: number) {
+  const nurture = s && count && has(s,'P1') && !s.blessings?.fed ? 2 : 0
+  const feast = s && count >= 5 && has(s,'P2') ? 2 : 0
+  return { nurture, feast, total: nurture + feast }
+}
+export function feedOutcome(base: Gem, parts: Gem[], s?: Run) {
+  const bonuses = feedBonuses(s, parts.length)
+  const gain = parts.reduce((n,g) => n + materialGain(s,g), bonuses.total)
+  const next = growth(base, gain)
+  // All XP in a mixed batch has the same provenance, independent of drag order.
+  const mixed = parts.some(g => g.t !== base.t)
+  const from = base.l + (base.mixedFeed ? 2 : 1)
+  const pureFrom = s && has(s,'P4') && !mixed && from <= next.l ? from : undefined
+  const mixedFeed = !!next.xp && (mixed || (next.l === base.l && base.mixedFeed))
+  return { bonuses, gain, next, pureFrom, mixedFeed }
+}
 export type FillGoal = 'next' | 'max' | 'all'
 export function needsReview(g: Gem) {
   return g.quality > 0 || g.aff.some((a) => a.q > 0) || g.l > 1 || g.xp > 0
@@ -408,7 +437,7 @@ export function fill(s: Run, base: Gem, selected: number[], goal: FillGoal = 'ne
   } else if (goal === 'all') needed = Infinity
   needed -= ids.reduce((n, id) => n + materialGain(s,find(s, id)!), 0)
   for (const g of s.bag) {
-    if (needed <= 0) break
+    if (needed <= feedBonuses(s, ids.length).total) break
     if (eligible(s, base, g) && !needsReview(g) && !ids.includes(g.id)) {
       ids.push(g.id)
       needed -= materialGain(s,g)
@@ -463,7 +492,7 @@ export function trace(s: Run, index: number) {
   s.evolution.choices[2] = { ...a }
   s.blessings.copied = s.evolution.level
 }
-function offerImprint(s: Run, g: Gem, floor = 0) {
+function offerImprint(s: Run, g: Gem, floor = 0, pureFrom = s.evolution?.pureFrom) {
   const level = learnedLevel(g) + 1
   if (level > g.l || g.aff.length >= MAX_TRAITS) {
     delete s.evolution
@@ -475,18 +504,21 @@ function offerImprint(s: Run, g: Gem, floor = 0) {
   }
   floor = Math.max(floor, imprintFloor(s))
   const known = new Set(g.aff.map((a) => a.kind))
+  const pure = pureFrom !== undefined && level >= pureFrom
   const offered: number[] = []
   const draw = () => {
-    const a = trait(s, imprintExclusions(known, offered), 'thirdTrait', offered.length ? 0 : floor)
+    const blocked = pure ? pureExclusions(known, offered) : imprintExclusions(known, offered)
+    const a = trait(s, blocked, 'thirdTrait', pure ? 2 : offered.length ? 0 : floor)
     offered.push(a.kind)
     return a
   }
-  s.evolution = { id: g.id, level, choices: [draw(), draw(), draw()] }
+  s.evolution = { id: g.id, level, ...(pureFrom && {pureFrom}), choices: [draw(), draw(), draw()] }
 }
-function evolutionTraits(s: Run, g: Gem): [Trait,Trait] {
+function evolutionTraits(s: Run, g: Gem, pureFrom = s.evolution?.pureFrom): [Trait,Trait] {
   const known = new Set(g.aff.map(a => a.kind))
-  const first = trait(s, imprintExclusions(known, []), 'merge', imprintFloor(s))
-  return [first, trait(s, imprintExclusions(known, [first.kind]), 'merge')]
+  const floor = pureFrom === 2 ? 2 : 0
+  const first = trait(s, imprintExclusions(known, []), 'merge', Math.max(floor, imprintFloor(s)))
+  return [first, trait(s, imprintExclusions(known, [first.kind]), 'merge', floor)]
 }
 export function merge(s: Run, id: number, ids: number[]) {
   const base = find(s, id)
@@ -496,10 +528,13 @@ export function merge(s: Run, id: number, ids: number[]) {
     return g
   })
   check(base && canMerge(s, base, parts), '吞噬至少需要一枚未锁定、未上阵的其他元素')
-  const next = growth(
-    base,
-    parts.reduce((n, g) => n + materialGain(s,g), 0),
-  )
+  const { next, pureFrom, mixedFeed } = feedOutcome(base, parts, s)
+  if (!s.blessings?.fed && (has(s,'P1') || has(s,'P3'))) {
+    ;(s.blessings ??= {}).fed = true
+    if (has(s,'P3')) (s.fortunes ??= []).push(base.t)
+  }
+  if (mixedFeed) base.mixedFeed = true
+  else delete base.mixedFeed
   const previous = base.l
   Object.assign(base, next)
   if (base.l > previous) delete base.legacyHalf
@@ -507,9 +542,9 @@ export function merge(s: Run, id: number, ids: number[]) {
     ;(s.blessings ??= {}).copies = parts.at(-1)!.aff.slice(0,legacyLit(s,1,17) ? 2 : 1)
   }
   if (previous === 1 && next.l >= 2) {
-    const choices = evolutionTraits(s,base)
+    const choices = evolutionTraits(s,base,pureFrom)
     s.evolution = {
-      id,
+      id, ...(pureFrom && {pureFrom}),
       choices: s.guide
         ? [
             { kind: 1, q: 0, bind: -1, v: 8 },
@@ -517,7 +552,7 @@ export function merge(s: Run, id: number, ids: number[]) {
           ]
         : choices,
     }
-  } else if (next.l > previous) offerImprint(s, base)
+  } else if (next.l > previous) offerImprint(s, base, 0, pureFrom)
   s.bag = s.bag.map((g) => (g && parts.includes(g) ? null : g))
   s.tray = s.tray.filter((g) => !parts.includes(g))
   s.fresh = s.fresh.filter((id) => !ids.includes(id))

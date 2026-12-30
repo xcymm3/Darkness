@@ -143,7 +143,7 @@ test('守护每波按最大生命重新计算，破盾只清除已出现在视�
   s.done=1
   assert.equal(new Battle(s).barrier,100)
 })
-test('初占和巧手的首组选项有金色强化，转运整组换新，局内最多两次且不复制强化',()=>{
+test('初占和巧手的首组选项有金色强化，改命整组换新，局内最多两次且不复制强化',()=>{
   for(let i=1;i<=80;i++){
     const s=run(2,'0235',i)
     assert.ok(s.options.some(x=>boosts[x]!.gold))
@@ -165,7 +165,7 @@ test('初占和巧手的首组选项有金色强化，转运整组换新，局�
   assert.equal(refreshes(s),0)
   assert.equal(s.cards.length,1)
 })
-test('愚者按出战前余额结算一次且上限 50，镜月与商人乘算后取整',()=>{
+test('愚者按出战前余额结算一次且上限 50，原物奉还不影响镜月折扣',()=>{
   const s=run(2,'013468')
   s.slots[0]=make(s,1)
   for(const [gold,n] of [[19,0],[20,5],[199,45],[300,50]] as const) {
@@ -182,9 +182,9 @@ test('愚者按出战前余额结算一次且上限 50，镜月与商人乘算�
   assert.equal(b.run.gold,350+WAVE_REWARD+10)
   assert.equal(b.run.departureGold,undefined)
   s.cards=['E4']
-  for(const [key,gear] of Object.entries(gears)) assert.equal(price(s,key),Math.round(gear.price*.525))
+  for(const [key,gear] of Object.entries(gears)) assert.equal(price(s,key),Math.round(gear.price*.75))
 })
-test('逆位和先知在普通波与两位首领结算时各奖励一次',()=>{
+test('馈赠和先知在普通波与两位首领结算时各奖励一次',()=>{
   for(const wave of [1,10,20]){
     const s=run(2,'01346')
     s.done=wave-1

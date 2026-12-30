@@ -179,15 +179,23 @@ export function imprintExclusions(known: Set<number>, offered: number[]) {
   if (known.has(11)) exclude.push(2)
   return excludeFamilies([...exclude, ...offered])
 }
-export function validImprints(aff: Trait[], choices: Trait[]) {
+// A long pure streak can exhaust the six epic kinds before level X. Only
+// when fewer than three remain may additive epic stats recur on later levels.
+export function pureExclusions(known: Set<number>, offered: number[]) {
+  const blocked = imprintExclusions(known, [])
+  if (traitPool[2]!.filter(k => !blocked.includes(k)).length >= 3) return [...blocked, ...offered]
+  return [...blocked.filter(k => ![7,16,17].includes(k)), ...offered]
+}
+export function validImprints(aff: Trait[], choices: Trait[], pure = false) {
+  const exclusions = pure ? pureExclusions : imprintExclusions
   const known = new Set<number>()
   for (const a of aff) {
-    if (imprintExclusions(known, []).includes(a.kind)) return false
+    if (exclusions(known, []).includes(a.kind)) return false
     known.add(a.kind)
   }
   const offered: number[] = []
   for (const a of choices) {
-    if (imprintExclusions(known, offered).includes(a.kind)) return false
+    if (exclusions(known, offered).includes(a.kind)) return false
     offered.push(a.kind)
   }
   return true

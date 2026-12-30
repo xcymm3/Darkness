@@ -1,6 +1,6 @@
 // Compare both priorities on identical initial seeds. Usage: node scripts/paired-runs.ts -1 40 101
 import { readingSteps } from '../src/game/reading.ts'
-import { buy, sell, price, refund, cashback, refill, refreshFee } from '../src/game/prep.ts'
+import { buy, sell, price, refund, refill, refreshFee } from '../src/game/prep.ts'
 import type { Run } from '../src/game/state.ts'
 import { play } from './play.ts'
 import { prepare } from './shopping.ts'
@@ -41,7 +41,7 @@ function upgrade(s: Run) {
       if (rank <= lowest.rank) break
       const cost = price(s, s.stock[i]!)
       const balance = s.gold + refund(s.owned[lowest.slot]!.paid, s) - cost
-      if (balance < 0 || balance + cashback(s, cost) < 45) continue
+      if (balance < 45) continue
       sell(s, lowest.slot)
       buy(s, i)
       return true

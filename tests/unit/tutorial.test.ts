@@ -401,7 +401,7 @@ test('完整二十波流程生成一份战报和十项强化，序章第三波�
     const combat = [0,1,3,4,6,7].reduce((mask,i)=>mask|(1<<i),0)
     const report = mode === 'prologue'
       ? play(215,false,mode,0,{reactionFrames:8, prepare:prepareStory})
-      : play(6,false,mode,0,{reactionFrames:8, prepare:s=>prepare(s,true,45)}, {version:2,paths:[combat,0,0]})
+      : play(68,false,mode,0,{reactionFrames:8, prepare:s=>prepare(s,true,45)}, {version:2,paths:[combat,0,0]})
     assert.equal(report.mode, mode)
     assert.equal(report.end, '胜利')
     assert.equal(report.done, 20)

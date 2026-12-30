@@ -232,7 +232,7 @@ test('塔罗眼纹牌背、铜环与三列依次翻牌，新增强化只改变�
   beginPrep(s)
   assert.equal(refreshFee(s), 0)
   refill(s)
-  assert.equal(refreshFee(s), 15)
+  assert.equal(refreshFee(s), 10)
   const panel = new Panel()
   const board = panel.prep(s)
   assert.equal(board.match(/class="card-back"/g)?.length, 9)
@@ -251,7 +251,8 @@ test('塔罗眼纹牌背、铜环与三列依次翻牌，新增强化只改变�
     if (s.board[1] !== 1) redraws++
     s.gold = 5000
   }
-  assert.ok(corners && nudges && redraws)
+  assert.ok(corners && nudges)
+  assert.equal(redraws, 0)
 })
 
 test('拖入已占用的材料位继续追加，主体固定，批量可审核，不消耗出战或锁定材料', () => {
@@ -283,14 +284,13 @@ test('拖入已占用的材料位继续追加，主体固定，批量可审核�
   assert.deepEqual(s, before)
 })
 
-test('牌面预告真实中奖形态与概率，满月回馈先报全价，再显示返利与净价', () => {
+test('牌面预告真实中奖形态与概率，原物奉还仅影响出售', () => {
   const s = start(491)
   const html = facts(s, { type: '0' })
   for (const entry of ['火弹', '爆裂火球', '火雨', '陨日', '89%', '9%', '2%', '0%'])
     assert.ok(html.includes(entry))
-  s.cards = ['E10']
-  assert.match(facts(s, { gear: 'G1' }), /首购需 20 金.*返 4 金.*实付 16 金/)
-  s.firstPurchase = true
+  s.cards = ['E4']
+  assert.match(facts(s, { gear: 'G1' }), /售价 20 金/)
   assert.doesNotMatch(facts(s, { gear: 'G1' }), /首购需/)
   const panel = new Panel()
   spin(s)

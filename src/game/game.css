@@ -599,8 +599,8 @@ dialog h2:before, dialog h2:after {
   margin: 0 1.1em;
 }
 .boost-art {
-  background: var(--boosts) no-repeat;
-  background-size: 800% 400%;
+  --engrave: #faecd2;
+  --paper: #0b0911;
   display: inline-block;
   vertical-align: middle;
   aspect-ratio: 1;
@@ -610,6 +610,7 @@ dialog h2:before, dialog h2:after {
 .owned-boost {
   text-align: left;
 }
+.boost-art .tarot-ink { width: 100%; height: 100%; }
 .owned-boost .boost-art {
   margin-right: 0.75em;
 }

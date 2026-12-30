@@ -1,5 +1,5 @@
 import { copiesAvailable, rewrites, refreshes } from './prep.ts'
-import { lit, legendaryUnlocked, talentStats } from './talents.ts'
+import { lit, talentStats } from './talents.ts'
 import { disables, constellation, traitFamilies, traitNames, omenFrame, gild } from './choice-art.ts'
 import { resultsPage, type ReportTab } from './chronicle.ts'
 import { traitMark } from './trait-marks.ts'
@@ -126,14 +126,11 @@ export function evolutionPage(s: Run) {
     <p class="fineprint">${options[0]!.equipped ? '按当前阵容' : '按首个空位、满阵试放第 ' + s.slots.length + ' 位'}计算，未计入临时效果 · 技能和词条一起获得，本局固定</p>
   </section>`
 }
-function boostText(s:Run,id:string) {
-  return id === 'E5' && !legendaryUnlocked(s) ? '每净消费 120 金获得一枚随机元素，稀有 75%、史诗 25%。出售与退款扣回进度。' : boosts[id]!.desc
-}
 export const cards = (s: Run) =>
   s.cards
     .map((id) => {
       const { name, gold } = boosts[id]!
-      const desc = boostText(s,id)
+      const desc = boosts[id]!.desc
       return `<p class="owned-boost${gold ? ' gilded' : ''}">${boostArt(id)}<b>${name} · ${gold ? '金' : '白'}</b>　${desc}</p>`
     })
     .join('')
@@ -238,9 +235,9 @@ export class Panel {
       <div class="wave-result">${this.lesson ? '' : btn('‹ 返回', 'menu')}<span>${result}</span></div>
       <div class="wave-income">${w ? `${this.lesson ? '' : btn(starCoin + '收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills + (w.children ?? 0)} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span>` : `<span>天赋赠予额外强化 · 金币 ${s.gold}</span>`}</div>
       <h1>塔罗强化</h1>
-      <div class="one-of-three">${rule}${refreshes(s) ? btn('转运 · 刷新整组 ×'+refreshes(s),'redraw','redraw') : '三选一'}${rule}</div>
+      <div class="one-of-three">${rule}${refreshes(s) ? btn('改命 · 刷新整组 ×'+refreshes(s),'redraw','redraw') : '三选一'}${rule}</div>
       <div class="cards">${s.options.map((id) => {
-        const card = {...boosts[id]!, desc:boostText(s,id)}
+        const card = {...boosts[id]!, desc:boosts[id]!.desc}
         return `<article class="${card.gold ? 'gilded' : 'ivory'}">
           ${card.gold ? flare : ''}${omenFrame}
           <div class="stamp-art">${tarotInk(id)}</div>

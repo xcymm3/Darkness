@@ -6,7 +6,7 @@ type LegacyTalents = [number,number,number] | [number, number, number, number]
 type Stars = { version: 2; paths: [number,number,number] }
 export type Talents = Stars | LegacyTalents
 export const unlit = (): Stars => ({ version:2, paths:[0,0,0] })
-type Holder = { talents?: Talents }
+type Holder = { talents?: Talents; cards?: string[] }
 
 // Legacy runs keep their unlocked battle effects until their next settlement.
 type Bonus = 'rare' | 'epic' | 'legend' | 'hp' | 'damage' | 'speed' | 'slots'
@@ -55,14 +55,14 @@ export const tree: [string,string][][] = [
     ['满月','传奇词条出现率翻倍，提升至 2%。'],
   ], [
     ['启程','开局额外获得 15 金币。'],
-    ['转运','每局可刷新两次塔罗强化，重新抽取整组候选。'],
+    ['改命','每局可刷新两次塔罗强化，重新抽取整组候选。'],
     ['巧手','本局首次选择塔罗强化时，至少出现 1 项金色强化。'],
-    ['逆位','每次通过一波，额外获得 10 金币。'],
+    ['馈赠','每次通过一波，额外获得 10 金币。'],
     ['愚者','每波出战时，每持有 20 金币获得 5 金币，单波最多 50 金币。'],
     ['初占','开局进入战备前，额外选择一次塔罗强化。'],
     ['先知','击败每位首领额外获得 100 金币。'],
     ['倒悬','可从牌匣上方将整列向上微调，底部补牌。费用与向下相同。'],
-    ['镜月','商店装备降价 25%，与幸运商人折扣相乘。'],
+    ['镜月','商店装备降价 25%。'],
   ],
 ]
 export const branches = ['战斗本能', '元素品质', '塔罗牌匣'] as const
@@ -177,6 +177,12 @@ export function talentStats(s: Holder) {
 
 export const legendaryUnlocked = (s:Holder) => lit(s,1,0) || Array.isArray(s.talents)
 export function rarityWeights(s: Holder, trait: boolean) {
+  const base = talentWeights(s, trait)
+  if (!s.cards?.includes(trait ? 'P6' : 'P5')) return base
+  const [common, rare, epic, legend] = base as [number,number,number,number]
+  return [Number((common - epic - legend).toFixed(1)), rare, epic * 2, legend * 2]
+}
+function talentWeights(s: Holder, trait: boolean) {
   if (Array.isArray(s.talents)) {
     const a = talentStats(s)
     const base = trait ? [70,22,7,1] : [87,9,3,1]

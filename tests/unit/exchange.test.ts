@@ -48,33 +48,33 @@ test('手动出售再买入只清空和解锁购买格，售款抵扣后刚好�
   assert.deepEqual(s.owned[5], { id: 'B7', paid: 100, wave: 5 })
   assert.deepEqual(s.stock, ['T1', null, 'B3'])
   assert.deepEqual(s.locks, [true, false, false])
-  assert.deepEqual([s.gold, s.netSpent, s.firstPurchase], [0, 0, true])
+  assert.deepEqual([s.gold, s.netSpent], [0, 0])
   assert.equal(s.tray.length, 2)
   assert.deepEqual(s.tray[1], existing)
-  assert.ok(s.tray[0]!.quality >= 1)
+  assert.equal(s.tray[0]!.l, 1)
   assert.deepEqual(s.fresh, [initial.serial + 1])
   assert.deepEqual(validate({ ...empty(), active: structuredClone(s) }).active, s)
   rejectsUnchanged(s, () => buy(s, 1))
 })
 
-test('幸运商人先折价，满月回馈后返现。售款加持币必须够支付折后全价', () => {
-  const s = full('E4', 'E5', 'E10')
+test('原物奉还按实付返还，售款加持币必须够支付全价', () => {
+  const s = full('E4', 'E5')
   s.netSpent = 95
-  s.gold = 37
+  s.gold = 59
   sell(s, 4)
-  assert.equal(s.gold, 69)
+  assert.equal(s.gold, 99)
   rejectsUnchanged(s, () => buy(s, 1))
   s.gold++
   buy(s, 1)
-  assert.deepEqual([s.gold, s.netSpent, s.tray.length, s.owned[5]!.paid], [14, 119, 0, 56])
+  assert.deepEqual([s.gold, s.netSpent, s.tray.length, s.owned[5]!.paid], [0, 35, 1, 100])
 })
 
 test('沿用旧装备实付价。售款高于售价时余额增加，净消费允许回退至负数', () => {
-  const s = full('E4', 'E5', 'E10')
+  const s = full('E4', 'E5')
   s.owned[5] = { id: 'T3', paid: 150, wave: 1 }
   s.gold = 0
   sell(s, 5)
-  assert.equal(s.gold, 120)
+  assert.equal(s.gold, 150)
   buy(s, 1)
-  assert.deepEqual([s.gold, s.netSpent, s.owned[5]!.paid], [64, -64, 56])
+  assert.deepEqual([s.gold, s.netSpent, s.owned[5]!.paid], [50, -50, 100])
 })

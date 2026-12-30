@@ -43,7 +43,7 @@ test('八线双倍、满仓和普通词条', () => {
   assert.equal(new Set(s.tray.map((g) => g.id)).size, 48)
   assert.equal(s.tray[0]!.aff[0]!.q, 0)
   assert.ok(s.bag.every((g) => !g))
-  assert.equal(Object.keys(boosts).length, 20)
+  assert.equal(Object.keys(boosts).length, 24)
 })
 test('锁定主体吞噬跨系材料，锁定与出战状态随等级保留', () => {
   const s = prep()

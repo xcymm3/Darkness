@@ -12,7 +12,7 @@ import { starCoin } from './coins.ts'
 import { traitMark } from './trait-marks.ts'
 import { suppressedBy, traitNames } from './choice-art.ts'
 import { qualityOf } from './inventory.ts'
-import { materialGain, cashback, refund, price, needsReview } from './prep.ts'
+import { materialGain, refund, price, needsReview } from './prep.ts'
 
 const descriptions = [
   '火弹直线飞行，命中第一个敌人。',
@@ -143,10 +143,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
       owned = s?.owned.find((o) => o.id === id)
     const effect = s ? statusLine(gearStatus(s, id), owned ? '' : '购入后 · ') : ''
     const cost = s ? price(s, id) : item.price
-    const rebate = s && !owned ? cashback(s, cost) : 0
-    const offer = rebate
-      ? `首购需 ${cost} 金 · 立即返 ${rebate} 金 · 实付 ${cost - rebate} 金`
-      : '售价 ' + cost + ' 金'
+    const offer = '售价 ' + cost + ' 金'
     const school = id.startsWith('F') ? elements[Number(id.slice(1)) - 1] + '系 · ' : ''
     const cash = owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : offer
     return `<div class="read-card read-gear">

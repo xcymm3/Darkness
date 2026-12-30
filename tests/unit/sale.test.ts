@@ -70,8 +70,8 @@ test('出售模式先选后卖，改选、取消、过时指令和成交后的�
   assert.equal(s.gold, before.gold + 4)
 })
 
-test('出售按净实付价返还，幸运商人和旧价装备与预告金额相同', () => {
-  for (const [paid, lucky, credit] of [[100, false, 20], [56, true, 45], [150, true, 120]] as const) {
+test('出售按净实付价返还，原物奉还和旧价装备与预告金额相同', () => {
+  for (const [paid, lucky, credit] of [[100, false, 20], [56, true, 56], [150, true, 150]] as const) {
     const { game, s } = fixture()
     s.owned[1]!.paid = paid
     s.cards = lucky ? ['E4'] : []

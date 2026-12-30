@@ -24,7 +24,7 @@ import {
   skill,
 } from './state.ts'
 import type { Gem, Mode, Run, WaveStats } from './state.ts'
-import { cashback, price, refreshFee, spinCost, nudgeCost, departureBonus } from './prep.ts'
+import { price, refreshFee, spinCost, nudgeCost, departureBonus } from './prep.ts'
 import { materials, qualityOf } from './inventory.ts'
 import type { Bench, Place } from './inventory.ts'
 import type { Lesson } from './tutorial.ts'
@@ -76,10 +76,9 @@ function shelf(s: Run, u: Station) {
    .map((id, i) => {
      if (!id) return '<div class="offer gone">✦　已售罄　✦</div>'
      const o = gears[id]!,
-       fee = price(s, id),
-       rebate = cashback(s, fee)
+       fee = price(s, id)
      return `<div class="offer rank${o.tier}" data-gear="${id}">
- ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + coin + fee + (rebate ? '<small>返' + rebate + '</small>' : '') + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + fee + (s.owned.length === 6 ? '金币，装备栏已满，请先出售' : '金币，点击购买'))}
+ ${btn(gearArt(id) + '<strong>' + o.name + '</strong><span class="fee">' + coin + fee + '</span>', 'buy ' + i, 'product' + (s.gold < fee ? ' poor' : ''), false, o.name + '，' + fee + (s.owned.length === 6 ? '金币，装备栏已满，请先出售' : '金币，点击购买'))}
  ${btn(lockMark(s.locks[i]!), 'hold ' + i, 'pin' + (s.locks[i] ? ' held' : ''), false, (s.locks[i] ? '解锁' : '锁定') + o.name)}
  </div>`
    })
@@ -97,7 +96,8 @@ export function boostProgress(s: Run) {
   return [
     !s.spins ? '首抽必中' : '',
     has(s, 'E5') ? '净消费 ' + s.netSpent + '/' + GOLD_REWARD_COST : '',
-    has(s, 'E10') && !s.firstPurchase ? '首购返 20%' : '',
+    s.fortunes?.length ? '转运 ' + elements[s.fortunes[0]!] + '×3' : '',
+    has(s,'W10') && !s.blessings?.winner ? '首赢翻倍' : '',
     '稀有及以上 ' + Number((100 - rarityWeights(s, false)[0]!).toFixed(1)) + '%',
   ]
     .filter(Boolean)
@@ -304,7 +304,7 @@ function altar(s: Run, u: Station) {
   const hint = full ? '已达等级上限，可更换主体' : offerHint(s.tray.includes(base), u.options?.protectFeed)
   const review = parts.length
     ? btn('材料 ×' + parts.length, 'ingredients', 'ingredients', false, '查看待确认材料')
-    : btn('填充', 'fill', 'sky', full, '选择自动填充目标')
+    : btn('填充', 'fill', 'sky', full, '自动填充或手选多枚材料')
   return `<div class="forgebox parchment">${target}
     <div class="offering">
       <strong><b>${skill(base)}</b><i>${level}</i> <span>${projection}</span></strong>

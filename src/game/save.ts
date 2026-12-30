@@ -159,7 +159,7 @@ function migrateGrowth(g: Gem, version: Run['elementVersion'], choosing: boolean
   delete old.legacyPair
 }
 
-function validGrowth(g: Gem, milestone: number) {
+function validGrowth(g: Gem, milestone: number, pure: boolean) {
   const evolved = g.l > 1 && milestone !== 2
   if (
     !Number.isInteger(g.t) ||
@@ -179,7 +179,7 @@ function validGrowth(g: Gem, milestone: number) {
     g.aff.length > MAX_TRAITS || g.aff.length < (evolved ? 2 : 1) ||
     (milestone ? milestone > g.l || learnedLevel(g) !== milestone - 1 : learnedLevel(g) !== g.l) ||
     ![...g.aff].every(storedTrait) ||
-    !validImprints(g.aff, []) ||
+    !validImprints(g.aff, [], pure) ||
     !Array.isArray(g.stats) ||
     g.stats.length !== 4 ||
     !g.stats.every(Number.isFinite) ||
@@ -249,12 +249,17 @@ function validateElements(s: Run) {
       if (g.l === 3 && g.xp >= 15 && g.xp < 18) g.xp = 14
     }
     if (g.bonusTrait !== undefined && (g.bonusTrait !== true || (!bonus.pair && !legacyLit(s,1,5) && !(lit(s,1,2) && g.quality >= 2)))) throw Error('额外词条记录异常')
-    if (!validGrowth(g, milestone)) throw Error('元素成长记录异常，已保留存档。')
+    if (g.mixedFeed !== undefined && (g.mixedFeed !== true || !g.xp)) throw Error('吞噬记录异常')
+    if (!validGrowth(g, milestone, s.cards.includes('P4'))) throw Error('元素成长记录异常，已保留存档。')
     if (milestone) owner = g
   }
   if ((!seen.size && !opening) || (s.phase === 'fight' && !s.slots.some(Boolean)))
     throw Error('元素记录异常，原数据已保留。')
-  if (pending && (!owner || !validImprints(owner.aff, pending.choices)))
+  if (pending?.pureFrom !== undefined && (!s.cards.includes('P4') || !Number.isInteger(pending.pureFrom) ||
+      pending.pureFrom < 2 || pending.pureFrom > (owner?.l ?? 0) ||
+      ((pending.level ?? 2) >= pending.pureFrom && pending.choices.some(a => a.q < 2))))
+    throw Error('纯洁无瑕升级记录异常')
+  if (pending && (!owner || !validImprints(owner.aff, pending.choices, s.cards.includes('P4'))))
     throw Error('进化选项异常，已保留存档。')
   s.elementVersion = 7
 }
@@ -354,7 +359,25 @@ export function validate(p: Profile) {
     // Older builds kept mandatory tutorial targets in the real run.
     // The prologue tracks its own cursor and bench separately.
     if ('tutorial' in s) Reflect.deleteProperty(s, 'tutorial')
+    if (!Array.isArray(s.options)) throw Error('强化选项异常')
+    if (s.boostVersion === undefined) {
+      // Remap both the active hand and any saved draft, exactly once.
+      const previous: Record<string,string> = {W6:'W10',W10:'W6',E9:'P1',E10:'P5'}
+      const convert = (id:string) => Object.hasOwn(previous,id) ? previous[id]! : id
+      s.options = s.options.map(convert)
+      s.cards = s.cards.map(convert)
+      if (s.spins && s.cards.includes('W10')) (s.blessings ??= {}).winner = true
+      for (const gem of [...s.bag,...s.slots,...s.tray]) if (gem?.xp) gem.mixedFeed = true
+      Reflect.deleteProperty(s,'firstPurchase')
+      s.boostVersion = 2
+    }
     const f = s.blessings
+    if (s.boostVersion !== 2 || (s.fortunes !== undefined && (!s.cards.includes('P3') ||
+        !Array.isArray(s.fortunes) || s.fortunes.length > 20 ||
+        s.fortunes.some(t => !Number.isInteger(t) || t < 0 || t >= elements.length))) ||
+        (f?.winner !== undefined && (f.winner !== true || !s.cards.includes('W10'))) ||
+        (f?.fed !== undefined && (f.fed !== true || !s.cards.some(id => id === 'P1' || id === 'P3'))))
+      throw Error('强化进度异常，原数据已保留。')
     if ((s.omenProgress !== undefined && (!Number.isInteger(s.omenProgress) || s.omenProgress < 0 ||
             s.omenProgress >= (legacyLit(s,1,4) ? 5 : 3))) ||
         (f !== undefined && (!f || typeof f !== 'object' ||

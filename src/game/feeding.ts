@@ -1,7 +1,7 @@
 import { type Bench } from './inventory.ts'
-import { materialGain, canMerge, check, eligible, fill, merge, needsReview, type FillGoal } from './prep.ts'
+import { materialGain, feedOutcome, canMerge, check, eligible, fill, merge, needsReview, type FillGoal } from './prep.ts'
 import { find, type Gem, type Run } from './state.ts'
-import { MAX_LEVEL, feedBonus, growth, lossXP, progress } from './growth.ts'
+import { MAX_LEVEL, feedBonus, lossXP, progress } from './growth.ts'
 
 // A draft references existing gems. It never reserves an extra slot or awards XP on load.
 export function reconcileFeed(s: Run) {
@@ -35,12 +35,12 @@ function owner(s: Run) {
 }
 
 export function feedProjection(base: Gem, parts: Gem[], s?:Run) {
-  const gain = parts.reduce((n, g) => n + materialGain(s,g), 0)
+  const { bonuses, gain, next, pureFrom } = feedOutcome(base,parts,s)
   const bonus = parts.reduce((n, g) => n + feedBonus(g), 0)
   const loss = parts.reduce((n, g) => n + lossXP(g), 0)
-  const result = { ...base, ...growth(base, gain) }
-  const extra = gain - parts.reduce((n,g)=>n + materialGain(undefined,g),0)
-  return { gain, bonus, extra, loss, result, progress: progress(result) }
+  const result = { ...base, ...next }
+  const extra = gain - bonuses.total - parts.reduce((n,g)=>n + materialGain(undefined,g),0)
+  return { gain, bonus, extra, loss, result, bonuses, pureFrom, progress: progress(result) }
 }
 
 export function feedPreview(s: Run, ids: number[]) {

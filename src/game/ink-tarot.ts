@@ -76,7 +76,7 @@ const W4 = moon(131,33,1.25) + star(40,38,11) + star(138,55,4) +
   star(90,159,28,ink,1.49) + star(90,159,10,paper,1.6) +
   oval(62,136,5,5,red) + oval(70,125,3,3,red) + oval(117,171,4,4,paper) + oval(112,139,5,5,red) + star(144,99,12,red)
 
-// 赌博升级 · two split crystals cross a broken orbit.
+// 超级加倍 · two split crystals cross a broken orbit.
 const W5 = path('M97 52Q121 36 145 45L131 41Q177 47 150 71Q138 84 90 106Q156 72 147 56Q144 46 128 47L134 49Q123 46 97 52ZM95 110L143 87 129 96ZM96 52Q121 38 138 41L129 40 145 42Q122 35 96 52ZM77 178Q-34 202 52 133L36 141 48 130Q-18 167 23 185C43 191 60 186 77 178ZM31 177Q17 165 54 141Q14 163 31 177ZM119 51Q145 48 134 69Q149 47 119 51Z') +
   cut('M117 45Q157 43 147 63Q153 41 117 45ZM21 159Q5 184 41 184Q10 180 21 159Z') +
   '<g class="omen-star">' + star(90,33,29,red,1.1) + '</g><g class="shards">' +
@@ -85,12 +85,12 @@ const W5 = path('M97 52Q121 36 145 45L131 41Q177 47 150 71Q138 84 90 106Q156 72 
   scarlet('M84 146L62 116 73 125 67 104 78 123 74 98 81 107 86 91 84 121 86 115ZM89 201L102 150 104 174 115 151 107 177 119 166Z') +
   '</g>' + star(85,204,21,red,1) + flecks([[12,38,2],[13,102,3],[35,11,2],[53,20,1],[13,185,1],[58,162,3],[161,107,3],[142,168,2],[136,189,2],[151,200,2],[56,206,2],[117,78,2],[18,71,1],[164,81,2],[41,195,1],[112,197,1]])
 
-// 切牌 · twisting fan, wrapped in a returning scarlet ribbon.
+// 转运 · twisting fan, wrapped in a returning scarlet ribbon.
 const back = path('M50 51L55 45 120 45 127 49 127 173 123 176 49 176Z') +
   cut('M54 51L122 49 123 170 54 172 57 162 53 127Z') +
   path('M59 55H75L66 58 60 69ZM117 55L116 71 112 61 104 55ZM59 165V151L62 160 74 165ZM118 164H103L114 160 118 149ZM60 110L88 66 116 110 89 154Z') +
   cut('M66 111L88 75 108 108 89 145Z') + star(88,110,19,red,1.55)
-const W6 = group('rotate(-27 90 152)',back) + group('rotate(27 90 152)',back) +
+const P3 = group('rotate(-27 90 152)',back) + group('rotate(27 90 152)',back) +
   scarlet('M31 95Q4 142 29 166Q9 145 36 127L20 128 32 138 17 129Q13 162 34 171L19 163 20 170 58 183 35 148 35 164Q16 136 39 98Z') +
   back + scarlet('M141 99L172 108 159 102Q182 138 145 171L160 163Q99 207 64 164L111 201 106 183Q147 171 153 139L148 153Q148 152 151 131Q146 161 121 165L118 170 90 167 101 162 80 163 59 152Q106 175 144 136L135 136 147 107Z') +
   star(90,17,13) + pair(star(36,27,4)) + star(90,211,10,red)
@@ -126,7 +126,7 @@ const W9 = pair(
 // 星轨交汇 · inscribed brass armillary, three intersecting orbits.
 const orbit = path('M7 110C7 66 171 61 173 110C174 157 6 157 7 110ZM11 110C11 151 170 151 168 110C166 69 11 72 11 110Z') +
   oval(11,110,7,7) + oval(169,110,7,7) + star(157,90,10,red)
-const W10 = rayWheel(90,110,1.02) + orbit + group('rotate(60 90 110)',orbit) +
+const W6 = rayWheel(90,110,1.02) + orbit + group('rotate(60 90 110)',orbit) +
   group('rotate(-60 90 110)',orbit) + oval(90,110,33,33,paper) +
   group('rotate(45 90 110)',star(90,110,42)) + star(90,110,46,red,1.25) + star(90,110,18,ink,1.35) +
   star(20,40,10) + star(161,27,5) + star(167,180,9) + star(18,197,5) +
@@ -168,7 +168,7 @@ const E3 = pair(
   '<path class="hour-sand" d="M90 120L90 165" fill="none" stroke="#faecd2" stroke-width="2" stroke-dasharray="3 12"/>' +
   '<g class="omen-star">' + star(70,65,4) + '</g>'
 
-// 幸运商人 · the raven wears an antique coin as a monocle.
+// 原物奉还 · the raven wears an antique coin as a monocle.
 const E4 = path('M4 113L11 106 35 91 19 91 51 80Q48 49 36 27L102 10 119 12Q112 42 124 62L161 63 174 71 154 78 136 81 145 120 156 126 145 134 150 137 139 134 149 151 134 144 142 161 157 174 147 172 177 209 128 202 145 215 85 201 66 211 67 201 28 218 37 192 25 199 38 163 52 162 48 143 60 126 31 132 47 121Z') +
   cut('M45 32L104 16 110 55 86 66 59 69 49 38 76 31 51 33ZM21 105L113 73 144 67 130 75 69 91ZM127 81L133 119 127 116 133 135 120 127 123 139 101 153 96 162 84 154 81 147 54 142 63 130 42 132 18 124 37 111 72 92ZM41 211L60 174 62 190 69 181 75 192 94 164 128 145 126 168 149 186 129 177 135 194 97 184 99 193 82 191Z') +
   path('M8 136Q14 110 65 104L75 117 32 122 46 118 18 129ZM50 137L64 122 72 122Z') +
@@ -213,20 +213,43 @@ const E8 = pair(
   coin(90,49,33) + star(90,49,14,red,1.32) + star(90,179,16,red,1.8) +
   scarlet('M81 195L43 219 55 207ZM99 195L137 219 125 207Z')
 
-// 熟客 · a folded invitation with a dripping wax seal.
-const E9 = moon(109,35,1.86,red) + star(50,33,12) + star(154,50,8) +
-  group('rotate(-8 90 119)',
-    path('M11 94L41 70 39 52 116 50 133 47 139 67 166 91 162 176 20 181Z') +
-    cut('M21 92L41 85 44 104ZM47 56L132 53 137 104 90 136 50 103ZM140 74L158 93 143 103ZM19 98L68 126 24 171ZM108 129L159 99 157 167ZM35 173L83 127 96 128 155 169Z') +
-    path('M59 81H76L60 84ZM105 80L126 78 124 82ZM62 95L95 92 111 95ZM63 102L119 98 92 103ZM75 111L100 110 83 113Z') +
-    star(91,77,15) +
-    scarlet('M82 139L60 192 71 191 73 214 97 154 113 205 118 191 136 193 101 136Z') +
-    oval(90,136,25,26,red) + cut('M69 146Q64 114 90 115Q117 119 110 144C111 113 67 109 69 146Z') +
-    moon(89,137,.96) + star(98,133,6)) +
-  star(157,191,7,red) + star(42,203,5)
+// 头号赢家 · laurel, star crown and a pair of rubies.
+const W10 = rayWheel(90,92,1.05) + oval(90,99,63,66,paper) +
+  pair(path('M90 32L58 101 41 66 39 102 10 71 34 161 30 166 90 175Z') +
+    cut('M90 54L57 119 26 100 42 152 90 157ZM37 159L41 164 79 167Z') +
+    star(17,65,9,red) + star(47,132,8) +
+    path('M90 212Q20 201 13 125L22 152 32 147 32 165 45 155 47 180 57 168 62 191 73 181 76 199Z')) +
+  jewel(90,115,1.26) + star(90,26,13,red) + star(90,197,12,red)
 
-// 满月回馈 · open palms beneath the rose window.
-const E10 = rayWheel(90,83,1.1) + oval(90,83,56,56) + oval(90,83,52,52,paper) +
+// 养育 · a blood drop feeds the lunar seedling.
+const P1 = moon(49,44,1.5) + star(131,34,12) + star(157,65,6) +
+  path('M90 202Q94 157 64 133Q28 132 12 80L31 91Q70 81 79 132L90 155Q87 126 99 110Q102 65 150 79L171 64Q161 121 107 118Q91 134 98 183L124 169 106 190 153 185 172 201 93 194 18 206 45 186 72 190 51 163 81 179Z') +
+  cut('M29 97Q58 96 74 134L56 114 39 111 52 109ZM107 110Q119 89 153 86L132 96 142 98 124 100Z') +
+  scarlet('M86 21C77 55 57 65 66 81C81 104 109 88 106 68Q103 57 86 21Z') + star(84,68,12,paper,1.4) +
+  flecks([[35,176,4],[145,159,4],[119,139,2],[167,174,3],[28,151,4]])
+
+// 饕餮 · five sparks disappearing into the open jaws.
+const P2 = pair(path('M90 22L60 33 14 12 25 67Q-4 112 23 159L13 146 24 172 56 196 90 211Z') +
+  cut('M90 86Q9 27 25 124Q33 176 90 199Z M33 49L24 25 54 41Z') +
+  path('M26 82L38 115 46 81 54 103 65 79 72 97 90 82V65L45 52 24 62ZM32 154L43 129 53 160 64 143 75 179 90 170V202L55 190Z') +
+  scarlet('M33 44Q67 41 79 66Q49 67 33 44Z') + star(59,54,9,paper,1.6)) +
+  star(90,126,22,red) + pair(star(54,120,9,red) + star(76,153,7)) + star(90,35,13,red)
+
+// 纯洁无瑕 · a solitary uncut prism suspended in a cathedral arch.
+const P4 = pair(path('M90 7Q78 29 23 50L14 176Q50 179 90 218L90 210Q47 173 23 169L29 54Q61 46 90 18Z M80 31L38 62 30 160 43 143 44 73Z') +
+  star(20,97,14,red,1.5) + star(54,52,8) + star(47,160,10)) +
+  jewel(90,114,2.12) + star(90,112,15,paper,1.9) + star(90,197,9,red)
+
+// 运气爆棚 · a pair of falling dice.
+const die = path('M0 -44L44 -22 39 23 0 45-41 24-44 -22Z') +
+  cut('M-35 -17L-3 -1-3 35-34 19ZM5 1L36 -16 33 19 5 34Z') +
+  star(0,-22,14,red) + star(-25,-1,6) + star(-13,20,6) + star(25,0,6) + star(15,18,6)
+const P5 = moon(55,65,3.2,red) + star(125,23,15) + star(163,85,9) +
+  group('translate(100 85) rotate(16)',die) + group('translate(61 154) rotate(-18)',die) +
+  star(137,162,28,red,1.5) + star(113,195,9) + star(14,112,8)
+
+// 最佳搭档 · open palms beneath the rose window.
+const P6 = rayWheel(90,83,1.1) + oval(90,83,56,56) + oval(90,83,52,52,paper) +
   oval(90,83,47,47,red) + star(90,84,32,ink,1.38) + star(90,84,16,paper,1.38) +
   path('M53 78Q63 50 84 46Q71 43 61 55L63 52 57 56ZM112 109L131 84Q129 108 109 119L116 109Z') +
   pair(path('M9 115Q2 109 4 103L17 112 11 107 10 94Q21 92 35 123L60 143 76 149Q85 153 80 170L80 182 87 188 75 216 28 216 40 187 29 161 16 151Z') +
@@ -234,7 +257,7 @@ const E10 = rayWheel(90,83,1.1) + oval(90,83,56,56) + oval(90,83,52,52,paper) +
     scarlet('M31 175L67 189 88 181 76 200 57 201 37 190Z') + star(35,40,7,red) + star(69,190,9,paper)) +
   star(90,197,8,red,2.61)
 
-const plates: Record<string, string> = { W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10 }
+const plates: Record<string, string> = { W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, E1, E2, E3, E4, E5, E6, E7, E8, P1, P2, P3, P4, P5, P6 }
 
 export function tarotInk(id: string): string {
   return `<svg class="tarot-ink" viewBox="0 0 180 225" aria-hidden="true">${plates[id] ?? star(90,112,52,red)}</svg>`

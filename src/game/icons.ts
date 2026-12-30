@@ -1,3 +1,4 @@
+import { tarotInk } from './ink-tarot.ts'
 import { livingIcon } from './living-icons.ts'
 import { spellArt, spellIndex } from './spell-art.ts'
 import { coinIcon } from './coins.ts'
@@ -73,31 +74,8 @@ export function gem(item: number | Gem, cl = 'gem') {
   return `<svg aria-hidden="true" class="${cl}" viewBox="0 0 64 64">${livingIcon(t, key)}</svg>`
 }
 // Positions on the shared 8 × 4 illustration sheet.
-const seals: Record<string, number> = {
-  W1: 17,
-  W2: 3,
-  W3: 0,
-  W4: 10,
-  W5: 29,
-  E1: 14,
-  E2: 15,
-  E3: 13,
-  E4: 16,
-  E5: 30,
-  W6: 20,
-  W7: 18,
-  W8: 21,
-  W9: 5,
-  W10: 23,
-  E6: 9,
-  E7: 12,
-  E8: 19,
-  E9: 22,
-  E10: 31,
-}
 export function boostArt(id: string) {
-  const n = seals[id]!
-  return `<i aria-hidden="true" class="boost-art" style="background-position:${((n % 8) * 100) / 7}% ${(Math.floor(n / 8) * 100) / 3}%"></i>`
+  return '<i aria-hidden="true" class="boost-art">' + tarotInk(id) + '</i>'
 }
 export const phases = `<svg class="phases" aria-hidden="true" viewBox="0 0 320 40" fill="currentColor">
 <path d="M0 20H87M233 20H320" stroke="currentColor"/>
