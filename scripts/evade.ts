@@ -10,7 +10,7 @@ const directions = Array.from({ length: 16 }, (_, i) => ({
 }))
 const previous = new WeakMap<Battle, Point>()
 
-export function steer(b: Battle, reactionFrames = 8) {
+export function steer(b: Battle, reactionFrames = 8, seekCores = false) {
   const last = previous.get(b)
   if (last && b.tick % reactionFrames) return last
   const boss = b.boss!
@@ -18,6 +18,10 @@ export function steer(b: Battle, reactionFrames = 8) {
     w = boss.warn,
     dash = boss.dash
   const speed = 137 * (1 + 0.1 * b.item('G2'))
+  // Optional second strategy for the final boss. Use only living cores
+  // indicated on the field and the same reaction rate as ordinary kiting.
+  const core = seekCores ? b.queen?.cores.filter(e => e.hp > 0)
+    .sort((a,c) => Math.hypot(a.x-p.x,a.y-p.y) - Math.hypot(c.x-p.x,c.y-p.y))[0] : undefined
   const shots = b.shots.filter((a) => a.t === 6 && b.visible(a))
   let best = Infinity,
     choice = directions[0]!
@@ -28,10 +32,11 @@ export function steer(b: Battle, reactionFrames = 8) {
     const dest = path(0.34)
     const d = Math.hypot(dest.x - boss.x, dest.y - boss.y)
     let score = Math.abs(d - 86) + 0.05 * Math.hypot(dest.x - center.x, dest.y - center.y)
+    if (core) score = Math.abs(Math.hypot(dest.x-core.x, dest.y-core.y)-60)
     if (last) score -= 17 * (dir.x * last.x + dir.y * last.y)
     if (!onMap(dest, 18)) score += 180
     for (const e of b.mobs) {
-      if (!b.visible(e)) continue
+      if (!b.visible(e) || (seekCores && e.core !== undefined)) continue
       const danger = e === boss ? 49 : 27
       for (const t of [0.16, 0.33])
         if (Math.hypot(p.x + t * dx - e.x, p.y + t * dy - e.y) < danger) score += 120
