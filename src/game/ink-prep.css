@@ -1,6 +1,8 @@
-/* The canopy leaves a strip of sky between the wave and wallet. */
+/* Fixed RGB pixels keep the grove dark when a mobile host remaps SVG fills.
+   The gradient underneath covers the first paint and a failed texture load. */
 .garden main.prep:has(.station)::before {
-  background: #0b0a13 url('./ink-grove.svg') center / 100% 100% no-repeat;
+  background: url('./ink-grove.webp') center / 100% 100% no-repeat, linear-gradient(#0b0a13, #0b0a13);
+  forced-color-adjust: none;
 }
 .garden main.prep:has(.station) {
   --pad: max(3px, 1dvmin);

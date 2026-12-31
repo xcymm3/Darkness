@@ -11,7 +11,7 @@
   display:grid;
   place-items:center;
   padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background:#0b0911 url('./ink-forest.svg') center/100% 100% no-repeat;
+  background:#0b0911 url('./ink-forest.webp') center/100% 100% no-repeat;
   border:none;
   box-shadow:none;
   color:var(--paper);

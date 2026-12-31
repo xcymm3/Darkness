@@ -136,7 +136,7 @@ export class Client extends Panel {
     this.art = art
     const glasshouse = new Image()
     glasshouse.onload = () => { art.glasshouse = glasshouse }
-    glasshouse.src = new URL('./ink-greenhouse.svg', import.meta.url).href
+    glasshouse.src = new URL('./ink-greenhouse.webp', import.meta.url).href
     for (const key of ['garden', 'hero', 'gear', 'boosts', 'crest'])
       root.style.setProperty('--' + key, 'url("' + art[key]!.src + '")')
     root.innerHTML =

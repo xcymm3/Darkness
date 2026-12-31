@@ -5,7 +5,7 @@
   overflow:hidden;
   background:radial-gradient(ellipse 33% 14% at 8% 3%, #06050bd6, transparent),
     radial-gradient(ellipse 33% 14% at 92% 3%, #06050bd6, transparent),
-    #0b0911 url('./ink-forest.svg') center/100% 100% no-repeat;
+    #0b0911 url('./ink-forest.webp') center/100% 100% no-repeat;
 }
 .garden main:is(.choose,.prep:has(.evolution,.imprint))::before { content:none }
 .garden .folio {

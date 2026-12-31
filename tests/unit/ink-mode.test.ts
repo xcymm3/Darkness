@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { Panel } from '../../src/game/pages.ts'
@@ -23,7 +24,9 @@ test('战备页的墨色背景、拉环和三枚微调键能解析到唯一的�
   const panel = new Panel()
   const html = symbols + panel.prep(s) + facts(s, { gear: 'B1' })
   const paints = new Map<string, string>()
-  for (const [, id, color] of html.matchAll(/<linearGradient id="([^"]+)"[^>]*><stop stop-color="(#[0-9a-f]+)"/gi)) {
+  for (const [, id, color] of html.matchAll(
+    /<linearGradient id="([^"]+)"[^>]*><stop stop-color="(#[0-9a-f]+)"/gi,
+  )) {
     assert.ok(!paints.has(id!), '重复定义 ' + id)
     paints.set(id!, color!)
   }
@@ -34,4 +37,23 @@ test('战备页的墨色背景、拉环和三枚微调键能解析到唯一的�
   assert.ok(refs.some(([, , color]) => color === '#170b15'))
   assert.ok(refs.some(([, id]) => id === 'paper-gear'))
   assert.ok(refs.some(([, id]) => id === 'ribbon-moon'))
+})
+
+test('战备林地使用不透明的深色位图，背景不再经由宿主的 SVG 填色', async () => {
+  const css = source('src/game/ink-prep.css')
+  assert.match(css, /ink-grove\.webp/)
+  assert.doesNotMatch(css, /ink-grove\.svg/)
+  for (const file of ['astral', 'chronicle', 'folio', 'intermission']) {
+    assert.match(source('src/game/' + file + '.css'), /ink-forest\.webp/)
+  }
+  assert.match(source('src/game/client.ts'), /ink-greenhouse\.webp/)
+  const art = await loadImage(readFileSync(new URL('../../src/game/ink-grove.webp', import.meta.url)))
+  const surface = createCanvas(art.width, art.height).getContext('2d')
+  surface.drawImage(art, 0, 0)
+  for (const x of [0.1, 0.8, 0.93])
+    for (const y of [0.3, 0.5, 0.7]) {
+      const [r, g, b, a] = surface.getImageData(Math.floor(art.width * x), Math.floor(art.height * y), 1, 1).data
+      assert.equal(a, 255)
+      assert.ok(Math.max(r!, g!, b!) < 35, '商店或仓库背板发白')
+    }
 })

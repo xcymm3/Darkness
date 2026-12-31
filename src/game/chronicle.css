@@ -1,7 +1,7 @@
 .garden main:is(.history, .report) {
   overflow: hidden;
   position: relative;
-  background: #0b0911 url('./ink-forest.svg') center/100% 100% no-repeat;
+  background: #0b0911 url('./ink-forest.webp') center/100% 100% no-repeat;
   color: #f9ecd5;
   --paper: #0b0911;
   --engrave: #f9ecd5;
