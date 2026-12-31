@@ -226,7 +226,7 @@ export class CloudChannel {
         const { bytes, records } = await packCloud(p)
         this.check()
         if (!this.allowed || this.pending) continue
-        // First creation has no timestamp in the SDK. Recheck after the consent dialog.
+        // A new slot has no timestamp. Recheck just before creating it on first launch.
         if (this.token === undefined) {
           const fresh = await this.port.get()
           this.check()

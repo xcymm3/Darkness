@@ -128,7 +128,7 @@ test('本机降级、读档失败、身份切换和不完整响应不能标记�
   assert.throws(() => link.enable(profile()))
   assert.equal(writes.length, 0)
 })
-test('首次确认期间另一设备已建档时不覆盖', async () => {
+test('首次自动同步期间另一设备已建档时不覆盖', async () => {
   let calls = 0
   const { link, writes } = server({
     get: async () => (++calls === 1 ? { result: 'NOT_FOUND', source: 'cloud' } : response),

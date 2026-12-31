@@ -191,17 +191,6 @@ export class CloudClient extends Client {
         '<p>暂停同步保留云端进度。恢复同步时，如进度不同，可自行选择。</p>',
     )
   }
-  private ask() {
-    this.box(
-      '在 Craft 保存进度',
-      message +
-        '<p>也可以自愿分享详细战报，帮助我们调整游戏难度。</p>' +
-        btn('启用云存档', 'cloudOnly', 'blue') +
-        btn('了解试玩分享', 'cloudConsent') +
-        btn('仅存本机', 'cloudLocal'),
-      true,
-    )
-  }
   private async change(value: Profile) {
     if (!this.ready?.()) throw Error('账号已变化')
     this.profile = await this.store.replace(this.profile, value)
@@ -228,7 +217,10 @@ export class CloudClient extends Client {
     this.remote = await link.read()
     switch (compareProgress(this.profile, this.remote, link.base)) {
       case 'new':
-        return this.ask()
+        // Only after a verified cloud miss. Detailed playtest data stays opt-in.
+        await this.preference(true, false)
+        this.toast('云存档已开启，可在设置中暂停同步')
+        return
       case 'restore':
         return this.restore()
       case 'same':
@@ -295,7 +287,7 @@ export class CloudClient extends Client {
           this.openProfile()
           break
         case 'cloudKeep':
-          if (!this.profile.sync) this.ask()
+          if (!this.profile.sync) await this.preference(true, false)
           else {
             link.enable(this.profile)
             this.openProfile()
@@ -304,25 +296,13 @@ export class CloudClient extends Client {
         case 'cloudPanel':
           this.panel()
           break
-        case 'cloudConsent':
-          this.box(
-            '自愿分享试玩战报',
-            permission +
-              btn('同意分享并启用云存档', 'cloudShare', 'blue') +
-              btn('只同步游戏进度', 'cloudOnly') +
-              btn('仅存本机', 'cloudLocal'),
-            true,
-          )
-          break
         case 'cloudInfo':
           this.box('自愿分享试玩战报', permission + btn('同意并开启', 'cloudShare', 'blue'))
           break
         case 'cloudDisable':
-        case 'cloudLocal':
           await link.pause()
           await this.preference(false, false)
           break
-        case 'cloudOnly':
         case 'cloudShare':
         case 'cloudStop':
           if (command === 'cloudStop' && !link.writable) {
