@@ -8,7 +8,7 @@ import { aura, enemyEffect, eclipseSky } from './night.ts'
 import { arrow, danger, drawFoe, impact } from './actors.ts'
 import { bootOffset, witchScale } from './witch-body.ts'
 import { bloodDrop, statusMarks } from './battle-marks.ts'
-import { drawChest, treasureCompass } from './treasure-ink.ts'
+import { drawChest } from './treasure-ink.ts'
 import { lean, recoil, splinters } from './witch-reaction.ts'
 import { contactShade, greenhouse, scarf } from './greenhouse.ts'
 import { drawSpellEffect, drawSpellShot } from './spell-effects.ts'
@@ -201,7 +201,6 @@ export function paint(
     drawCoin(g, coin, p, now, reduced, quiet)
   }
   if (b.collection && !reduced && !quiet) collectLight(g, p, (now - b.collection.pulse) / .32)
-  if (b.item('B1')) treasureCompass(g, b, quiet)
   // Threats must survive a screen full of friendly spells. Place the floor below
   // actors. Draw the missiles above the witch so they stay visible as they cross her silhouette.
   if (b.boss) ritualFloor(g, b, quiet)

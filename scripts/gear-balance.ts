@@ -1,4 +1,4 @@
-// node scripts/gear-balance.ts [pairs per case] [workers] [first seed] [stress|focus]
+// node scripts/gear-balance.ts [pairs per case] [workers] [first seed] [stress|focus|retune|equipped]
 // Isolate each gear effect. Unlike gear-campaign.ts, both sides start a wave with
 // the same cash, spells, seed and steering policy. The item price isn't debited.
 import { isMainThread, Worker, workerData, parentPort } from 'node:worker_threads'
@@ -85,6 +85,24 @@ if (process.argv[5] === 'focus') {
   series(20, 'crit', ['C1', 'C2', 'C3', 'G3', 'G3+C1', 'G3+C1+C2', 'G3+C1+C2+C3', 'A1', 'A2', 'T3', 'A1+A2+T3'], 60, 3, 5)
 }
 
+// Compare the 30% activation boundary with a real low-health start. Include
+// wave income at higher coin density and the crown without boss HP clipping.
+if (process.argv[5] === 'retune') {
+  jobs.length = 0
+  for (const wave of [8, 9, 10]) series(wave, 'critical', ['G4', 'G2', 'H2', 'G4+H2'])
+  for (const wave of [12, 16, 19]) series(wave, 'late', ['B8', 'B1', 'B3', 'B9'], 60, 6, 5)
+  for (const coins of [60, 300, 600, 750])
+    series(20, 'crown', ['B7', 'B7+C3', 'B7+G3+C2', 'B7+G3+C2+C3'], coins, 3, 5)
+}
+
+// Test a sixth purchase after filling five slots. The baseline keeps the same
+// combat kit. Report only the price and identity of the marginal purchase.
+const kit = ['G1', 'G2', 'P2', 'H2', 'H3']
+if (process.argv[5] === 'equipped') {
+  jobs.length = 0
+  for (const wave of [12, 16, 19]) series(wave, 'equipped', ['B8', 'B1', 'B3', 'B9'], 60, 6, 5)
+}
+
 function measure(test: Scenario, i: number) {
   const { wave, team, gold, gear, slots, level } = test
   const seed = first + i * 197
@@ -100,8 +118,10 @@ function measure(test: Scenario, i: number) {
   r.phase = 'fight'
   r.gold = gold
   if (team === 'wounded') r.remainingHP = 90
+  if (team === 'critical') r.remainingHP = 45
   const pure = /^pure-([0-5])-([0-3])$/.exec(team)
-  r.owned = gear.map((id) => ({ id, paid: gears[id]!.price, wave: 1 }))
+  const loadout = team === 'equipped' ? [...kit, ...gear] : gear
+  r.owned = loadout.map((id) => ({ id, paid: gears[id]!.price, wave: 1 }))
   const size = team.startsWith('six') ? Number(team.slice(3)) : slots
   for (let j = 0; j < size; j++) {
     const kind = pure ? Number(pure[1]) : team.length === 1 ? Number(team) : (i + j) % 6
@@ -165,7 +185,7 @@ const mean = (v: number[]) => v.reduce((n, x) => n + x, 0) / v.length
 function print(rows: Row[]) {
   if (
     rows.length !== jobs.length ||
-    (!['stress', 'focus'].includes(process.argv[5] ?? '') && ids.some((id) => !rows.some((row) => row.gear.join() === id)))
+    (!['stress', 'focus', 'retune', 'equipped'].includes(process.argv[5] ?? '') && ids.some((id) => !rows.some((row) => row.gear.join() === id)))
   )
     throw Error('样本缺失')
   for (const row of rows) {

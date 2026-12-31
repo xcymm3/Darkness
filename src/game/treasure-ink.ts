@@ -1,5 +1,5 @@
 import { viewH, viewW } from './arena.ts'
-import type { Battle, Mob, Point } from './battle.ts'
+import type { Battle, Mob } from './battle.ts'
 import { fill, glint, outline, type Brush } from './ink.ts'
 
 const ink = '#0b0a13'
@@ -124,48 +124,4 @@ export function drawChest(g: Brush, e: Mob, b: Battle, quiet: boolean) {
     hourglass(g, Math.max(0, e.expire - b.time), quiet)
   }
   g.restore()
-}
-
-const cx = viewW / 2, cy = viewH / 2
-function onRim(angle: number) {
-  const x = Math.cos(angle), y = Math.sin(angle)
-  // Both corners can hold the three active elements, depending on handedness.
-  let k = Math.min((cx - 23) / Math.abs(x), (cy - (y < 0 ? 72 : 23)) / Math.abs(y))
-  if (y > 0) k = Math.min(k, Math.max((cx - 180) / Math.abs(x), (cy - 86) / y))
-  return { x: cx + x * k, y: cy + y * k }
-}
-
-export function compassPins(b: Battle) {
-  const pins: (Point & { angle: number })[] = []
-  for (const e of b.mobs) {
-    if (e.k !== 10 || b.visible(e) || e.hp <= 0 || e.expire <= b.time) continue
-    const x = e.x - b.cam.x, y = e.y - b.cam.y
-    const bearing = Math.atan2(y - cy, x - cx)
-    let pin = onRim(bearing)
-    // Separate nearby dials along the rim, but still point at each actual chest.
-    for (let j = 1; j <= 18 && pins.some(p => Math.hypot(pin.x - p.x, pin.y - p.y) < 30); j++) {
-      pin = onRim(bearing + Math.ceil(j / 2) * (j % 2 ? .08 : -.08))
-    }
-    pins.push({ ...pin, angle: Math.atan2(y - pin.y, x - pin.x) })
-  }
-  return pins
-}
-
-export function treasureCompass(g: Brush, b: Battle, quiet: boolean) {
-  for (const pin of compassPins(b)) {
-    g.save()
-    g.translate(b.cam.x + pin.x, b.cam.y + pin.y)
-    outline(g, 'M-11 0Q-10-11 0-11Q11-10 11 0Q10 11 0 11Q-11 10-11 0Z', '#142226', ink, 2)
-    fill(g, 'M-10 4C-16-9 6-18 11-4Q2-14-6-7L-5-9Q-11-5-10 4ZM11-3Q14 9 1 11L3 10Q-7 11-10 4Q6 18 11-3Z', paper)
-    fill(g, 'M-9 0L-5-2-6-6-2-4 0-9 2-4 6-6 5-2 9 0 5 2 6 6 2 4 0 9-2 4-6 6-5 2Z', '#6d9894')
-    g.rotate(pin.angle)
-    const pulse = quiet ? 0 : .5 - .5 * Math.cos(5 * b.time)
-    g.scale(1 + .12 * pulse, 1)
-    outline(g, 'M-9 0L0-3 16 0 0 3Z', paper, ink, 1.5)
-    fill(g, 'M0-3L16 0 0 3Z', '#ff3346')
-    fill(g, 'M1 0L16 0 0 3Z', '#ad1730')
-    outline(g, 'M-3 0L0-3 3 0 0 3Z', paper, ink, 1)
-    if (pulse > .55) glint(g, 16, 0, (pulse - .55) * 5)
-    g.restore()
-  }
 }

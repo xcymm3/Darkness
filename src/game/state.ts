@@ -1,4 +1,4 @@
-import { poisonStrength, roman } from './growth.ts'
+import { poisonLimit, poisonStrength, roman } from './growth.ts'
 import { unlockAchievements } from './achievements.ts'
 import type { LocalRankings } from './leaderboard.ts'
 import { lit, legacyLit, legendaryUnlocked, improvedRoll, talentStats, type Talents } from './talents.ts'
@@ -557,15 +557,8 @@ export function make(s: Run, t: number, options: { route?: number; quality?: num
 }
 export const familiarCount = (g: Gem) => (g.t !== 5 ? 0 : g.route === 0 ? (advanced(g) ? 5 : 3) : 1)
 export function familiarBonus(s: Run) {
-  let count = 0
-  const families = new Set<number>()
-  for (const g of s.slots) {
-    if (!g || g.t !== 5) continue
-    count += familiarCount(g)
-    // A single cat (-1) and the clowder (0) share a species.
-    families.add(Math.max(0, g.route))
-  }
-  return { count, percent: Math.min(80, count * 8), types: families.size, speed: families.size * 15 }
+  const count = s.slots.reduce((total, g) => total + (g ? familiarCount(g) : 0), 0)
+  return { count, percent: Math.min(80, count * 8) }
 }
 export const REFUNDED_NUDGES = 2
 export const GOLD_REWARD_COST = 100
@@ -579,8 +572,8 @@ export function departureHealth(s: Run) {
   const max = maxHealth(s)
   return own(s, 'H1') ? max : Math.min(s.remainingHP ?? max, max)
 }
-export const interestGold = (gold: number) => Math.min(100, Math.floor(gold / 5))
-export const lowBalanceReward = (gold: number) => gold < 100 ? 18 : 0
+export const interestGold = (gold: number) => Math.min(100, Math.floor(gold / 4))
+export const lowBalanceReward = (gold: number) => gold < 100 ? 20 : 0
 
 // Only unlocked slots count as vacancies. Count each same-school ally including the bearer.
 export function formation(s: Run) {
@@ -609,27 +602,28 @@ export function build(s: Run, g: Gem) {
   const pack = g.t === 5 && gear('F6') ? familiarBonus(s) : null
   const storm = g.t === 4 && gear('F5')
   const [atk, gap, chance, mult] = g.stats
+  const crown = crownStacks(s) * 0.02
   const crit = hasTrait(11) ? 1 : Math.min(1,
-    chance / 100 + (lit(s,0,2) ? 0.05 : 0) + value(2) + 0.15 * gear('G3') + 0.12 * gear('C1'))
+    chance / 100 + (lit(s,0,2) ? 0.05 : 0) + value(2) + 0.15 * gear('G3') + 0.15 * gear('C1') + crown)
   const critMultiplier =
     mult / 100 + (legacyLit(s,0,6) ? 0.2 : 0) + (legacyLit(s,0,17) ? team.length * 0.05 : 0) +
-    crownStacks(s) * 0.1 + value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11)
+    value(3) + 0.3 * gear('G3') + 0.8 * gear('C2') - value(11)
   const speed =
     (legacyLit(s,0,16) && g.id === s.slots[0]?.id ? 0.1 : 0) + (legacyLit(s,0,18) ? colors * 0.02 : 0) +
     talents.speed + value(1) + value(9) * colors + 0.2 * triple + 0.1 * same.length * gear('P1') +
-    0.15 * gear('G2') + (storm ? 0.3 : 0) + (pack?.speed ?? 0) / 100
+    0.15 * gear('G2') + (storm ? 0.3 : 0)
   const boost =
     (legacyLit(s,0,14) ? team.length * 0.02 : 0) + talents.damage + value(0) + value(8) * same.length + value(17) + aura +
-    0.4 * triple + 0.55 * vacancies * gear('G6') + crownStacks(s) * 0.02 + 0.2 * colors * gear('P2')
+    0.4 * triple + 0.55 * vacancies * gear('G6') + crown + 0.2 * colors * gear('P2')
   // Multiplicative trade-offs keep the cost of 重炮 and 狂风 meaningful together.
   const rate = (1 + speed) * (1 - penalty(10)) * (1 + value(12)) * (main ? 0.75 : 1)
-  const statusPower = 1 + value(15) + 0.3 * gear('A2')
+  const statusPower = 1 + value(15) + 0.5 * gear('A2')
   const guaranteed = hasTrait(20)
   const statusChance = guaranteed ? 1 : Math.min(1, (0.15 + value(4) + 0.2 * gear('A1')) * (hasTrait(19) ? 2 : 1))
   const burn = statusPower * (1 + gear('F1'))
   const shock = Math.min(1, 0.5 * statusPower)
   const status = {
-    duration: [3, 2 * (1 + gear('F2')), shock, 5 * (1 + gear('F4')), 0, 3][g.t]!,
+    duration: [3, 2 * (1 + gear('F2')), shock, 5, 0, 3][g.t]!,
     strength: [
       0.05 * burn, Math.min(0.8, 0.5 * statusPower), shock,
       poisonStrength * statusPower, (storm ? 60 : 30) * statusPower, 0.2 * statusPower,
@@ -637,9 +631,11 @@ export function build(s: Run, g: Gem) {
     // Per-tick flat burn, frost pulse, shock or one secondary wind collision.
     attackRatio: [0.5 * burn, 0.5 * statusPower, 1.5 * statusPower, 0, statusPower, 0][g.t]!,
     collision: storm ? 2 : 1,
+    poisonLimit: poisonLimit * (1 + gear('F4')),
     cooldown: g.t === 3 ? 0.5 : 1,
     cap: g.t === 0 ? 3 * burn : 0,
   }
+  const interval = (gap * (mode === 'rapid' ? 0.65 : 1)) / rate
   return {
     g,
     base:
@@ -650,7 +646,9 @@ export function build(s: Run, g: Gem) {
       (levelPower(g.l) + (g.legacyHalf ? 0.4 : 0)) *
       (1 + 0.2 * gear('G1')),
     damage: (1 + boost) * (main ? 1.6 : 1) - 1,
-    interval: (gap * (mode === 'rapid' ? 0.65 : 1)) / rate,
+    interval,
+    // Add 100 percentage points to the same speed pool as other equipment.
+    frenzyInterval: interval * (1 + speed) / (2 + speed),
     pattern,
     mode,
     // 狂怒 is a bonus per 1% HP lost. Combat multiplies by the missing fraction.

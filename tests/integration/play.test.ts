@@ -1,4 +1,4 @@
-import { prepare, prepareSurvival } from '../../scripts/shopping.ts'
+import { prepareSurvival } from '../../scripts/shopping.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { play } from '../../scripts/play.ts'
@@ -48,8 +48,8 @@ test('女皇与角色同刻阵亡时胜利优先，保留末波明细', () => {
 })
 
 test('满星战役保留先知的第十一项强化，第六位也能完整参战并击败女皇', () => {
-  // With persistent wounds use the draw-first shopping policy instead of the four-spin fixture.
-  const r = play(1, false, 'campaign', 0, { prepare: s => prepare(s, false, 45) }, [10,10,10,10])
+  // This six-slot fixture shops for sustain before the final waves.
+  const r = play(1, false, 'campaign', 0, { prepare: prepareSurvival }, [10,10,10,10])
   assert.equal(r.end, '胜利')
   assert.equal(r.done, 20)
   assert.equal(new Set(r.cards).size, 11)

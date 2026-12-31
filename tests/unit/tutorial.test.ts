@@ -393,7 +393,7 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
   }
 })
 // Deterministic completion fixtures using ordinary shop and battle actions.
-// With 归一圣印 in the 200-gold tier, these routes reach wave 20 with
+// With 六道圣印 in the 200-gold tier, these routes reach wave 20 with
 // 赤瞳面具 + 黄金王冠 in the prologue and 荆棘重铠 + 黄金王冠 in the campaign.
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createCanvas, Path2D } from '@napi-rs/canvas'
 import { Battle } from '../../src/game/battle.ts'
 import { start } from '../../src/game/state.ts'
-import { compassPins, drawChest, timerOffset } from '../../src/game/treasure-ink.ts'
+import { drawChest, timerOffset } from '../../src/game/treasure-ink.ts'
 
 test('四档宝箱有不同剪影与锁扣，简化动效保留秒数、停下流沙，不改变过期时间', () => {
   Object.assign(globalThis, { Path2D })
@@ -31,27 +31,6 @@ test('四档宝箱有不同剪影与锁扣，简化动效保留秒数、停下�
   b.time += 12
   assert.ok(!still.equals(frame(true)))
   assert.equal(chest.expire, 15)
-})
-
-test('罗盘只指向存活的屏外宝箱，同向指针错开且避让左右两种布局的战斗栏', () => {
-  const b = new Battle(start(914))
-  b.mobs = []
-  const box = (x: number, y: number) => b.spawn(10, { x: b.cam.x + x, y: b.cam.y + y })
-  box(0, 0)
-  box(641, 173).hp = 0
-  box(-10, 168).expire = b.time
-  b.spawn(1, { x: b.cam.x - 10, y: b.cam.y + 22 })
-  assert.deepEqual(compassPins(b), [])
-  const chests = [box(700, 144), box(689, 127), box(320, -30), box(60, 371), box(560, 367)]
-  const pins = compassPins(b)
-  assert.equal(pins.length, chests.length)
-  for (const [i, p] of pins.entries()) {
-    const e = chests[i]!
-    assert.equal(p.angle, Math.atan2(e.y - b.cam.y - p.y, e.x - b.cam.x - p.x))
-    assert.ok(p.x >= 20 && p.x <= 620 && p.y >= 67 && p.y <= 324)
-    assert.ok(p.y < 262 || (p.x >= 178 && p.x <= 462))
-    for (const other of pins.slice(0, i)) assert.ok(Math.hypot(p.x - other.x, p.y - other.y) >= 30)
-  }
 })
 
 test('沙漏在魔女帽檐经过时让到箱顶，空间不足则留在侧边，离开后归位', () => {

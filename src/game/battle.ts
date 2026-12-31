@@ -1,7 +1,7 @@
 import { lit, legacyLit } from './talents.ts'
 import { cameraAt, center, onMap, worldW, worldH, viewW, viewH } from './arena.ts'
 import { casting, impacts, signature } from './sound.ts'
-import { frostInterval, poisonLimit, poisonRamp, venom, windCrash } from './growth.ts'
+import { frostInterval, poisonRamp, venom, windCrash } from './growth.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Nightfall } from './omens.ts'
@@ -246,10 +246,10 @@ export class Battle {
   private firstWound = true
   barrier = 0
   private interval(b: Build) {
-    return b.interval / (this.tick < this.pursuitUntil ? 1.08 : 1)
+    return (this.frenzy ? b.frenzyInterval : b.interval) / (this.tick < this.pursuitUntil ? 1.08 : 1)
   }
   get frenzy() {
-    return this.hp > 0 && this.hp < this.maxHP / 2 && !!this.item('G4')
+    return this.hp > 0 && this.hp < this.maxHP * 0.3 && !!this.item('G4')
   }
   private strongest = 0
   hurt = 0
@@ -390,7 +390,7 @@ export class Battle {
     // Only treasure has wave-dependent durability. Enemy ranks have fixed data.
     const hp = k === 8
       ? bossMaxHP(this.run, this.wave)
-      : k === 10 ? 16 + (this.wave - 1) * 4 : def!.hp * campaign * (elite ? 2 : 1)
+      : k === 10 ? (this.item('B1') ? 1 : 16 + (this.wave - 1) * 4) : def!.hp * campaign * (elite ? 2 : 1)
     const roll = k === 10 ? rand(this.run, 'chest') : 0
     const e: Mob = {
       ...at(p),
@@ -691,13 +691,7 @@ export class Battle {
   }
   private slowAmount(e: Mob) {
     // Innate slows never extend a stronger chill beyond its own expiration.
-    const slow = Math.max(e.until > this.time ? e.slow : 0, e.marks[1]! > this.time ? e.chill ?? 0 : 0)
-    if (!this.item('T3') || e.k === 10) return slow
-    // The butterfly depends on live marks, not on how recently damage ticked.
-    let count = 0
-    for (const t in e.marks)
-      if (e.marks[t]! > this.time && ++count === 3) return Math.max(slow, e.k === 8 ? 0.15 : 0.3)
-    return slow
+    return Math.max(e.until > this.time ? e.slow : 0, e.marks[1]! > this.time ? e.chill ?? 0 : 0)
   }
   slow(e: Mob, n: number, duration: number) {
     if (e.k === 10) return
@@ -739,7 +733,7 @@ export class Battle {
     if (e.hp <= 0) return
     const t = c.b.g.t
     const count = this.item('T3') ? Object.values(e.marks).filter((v) => v > this.time).length : 0
-    const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.2
+    const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.3
     const b = c.b
     const crit = roll !== undefined && (roll < Math.round(b.crit * 10000) || (e.hp === e.max && legacyLit(this.run,0,4)))
     if (crit) amount *= b.mult
@@ -747,7 +741,7 @@ export class Battle {
       (1 + b.wounded * (1 - this.hp / this.maxHP)) *
       (this.hp === this.maxHP ? 1 + b.full : 1) *
       (e.hp < e.max * 0.3 ? 1 + b.execute : e.hp > e.max * 0.7 ? 1 + b.high : 1)
-    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional * (this.frenzy ? 1.4 : 1))
+    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional)
     const absorbed = Math.min(e.ward ?? 0, attempted)
     if (absorbed) e.ward = e.ward! - absorbed
     const loss = Math.min(e.hp, attempted - absorbed)
@@ -796,8 +790,8 @@ export class Battle {
       r.boxKinds[e.chest]!++
       let amount = [5, 10, 15, 20 + rand(this.run, 'loot', 11)][e.chest]!
       if (this.item('B1')) {
-        // Keep tenths across chests and waves so two 5-gold chests drop 13 coins.
-        const tenths = this.run.compassTenths + amount * 3
+        // Keep old save units. A half-tenth (5%) is exact, including across waves.
+        const tenths = this.run.compassTenths + amount * 3.5
         amount += Math.floor(tenths / 10)
         this.run.compassTenths = tenths % 10
       }
@@ -973,7 +967,7 @@ export class Battle {
     const burst = g.route === 3 && advanced(g)
     const add = primary && g.route === 3 && !burst ? 2 : 1
     for (let i = 0; i < add; i++) {
-      if (poison.layers.length >= poisonLimit) {
+      if (poison.layers.length >= c.b.status.poisonLimit) {
         // Keep the outgoing layer's clock. Fast reapplications at the cap
         // would otherwise postpone damage and lower the sustained DPS.
         const oldest = poison.layers.shift()!
@@ -994,7 +988,7 @@ export class Battle {
       e.counts[key] = ((e.counts[key] ?? 0) + 1) % 5
       if (e.counts[key] === 0) this.later(0, () => this.blast(e, c, 65, 2))
     }
-    if (this.item('F4') || (primary && g.route === 2)) {
+    if (primary && g.route === 2) {
       e.spores[3] = () => {
         if (poison.until <= this.time + 1e-6) return
         for (const f of this.near(e, 65).filter((m) => m.k !== 10).slice(0, 4)) {
@@ -1009,19 +1003,11 @@ export class Battle {
     const count = poison.layers.length
     return () => {
       for (let i = before; i < count && e.hp > 0; i++) this.poisonTick(e, c, count)
-      if (this.item('F4') && before < poisonLimit && count === poisonLimit) this.venomSurge(e)
     }
   }
-  private poisonTick(e: Mob, layer: Cast, count: number, seconds = 1) {
+  private poisonTick(e: Mob, layer: Cast, count: number) {
     const amount = layer.n * layer.b.status.strength * (1 + poisonRamp * count)
-    this.damage(e, amount * seconds, layer, { dot: true })
-  }
-  private venomSurge(e: Mob) {
-    if (!e.poison || e.hp <= 0) return
-    // Pay each layer to its own slot. The regular tick clocks are untouched.
-    const layers = e.poison.layers
-    this.fx(e, 3, 'blast', 28, 0.36, { poison: 'rupture' })
-    for (const layer of layers) this.poisonTick(e, layer, layers.length, 2)
+    this.damage(e, amount, layer, { dot: true })
   }
   hit(e: Mob, c: Cast, scale = 1) {
     if (e.hp <= 0) return
@@ -1582,7 +1568,7 @@ export class Battle {
       before = at(p),
       m = Math.hypot(dx, dy)
     if (m > 0.08) {
-      const speed = (137 * (1 + (this.frenzy ? 0.15 : 0) + 0.1 * this.item('G2') + (lit(this.run,0,4) ? 0.1 : 0))) / 60 / Math.max(1, m)
+      const speed = (137 * (1 + (this.frenzy ? 0.25 : 0) + 0.1 * this.item('G2') + (lit(this.run,0,4) ? 0.1 : 0))) / 60 / Math.max(1, m)
       p.x += dx * speed
       p.y += dy * speed
       bound(p, witchHalfWidth, witchHalfHeight)
@@ -1717,8 +1703,7 @@ export class Battle {
         if (coin.elite) r.eliteGold = (r.eliteGold ?? 0) + 1
         // Count real monster pickups once. Chest gold, carry and equipment
         // rewards never feed back into the bag or consume a second carry.
-        if (this.item('B8') && !this.boss && r.mobGold % 5 === 0)
-          r.items.B8 = Math.min(12, r.mobGold / 5)
+        if (this.item('B8') && !this.boss && r.mobGold % 4 === 0) r.items.B8 = r.mobGold / 4
       }
       if (s.carry > 0) {
         s.carry--

@@ -82,13 +82,14 @@ test('同心结分别按同系数量加速，圣印按类型增伤，棱镜只�
   const rainbow = team(['T1','T3'],seq(6),10)
   close(build(rainbow,rainbow.slots[0]!).damage,.14)
   assert.equal(gearStatus(rainbow,'T1').state,'inactive')
-  assert.match(gearStatus(rainbow,'T3').detail,/易伤 \+120%，可触发减速/)
+  assert.match(gearStatus(rainbow,'T3').detail,/易伤 \+180%/)
+  assert.doesNotMatch(gearStatus(rainbow,'T3').detail,/减速/)
   const b = new Battle(rainbow)
   const mob = b.spawn(0, b.player)
   mob.hp = mob.max = 2000
   mob.marks = Object.fromEntries(seq(6).map(i => [i, 1]))
   b.damage(mob, 100, { b: b.builds[5]!, slot: 5, n: 100, round: 1 })
-  close(b.report.damage[5]!, 100 * (1 + 1.2 + 0.2))
+  close(b.report.damage[5]!, 100 * (1 + 1.8 + 0.2))
 })
 
 test('孤星之冠只计算解锁后的空位，每个增加55%伤害且不影响攻速', () => {
@@ -111,7 +112,7 @@ test('孤星之冠只计算解锁后的空位，每个增加55%伤害且不影�
 test('赤瞳面具翻倍最终暴伤，保留必暴词条的代价和红色暴击数字', () => {
   const s=team(['G3','C1','C2','C3'])
   const g=s.slots[0]!
-  close(build(s,g).crit,.39)
+  close(build(s,g).crit,.42)
   close(build(s,g).damage,0)
   g.aff=[trait(2),trait(11)]
   const b=new Battle(s)
@@ -139,22 +140,22 @@ test('赤瞳面具翻倍最终暴伤，保留必暴词条的代价和红色暴�
   close(before-e.hp,100)
 })
 
-test('赤瞳面具从基础170%翻倍到340%，叠加满层王冠后也翻倍且普通命中不变', () => {
+test('赤瞳面具从基础170%翻倍到340%，满层王冠只加暴击率与伤害，不添加暴伤', () => {
   const plain = team(['C3'])
   close(build(plain, plain.slots[0]!).mult, 3.4)
   const s = team(['B7','C2','G3','C3'])
   s.gold = 750
   const b = new Battle(s)
   const stats = b.builds[0]!
-  close(stats.mult, 15.6)
-  close(stats.crit, 0.27)
+  close(stats.mult, 5.6)
+  close(stats.crit, 1)
   const e = b.spawn(0, b.player)
   e.hp = e.max = 10000
   const cast = { b: stats, slot: 0, n: 100, round: 1 }
   b.damage(e, 100, cast, { roll: 0 })
-  close(e.max - e.hp, 1560)
+  close(e.max - e.hp, 560)
   b.damage(e, 100, cast, { roll: 9999 })
-  close(e.max - e.hp, 1660)
+  close(e.max - e.hp, 1120)
 })
 
 test('坦克装与天赋共用生命上限，减伤和禁术乘算，满血、半血与每秒回复均按新上限结算', () => {
@@ -233,29 +234,30 @@ test('拾金袋只计实际怪物金币，空囊契约和圣杯按出战余额�
     } else {
       b.coins = seq(9).map(i => ({ ...b.player, box: i >= 4, pulled: false }))
       b.pickup()
-      assert.equal(b.run.gold, gold + 18)
+      assert.equal(b.run.gold, gold + 19)
+      assert.equal(b.report.items.B8, 1)
       b.coins = seq(65).map(() => ({ ...b.player, box: false, pulled: false }))
       b.pickup()
-      assert.equal(b.run.gold, gold + 69 + 5 + 10 + 12)
-      assert.equal(b.report.items.B8, 12)
+      assert.equal(b.run.gold, gold + 69 + 5 + 10 + 17)
+      assert.equal(b.report.items.B8, 17)
     }
     b.win = win
     b.over = true
     b.finish(p)
     b.finish(p)
-    const reward = wave === 4 && win && gold < 100 ? 18 : 0
-    const interest = wave === 4 && win ? Math.floor(gold / 5) : 0
+    const reward = wave === 4 && win && gold < 100 ? 20 : 0
+    const interest = wave === 4 && win ? Math.floor(gold / 4) : 0
     assert.equal(b.report.items.B9 ?? 0, reward)
     assert.equal(b.report.interest, interest)
-    const income = (wave === 4 ? 96 : 0) + (win ? wave === 4 ? 25 : 80 : 0) + interest + reward
+    const income = (wave === 4 ? 101 : 0) + (win ? wave === 4 ? 25 : 80 : 0) + interest + reward
     assert.equal(b.report.income, income)
     assert.equal(b.run.gold, gold + income)
-    if (reward) assert.match(waveIncome(b.report).details, /拾金袋 \+12.*空囊契约 \+18.*利息 \+9/)
+    if (reward) assert.match(waveIncome(b.report).details, /拾金袋 \+17.*空囊契约 \+20.*利息 \+12/)
   }
 })
 
 test('异常装备与催化、天灾及六系实际效果联动，冰电从效果结束后计算 1 秒同系冷却', () => {
-  for (const [t, strength] of [0.065, 0.65, 0.65, 0.78, 39, 0.26].entries()) {
+  for (const [t, strength] of [0.075, 0.75, 0.75, 0.9, 45, 0.3].entries()) {
     const s = team(['A1', 'A2'], [t, t])
     const first = s.slots[0]!
     first.aff = [trait(4), trait(19)]
@@ -294,9 +296,9 @@ test('手动出售旧件后重算生命、暴击和购入后余额，数值与�
   const armor = structuredClone(s)
   sell(armor, 0)
   assert.match(facts(armor, { gear: 'H3' }), /生命上限 450 点/)
-  assert.match(gearStatus(armor, 'G4').detail, /生命低于一半/)
+  assert.match(gearStatus(armor, 'G4').detail, /生命低于 30%/)
   buy(armor, 0)
-  assert.match(gearStatus(armor, 'B9').detail, /按 0 金出战，守住可得 18 金/)
+  assert.match(gearStatus(armor, 'B9').detail, /按 0 金出战，守住可得 20 金/)
   sell(s, 2)
   assert.match(facts(s, { gear: 'C3' }), /购入后暴击率 27% · 暴伤 400%/)
   buy(s, 1)
@@ -304,7 +306,7 @@ test('手动出售旧件后重算生命、暴击和购入后余额，数值与�
   assert.match(gearStatus(s, 'C3').detail, /当前暴击率 27% · 暴伤 400%/)
 })
 
-test('嗜血獠牙低于一半生命持续增伤提速，恰好半血、回复和再次失血实时切换',()=>{
+test('嗜血獠牙只加攻速移速，恰好三成生命、恢复和再次失血实时切换',()=>{
   const b=new Battle(team(['G4']))
   b.mobs=[]
   b.schedule=[]
@@ -312,15 +314,28 @@ test('嗜血獠牙低于一半生命持续增伤提速，恰好半血、回复�
   const e=b.spawn(0,{...b.player,x:b.player.x+180})
   e.max=e.hp=10000
   const cast={b:b.builds[0]!,slot:0,n:100,round:1}
-  for(const [hp,active] of [[150,false],[149,true],[100,true],[150,false],[130,true]] as const){
+  for(const [hp,active] of [[150,false],[90,false],[89,true],[60,true],[90,false],[30,true]] as const){
     b.hp=hp
     const life=e.hp, x=b.player.x
     b.damage(e,100,cast)
-    close(life-e.hp,active?140:100)
+    close(life-e.hp,100)
+    b.cool[0]=0
+    b.attack()
+    close(b.cool[0]!-b.time,cast.b.interval/(active?2:1))
     b.advance(1,0)
-    close(b.player.x-x,137/60*(active?1.15:1))
+    close(b.player.x-x,137/60*(active?1.25:1))
     b.tick+=360
   }
+})
+
+test('嗜血獠牙按扩展后的生命上限判断，和轻灵羽的攻速相加，召唤物也能加速', () => {
+  const b = new Battle(team(['H3','G4','G2'], [0,5]))
+  b.spawn(0, { ...b.player, x: b.player.x + 80 })
+  b.hp = 135
+  assert.equal(b.frenzy, false)
+  b.hp--
+  b.attack()
+  for (const slot of [0,1]) close(b.cool[slot]!, b.builds[slot]!.g.stats[1] / 2.15)
 })
 
 test('古木与重铠按同一生命基础相加，每波满血出战，空囊契约严格以100金为界',()=>{
@@ -330,7 +345,7 @@ test('古木与重铠按同一生命基础相加，每波满血出战，空囊�
   assert.equal(b.hp,b.maxHP)
   close(b.builds[0]!.received,.8)
   s.gold=99
-  assert.match(gearStatus(s,'B9').detail,/18 金/)
+  assert.match(gearStatus(s,'B9').detail,/20 金/)
   s.gold=100
   assert.equal(gearStatus(s,'B9').state,'inactive')
 })

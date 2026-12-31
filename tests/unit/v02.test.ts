@@ -56,8 +56,8 @@ test('开箱达人翻倍刷新，金币靠近拾取，按出战余额计息一�
   b.finish(p)
   b.finish(p)
   assert.equal(b.report.boxGold, 5)
-  assert.equal(b.report.interest, 80)
-  assert.equal(p.active.gold, 510)
+  assert.equal(b.report.interest, 100)
+  assert.equal(p.active.gold, 530)
 })
 test('火球持续刷新燃烧仍会跳伤，初始只命中单个目标', () => {
   const s = start(7)

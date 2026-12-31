@@ -39,8 +39,9 @@ test('商店四档价格覆盖全部装备，每轮刷新一次且不计净消�
   assert.deepEqual([s.gold, s.netSpent], [25, 0])
 })
 
-test('归一圣印保留旧存档的80金实付记录，商店新购需200金', () => {
+test('六道圣印保留旧存档的80金实付记录，商店新购需200金', () => {
   const s = setup(['P2'])
+  assert.equal(gears.P2!.name, '六道圣印')
   s.owned[0]!.paid = 80
   const saved = validate({ ...empty(), active: s }).active!
   assert.equal(saved.owned[0]!.paid, 80)
@@ -93,10 +94,10 @@ test('旧装备保留实付价，重购时按当前售价，卖出按实付额�
 
 test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 100，中途首领只给 80 金', () => {
   for (const [wave, gold, interest, clearGold] of [
-    [1, 74, 14, 25],
+    [1, 74, 18, 25],
     [9, 700, 100, 25],
     [10, 400, 0, 80],
-    [11, 400, 80, 25],
+    [11, 400, 100, 25],
   ] as const) {
     const s = start(137, 'interest-' + wave, 'campaign', 5)
     s.phase = 'fight'
@@ -251,33 +252,47 @@ test('普通宝箱掉 5、10、15 金，神秘宝箱掉 20 至 30 金，都要�
   assert.ok(b.coins.every((c) => c.box))
 })
 
-test('罗盘不改变刷新，四类宝箱加成只在掉落时计算，小数跨波保留', () => {
+test('罗盘不改变刷新，四类宝箱生命为 1，35% 加成的小数跨波保留', () => {
   const normal = new Battle(setup([]))
   const s = setup(['B1'])
   s.phase = 'fight'
   const b = new Battle(s)
   assert.deepEqual(b.schedule, normal.schedule)
+  const box = b.spawn(10, b.player)
+  assert.deepEqual([box.hp, box.max], [1, 1])
+  assert.ok(normal.spawn(10, normal.player).hp > 1)
   assert.equal(open(b, 0), 6)
   assert.equal(b.run.gold, s.gold)
-  assert.equal(b.run.compassTenths, 5)
+  assert.equal(b.run.compassTenths, 7.5)
   const p = { ...empty(), active: s }
   b.over = b.win = true
   b.finish(p)
   const next = new Battle(validate(p).active!)
   assert.equal(open(next, 0), 7)
-  assert.equal(open(next, 1), 13)
-  assert.equal(open(next, 2), 19)
-  assert.equal(next.run.compassTenths, 5)
+  assert.equal(open(next, 1), 14)
+  assert.equal(open(next, 2), 20)
+  assert.equal(next.run.compassTenths, 2.5)
   const control = new Battle({ ...next.run, owned: [] })
   const mystery = open(control, 3)
   assert.ok(mystery >= 20 && mystery <= 30)
-  assert.equal(open(next, 3), Math.floor((mystery * 13 + 5) / 10))
+  assert.equal(open(next, 3), Math.floor((mystery * 27 + 5) / 20))
   assert.ok(next.coins.every((c) => c.box))
+})
+
+test('罗盘兼容旧档整十分位余额，小于半个十分位的异常数据不能读入', () => {
+  const s = setup(['B1'])
+  s.compassTenths = 5
+  const b = new Battle(validate({ ...empty(), active: s }).active!)
+  assert.equal(open(b, 0), 7)
+  assert.equal(b.run.compassTenths, 2.5)
+  s.compassTenths = 0.1
+  assert.throws(() => validate({ ...empty(), active: s }), /强化记录异常/)
 })
 
 test('黄金王冠按当前持币每15金加一层，拾取即时刷新，满50层停止增长', () => {
   const s = setup(['B7'])
   const g = s.slots[0]!
+  g.aff = []
   s.gold = 14
   const base = build(s, g)
   const b = new Battle(s)
@@ -285,7 +300,8 @@ test('黄金王冠按当前持币每15金加一层，拾取即时刷新，满50�
   b.pickup()
   assert.equal(b.run.gold, 15)
   assert.ok(Math.abs(b.builds[0]!.damage - base.damage - 0.02) < 1e-8)
-  assert.ok(Math.abs(b.builds[0]!.mult - base.mult - 0.1) < 1e-8)
+  assert.ok(Math.abs(b.builds[0]!.crit - base.crit - 0.02) < 1e-8)
+  assert.equal(b.builds[0]!.mult, base.mult)
   for (const [gold, layers] of [
     [0, 0],
     [14, 0],
@@ -298,8 +314,9 @@ test('黄金王冠按当前持币每15金加一层，拾取即时刷新，满50�
     assert.equal(crownStacks(s), layers)
   }
   assert.ok(Math.abs(build(s, g).damage - base.damage - 1) < 1e-8)
-  assert.ok(Math.abs(build(s, g).mult - base.mult - 5) < 1e-8)
-  assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+100%　暴伤 \+500%/)
+  assert.equal(build(s, g).crit, 1)
+  assert.equal(build(s, g).mult, base.mult)
+  assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+100%　暴击率 \+100%/)
 })
 
 test('五件经济装在售，旧档只退一次下架装备，替换对应货架并保留其余锁定和售罄', () => {

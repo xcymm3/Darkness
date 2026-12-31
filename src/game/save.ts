@@ -443,8 +443,9 @@ export function validate(p: Profile) {
       new Set([...s.options, ...s.cards]).size !== s.options.length + s.cards.length ||
       !Number.isSafeInteger(s.netSpent) ||
       s.netSpent >= GOLD_REWARD_COST ||
-      ![s.carry, s.compassTenths, s.nudges].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-      s.compassTenths >= 10
+      ![s.carry, s.nudges].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      !Number.isFinite(s.compassTenths) || !Number.isInteger(s.compassTenths * 2) ||
+      s.compassTenths < 0 || s.compassTenths >= 10
     )
       throw Error('强化记录异常，原数据已保留。')
   }

@@ -356,9 +356,9 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'sale':
       return ['出售装备', '自由战备时点「出售」，再点同一件装备两次即可出售。返还实付价的 20%。本次保留磨刀石。']
     case 'buyArrow':
-      return ['买下破晓箭', `花 ${price(s,'C1')} 金买下破晓箭，全体暴击率提高 12%。装备买入后立即生效。`]
+      return ['买下破晓箭', `花 ${price(s,'C1')} 金买下破晓箭，全体暴击率提高 15%。装备买入后立即生效。`]
     case 'inspectEye':
-      return ['看看猎人之眼', '悬停或长按查看。花 40 金换上它，暴击率加成从 12% 提高到 15%，暴击伤害再加 30%。']
+      return ['看看猎人之眼', '悬停或长按查看。花 40 金换上它，保留 15% 暴击率加成，额外增加 30% 暴击伤害。']
     case 'startSale': {
       const gap = price(s, 'G3') - s.gold
       return ['换一件更强的装备', (gap > 0 ? `买猎人之眼还差 ${gap} 金。` : `卖掉破晓箭可以多留 ${refund(s.owned[0]!.paid)} 金。`) + '点装备栏右侧的「出售」。']

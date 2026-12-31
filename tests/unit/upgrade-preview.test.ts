@@ -91,7 +91,7 @@ test('30 件装备均提供条件提示，缺系、空主位与满编时不显�
   assert.equal(gearStatus(s, 'T1').state, 'active')
   assert.equal(gearStatus(s, 'T2').state, 'active')
   assert.equal(gearStatus(s, 'T3').state, 'conditional')
-  assert.match(gearStatus(s, 'T3').detail, /易伤 \+60%/)
+  assert.match(gearStatus(s, 'T3').detail, /易伤 \+90%/)
 })
 
 test('商店按购入后的余额预估圣杯与王冠，首领战不发利息和宝箱', () => {
@@ -105,7 +105,7 @@ test('商店按购入后的余额预估圣杯与王冠，首领战不发利息�
   assert.equal(crownStacks(copy), 3)
   assert.match(facts(s, { gear: 'B7' }), /购入后伤害 \+6%/)
   buy(s, 1)
-  assert.ok(facts(s, { gear: 'B3' }).includes('守住可得 ' + Math.floor(s.gold / 5) + ' 金利息'))
+  assert.ok(facts(s, { gear: 'B3' }).includes('守住可得 ' + Math.floor(s.gold / 4) + ' 金利息'))
   s.done = 9
   assert.equal(gearStatus(s, 'B3').state, 'inactive')
   assert.equal(gearStatus(s, 'B1').state, 'inactive')
@@ -125,7 +125,7 @@ test('满栏需先出售才能买入，王冠按售款和购入后的实际层�
   assert.match(facts(s, { gear: 'B7' }), /购入后伤害 \+8%/)
   buy(s, 0)
   assert.equal(s.gold, 60)
-  assert.match(gearStatus(s, 'B3').detail, /按 60 金出战，守住可得 12 金利息/)
+  assert.match(gearStatus(s, 'B3').detail, /按 60 金出战，守住可得 15 金利息/)
   assert.match(facts(s, { gear: 'B7' }), /当前伤害 \+8%/)
 })
 

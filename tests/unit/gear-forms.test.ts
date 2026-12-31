@@ -68,7 +68,7 @@ test('暗骑士追加攻击依然以近身最高生命目标为先', () => {
   assert.equal(b.rounds[0], 5)
 })
 
-test('瘟疫之源延长整组中毒，毒性爆发每五次施毒触发一次且保留毒层', () => {
+test('瘟疫之源可叠十层，毒性爆发仍每五次施毒触发一次且保留毒层', () => {
   const { b, mob, advance } = setup(3, 2, 1, 'F4')
   const e = mob(100, 5000)
   b.cool[0] = Infinity
@@ -76,8 +76,8 @@ test('瘟疫之源延长整组中毒，毒性爆发每五次施毒触发一次�
   c.b.statusChance = 1
   for (let i = 1; i <= 10; i++) {
     b.hit(e, c)
-    assert.equal(e.poison?.layers.length, Math.min(5, i))
-    assert.equal(e.marks[3], b.time + 10)
+    assert.equal(e.poison?.layers.length, i)
+    assert.equal(e.marks[3], b.time + 5)
     advance(1)
     assert.equal(b.visuals.some((v) => v.poison === 'rupture' && v.r === 65), i % 5 === 0)
     advance(59)
@@ -89,25 +89,30 @@ test('万兽之王按全队实际使魔数展示加成，预览与战斗一致',
   const g = s.slots[0]!
   s.slots[1] = make(s, 5, { quality: 1 })
   s.slots[2] = make(s, 0, { quality: 0 })
-  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32, types: 2, speed: 30 })
+  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32 })
   const withGear = build(s, g).base
-  assert.match(facts(s, { gear: 'F6' }), /2 种 4 只 · 当前伤害 \+32%，攻速 \+30%/)
+  assert.match(facts(s, { gear: 'F6' }), /4 只 · 当前伤害 \+32%/)
   s.owned = []
-  assert.match(facts(s, { gear: 'F6' }), /购入后伤害 \+32%，攻速 \+30%/)
+  assert.match(facts(s, { gear: 'F6' }), /购入后伤害 \+32%/)
   assert.ok(Math.abs(withGear / build(s, g).base - 1.32) < 1e-6)
 })
 
-test('三种异常同时存在时灾厄蝴蝶持续减速，标记过期立即恢复', () => {
+test('灾厄蝴蝶只计算生效中的异常，三种异常不再造成额外减速', () => {
   const { b, mob, advance } = setup(0, 0, -1, 'T3')
   const e = mob(150)
   b.cool[0] = Infinity
   e.speed = 60
-  e.marks = { 0: 1.01, 3: 2, 5: 2 }
+  e.marks = { 0: 1.01, 3: 2, 4: 2 }
+  const cast = { b: b.builds[0]!, n: 100, slot: 0, round: 1 }
+  b.damage(e, 100, cast)
+  assert.equal(e.hp, 310)
   const start = e.x
   advance(60)
-  assert.ok(Math.abs(start - e.x - 42) < 1e-6)
+  assert.ok(Math.abs(start - e.x - 60) < 1e-6)
   advance(10)
-  assert.ok(Math.abs(start - e.x - 52) < 1e-6)
+  assert.ok(Math.abs(start - e.x - 70) < 1e-6)
+  b.damage(e, 100, cast)
+  assert.equal(e.hp, 150)
 })
 
 test('永冬王冠和绝对零度只认寒冷，电麻痹不会触发碎冰', () => {
@@ -174,54 +179,50 @@ test('雷神之心对孤立首领追加落雷，麻痹免控仍生效，未触�
   assert.equal(b.visuals.filter(f => f.volt === 'bolt').length, 1)
 })
 
-test('瘟疫之源每次连续中毒只在首次五层结算两秒毒伤，分槽计算且不清层', () => {
+test('瘟疫之源只翻倍毒层上限，不再附带额外爆发、延时或死亡传播', () => {
   const { b, cast, mob } = equipped(3)
-  const e = mob(140, 5000)
-  const totals = () => b.report.damage.map(n => Number(n.toFixed(6)))
-  for (let i = 0; i < 4; i++) {
+  const e = mob(100, 5000), near = mob(140, 5000)
+  const plain = build({ ...b.run, owned: [] }, cast.b.g)
+  assert.equal(plain.status.poisonLimit, 5)
+  assert.equal(cast.b.status.poisonLimit, 10)
+  assert.equal(cast.b.status.duration, 5)
+  for (let i = 1; i <= 11; i++) {
     b.time = i * 0.5
-    b.hit(e, { ...cast, n: 10 })
+    const before = e.hp
+    b.hit(e, cast)
+    assert.equal(e.poison!.layers.length, Math.min(i, 10))
+    // 直伤 + 新增层首跳。满层后替换最早的一层，没有首跳。
+    assert.ok(Math.abs(before - e.hp - 100 - (i > 10 ? 0 : 60 * (1 + 0.2 * i))) < 1e-6)
   }
-  // 不推进帧，隔离直击、新增层首跳和满层奖励。
-  assert.deepEqual(totals(), [40 + 36, 0, 0])
-  b.time = 2
-  b.hit(e, { ...cast, slot: 1, n: 20 })
-  assert.deepEqual(totals(), [76 + 96, 20 + 24 + 48, 0])
-  assert.equal(e.poison!.layers.length, 5)
-  b.time = 2.5
+  b.damage(e, e.hp, cast)
+  assert.equal(near.poison, undefined)
+  assert.equal(near.hp, near.max)
+})
+
+test('致命毒素双层施毒最高十层，停毒五秒后从两层重新开始', () => {
+  const { b, mob } = setup(3, 0, 1, 'F4')
+  const e = mob(100, 5000)
+  const cast = { b: b.builds[0]!, slot: 0, round: 1, n: 10 }
+  cast.b.statusChance = 1
+  for (let i = 1; i <= 6; i++) {
+    b.time = i * 0.5
+    b.hit(e, cast)
+    assert.equal(e.poison!.layers.length, Math.min(2 * i, 10))
+  }
+  b.time += 5
   b.hit(e, cast)
-  assert.deepEqual(totals(), [272, 92, 0])
-  b.time = 12.5
-  for (let i = 0; i < 5; i++) {
-    b.hit(e, { ...cast, n: 10 })
-    b.time += 0.5
-  }
-  assert.deepEqual(totals(), [272 + 50 + 48 + 120, 92, 0])
+  assert.equal(e.poison!.layers.length, 2)
 })
 
-test('瘟疫之源死亡传播可以补足第五层，立即爆发而不刷新正常跳伤时钟', () => {
-  const { b, cast, mob, advance } = equipped(3)
-  const source = mob(100, 10), near = mob(140, 5000)
-  for (let i = 0; i < 4; i++) b.dot(near, cast, 3)
-  assert.equal(near.hp, 5000 - 360)
-  b.hit(source, cast)
-  assert.equal(near.poison!.layers.length, 5)
-  assert.equal(near.hp, 5000 - 360 - 120 - 1200)
-  advance(60)
-  assert.equal(near.hp, 2720)
-})
-
-test('中毒首跳致死也能传播，传染的首跳可以连续击杀且不重复计数', () => {
-  const { b, cast, mob, advance } = equipped(3)
+test('瘟疫传播自身的传染保留，每代仅由直接施毒的载体传播', () => {
+  const { b, mob } = setup(3, 2, -1, 'F4')
   const first = mob(45, 150), second = mob(95, 60), last = mob(145, 300)
+  const cast = { b: b.builds[0]!, slot: 0, round: 1, n: 100 }
+  cast.b.statusChance = 1
   b.hit(first, cast)
   assert.equal(first.hp + second.hp, 0)
   assert.equal(b.report.kills, 2)
-  assert.equal(last.hp, 300 - 72)
-  assert.equal(last.poison?.layers.length, 1)
-  advance(60)
-  assert.equal(last.hp, 300 - 2 * 72)
-  assert.equal(b.report.kills, 2)
+  assert.equal(last.hp, last.max)
 })
 
 test('风暴之眼同时强化击退与碰撞，仅碰撞掉落的金币远距离飞回并正常结算', () => {
@@ -262,15 +263,16 @@ test('风暴之眼落空不翻倍，撞墙和免疫击退的首领按强化碰�
   assert.equal(boss.hp, 1100)
 })
 
-test('单猫和猫群共用一种攻速加成，猫狼鸦骑士最多四种，非使魔不受益', () => {
+test('万兽之王伤害最多增加80%，不再加速，非使魔不受益', () => {
   const { s } = equipped(5)
   const cat = s.slots[0]!
   s.slots[1] = make(s, 5, { route: 0 })
-  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32, types: 1, speed: 15 })
+  assert.deepEqual(familiarBonus(s), { count: 4, percent: 32 })
   s.slots = [cat, ...[0, 0, 1, 2, 3].map(route => ({ ...make(s, 5, { route }), l: 4 }))]
-  assert.deepEqual(familiarBonus(s), { count: 14, percent: 80, types: 4, speed: 60 })
+  assert.deepEqual(familiarBonus(s), { count: 14, percent: 80 })
   const plain = { ...s, owned: [] }
-  assert.ok(Math.abs(build(s, cat).interval * 1.6 - build(plain, cat).interval) < 1e-6)
+  assert.equal(build(s, cat).interval, build(plain, cat).interval)
+  assert.ok(Math.abs(build(s, cat).base / build(plain, cat).base - 1.8) < 1e-6)
   const fire = make(s, 0)
   assert.equal(build(s, fire).interval, build(plain, fire).interval)
   assert.equal(build(s, fire).base, build(plain, fire).base)

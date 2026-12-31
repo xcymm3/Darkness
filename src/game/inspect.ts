@@ -1,4 +1,4 @@
-import { frostInterval, poisonLimit, poisonRamp, progress, qualityRates, roman, schools, traitText, windCrash } from './growth.ts'
+import { frostInterval, poisonRamp, progress, qualityRates, roman, schools, traitText, windCrash } from './growth.ts'
 import { rarityWeights } from './talents.ts'
 import { moved, HOLD_MS, viewport } from './viewport.ts'
 import { combatPreview } from './practice-stats.ts'
@@ -98,7 +98,7 @@ function ailment(b: Build) {
     `点燃时立即结算，每秒造成 ${flat} 点 + 最大生命的 ${percent}，首领 ${show(strength * 10)}%，上限为攻击的 ${show(cap)} 倍`,
     `移速降低 ${percent}，首领减半。每 ${frostInterval} 秒造成攻击的 ${hit()}`,
     `无法行动，立即受到 ${hit()} 攻击伤害。首领仅免疫控制`,
-    `新增毒层立即生效，每层每秒造成攻击的 ${percent}，每层使毒伤 +${poisonRamp * 100}%，最多 ${poisonLimit} 层，叠加刷新时长`,
+    `新增毒层立即生效，每层每秒造成攻击的 ${percent}，每层使毒伤 +${poisonRamp * 100}%，最多 ${b.status.poisonLimit} 层，叠加刷新时长`,
     `击退 ${show(strength)} 个单位。撞敌或对首领造成 ${hit(windCrash.impact * collision)} 攻击伤害，沿途最多 ${windCrash.targets} 敌各受 ${hit(collision)}，撞墙追加 ${hit(windCrash.wall * collision)}，落空 ${hit(windCrash.pressure)}`,
     `受到伤害 +${percent}`,
   ][t]!

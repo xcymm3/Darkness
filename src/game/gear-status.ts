@@ -1,3 +1,4 @@
+import { poisonLimit } from './growth.ts'
 import { price } from './prep.ts'
 import {
   interestGold, build, crownStacks, elements, familiarBonus, formation, isBossWave,
@@ -47,12 +48,12 @@ export function gearStatus(s: Run, id: string): GearStatus {
       case 'F3':
         return conditional(`${applies} · 每跳范围 110，孤立目标改受落雷`)
       case 'F4':
-        return conditional(`${applies} · 中毒 5 → 10 秒，死亡至多感染 4 个目标`)
+        return conditional(`${applies} · 中毒上限 ${poisonLimit} → ${poisonLimit * 2} 层`)
       case 'F5':
         return active(`${applies} · 基础击退 30 → 60，落空的风压伤害不变`)
       case 'F6': {
-        const { count, percent, types, speed } = familiarBonus(s)
-        return active(`上阵使魔 ${types} 种 ${count} 只 · ${when}伤害 +${percent}%，攻速 +${speed}%`)
+        const { count, percent } = familiarBonus(s)
+        return active(`上阵使魔 ${count} 只 · ${when}伤害 +${percent}%`)
       }
     }
   }
@@ -73,17 +74,14 @@ export function gearStatus(s: Run, id: string): GearStatus {
         : inactive('第一出战位为空，须指定主系')
     case 'T3':
       return count
-        ? conditional(
-            `${colors} 系异常同时存在时易伤 +${colors * 20}%` +
-              (colors >= 3 ? '，可触发减速' : '，不足 3 种不减速'),
-          )
+        ? conditional(`${colors} 系异常同时存在时易伤 +${colors * 30}%`)
         : missing
     case 'B1':
       return boss
         ? inactive('下一波为首领战，无自然宝箱')
-        : conditional('每 10 枚宝箱金币多得 3 金，零头跨箱累计')
+        : conditional('宝箱生命 1 点 · 每 20 金多掉 7 金，零头跨箱累计')
     case 'B8':
-      return boss ? inactive('下一波为首领战，无怪物金币') : conditional('拾取 60 枚怪物金币可得满额 12 金')
+      return boss ? inactive('下一波为首领战，无怪物金币') : conditional('每 4 枚怪物金币额外奖励 1 金，宝箱和补偿金币不计')
     case 'B3':
     case 'B9':
     case 'B7': {
@@ -102,7 +100,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
           : inactive(`余额 ${gold} 金，出战时需低于 100 金`)
       }
       const stacks = crownStacks({ ...after, gold })
-      const line = `${when}伤害 +${stacks * 2}%　暴伤 +${stacks * 10}%`
+      const line = `${when}伤害 +${stacks * 2}%　暴击率 +${stacks * 2}%`
       return stacks ? active(line) : conditional(line + ' · 满 15 金起效')
     }
     case 'G1':
@@ -134,7 +132,7 @@ export function gearStatus(s: Run, id: string): GearStatus {
       return affected ? active(`${affected} 枚元素的异常效果增强`) : inactive('全体异常效果已达上限')
     }
     case 'G4':
-      return conditional("生命低于一半时持续生效 · 恢复至一半时结束")
+      return conditional("生命低于 30% 时生效 · 恢复至 30% 时结束")
     case 'H1':
       return active(`${when}生命上限 ${maxHealth(preview())} 点`)
     case 'H3': {
