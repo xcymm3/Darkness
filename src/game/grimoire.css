@@ -1,0 +1,68 @@
+.garden main.codex {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: radial-gradient(ellipse, #192f35, #030910 80%);
+  overflow: hidden;
+  color-scheme: only light;
+}
+.garden main.codex::before {
+  content: none;
+}
+.codex .book-space {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+.codex .garden-book {
+  width: min(100cqw, 180cqh);
+  aspect-ratio: 1.8;
+  position: relative;
+}
+.garden .garden-book canvas,
+.garden-book .book-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.garden .book-links button {
+  position: absolute;
+  border: 0;
+  border-radius: 7%;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  transform: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+.garden .book-links button:enabled:active {
+  transform: none;
+  background: #84142129;
+}
+.garden .book-links button:focus-visible {
+  outline: 3px dashed #ae2126;
+  outline-offset: -4px;
+}
+.garden .book-links button:is([data-book^='c'], [data-do='home']):focus-visible {
+  outline-color: #fff1cc;
+}
+@media (hover: hover) {
+  .garden .book-links button:enabled:hover {
+    background: #fff1cc24;
+  }
+}
+.codex .book-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}

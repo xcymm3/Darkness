@@ -1,5 +1,6 @@
 import { Arrival } from './arrival.ts'
 import { clearLegacyExport, preferences, showLegacyExport } from './preferences.ts'
+import { openGrimoire } from './grimoire.ts'
 import { achievementList, awardsPage, starMap, preloadStarAtlas } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree, lit, reachable } from './talents.ts'
 import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
@@ -68,6 +69,7 @@ type Options = {
 export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
 export class Client extends Panel {
+  private closeBook: (() => void) | undefined
   // Start alongside the initial assets in both the web and Phaser entry points.
   private static readonly starAtlas = typeof Image === 'undefined' ? undefined : preloadStarAtlas()
   root: HTMLElement
@@ -282,7 +284,7 @@ export class Client extends Panel {
           else if (this.page === 'report') this.action(this.reportTab === 'summary' ? 'back' : 'summary')
           else if (this.page === 'invitation') this.action('campaign')
           else if (this.page === 'history' || this.page === 'talents') this.action('selection')
-          else if (this.page === 'selection' || this.page === 'awards') this.show('home')
+          else if (this.page === 'selection' || this.page === 'awards' || this.page === 'codex') this.show('home')
           else if (this.page !== 'home') this.action('menu')
           return
         }
@@ -370,6 +372,7 @@ export class Client extends Panel {
     )
   }
   dispose() {
+    this.closeBook?.()
     clearLegacyExport(this.dialog)
     this.clearGuide?.()
     this.stop.abort()
@@ -500,6 +503,8 @@ export class Client extends Panel {
     this.dialog.querySelector('.preferences .book-right')!.scrollTop = scroll
   }
   show(page = this.page, reveal = false, selling: string | null = null) {
+    this.closeBook?.()
+    this.closeBook = undefined
     if (page !== 'prep' || selling !== null) this.locking = false
     this.selling = selling
     this.clearNudge()
@@ -525,6 +530,9 @@ export class Client extends Panel {
     switch (page) {
       case 'talents':
         this.app.innerHTML = starMap(this.profile, this.branch, this.node, this.selectedDifficulty)
+        break
+      case 'codex':
+        this.closeBook = openGrimoire(this.app, this.options.speed === 2, () => this.sound.play('page'))
         break
       case 'awards':
         this.app.innerHTML = awardsPage(this.profile)
@@ -1168,9 +1176,10 @@ export class Client extends Panel {
         if (this.page === 'report' && this.result.unlocked?.length)
           this.box('本局成就 · ' + this.result.unlocked.length, achievementList(this.result.unlocked, true))
         return
+      case 'codex':
       case 'awards':
         this.sound.play('page')
-        return this.show('awards')
+        return this.show(cmd)
       case 'branch':
         if (this.page !== 'talents' || !tree[i]) return
         return this.showTalents(i)

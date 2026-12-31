@@ -19,8 +19,8 @@ const sat = (n: number) => min(1, max(0, n))
 const direction = (a: number) => (cos(a) < 0 ? -1 : 1)
 // Timings are tick counts from the approved 25 fps loops. Slots 8 and 10 are
 // bosses and chests, which never use the small-enemy rigs.
-const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'contact', 'haste', '', 'contact']
-const rests = [50, 40, 44, 44, 46, 42, 42, 46, 0, 36]
+export const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'contact', 'haste', '', 'contact']
+export const rests = [50, 40, 44, 44, 46, 42, 42, 46, 0, 36]
 const moves = [14, 14, 30, 14, 27, 18, 26, 34, 0, 15]
 const sizes = [0.13, 0.144, 0.165, 0.175, 0.177, 0.183, 0.174, 0.16, 0, 0.128]
 type Pose = { name: string; frame: number; flip: number; phase: number }

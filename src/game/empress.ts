@@ -4,7 +4,7 @@ import { EMPRESS_BARS, EMPRESS_HP } from './state.ts'
 import { viewH, viewW } from './arena.ts'
 
 export const coreKind = 11
-const coreTitles = ['绯红', '苍蓝', '紫曜', '黄金'] as const
+export const coreTitles = ['绯红', '苍蓝', '紫曜', '黄金'] as const
 export const phaseTime = 2
 export const vulnerability = 0.3
 export const guardPerCore = 0.2

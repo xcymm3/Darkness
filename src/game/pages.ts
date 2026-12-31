@@ -167,6 +167,7 @@ export class Panel {
     <nav aria-label="主菜单">
       ${s ? btn(resume, 'resume', 'primary', false, resume + ' · ' + progress) : ''}
       ${btn('开始游戏', 'start', s ? '' : 'primary')}
+      ${btn('图鉴', 'codex')}
       ${btn('成就', 'awards')}
       ${btn('排行榜', 'leaderboard')}
       ${btn('设置', 'settings')}

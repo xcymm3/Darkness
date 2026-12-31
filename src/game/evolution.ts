@@ -5,7 +5,7 @@ import type { Gem, Run } from './state.ts'
 // The comparison uses the same ordering as schools. Counts describe one
 // normal round, before conditional effects such as the hourglass's fifth hit.
 type Specification = [metric: string, base: string, left: string, right: string]
-const specifications: Specification[][] = [
+export const specifications: Specification[][] = [
   [
     ['火弹数量', '1 枚', '3 枚', '1 枚追踪'],
     ['命中爆炸', '1 次', '击杀后连爆', '2 次施放'],
