@@ -341,7 +341,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'choose':
       return [
         '选择精打细算',
-        `收到 ${grants(s)[1]} 金教学补助。点「精打细算」下方的「选择」。每轮前两次微调免费，仍会涨价。`,
+        `收到 ${grants(s)[1]} 金教学补助。点「精打细算」下方的「选择」。每轮前两次微调全额返还金币，仍会涨价。`,
       ]
     case 'refresh':
       return [
@@ -372,7 +372,7 @@ export function guidance(lesson: Lesson): [string, string] {
     case 'nudge':
       return [
         '移动中列，凑齐三冰',
-        '悬停或按住中列箭头预览，松开微调，移出取消。实线必中，虚线可能中，经过本列的连线都算，重复也中奖。这次免费，抽价仍从 15 涨到 20 金。',
+        '悬停或按住中列箭头预览，松开微调，移出取消。实线必中，虚线可能中，经过本列的连线都算，重复也中奖。本次全返 15 金，抽价仍涨到 20 金。',
       ]
     case 'main':
       return ['放入吞噬主体', '把出战的火弹拖到吞噬台。电脑也可右键送入。主体保留技能和词条。']

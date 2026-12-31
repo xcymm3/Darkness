@@ -95,7 +95,7 @@ test('万能可匹配交叉线，纯万能和两种污染均不能获奖，双�
   spin(s, miss)
   assert.deepEqual(s.board, miss)
 })
-test('万能降临按格判定，趋同可覆盖污染，提纯跟随首个出战位并翻倍实际概率', () => {
+test('万能降临按格判定，趋同可覆盖污染，提纯跟随首个出战位并提升 50% 实际概率', () => {
   const s = prep('W1')
   let wild = 0,
     changed = 0
@@ -103,22 +103,22 @@ test('万能降临按格判定，趋同可覆盖污染，提纯跟随首个出�
   assert.ok(Math.abs(wild / 45000 - 0.025) < 0.003)
   s.cards = ['W3']
   for (let i = 0; i < 3000; i++) if (rollBoard(s, false, [2, 1, 0, 7, 3, 1, 2, 3, 5])[3] === 2) changed++
-  assert.ok(Math.abs(changed / 3000 - 0.5) < 0.035)
+  assert.ok(Math.abs(changed / 3000 - 0.75) < 0.035)
   s.cards = ['W4']
   s.slots = [null, make(s, 4), make(s, 5)]
-  assert.deepEqual(reelWeights(s), [4, 4, 4, 4, 10, 4])
+  assert.deepEqual(reelWeights(s), [9, 9, 9, 9, 15, 9])
   s.cards.push('W5')
   s.slots.reverse()
-  assert.deepEqual(reelWeights(s), [6, 6, 6, 6, 6, 14, 6, 6])
+  assert.deepEqual(reelWeights(s), [13, 13, 13, 13, 13, 21, 13, 13])
   const symbols = new Set(seq(100).flatMap(() => rollBoard(s, false)))
   assert.equal(symbols.size, 8)
   assert.ok(symbols.has(7) && symbols.has(8) && !symbols.has(6))
 })
-test('免费微调推进抽价，退款按实付计算，微调次数每波重置', () => {
+test('全返微调推进抽价，退款按实付计算，微调次数每波重置', () => {
   const s = prep('E1', 'E3', 'E5')
   spin(s, hit)
   assert.equal(spinCost(s), 15)
-  assert.match(new Panel().prep(s), /免费微调 ×2/)
+  assert.match(new Panel().prep(s), /微调全返 ×2/)
   for (let j = 0; j < 2; j++) {
     assert.equal(nudgeCost(s), 0)
     nudge(s, 1, 4)
@@ -126,41 +126,74 @@ test('免费微调推进抽价，退款按实付计算，微调次数每波重�
   assert.equal(nudgeCost(s), 25)
   assert.equal(s.netSpent, 10)
   spin(s, miss)
-  assert.equal(s.netSpent, 23)
+  assert.equal(s.netSpent, 17) // 25 paid, 18 refunded
   s.done = 2
   offer(s)
   assert.equal(nudgeCost(s), 0)
   assert.equal(spinCost(s), 10)
 })
+test('精打细算零余额时仍全返，既不重复叠加失手返还，也不触发黄金法则', () => {
+  const s = prep('E1', 'E3', 'E5')
+  s.gold = 10
+  s.netSpent = 89
+  spin(s, hit)
+  assert.equal(s.gold, 0)
+  for (const amount of [15, 20]) {
+    nudge(s, 1, 4)
+    assert.equal(s.rounds[0]!.coins, 0)
+    assert.equal(s.gold, 0)
+    assert.equal(s.netSpent, 99)
+    assert.equal(s.tray.length, 1)
+    assert.ok(s.note.includes('微调返还 ' + amount + ' 金'))
+  }
+  assert.throws(() => nudge(s, 1, 4), /金币不足/)
+  assert.equal(s.nudges, 2)
+  s.gold = 25
+  spin(s, miss)
+  assert.equal(s.gold, 18)
+  assert.equal(s.netSpent, 6)
+  assert.equal(s.tray.length, 2)
+})
+
+test('失手返还按整抽和付费微调的实付额向下取整，黄金法则只累计净支出', () => {
+  const s = prep('E1', 'E5')
+  spin(s, hit)
+  const before = s.gold
+  nudge(s, 1, 4)
+  assert.deepEqual([s.gold, s.netSpent, s.rounds[0]!.coins], [before - 4, 14, 11])
+  spin(s, miss)
+  assert.deepEqual([s.gold, s.netSpent, s.rounds[0]!.coins], [before - 9, 19, 15])
+})
+
 test('黄金法则按实付净消费跨波结算，出售返还实付价的两成', () => {
   const s = prep('E5')
   s.stock[0] = 'B3'
   buy(s, 0)
   assert.equal(s.owned[0]!.paid, 80)
   assert.equal(s.tray.length, 0)
-  assert.match(boostProgress(s), /80\/120/)
+  assert.match(boostProgress(s), /80\/100/)
   s.done = 2
   offer(s)
   assert.equal(validate({ ...empty(), active: structuredClone(s) }).active!.netSpent, 80)
   s.stock[0] = 'G3'
   buy(s, 0)
-  assert.equal(s.netSpent, 0)
+  assert.equal(s.netSpent, 20)
   assert.equal(s.tray[0]!.l, 1)
   sell(s, 0)
   const next = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.equal(next.netSpent, -16)
+  assert.equal(next.netSpent, 4)
   assert.equal(next.tray.length, 1)
   next.stock[0] = 'B3'
   buy(next, 0)
   assert.equal(next.tray.length, 1)
-  assert.equal(next.netSpent, 64)
+  assert.equal(next.netSpent, 84)
 })
 test('强化池覆盖中奖、经济、养成，独立奖励与商店费用按每轮重置', () => {
   assert.deepEqual([...new Set(Object.values(boosts).map((b) => b.family))], ['中奖流', '经济流', '养成'])
   const s = prep('E6', 'E7', 'E8', 'W9', 'W6')
   s.done = 2
   offer(s)
-  assert.equal(s.gold, 5020)
+  assert.equal(s.gold, 5030)
   s.stock[0] = 'G1'
   buy(s, 0)
   assert.equal(s.owned[0]!.paid, 25)
@@ -177,9 +210,29 @@ test('强化池覆盖中奖、经济、养成，独立奖励与商店费用按�
   s.spins = 3
   assert.equal(spinCost(s), 25)
 })
+test('开局选择路费，当轮和下轮各领 30 金，旧局已领的 20 金不会重复发放', () => {
+  const s = start(150, 'draft', 'campaign', 0, {version:2,paths:[0,0,0b101011]})
+  offer(s)
+  s.options = ['E7','W4','E2']
+  const opening = s.gold
+  choose(s,'E7')
+  assert.equal(s.gold, opening + 30)
+  const reload = () => validate({ ...empty(), active: structuredClone(s) }).active!
+  assert.deepEqual(reload(), s)
+  s.boostVersion = 2
+  s.gold = opening + 20
+  const old = reload()
+  assert.equal(old.gold, opening + 20)
+  const next = validate({ ...empty(), active: structuredClone(old) }).active!
+  assert.deepEqual(next, old)
+  next.done = 2
+  offer(next)
+  assert.equal(next.gold, opening + 50)
+})
+
 test('满仓时黄金法则赠品与常规奖励一起留在领奖槽', () => {
   const s = prep('E5')
-  s.netSpent = 110
+  s.netSpent = 90
   s.bag = s.bag.map(() => make(s, 1))
   spin(s, hit)
   assert.equal(s.tray[0]?.l, 1)
@@ -187,9 +240,9 @@ test('满仓时黄金法则赠品与常规奖励一起留在领奖槽', () => {
   assert.equal(s.tray[1]?.l, 1)
   assert.deepEqual([s.lost, s.netSpent, s.total], [0, 0, 1])
 })
-test('黄金法则旧档按 120 金结算已达标的部分，保留余数、待领取奖励与原进度', () => {
-  assert.equal(GOLD_REWARD_COST, 120)
-  for (const spent of [-31, 0, 119, 120, 149]) {
+test('黄金法则旧档按 100 金结算已达标的部分，保留余数、待领取奖励与原进度', () => {
+  assert.equal(GOLD_REWARD_COST, 100)
+  for (const spent of [-31, 0, 99, 100, 119, 120, 149]) {
     const s = prep('E5')
     s.netSpent = spent
     const prior = make(s, 1)
@@ -197,10 +250,10 @@ test('黄金法则旧档按 120 金结算已达标的部分，保留余数、待
     s.fresh = [prior.id]
     const saved = { ...empty(), active: s }
     const migrated = validate(structuredClone(saved)).active!
-    const earned = spent >= 120 ? 1 : 0
+    const earned = spent >= 100 ? 1 : 0
     assert.deepEqual(migrated.tray[0], prior)
     assert.equal(migrated.tray.length, 1 + earned)
-    assert.equal(migrated.netSpent, spent - 120 * earned)
+    assert.equal(migrated.netSpent, spent - 100 * earned)
     assert.equal(migrated.gold, s.gold)
     if (earned) {
       assert.equal(migrated.tray[1]!.l, 1)
@@ -216,7 +269,7 @@ test('黄金法则旧档按 120 金结算已达标的部分，保留余数、待
   invalid.netSpent = 150
   assert.throws(() => validate({ ...empty(), active: invalid }))
   const missing = prep()
-  missing.netSpent = 120
+  missing.netSpent = 100
   assert.throws(() => validate({ ...empty(), active: missing }))
 })
 test('黄金法则补发不改战斗、进化选项或序章指定的领奖目标', () => {
@@ -233,7 +286,7 @@ test('黄金法则补发不改战斗、进化选项或序章指定的领奖目�
     s.netSpent = 149
     const next = validate({ ...empty(), active: structuredClone(s) }).active!
     assert.equal(next.phase, s.phase)
-    assert.equal(next.netSpent, 29)
+    assert.equal(next.netSpent, 49)
     assert.equal(next.tray.length, s.tray.length + 1)
     assert.deepEqual(next.evolution, s.evolution)
     if (next.evolution) evolve(next, 0)

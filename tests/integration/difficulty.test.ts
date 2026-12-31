@@ -324,7 +324,7 @@ test('难度 5 从初始抽奖连续打完二十波，双首领、十次强化�
   // A rare winning run under the normal shop and draw rules. This is a
   // completion fixture, not a random sample for estimating the clear rate.
   const path = (...nodes: number[]) => nodes.reduce((mask, node) => mask | (1 << node), 0)
-  const r = play(2, false, 'campaign', 5, {
+  const r = play(7171, false, 'campaign', 5, {
     reactionFrames: 6,
     prepare: (s) => prepare(s, false, 45),
   }, [

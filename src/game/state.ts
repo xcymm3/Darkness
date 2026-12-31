@@ -214,7 +214,7 @@ export type Run = {
   // Absolute HP carried from the last clear. Old checkpoints and fresh runs start full.
   remainingHP?: number
   elementVersion: 2 | 3 | 4 | 5 | 6 | 7
-  boostVersion?: 2
+  boostVersion?: 2 | 3
   fortunes?: number[]
   tarotRefreshes?: number
   departureGold?: number
@@ -313,7 +313,7 @@ export function start(seed: number, id = String(seed), mode: Mode = 'classic', d
     ...(talents ? { talents } : {}),
     mode,
     elementVersion: 7,
-    boostVersion: 2,
+    boostVersion: 3,
     difficulty,
     ...(mode === 'prologue' ? { guide: { version: 3 as const, cursor: 0, bench: [0, 0, 0] as [number, number, number] } } : {}),
     id,
@@ -567,9 +567,10 @@ export function familiarBonus(s: Run) {
   }
   return { count, percent: Math.min(80, count * 8), types: families.size, speed: families.size * 15 }
 }
-export const FREE_NUDGES = 2
-export const GOLD_REWARD_COST = 120
-export const PARTNER_TARGET = 7
+export const REFUNDED_NUDGES = 2
+export const GOLD_REWARD_COST = 100
+export const TRAVEL_GOLD = 30
+export const PARTNER_TARGET = 5
 export const FEAST_MIN = 4
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 export const BASE_HP = 300

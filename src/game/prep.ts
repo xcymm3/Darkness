@@ -14,7 +14,8 @@ import {
   rules,
   seq,
   WILD,
-  FREE_NUDGES,
+  REFUNDED_NUDGES,
+  TRAVEL_GOLD,
   PARTNER_TARGET,
   FEAST_MIN,
   GOLD_REWARD_COST,
@@ -61,7 +62,10 @@ export function sell(s: Run, i: number) {
 const currentPrice = (s: Run) =>
   rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount)
 export const spinCost = (s: Run) => s.blessings?.free ? 0 : Math.max(0,currentPrice(s) - (s.blessings?.half ? 5 : 0))
-export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : currentPrice(s))
+// Settle the refund immediately, even if the player can't front the full price.
+// Only the net cost is eligible for 失手返还 or 黄金法则.
+export const nudgeRefund = (s: Run) => has(s, 'E3') && s.nudges < REFUNDED_NUDGES ? currentPrice(s) : 0
+export const nudgeCost = (s: Run) => currentPrice(s) - nudgeRefund(s)
 export const refreshesLeft = (s: Run) => s.done
   ? Math.max(0, (has(s, 'E6') ? 3 : 1) - s.refresh) : 0
 const shelves = [
@@ -164,7 +168,7 @@ export function beginPrep(s: Run) {
   s.options = []
   s.phase = 'prep'
   delete s.blessings
-  if (has(s, 'E7')) s.gold += 20
+  if (has(s, 'E7')) s.gold += TRAVEL_GOLD
   s.spins = s.refresh = s.nudges = 0
   s.fresh = []
   s.board = []
@@ -199,8 +203,8 @@ export const matches = (board: number[]) => lines.filter((line) => lineType(boar
 export function reelWeights(s: Run) {
   const count = elements.length + (has(s, 'W5') ? 2 : 0)
   const focus = has(s, 'W4') ? s.slots.find((g) => g)?.t : undefined
-  // 2(n-1) : (n-2) : ... gives the focused symbol exactly 2/n.
-  return seq(count).map((t) => (focus === undefined ? 1 : t === focus ? 2 * (count - 1) : count - 2))
+  // 3(n-1) : (2n-3) : ... gives the focused symbol exactly 1.5/n, including pollution.
+  return seq(count).map((t) => (focus === undefined ? 1 : t === focus ? 3 * (count - 1) : 2 * count - 3))
 }
 function drawSymbol(s: Run, weights = reelWeights(s)) {
   const total = weights.reduce((a, b) => a + b)
@@ -216,7 +220,7 @@ function canConverge(s: Run, board: number[], col: number) {
   return has(s, 'W3') && top < elements.length && top === board[col + 6] && board[col + 3] !== WILD
 }
 function converge(s: Run, board: number[], col: number) {
-  if (canConverge(s, board, col) && rand(s, 'board', 2) === 0) board[col + 3] = board[col]!
+  if (canConverge(s, board, col) && rand(s, 'board', 4) < 3) board[col + 3] = board[col]!
 }
 function shiftColumn(before: number[], column: number, face: number, up:boolean) {
   const next = [...before]
@@ -331,6 +335,7 @@ export function payoutText(s: Run, r: Payline) {
 function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, up = false) {
   const cost = column < 0 ? spinCost(s) : nudgeCost(s)
   check(s.phase === 'prep' && !s.evolution && s.gold >= cost, '金币不足')
+  const returned = column < 0 ? 0 : nudgeRefund(s)
   const forced = wildTop(s)
   const flags = s.blessings ??= {}
   const comeback = column < 0 && flags.free
@@ -363,7 +368,7 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, u
   if (firstWin) flags.winner = true
   const { factor, multiplier, diagonals } = lineBonuses(s, win, firstWin)
   const firstMiss = !n && !flags.loss
-  const rebate = Math.min(cost, (!n && has(s, 'E1') ? Math.floor(cost / 2) : 0)
+  const rebate = Math.min(cost, (!n && has(s, 'E1') ? Math.floor(cost * 3 / 4) : 0)
     + (firstMiss && legacyLit(s,2,12) ? Math.floor(cost / 5) : 0))
   const combo = !!n && flags.combo && legacyLit(s,2,13)
   let coins = (n === 2 ? 3 : 0) + rebate + (has(s, 'E8') ? n * 8 : 0)
@@ -396,6 +401,7 @@ function resolveSpin(s: Run, column: number, fixture?: number[], top?: number, u
   s.note = [
     combo ? '连庄' : flags.free ? '翻盘 · 下次整盘免费' : fortune !== undefined ? '转运 · ' + elements[fortune] : '',
     n ? n + ' 线' : '未中奖',
+    returned ? '微调返还 ' + returned + ' 金' : '',
     prize ? '黄金法则 ×' + prize : '',
     s.fresh.length ? '掉落 ' + s.fresh.length : '',
     coins ? '+' + coins + ' 金' : '',

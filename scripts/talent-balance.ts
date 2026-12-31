@@ -1,7 +1,7 @@
 // node scripts/talent-balance.ts             品质、双词条、特殊奖励和愚者
 // node scripts/talent-balance.ts combat 60   每组相同种子的自动对战
 import { Worker, isMainThread, workerData } from 'node:worker_threads'
-import { start, make, empty } from '../src/game/state.ts'
+import { start, make, empty, GOLD_REWARD_COST } from '../src/game/state.ts'
 import { invest, unlit } from '../src/game/talents.ts'
 import { departureBonus, goldRuleRewards } from '../src/game/prep.ts'
 import { prepare } from './shopping.ts'
@@ -45,7 +45,7 @@ function samples() {
     const s = start(7345,'e5','campaign',0,path('',route))
     s.cards=['E5']
     const counts=[0,0,0,0]
-    for(let i=0;i<rolls;i++) counts[goldRuleRewards(s,120)[0]!.quality]!++
+    for(let i=0;i<rolls;i++) counts[goldRuleRewards(s,GOLD_REWARD_COST)[0]!.quality]!++
     console.log('黄金法则',route ? '微光' : '初始',counts)
   }
   const s = start(22,'fool','campaign',0,routes.tarot)

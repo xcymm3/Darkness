@@ -9,6 +9,7 @@ import {
   waveLimit,
   maxHealth,
   GOLD_REWARD_COST,
+  TRAVEL_GOLD,
   PARTNER_TARGET,
   boosts,
   elements,
@@ -198,7 +199,7 @@ function validateElements(s: Run) {
   const bonus = talentStats(s)
   const opening = s.done === 0 && s.total === 0 && (
     (s.phase === 'prep' && (s.gold === rules.firstCost + bonus.opening ||
-      (bonus.draft && s.cards.includes('E7') && s.gold === rules.firstCost + bonus.opening + 20))) ||
+      (bonus.draft && s.cards.includes('E7') && [20, TRAVEL_GOLD].includes(s.gold - rules.firstCost - bonus.opening)))) ||
     (bonus.draft && s.phase === 'choose' && s.gold === rules.firstCost + bonus.opening && !s.cards.length)
   )
   if (!Number.isSafeInteger(s.serial) || s.serial < 0 || s.serial === Number.MAX_SAFE_INTEGER)
@@ -399,11 +400,16 @@ export function validate(p: Profile) {
       s.cards = s.cards.map(convert)
       s.options = s.options.map(convert)
     }
+    if (s.boostVersion === 2) {
+      // Keep old earned progress and any choice already displayed. Never roll on load.
+      if (s.partnerProgress === 6 || s.partnerProgress === 7) s.partnerProgress = PARTNER_TARGET
+      s.boostVersion = 3
+    }
     if (s.partnerProgress !== undefined && (!s.cards.includes('P6') ||
         !Number.isInteger(s.partnerProgress) || s.partnerProgress < 0 || s.partnerProgress > PARTNER_TARGET))
       throw Error('最佳搭档进度异常，原数据已保留。')
     const f = s.blessings
-    if (s.boostVersion !== 2 || (s.fortunes !== undefined && (!s.cards.includes('P3') ||
+    if (s.boostVersion !== 3 || (s.fortunes !== undefined && (!s.cards.includes('P3') ||
         !Array.isArray(s.fortunes) || s.fortunes.length > 20 ||
         s.fortunes.some(t => !Number.isInteger(t) || t < 0 || t >= elements.length))) ||
         (f?.winner !== undefined && (f.winner !== true || !s.cards.includes('W10'))) ||
@@ -420,7 +426,7 @@ export function validate(p: Profile) {
       throw Error('天赋进度异常，原数据已保留。')
     validateElements(s)
     reconcileFeed(s)
-    // Old 120–149 balances already earned one reward at the new price. Redeem
+    // Old 100–149 balances already earned one reward at the new price. Redeem
     // before the next action and append it so scripted claims retain their IDs.
     if (
       s.cards.includes('E5') &&

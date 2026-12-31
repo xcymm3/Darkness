@@ -35,12 +35,12 @@ test('趋同进化可能打断中排时降为虚线，不提前更换中间牌',
   assert.match(strip, /#gem1.*#gem2/)
 })
 
-test('触屏提示松手与移开，展示实际免费机会，无新连线时也能预览', () => {
+test('触屏提示松手与移开，展示全额返还的金额，无新连线时也能预览', () => {
   const s = setup()
   s.cards = ['E3']
   s.board = [0, 1, 2, 3, 4, 5, 2, 0, 3]
   const { hint, paths } = nudgeArtwork(s, 0, true)
-  assert.match(hint, /无中奖线.*免费.*松手微调，移开取消/)
+  assert.match(hint, /无中奖线.*全返 15 金.*松手微调，移开取消/)
   assert.doesNotMatch(paths, /<line /)
   assert.equal(s.nudges, 0)
 })

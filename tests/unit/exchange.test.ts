@@ -34,7 +34,7 @@ test('满栏购买不会出售、扣款、解锁或消耗随机数', () => {
 
 test('手动出售再买入只清空和解锁购买格，售款抵扣后刚好达到黄金法则时只赠送一枚', () => {
   const s = full('E5')
-  s.netSpent = -40
+  s.netSpent = -60
   s.gold = 160
   const existing = make(s, 0)
   s.tray.push(existing)
@@ -66,7 +66,7 @@ test('按实付返还两成，售款加持币必须够支付全价', () => {
   rejectsUnchanged(s, () => buy(s, 1))
   s.gold++
   buy(s, 1)
-  assert.deepEqual([s.gold, s.netSpent, s.tray.length, s.owned[5]!.paid], [0, 47, 2, 200])
+  assert.deepEqual([s.gold, s.netSpent, s.tray.length, s.owned[5]!.paid], [0, 87, 2, 200])
 })
 
 test('沿用旧装备实付价。售款按两成计算，净消费允许回退至负数', () => {
@@ -77,5 +77,5 @@ test('沿用旧装备实付价。售款按两成计算，净消费允许回退�
   assert.deepEqual([s.gold, s.netSpent], [50, -50])
   s.gold += 150
   buy(s, 1)
-  assert.deepEqual([s.gold, s.netSpent, s.owned[5]!.paid], [0, 30, 200])
+  assert.deepEqual([s.gold, s.netSpent, s.owned[5]!.paid], [0, 50, 200])
 })

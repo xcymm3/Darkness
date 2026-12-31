@@ -1,6 +1,6 @@
 import { cardMark } from './eclipse-art.ts'
 import { gem } from './icons.ts'
-import { nudgeCost, nudgePreview } from './prep.ts'
+import { nudgeCost, nudgePreview, nudgeRefund } from './prep.ts'
 import type { Run } from './state.ts'
 
 function segment(line: number[], kind: 'possible' | 'certain') {
@@ -29,7 +29,7 @@ export function nudgeArtwork(s: Run, column: number, touch: boolean, up = false)
   return {
     strip: `<div class="nudge-forecast${up?' rising':''}" aria-hidden="true"><div>${faces}</div></div>`,
     paths: `<svg class="win-lines nudge-lines" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${lines}</svg>`,
-    hint: `<div class="nudge-hint" role="status"><div>${legend}</div><div>${fee ? fee + ' 金' : '免费'} · ${touch ? '松手微调，移开取消' : up ? '向上微调一格' : '向下微调一格'}</div></div>`,
+    hint: `<div class="nudge-hint" role="status"><div>${legend}</div><div>${fee ? fee + ' 金' : '全返 ' + nudgeRefund(s) + ' 金'} · ${touch ? '松手微调，移开取消' : up ? '向上微调一格' : '向下微调一格'}</div></div>`,
   }
 }
 

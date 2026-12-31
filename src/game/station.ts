@@ -16,7 +16,7 @@ import {
   waveLimit,
   isBossWave,
   has,
-  FREE_NUDGES,
+  REFUNDED_NUDGES,
   GOLD_REWARD_COST,
   PARTNER_TARGET,
   reelNames,
@@ -224,11 +224,11 @@ function machine(s: Run, u: Station, reveal: boolean) {
        'nudge ' + col,
        'nudge',
        busy || !s.spins || s.gold < shiftCost,
-       '微调第' + (col + 1) + '列，向下移动一格，' + (shiftCost ? shiftCost + ' 金币' : '免费'),
+       '微调第' + (col + 1) + '列，向下移动一格，' + (shiftCost ? shiftCost + ' 金币' : '全额返还'),
      ),
    )
    .join('')}
- ${both ? seq(3).map(col => btn(downArrow,'nudge '+col+' up','nudge upward', busy || !s.spins || s.gold < shiftCost, '向上微调第'+(col+1)+'列，'+(shiftCost ? shiftCost+' 金币' : '免费'))).join('') : ''}
+ ${both ? seq(3).map(col => btn(downArrow,'nudge '+col+' up','nudge upward', busy || !s.spins || s.gold < shiftCost, '向上微调第'+(col+1)+'列，'+(shiftCost ? shiftCost+' 金币' : '全额返还'))).join('') : ''}
  <svg class="win-lines${reveal ? ' reveal' : ''}" aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none">${
    busy
      ? ''
@@ -342,7 +342,7 @@ export function station(s: Run, u: Station, reveal = false) {
  ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
  <strong>战备大厅<small class="departure-hp${hp < max * 0.3 ? ' low' : ''}" title="下波出战生命">${heart}${Math.ceil(hp)} / ${max}</small></strong>
  <span class="wave-next"><small>${next === limit ? '最终挑战' : '第 ' + next + ' / ' + limit + ' 波'}</small><b>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)} · ${name}</b></span>
- <span class="balance">${!nudgeCost(s) ? '免费微调 ×' + (FREE_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : departureBonus(s) ? '出发 +' + departureBonus(s) : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
+ <span class="balance">${!nudgeCost(s) ? '微调全返 ×' + (REFUNDED_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : departureBonus(s) ? '出发 +' + departureBonus(s) : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>
  ${trash}
  ${!s.done && !s.slots.some(Boolean) && s.bag.some(Boolean) ? btn('上阵' + arrow, 'deploy', 'sun', u.spinIndex >= 0) : btn((isBossWave(s.done + 1) || (guide && s.done === 2) ? '挑战首领' : '出发') + arrow, 'go', 'sun', u.spinIndex >= 0 || !s.slots.some(Boolean))}
  </div>

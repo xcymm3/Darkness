@@ -80,7 +80,7 @@ test('对照真实微调校验预览，覆盖万能、趋同、污染、提纯�
 test('镜像与星轨交汇先相加再翻倍，黄金法则和双线金币不翻倍，每枚可以独立收取', () => {
   const s = start(657)
   s.cards = ['W9', 'W6', 'W5', 'E5', 'E8']
-  s.netSpent = 110
+  s.netSpent = 90
   spin(s, [0, 0, 0, 1, 0, 2, 2, 1, 0])
   const round = s.rounds[0]!
   assert.deepEqual(round.lines, [lines[0], lines[6]])

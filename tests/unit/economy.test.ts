@@ -86,9 +86,9 @@ test('旧装备保留实付价，重购时按当前售价，卖出按实付额�
   copy.stock[0] = 'B7'
   assert.match(facts(copy, { gear: 'B7' }), /售价 200 金/)
   buy(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [0, 50, 200])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [0, 70, 200])
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [40, 10, 1])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [40, 30, 1])
 })
 
 test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 100，中途首领只给 80 金', () => {

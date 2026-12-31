@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle, PICKUP_RADIUS } from '../../src/game/battle.ts'
-import { boosts, build, empty, WAVE_REWARD, gears, make, maxHealth, type Run } from '../../src/game/state.ts'
+import { boosts, build, empty, GOLD_REWARD_COST, WAVE_REWARD, gears, make, maxHealth, type Run } from '../../src/game/state.ts'
 import { unlit, invest, improvedRoll, rarityWeights, spent, validTree, talentStats } from '../../src/game/talents.ts'
 import { validate } from '../../src/game/save.ts'
 import { choose, depart, departureBonus, evolve, goldRuleRewards, materialGain, merge, nudge, nudgePreview, offer, openRun, price, redraw, refreshes, rewrite, rewrites, spin, spinCost } from '../../src/game/prep.ts'
@@ -64,7 +64,7 @@ test('荧尘与观星互斥，随机、黄金法则奖励和读档都遵守双�
   for(const path of ['','01','02']){
     const s=run(1,path)
     s.cards=['E5']
-    const samples=Array.from({length:3000},()=>goldRuleRewards(s,120)[0]!)
+    const samples=Array.from({length:3000},()=>goldRuleRewards(s,GOLD_REWARD_COST)[0]!)
     assert.equal(samples.some(g=>g.quality===3),!!path)
     const extra=samples.filter(g=>g.aff.length===2)
     if (path==='01') assert.ok(extra.length>95 && extra.length<205)

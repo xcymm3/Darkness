@@ -29,7 +29,7 @@ function material(s:Run,t=0){
 const resume=(s:Run)=>validate(structuredClone({...empty(),active:s})).active!
 test('头号赢家只结算首赢，8 线叠两种加法和两种乘法，共 72 枚且金额与消费奖独立',()=>{
   const s=setup('W5','W6','W9','W10','E5','E8')
-  s.netSpent=110
+  s.netSpent=90
   spin(s,Array(9).fill(2))
   const restored=resume(s)
   const r=restored.rounds[0]!
@@ -176,7 +176,7 @@ test('仅运气爆棚提高掉落品质，最佳搭档不改变词条概率，�
   }
   const s=setup('P5','P6','E5')
   const control=structuredClone(s)
-  const drops=goldRuleRewards(s,120*150)
+  const drops=goldRuleRewards(s,100*150)
   for(const g of drops)assert.deepEqual(g,make(control,g.t))
   assert.ok(drops.some(g=>g.quality===0) && drops.some(g=>g.quality===2))
   assert.ok(drops.every(g=>g.quality!==3 && g.aff[0]!.q!==3))
@@ -196,7 +196,7 @@ test('原物奉还退出抽选，已持有和待选的旧卡原位补白卡，�
   }
 })
 
-test('最佳搭档逐级计数，批量跨级、跨波与换主体共享第八和第十六次保底', () => {
+test('最佳搭档逐级计数，批量跨级、跨波与换主体共享第六、十二和十八次保底', () => {
   let s = setup('P6','P4')
   for (let slot = 0; slot < 2; slot++) {
     if (slot) {
@@ -209,8 +209,8 @@ test('最佳搭档逐级计数，批量跨级、跨波与换主体共享第八�
     for (let i = 1; i <= 9; i++) {
       const n = slot * 9 + i
       const pending = s.evolution!
-      assert.equal(s.partnerProgress ?? 0, (n-1)%8)
-      assert.equal(pending.choices.filter(a => a.q === 3).length, Number(n%8===0))
+      assert.equal(s.partnerProgress ?? 0, (n-1)%6)
+      assert.equal(pending.choices.filter(a => a.q === 3).length, Number(n%6===0))
       assert.ok(pending.choices.every(a => a.q >= 2))
       assert.equal(new Set(pending.choices.map(a => a.kind)).size, pending.choices.length)
       const restored = resume(s)
@@ -218,19 +218,19 @@ test('最佳搭档逐级计数，批量跨级、跨波与换主体共享第八�
       s = restored
       // Passing on the legendary is still one completed upgrade.
       evolve(s, pending.choices.findIndex(a => a.q === 2))
-      assert.equal(s.partnerProgress, n%8)
+      assert.equal(s.partnerProgress, n%6)
     }
     assert.equal(s.evolution, undefined)
   }
 })
 
-test('最佳搭档七次后跨波可用于Ⅱ级，月读重抽和读档均保留传奇候选', () => {
+test('最佳搭档五次后跨波可用于Ⅱ级，月读重抽和读档均保留传奇候选', () => {
   let s = setup('P6')
-  merge(s, 1, Array.from({length:133}, () => material(s)))
+  merge(s, 1, Array.from({length:68}, () => material(s)))
   while (s.evolution) evolve(s, 0)
-  assert.equal(s.partnerProgress, 7)
+  assert.equal(s.partnerProgress, 5)
   assert.match(boostProgress(s), /下次升级保底传奇/)
-  assert.match(cards(s), /7\/7/)
+  assert.match(cards(s), /5\/5/)
   beginPrep(s)
   const next = s.slots[1] = make(s, 1, {quality:0})
   merge(s, next.id, [material(s), material(s)])
@@ -239,13 +239,37 @@ test('最佳搭档七次后跨波可用于Ⅱ级，月读重抽和读档均保�
   s.talents = { version: 2, paths: [0,0b11011,0] }
   rewrite(s)
   s = resume(s)
-  assert.equal(s.partnerProgress, 7)
+  assert.equal(s.partnerProgress, 5)
   const pick = s.evolution!.choices.findIndex(a => a.q === 3)
   assert.ok(pick >= 0)
   evolve(s, pick)
   assert.equal(s.partnerProgress, 0)
   assert.equal(resume(s).slots[1]!.aff[1]!.q, 3)
-  for (const value of [-1, 0.5, 8]) assert.throws(() => resume({...s, partnerProgress:value}))
+  for (const value of [-1, 0.5, 6, 7, 8]) assert.throws(() => resume({...s, partnerProgress:value}))
+})
+
+test('旧版最佳搭档进度超过新上限时保留下次保底，读档不改已有候选', () => {
+  for (const count of [4, 5, 6, 7]) {
+    const s = setup('P6')
+    s.boostVersion = 2
+    s.partnerProgress = count
+    const r = resume(s)
+    assert.equal(r.boostVersion, 3)
+    assert.equal(r.partnerProgress, Math.min(count,5))
+    assert.deepEqual(resume(r), r)
+    merge(r, 1, [material(r), material(r)])
+    assert.equal(r.evolution!.choices.some(a => a.q === 3), count >= 5)
+  }
+  const s = setup('P6')
+  merge(s, 1, [material(s),material(s)])
+  s.boostVersion = 2
+  s.partnerProgress = 6
+  const r = resume(s)
+  assert.deepEqual(r.evolution, s.evolution)
+  evolve(r,0)
+  assert.equal(r.partnerProgress,5)
+  merge(r,1,Array.from({length:6},()=>material(r)))
+  assert.ok(r.evolution!.choices.some(a=>a.q===3))
 })
 
 test('双初始词条到Ⅹ级没有空位时仍计算升级，奖励顺延到下一枚', () => {
@@ -254,15 +278,15 @@ test('双初始词条到Ⅹ级没有空位时仍计算升级，奖励顺延到�
     const g=s.slots[0]!
     g.bonusTrait=true
     g.aff.push(rolledTrait(1, () => 0))
-    // Reach VII on the counter as soon as IX has been imprinted.
-    s.partnerProgress=7
+    // Reach V on the counter as soon as IX has been imprinted.
+    s.partnerProgress=3
     for(const amount of (split ? [173,45] : [218])){
       merge(s,g.id,Array.from({length:amount},()=>material(s)))
       while(s.evolution)evolve(s,0)
     }
     assert.equal(g.l,10)
     assert.equal(g.aff.length,10)
-    assert.equal(s.partnerProgress,7)
+    assert.equal(s.partnerProgress,5)
     const next=s.slots[1]=make(s,1,{quality:0})
     merge(s,next.id,[material(s),material(s)])
     assert.ok(s.evolution!.choices.some(a=>a.q===3))
@@ -271,7 +295,7 @@ test('双初始词条到Ⅹ级没有空位时仍计算升级，奖励顺延到�
 
 test('无可选传奇时不重复已有词条，保底保留给下一枚可用的元素', () => {
   const s = setup('P6')
-  s.partnerProgress = 7
+  s.partnerProgress = 5
   const g = s.slots[0]!
   g.l = 5
   g.evolution = 0
@@ -280,7 +304,7 @@ test('无可选传奇时不重复已有词条，保底保留给下一枚可用�
   merge(s, g.id, Array.from({length:25}, () => material(s)))
   assert.ok(s.evolution!.choices.every(a => a.q !== 3))
   evolve(s, 0)
-  assert.equal(s.partnerProgress, 7)
+  assert.equal(s.partnerProgress, 5)
   const next = s.slots[1] = make(s, 1, {quality:0})
   merge(s, next.id, [material(s), material(s)])
   assert.ok(s.evolution!.choices.some(a => a.q === 3))

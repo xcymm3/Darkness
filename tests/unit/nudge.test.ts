@@ -6,7 +6,7 @@ import { autoFill, dismantle } from '../../src/game/inventory.ts'
 import { Panel } from '../../src/game/pages.ts'
 import { validate } from '../../src/game/save.ts'
 
-test('微调只推动选中列，旧竖线不重复发奖，免费微调推进价格但不计净消费', () => {
+test('微调只推动选中列，旧竖线不重复发奖，全返微调推进价格但不计净消费', () => {
   const s = start(4)
   s.gold = 100
   s.cards = ['E3', 'E5', 'E2']
