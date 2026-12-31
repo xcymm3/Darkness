@@ -42,6 +42,12 @@
   line-height: 1.05;
   white-space: nowrap;
 }
+.station .departure-hp {
+  display:flex; align-items:center; justify-content:center; gap:.35em;
+  font:700 max(10px,.57em)/1.15 var(--display); letter-spacing:.02em; margin-top:.12em;
+}
+.departure-hp.low, .station .departure-hp .life-heart { color:#ff5863 }
+.station .departure-hp .life-heart { width:.93em; height:.9em }
 .station .wave-next { padding: 0; border: none; gap: .17em; }
 .station .wave-next small { font: 900 1.07em/1.05 var(--display); }
 .station .wave-next b { font: 700 max(10px,.67em)/1.1 var(--display); color:#a1bab8; }

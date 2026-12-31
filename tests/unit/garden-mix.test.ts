@@ -180,6 +180,6 @@ test('连续接触合并实际扣血，教学锁血不产生虚假伤害', () =>
     for (let i = 0; i < 12; i++) b.advance(0, 0)
     assert.deepEqual(b.suffered, { time: 0.116666, amount: 24 })
     for (let i = 0; i < 6; i++) b.advance(0, 0)
-    assert.equal(b.suffered?.amount, guided ? 26 : 27)
+    assert.equal(b.suffered?.amount, guided ? 25 : 26)
   }
 })

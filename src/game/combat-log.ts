@@ -30,8 +30,9 @@ export class CombatLog {
   private hits: Breakdown = {}
   private healed = 0
 
-  constructor(max: number, slots: number) {
-    this.minimum = this.max = max
+  constructor(max: number, slots: number, startingHP = max) {
+    this.max = max
+    this.minimum = startingHP
     this.slots = Array.from({ length: slots }, () => ({
       hits: 0,
       crits: 0,

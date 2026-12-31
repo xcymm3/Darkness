@@ -33,12 +33,12 @@ test('怪物首次碰到帽顶或双脚立即扣血，单只不重复命中，�
   b.advance(0, 0)
   head.y += 4
   for (let i = 0; i < 4; i++) b.advance(0, 0)
-  assert.equal(b.hp, 277)
+  assert.equal(b.hp, 276)
   b.advance(0, 0)
-  assert.equal(b.hp, 253)
+  assert.equal(b.hp, 252)
   b.spawn(0, b.player)
   b.advance(0, 0)
-  assert.equal(b.hp, 241)
+  assert.equal(b.hp, 240)
 })
 
 test('高速箭矢擦过鞋子或帽顶只命中一次，整条轨迹离开身体才安全', () => {

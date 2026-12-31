@@ -120,7 +120,7 @@ test('荆棘逐次锁脚，行走可避开；星落圈可复现，全身离开�
   assert.equal(moving.hurt, 0)
   const still = one('荆棘牢笼')
   step(still, 200)
-  assert.equal(still.hp, 197)
+  assert.equal(still.hp, 300 - 4 * 32 + 12)
   for (const miss of [true, false]) {
     const b = one('星落'),
       copy = one('星落')

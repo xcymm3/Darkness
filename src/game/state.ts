@@ -209,6 +209,8 @@ export type Payline = {
 }
 export type Run = {
   talents?: Talents
+  // Absolute HP carried from the last clear. Old checkpoints and fresh runs start full.
+  remainingHP?: number
   elementVersion: 2 | 3 | 4 | 5 | 6 | 7
   boostVersion?: 2
   fortunes?: number[]
@@ -565,6 +567,10 @@ export const GOLD_REWARD_COST = 120
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 export const BASE_HP = 300
 export const maxHealth = (s: Run) => (BASE_HP + (lit(s,0,0) ? 100 : 0)) * (100 + talentStats(s).hp + 30 * own(s, 'H1') + 50 * own(s, 'H3')) / 100
+export function departureHealth(s: Run) {
+  const max = maxHealth(s)
+  return own(s, 'H1') ? max : Math.min(s.remainingHP ?? max, max)
+}
 export const interestGold = (gold: number) => Math.min(100, Math.floor(gold / 5))
 export const lowBalanceReward = (gold: number) => gold < 100 ? 18 : 0
 

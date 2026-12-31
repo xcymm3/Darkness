@@ -77,10 +77,10 @@ test('禁术加成只给携带元素，接触与特殊伤害均计算受伤代�
   close(b.builds[1]!.damage, 0)
   e.x = b.player.x
   step(6)
-  close(b.hp, 301 - 12 * 1.15)
+  close(b.hp, 300 - 12 * 1.15)
   b.later(0, () => b.hurtBy(5, '试验', 1))
   step(1)
-  close(b.hp, 301 - (2 * 12 + 5) * 1.15)
+  close(b.hp, 300 - (2 * 12 + 5) * 1.15)
 })
 
 test('每系按目标共享冷却，冰电结束后冷却一秒，风瞬发，未触发不消耗机会', () => {
@@ -141,7 +141,7 @@ test('寒冷立即及每半秒造成冰伤，王冠延长至八跳，跳伤不�
     close(e.max - e.hp, 200)
     step(240)
     close(e.max - e.hp, crown ? 500 : 300)
-    close(b.hp, 100 + 3 + 45)
+    close(b.hp, 100 + 3 + Math.floor(270 / 12))
     assert.equal(b.run.rng.proc, rng)
   }
 })

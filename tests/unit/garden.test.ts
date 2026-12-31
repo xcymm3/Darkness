@@ -145,7 +145,7 @@ test('Independent contact damage, wave deadline wins ties, boss is untimed, defe
   b.cool[0] = 100
   for (let i = 0; i < 4; i++) b.spawn(0, b.player)
   for (let i = 0; i < 6; i++) b.advance(0, 0)
-  assert.equal(b.hp, 253)
+  assert.equal(b.hp, 300 - 4 * 12)
   b.hp = 2
   b.tick = b.duration * 60 - 1
   b.advance(0, 0)

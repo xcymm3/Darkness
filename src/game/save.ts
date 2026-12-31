@@ -7,6 +7,7 @@ import {
   recordClear,
   validDifficulty,
   waveLimit,
+  maxHealth,
   GOLD_REWARD_COST,
   boosts,
   elements,
@@ -355,6 +356,9 @@ export function validate(p: Profile) {
       s.carry = s.nudges = s.netSpent = 0
     }
     migrateEquipment(s)
+    if (s.remainingHP !== undefined &&
+        (!Number.isFinite(s.remainingHP) || s.remainingHP <= 0 || s.remainingHP > maxHealth(s)))
+      throw Error('剩余生命异常，原数据已保留。')
     if (s.tray === undefined) s.tray = []
     if (!Array.isArray(s.tray) || s.tray.some((g) => !g)) throw Error('领奖记录异常，原数据已保留。')
     // Older builds kept mandatory tutorial targets in the real run.

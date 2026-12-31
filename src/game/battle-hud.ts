@@ -9,7 +9,7 @@ import { waveTitle } from './waves.ts'
 // independently of the ink around them, even when a frame is skipped.
 const fork = '<path d="M42 17Q20 19 16 35L5 28 12 37 0 36 8 40 1 42 17 42 27 49 21 57 34 53 24 48 21 41 50 38 23 36 29 28 18 33 26 23 35 21 21 24 23 16 34 9 31 15 41 11 25 19 25 0 21 11 18 5 20 22 15 26 4 17 9 26 16 29Z"/>'
 const star = '<path fill="currentColor" d="M0-9 1.6-1.7 8 0 1.6 1.8 0 9-1.8 1.6-8 0-1.7-1.6Z"/>'
-const heart = '<svg class="life-heart" aria-hidden="true" viewBox="0 0 32 30"><path fill="currentColor" d="M16 28 3 15C-5 4 9-5 16 5 25-5 37 5 29 15Z"/></svg>'
+export const heart = '<svg class="life-heart" aria-hidden="true" viewBox="0 0 32 30"><path fill="currentColor" d="M16 28 3 15C-5 4 9-5 16 5 25-5 37 5 29 15Z"/></svg>'
 const thorns = `<svg aria-hidden="true" class="thorns" viewBox="0 0 380 72" fill="currentColor" preserveAspectRatio="none">
 <path fill="none" stroke="currentColor" stroke-width="3.5" d="M29 43Q23 17 52 14L233 13 274 14 323 13Q359 12 352 43Q346 68 313 64L98 65 90 64 55 65Q34 63 29 43Z"/>
 <path d="M31 32 35 21 44 16 62 12 116 15 63 15 102 17 51 15 41 20ZM181 12 269 10 237 13 328 14 306 17 226 14ZM49 61 132 65 121 67 61 65ZM254 65 343 59 325 66Z"/>

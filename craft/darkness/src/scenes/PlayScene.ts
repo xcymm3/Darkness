@@ -3,6 +3,7 @@ import { getUiStage } from '../display/ui-stage'
 import { assetUrl } from './LoadScene'
 import { VERSION } from '../game/version'
 import { MAX_HP } from '../game/battle'
+import { departureHealth } from '../game/state'
 import { CloudClient } from '../CloudClient'
 import { artNames } from '../game/paint'
 import type { Battle } from '../game/battle'
@@ -48,7 +49,7 @@ export class PlayScene extends Phaser.Scene {
       lesson: game.lesson?.step ?? null,
       phase: game.page,
       wave: game.world?.wave ?? (game.run?.done ?? 0) + 1,
-      hp: game.world?.hp ?? MAX_HP,
+      hp: game.world?.hp ?? (game.run ? departureHealth(game.run) : MAX_HP),
       time: game.world?.time ?? 0,
       enemies: game.world?.mobs.length ?? 0,
       paused: game.paused,

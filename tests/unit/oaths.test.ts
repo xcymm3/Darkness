@@ -134,8 +134,10 @@ test('生命回复掉落独立于抽牌流，满血不拾取，低于八成靠�
   assert.equal(b.hp,330)
   assert.equal(b.blood.length,0)
   b.hp=100
-  for(let i=0;i<4;i++) b.advance(0,0)
-  assert.equal(b.hp,101.1)
+  for(let i=0;i<9;i++) b.advance(0,0)
+  assert.equal(b.hp,100)
+  b.advance(0,0)
+  assert.equal(b.hp,101)
 })
 
 test('血契溢出生成有限护盾，命中伤害叠加且不同怪物接触计时独立', () => {
@@ -159,11 +161,11 @@ test('血契溢出生成有限护盾，命中伤害叠加且不同怪物接触�
   assert.equal(b.barrier,0)
   b.spawn(0,b.player)
   for(let i=0;i<5;i++) b.advance(0,0)
-  assert.ok(Math.abs(b.hp-267.7)<1e-6)
+  assert.ok(Math.abs(b.hp-266.6)<1e-6)
   b.advance(0,0)
-  assert.ok(Math.abs(b.hp-255.7)<1e-6)
+  assert.ok(Math.abs(b.hp-254.6)<1e-6)
   b.advance(0,0)
-  assert.ok(Math.abs(b.hp-243.7)<1e-6)
+  assert.ok(Math.abs(b.hp-242.6)<1e-6)
 })
 
 test('罗马数字、经验台阶和递减成长，锁随元素排序且不受吞噬保护设置影响', () => {

@@ -8,6 +8,7 @@ import {
   gears,
   has,
   make,
+  maxHealth,
   own,
   rand,
   rules,
@@ -53,6 +54,7 @@ export function sell(s: Run, i: number) {
   s.gold += coins
   goldRuleRewards(s, -coins)
   s.owned.splice(i, 1)
+  if (s.remainingHP !== undefined) s.remainingHP = Math.min(s.remainingHP, maxHealth(s))
 }
 const currentPrice = (s: Run) =>
   rules.firstCost + rules.costStep * s.spins - (s.spins ? 0 : talentStats(s).discount)

@@ -35,6 +35,7 @@ import {
   crownStacks,
   BASE_HP,
   maxHealth,
+  departureHealth,
   interestGold,
   lowBalanceReward,
   cfg,
@@ -283,7 +284,7 @@ export class Battle {
     this.rounds = run.slots.map(() => 0)
     this.drains = run.slots.map(() => 0)
     this.maxHP = maxHealth(run)
-    this.hp = this.maxHP
+    this.hp = departureHealth(run)
     if (lit(run,0,8)) this.barrier = this.maxHP / 4
     this.wave = run.done + 1
     const bossDrill = this.practice && this.wave === 3
@@ -1692,7 +1693,7 @@ export class Battle {
       this.siphon = { time: this.time, amount }
       this.cues?.add('coin')
     }
-    if (this.tick % 6 === 0) this.heal(this.maxHP / 300,'自然恢复')
+    if (this.tick % 12 === 0) this.heal(1, '自然恢复')
     if (this.log) this.log.frame(this.tick,this.hp,this.barrier,this.mobs.length,
       this.tick % 12 && !this.over ? 0 : this.shots.filter(a=>a.t===6).length + this.omens.shots.filter(a=>a.start<=this.time).length, this.over)
   }
@@ -1777,6 +1778,8 @@ export class Battle {
       return
     }
     s.done++
+    // Clearing the objective and taking lethal damage on the same tick still wins.
+    s.remainingHP = this.hp > 0 ? this.hp : 1
     const clearBonus = (lit(s,2,3) ? 10 : 0) + (this.boss && lit(s,2,6) ? 100 : 0)
     if (s.done === waveLimit(s)) {
       r.clearGold = clearBonus
