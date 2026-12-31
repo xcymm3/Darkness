@@ -79,7 +79,7 @@ export function controls(read: Reading) {
   })
   return buttons
 }
-function flourish(g: Brush, cx: number, y: number, space: number, len: number) {
+export function flourish(g: Brush, cx: number, y: number, space: number, len: number) {
   for (const side of [-1, 1]) {
     g.save()
     g.translate(cx, y)
@@ -102,7 +102,7 @@ function seal(g: Brush, r: number, quality?: number) {
     path(g, `M0 -${r + 7}l7 7-7 7-7-7Z`, qualityInk[quality]!, edge, 2)
   }
 }
-function panel(g: Brush, f: Folio, active: boolean, x: number, y: number) {
+export function panel(g: Brush, f: Folio, active: boolean, x: number, y: number) {
   g.save()
   g.translate(x, y)
   const color = active ? crimson : '#80572f95'
@@ -132,7 +132,7 @@ function panel(g: Brush, f: Folio, active: boolean, x: number, y: number) {
   }
   g.restore()
 }
-function sky(g: Brush, f: Folio) {
+export function sky(g: Brush, f: Folio) {
   g.save()
   g.translate(right, 245)
   const rand = noise(195)
@@ -243,7 +243,7 @@ function details(g: Brush, r: Reading) {
     label(g, f.note, right, 696, 23, '#67391d', 432)
   }
 }
-function colophon(g: Brush, r: Reading) {
+export function colophon(g: Brush, r: Reading) {
   const count = visibleEntries(r).length
   if (count > 6) return
   g.save()

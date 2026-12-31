@@ -1,68 +1,392 @@
+/* Only the open spread is in the document. The art is printed in advance
+   so a low-memory WebView never has to allocate a full-size drawing surface. */
 .garden main.codex {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: radial-gradient(ellipse, #192f35, #030910 80%);
+  background: #030910;
   overflow: hidden;
   color-scheme: only light;
+  forced-color-adjust: none;
 }
 .garden main.codex::before {
   content: none;
 }
 .codex .book-space {
-  container-type: size;
-  display: grid;
-  place-items: center;
+  position: relative;
   touch-action: none;
   user-select: none;
+  min-width: 0;
+  min-height: 0;
 }
 .codex .garden-book {
-  width: min(100cqw, 180cqh);
-  aspect-ratio: 1.8;
-  position: relative;
-}
-.garden .garden-book canvas,
-.garden-book .book-links {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+  left: 50%;
+  top: 50%;
+  width: 1440px;
+  height: 800px;
+  transform-origin: center;
+  background: #eed9ad url('./codex-paper.webp') center/100% 100% no-repeat;
+  color: #291b19;
+  text-align: center;
+  font:
+    bold 26px/1.15 KaiTi,
+    STKaiti,
+    'Kaiti SC',
+    'Moon Type',
+    'Songti SC',
+    serif;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  --cuts: url('./codex-cuts.webp');
+  --red: #9d1d22;
+  --bone: #ffedcb;
 }
 .garden .book-links button {
   position: absolute;
-  border: 0;
-  border-radius: 7%;
-  box-shadow: none;
-  background: transparent;
-  padding: 0;
+  margin: 0;
   min-width: 0;
   min-height: 0;
-  transform: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+  letter-spacing: 0;
+  white-space: nowrap;
   touch-action: none;
+  font: inherit;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s;
+}
+.garden .book-links button * {
+  pointer-events: none;
 }
 .garden .book-links button:enabled:active {
   transform: none;
-  background: #84142129;
+  filter: brightness(0.86);
 }
 .garden .book-links button:focus-visible {
-  outline: 3px dashed #ae2126;
-  outline-offset: -4px;
+  outline: 3px dashed var(--red);
+  outline-offset: -5px;
 }
-.garden .book-links button:is([data-book^='c'], [data-do='home']):focus-visible {
-  outline-color: #fff1cc;
+.garden .book-links button:is([data-do='home'], [data-book^='c']) {
+  color: var(--bone);
+  font-size: 31px;
+  padding-left: 64px;
+  outline-color: var(--bone);
+}
+.garden .book-links button[data-do='home'] {
+  padding-left: 24px;
+}
+.garden .book-links button[data-book^='c'][aria-pressed='true'] {
+  isolation: isolate;
+}
+.garden .book-links button[data-book^='c'][aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: -4px;
+  width: 200px;
+  height: 96px;
+  z-index: -1;
+  background: var(--cuts) var(--tab) 0 no-repeat;
+}
+.garden .book-links button[data-book^='i']::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1px;
+  background: var(--cuts) var(--frame) -396px no-repeat;
+}
+.garden .book-links button[data-book^='i'] b {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 10px;
+  line-height: 34px;
+}
+.garden .book-links button[data-book^='i'][aria-pressed='true'] b {
+  color: var(--bone);
+}
+.garden .book-links button[data-book^='r'] b {
+  display: block;
+  font-size: 25px;
+  line-height: 50px;
+  background: #ffeac03d;
+  border: 2px solid #764c29;
+  border-radius: 9px;
+}
+.garden .book-links button[data-book^='r'][aria-pressed='true'] b {
+  color: var(--bone);
+  background: var(--red);
+  border-color: #6f1515;
+}
+.garden .book-links button:is([data-book='prev'], [data-book='next']) {
+  font-size: 28px;
+  color: var(--red);
+}
+.garden .book-links button:disabled {
+  opacity: 0.58;
+  color: #492a15;
 }
 @media (hover: hover) {
   .garden .book-links button:enabled:hover {
-    background: #fff1cc24;
+    filter: brightness(1.14);
+    background-color: #ffefbc21;
   }
 }
-.codex .book-description {
+.garden-book .book-title,
+.garden-book .book-number,
+.garden-book .book-end {
   position: absolute;
-  width: 1px;
+  left: 281px;
+  width: 420px;
+}
+.garden-book .book-title {
+  top: 64px;
+  font-size: 41px;
+  line-height: 50px;
+}
+.garden-book .book-number {
+  top: 670px;
+  font-size: 31px;
+  line-height: 40px;
+}
+.garden-book .book-end {
+  background: var(--cuts) 0 -570px no-repeat;
+  padding-top: 100px;
+  font-size: 25px;
+  color: #754627;
+}
+.garden-book .book-description {
+  position: absolute;
+  top: 0;
+  left: 833px;
+  width: 500px;
+  height: 800px;
+  pointer-events: none;
+}
+.garden-book .book-description > div {
+  position: absolute;
+  width: 100%;
+}
+.garden-book .book-serial {
+  top: 72px;
+  line-height: 30px;
+  font-size: 24px;
+  color: #6a3721;
+}
+.garden-book .book-plate {
+  top: 95px;
+  height: 300px;
+  background: var(--cuts) 0 -96px no-repeat;
+}
+.garden-book .book-plate.seal {
+  background-position: -500px -96px;
+}
+.garden-book .book-subject {
+  top: 377px;
+  line-height: 62px;
+  font-size: 49px;
+}
+.garden-book .book-facts {
+  top: 438px;
+  line-height: 40px;
+  color: var(--red);
+  display: grid;
+  grid-template-columns: 1fr 27px 1fr;
+}
+.garden-book .book-facts span:first-child {
+  text-align: right;
+}
+.garden-book .book-facts span:last-child {
+  text-align: left;
+}
+.garden-book .book-caption {
+  top: 494px;
+  line-height: 42px;
+  font-size: 30px;
+}
+.garden-book .book-body {
+  top: 535px;
+  height: 111px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #35221b;
+  font:
+    500 27px/1.27 'Microsoft YaHei',
+    'PingFang SC',
+    'Noto Sans CJK SC',
+    sans-serif;
+  text-wrap: pretty;
+}
+.garden-book .book-note {
+  top: 664px;
+  color: #613416;
+  font-size: 21px;
+  line-height: 60px;
+}
+.garden-book .book-note::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50px;
+  right: 50px;
   height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
+  background: #79532e;
+}
+.garden-book .book-print {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  width: 160px;
+  height: 120px;
+  margin: -60px 0 0 -80px;
+  display: block;
+}
+.garden-book .book-plate .book-print {
+  top: 50%;
+  transform: scale(2);
+}
+.garden-book .book-rank {
+  position: absolute;
+  left: 75px;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #422917;
+  transform: rotate(45deg);
+  background: #f3e3bf;
+}
+.garden-book .book-rank-1 {
+  background: #70cafa;
+}
+.garden-book .book-rank-2 {
+  background: #d497ff;
+}
+.garden-book .book-rank-3 {
+  background: #ffaf4e;
+}
+.garden-book .book-creature {
+  position: absolute;
+  inset: 0;
+  background-size: 1000% 900%;
+  background-repeat: no-repeat;
+  animation: book-idle 1.7s steps(10, end) infinite;
+}
+.garden-book .life-0 {
+  background-image: url('./codex-life-0.webp');
+}
+.garden-book .life-1 {
+  background-image: url('./codex-life-1.webp');
+}
+.garden-book .life-2 {
+  background-image: url('./codex-life-2.webp');
+}
+.garden-book .life-3 {
+  background-image: url('./codex-life-3.webp');
+  animation-duration: 2.6s;
+}
+.garden-book .book-icon {
+  position: absolute;
+  left: 30px;
+  top: 10px;
+  height: 100px;
+  width: 100px;
+  background: url('./codex-symbols.webp') 0 0 / 1200% 1300% no-repeat;
+}
+.garden-book .book-living {
+  animation: book-float 2.1s ease-in-out infinite;
+}
+.garden-book .book-living::after,
+.garden-book .book-living::before {
+  content: '✦';
+  position: absolute;
+  font: 16px/1 serif;
+  top: 22px;
+  left: 2px;
+  color: #fff1c8;
+  animation: book-glint 1s alternate infinite;
+}
+.garden-book .book-living::after {
+  top: 63px;
+  left: 82px;
+  animation-delay: -0.64s;
+}
+@keyframes book-idle {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: -1600px;
+  }
+}
+@keyframes book-float {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-3deg) scale(0.96);
+  }
+  50% {
+    transform: translateY(-3px) rotate(3deg) scale(1.025);
+  }
+}
+@keyframes book-glint {
+  from {
+    opacity: 0.1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+.garden-book .turning-leaf {
+  position: absolute;
+  top: 46px;
+  left: 787px;
+  width: 579px;
+  height: 698px;
+  pointer-events: none;
+  transform-origin: left center;
+  background:
+    linear-gradient(95deg, #85512c6b, #efddb3a1 19%, #fff1d23d 60%, #68381870),
+    url('./codex-paper.webp') -787px -46px / 1440px 800px;
+  box-shadow: 8px 6px 16px #1a0c0780;
+  animation: book-turn 0.55s ease-in-out both;
+}
+.garden-book .turning-leaf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cuts) -500px -96px no-repeat;
+  width: 500px;
+  height: 300px;
+  margin: auto;
+  opacity: 0.15;
+}
+.garden-book .turning-leaf.backward {
+  animation-direction: reverse;
+}
+@keyframes book-turn {
+  0% {
+    transform: perspective(2000px) rotateY(0);
+    opacity: 0;
+  }
+  16%,
+  84% {
+    opacity: 1;
+  }
+  50% {
+    transform: perspective(2000px) rotateY(-90deg) skewY(-3deg);
+  }
+  100% {
+    transform: perspective(2000px) rotateY(-180deg);
+    opacity: 0;
+  }
+}
+.garden-book.book-quiet *,
+.garden-book.book-quiet *::before,
+.garden-book.book-quiet *::after {
+  animation: none !important;
 }

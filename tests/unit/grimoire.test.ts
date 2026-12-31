@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { bookPanel } from '../../src/game/grimoire.ts'
 import { createCanvas, Path2D, loadImage } from '@napi-rs/canvas'
 import { boosts, gears } from '../../src/game/state.ts'
 import { families } from '../../src/game/monster-tiers.ts'
@@ -116,4 +118,53 @@ test('所有图版均可绘制，怪物及元素的连续画面会变化，书�
     for (const t of [0.25, 0.5, 0.8]) curl(g, old as unknown as HTMLCanvasElement, t, d, stamp)
   assert.equal(impressions, 2)
   assert.ok(!before.equals(canvas.data()))
+})
+
+test('Craft 图鉴全部条目用 DOM 展示，首页不再要求画布或字体测量', () => {
+  const renderer = readFileSync(new URL('../../src/game/grimoire.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(renderer, /getContext\(|\.measureText\(|document\.fonts|requestAnimationFrame|new Path2D/)
+  assert.match(renderer, /typeof ResizeObserver/)
+  for (const [chapter, entries] of library.entries()) {
+    for (const [index, entry] of entries.entries()) {
+      const html = bookPanel({ chapter, index })
+      assert.ok(html.includes(entry.text) && html.includes(entry.name))
+      assert.doesNotMatch(html, /NaN|undefined|<canvas|<svg/)
+      assert.match(html, /data-do="home"/)
+      assert.equal(html.match(/data-book="i\d+"/g)?.length, visibleEntries({ chapter, index }).length)
+      if (chapter === 0) assert.ok(html.includes('life-' + Math.floor(index / 9)))
+      if (chapter === 1) assert.ok(html.includes('book-living'))
+    }
+  }
+})
+
+test('四张怪物图集每行都有动画，符号图集覆盖全部元素、装备、强化和词条', async () => {
+  const atlas = async (name: string, w: number, h: number) => {
+    const image = await loadImage(readFileSync(new URL('../../src/game/' + name + '.webp', import.meta.url)))
+    assert.equal(image.width, w)
+    assert.equal(image.height, h)
+    const g = createCanvas(w, h).getContext('2d')
+    g.drawImage(image, 0, 0)
+    return g
+  }
+  for (let i = 0; i < 4; i++) {
+    const g = await atlas('codex-life-' + i, 2000, 1350)
+    for (let row = 0; row < 9; row++) {
+      const frame = (col: number) => g.getImageData(col * 200, row * 150, 200, 150).data
+      const start = frame(0)
+      assert.ok(start.some((v, j) => j % 4 === 3 && v > 0))
+      const mid = frame(4)
+      assert.ok(
+        start.some((v, j) => j % 4 === 3 && v !== mid[j]),
+        '动画没有变化 ' + i + '-' + row,
+      )
+    }
+  }
+  const icons = await atlas('codex-symbols', 1536, 1664)
+  for (const [slot, item] of library.slice(1).flat().entries()) {
+    const { data } = icons.getImageData((slot % 12) * 128, Math.floor(slot / 12) * 128, 128, 128)
+    assert.ok(
+      data.some((v, j) => j % 4 === 3 && v > 0),
+      item.name,
+    )
+  }
 })
