@@ -38,7 +38,6 @@ import {
   label,
   crystals,
   end,
-  stageName,
   waveLimit,
   WAVE_LIMIT,
   challenge,
@@ -252,7 +251,7 @@ export class Client extends Panel {
         }
         if (b && b.isConnected && !b.disabled && !this.busy && !this.reading) {
           if (
-            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|selection|map|difficulty|launch|beginCampaign|tutorial|campaign|new|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
+            /^(settings|menu|pause|close|continue|history|report|slotReport|summary|toggle|waves|loadout|help|hand|scale|speed|protectFeed|lessonNext|fullscreen|back|start|selection|map|difficulty|launch|beginCampaign|tutorial|campaign|ok|resume|sort|toggleLock|toggleSale)( |$)/.test(
               b.dataset.do!,
             )
           )
@@ -670,15 +669,6 @@ export class Client extends Panel {
       this.lastPrep = performance.now()
     }
   }
-  stopRun(next?: 'prologue' | 'campaign') {
-    const s = this.run
-    const confirm = next === 'campaign' ? '结算并前往星图' : next === 'prologue' ? '放弃并开始序章' : '确认放弃'
-    this.box(
-      '放弃' + stageName(s) + '当前进度？',
-      `<p>已守住 ${s.done} 波，将结算 ${crystals(s.done)} 水晶。未完成波次没有水晶。${next ? '放弃后无法续玩，阵容和金币不会转移。' : ''}</p>` +
-        btn(confirm, next ? 'new ' + next : 'quit', 'danger'),
-    )
-  }
   private showTalents(branch: number) {
     this.branch = branch
     this.node = Math.max(0, tree[branch]!.findIndex((_, j) =>
@@ -687,12 +677,12 @@ export class Client extends Panel {
     this.show('talents')
   }
   start(mode: 'prologue' | 'campaign') {
+    if (this.profile.active || this.profile.ending) return
+    if (this.page !== (mode === 'prologue' ? 'invitation' : 'talents')) return
     const level = mode === 'prologue' ? 0 : this.selectedDifficulty
-    if (mode === 'campaign' && (this.page !== 'talents' || this.run || !canLaunch(this.profile, level))) return
+    if (mode === 'campaign' && !canLaunch(this.profile, level)) return
     void this.commit(
-      (s, p) => {
-        if (s) end(p, '放弃', Date.now())
-        p.ending = false
+      (_, p) => {
         p.active = openRun(crypto.getRandomValues(new Uint32Array(1))[0] || 1, uid(), mode, level, p.talents)
       },
       () => this.resume(),
@@ -1058,7 +1048,6 @@ export class Client extends Panel {
     const [cmd = '', arg = ''] = input.split(' '),
       i = Number(arg),
       s = this.run
-    if(s && !s.elementVersion && ['tutorial','resume','launch','new'].includes(cmd)) return this.legacyPrompt()
     const resume = () => this.resume()
     switch (cmd) {
       case 'retry':
@@ -1236,22 +1225,20 @@ export class Client extends Panel {
           },
           () => this.show('home'),
         )
-      case 'abandon':
-        return this.stopRun()
       case 'quit':
+        if (!s || s.elementVersion || !this.dialog.open) return
         return void this.commit(
-          (_, p) => (this.world ? this.world.finish(p, true) : end(p, '放弃', Date.now())),
+          (_, p) => end(p, '放弃', Date.now()),
           () => this.endUI(),
         )
       case 'start':
+        if (this.page !== 'home' || s || this.profile.ending) return
         return this.show('invitation')
       case 'tutorial':
-        if (this.page !== 'invitation') return
-        return s ? this.stopRun('prologue') : this.start('prologue')
+        return this.start('prologue')
       case 'campaign': {
-        if (this.page !== 'invitation') return
-        const highest = unlockedDifficulty(this.profile)
-        this.selectedDifficulty = s?.mode === 'campaign' ? Math.min(s.difficulty, highest) : highest
+        if (this.page !== 'invitation' || s) return
+        this.selectedDifficulty = unlockedDifficulty(this.profile)
         return this.show('selection')
       }
       case 'selection': {
@@ -1272,20 +1259,13 @@ export class Client extends Panel {
         return this.show('selection')
       }
       case 'launch':
-        if (this.page !== 'selection' || !canLaunch(this.profile, this.selectedDifficulty)) return
-        return s ? this.stopRun('campaign') : this.showTalents(this.branch)
+        if (this.page !== 'selection' || s || !canLaunch(this.profile, this.selectedDifficulty)) return
+        return this.showTalents(this.branch)
       case 'beginCampaign':
         return this.start('campaign')
-      case 'new':
-        if (!s || !this.dialog.open) return
-        if (arg === 'campaign' && this.page === 'selection' && canLaunch(this.profile, this.selectedDifficulty))
-          return void this.commit((_, p) => {
-            end(p, '放弃', Date.now())
-            p.ending = false
-          }, () => this.showTalents(this.branch))
-        if (arg === 'prologue' && this.page === 'invitation') return this.start(arg)
-        return
       case 'resume':
+        if (this.page !== 'home' || !s) return
+        if (!s.elementVersion) return this.legacyPrompt()
         return resume()
       case 'redraw':
         return void this.commit(redraw, resume, 'page')

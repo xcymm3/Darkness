@@ -9,6 +9,7 @@
 }
 .garden main:is(.choose,.prep:has(.evolution,.imprint))::before { content:none }
 .garden .folio {
+  --folio-menu:clamp(44px,7.6dvmin,64px);
   --bone:#faecd4;
   --pitch:#0b0911;
   --spark:polygon(50% 0,59% 37%,100% 50%,59% 60%,50% 100%,40% 60%,0 50%,40% 38%);
@@ -165,6 +166,24 @@
   z-index:2;
 }
 .folio .wave-income, .folio .compare { right:max(2%,var(--safe-right));left:auto;align-items:flex-end }
+.folio > button.round {
+  position:absolute;
+  z-index:3;
+  top:max(3.1%,var(--safe-top));
+  left:max(2%,var(--safe-left));
+  width:var(--folio-menu);
+  height:var(--folio-menu);
+  border:2px solid;
+  border-radius:47% 51% 48% 53%;
+  background:var(--pitch);
+  display:grid;
+  place-items:center;
+}
+.folio > button.round svg { width:68%;height:68% }
+.folio > button.round ~ .lineage {
+  margin-left:calc(var(--folio-menu) + 1.5dvmin);
+  max-width:calc(35% - var(--folio-menu));
+}
 .folio .wave-result button,.folio .wave-income button,.folio summary {
   font-size:max(15px,2.9dvmin);
   line-height:max(26px,4.8dvmin);

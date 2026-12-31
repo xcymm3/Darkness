@@ -11,7 +11,7 @@ import { validate } from '../../src/game/save.ts'
 import { play } from '../../scripts/play.ts'
 import { VERSION } from '../../src/game/version.ts'
 
-test('主菜单只提供一个新局入口，教程询问与续玩入口独立', () => {
+test('主菜单首项在开始游戏和继续游戏之间切换，保留图鉴等入口', () => {
   const p = empty(),
     panel = new Panel()
   for (const s of [null, start(37)]) {
@@ -26,13 +26,13 @@ test('主菜单只提供一个新局入口，教程询问与续玩入口独立',
     assert.match(html, /<nav aria-label="主菜单">/)
     const buttons = [...html.matchAll(/<button [^>]*data-do="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
     assert.deepEqual(buttons.map(m => m[1]), [
-      ...(s ? ['resume'] : []), 'start', 'codex', 'awards', 'leaderboard', 'settings',
+      s ? 'resume' : 'start', 'codex', 'awards', 'leaderboard', 'settings',
     ])
     assert.equal(buttons.at(-1)?.[2], '设置')
     assert.doesNotMatch(html, /DARKNESS|玩法说明|偏好|水晶|炼金温室|garden-links|<small>/)
-    assert.equal(html.includes('data-do="resume"'), !!s)
-    assert.equal(html.match(/data-do="start"/g)?.length, 1)
-    assert.match(html, />开始游戏<\/button>/)
+    assert.equal(buttons[0]?.[2], s ? '继续游戏' : '开始游戏')
+    assert.equal(html.match(/data-do="(?:start|resume)"/g)?.length, 1)
+    assert.equal(html.match(/class="primary"/g)?.length, 1)
     assert.doesNotMatch(html, />开发者选项<\/button>/)
     assert.doesNotMatch(html, /data-do="(prologue|campaign)"|重置新手教程|新手演练/)
   }

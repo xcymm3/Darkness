@@ -9,7 +9,7 @@ import { fullscreenButton } from './viewport.ts'
 import { VERSION } from './version.ts'
 import type { Lesson } from './tutorial.ts'
 import type { Bench } from './inventory.ts'
-import { station, gearArt } from './station.ts'
+import { station, stationMenu, gearArt } from './station.ts'
 import {
   build,
   levelPower,
@@ -70,7 +70,7 @@ function inscribe(s: Run, g: Gem, choices: Trait[]) {
     return n ? ' · 叠加至 ' + (n + 1) + ' 层' : ''
   }
   return `<section class="imprint folio">
-    ${watchers}${fallenLeaves}
+    ${watchers}${fallenLeaves}${s.guide ? '' : stationMenu}
     <h1>铭刻词条</h1>
     <div class="imprint-powers">
       ${rewrites(s) ? btn((lit(s,1,4)?'月读 · 重抽词条 ×':'改写 ×') + rewrites(s),'rewrite') : ''}
@@ -97,7 +97,7 @@ export function evolutionPage(s: Run) {
   const options = branch(g).paths.map((_, i) => compareEvolution(s, g, i))
   const base = options[0]!.before
   return `<section class="evolution folio">
-    ${watchers}${fallenLeaves}
+    ${watchers}${fallenLeaves}${s.guide ? '' : stationMenu}
     <div class="lineage q${g.quality}">
       <b>${rarities[g.quality]} · ${label(base)} → ${roman(g.l)}</b>
       <span>保留　${terms(g)}</span>
@@ -165,8 +165,7 @@ export class Panel {
   <div class="menu title-menu">
     <h1>月影庭园</h1>${moons}
     <nav aria-label="主菜单">
-      ${s ? btn(resume, 'resume', 'primary', false, resume + ' · ' + progress) : ''}
-      ${btn('开始游戏', 'start', s ? '' : 'primary')}
+      ${s ? btn(resume, 'resume', 'primary', false, resume + ' · ' + progress) : btn('开始游戏', 'start', 'primary')}
       ${btn('图鉴', 'codex')}
       ${btn('成就', 'awards')}
       ${btn('排行榜', 'leaderboard')}
@@ -234,7 +233,7 @@ export class Panel {
       : '本局强化 ' + (s.cards.length + 1) + ' / ' + (waveLimit(s) / 2 + talentStats(s).draft) + '　·　持续至本局结束'
     return `<section class="blessings folio">
       ${watchers}${fallenLeaves}
-      <div class="wave-result">${this.lesson ? '' : btn('‹ 返回', 'menu')}<span>${result}</span></div>
+      <div class="wave-result">${this.lesson ? '' : btn('本局菜单', 'menu')}<span>${result}</span></div>
       <div class="wave-income">${w ? `${this.lesson ? '' : btn(starCoin + '收入 +' + w.income + ' ›', 'income')}<span>击杀 ${w.kills + (w.children ?? 0)} · 宝箱 ${w.boxes} · 遗落 ${w.missed ?? 0} · 金币 ${s.gold}</span>` : `<span>天赋赠予额外强化 · 金币 ${s.gold}</span>`}</div>
       <h1>塔罗强化</h1>
       <div class="one-of-three">${rule}${refreshes(s) ? btn('改命 · 刷新整组 ×'+refreshes(s),'redraw','redraw') : '三选一'}${rule}</div>

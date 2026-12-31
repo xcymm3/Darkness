@@ -188,10 +188,8 @@ section.home {
 @keyframes menu-rise { from {opacity:0;transform:translateY(2.8dvmin)} to {opacity:1;transform:none} }
 @media (max-height:560px),(max-width:560px) {
   .home .menu h1 { font-size:min(12dvmin,9.4dvmax) }
-  .home .menu:has([data-do="resume"]) h1 {font-size:min(10.7dvmin,9.4dvmax)}
   .home .menu .title-moons { margin:.5dvmin auto 1.2dvmin }
   .home .menu button { min-height:clamp(29px,9.6dvmin,42px) }
-  .home .menu:has([data-do="resume"]) button { min-height:clamp(28px,8.8dvmin,40px) }
   .home .menu .primary { min-height:clamp(32px,10.8dvmin,46px);margin-bottom:.4dvmin }
 }
 @media (max-aspect-ratio: 7/5) and (orientation:landscape), (min-aspect-ratio:5/7) and (orientation:portrait) {

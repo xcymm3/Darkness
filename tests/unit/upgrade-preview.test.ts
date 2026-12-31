@@ -138,10 +138,12 @@ test('选传奇前就提示会失效的概率词条，二选一与三选一一�
   merge(s, g.id, [part.id])
   const roll = (kind: number) => rolledTrait(kind, () => 0)
   s.evolution!.choices = [roll(11), roll(4)]
+  assert.match(evolutionPage(s), /data-do="menu"/)
   assert.match(evolutionPage(s), /精准失效/)
   evolve(s, 1)
   s.evolution!.choices = [roll(11), roll(20), roll(21)]
   const html = evolutionPage(s)
+  assert.match(html, /data-do="menu"/)
   assert.match(html, /精准失效/)
   assert.match(html, /附魔失效/)
   assert.match(html, /传奇词条 · 施法/)

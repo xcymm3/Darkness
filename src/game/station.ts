@@ -330,6 +330,10 @@ function vault(s: Run, u: Station) {
  <div class="sockets${s.slots.length > 3 ? ' expanded' : ''}">${s.slots.map((g, i) => tile(s, u, 'slots', i, g)).join('')}</div></div>
  ${altar(s, u)}</section>`
 }
+export const stationMenu = btn(
+  '<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  'menu', 'round', false, '战备菜单',
+)
 export function station(s: Run, u: Station, reveal = false) {
   const guide = u.lesson
   const next = s.done + 1
@@ -339,7 +343,7 @@ export function station(s: Run, u: Station, reveal = false) {
   const max = maxHealth(s)
   return `<div class="station ${u.spinIndex >= 0 ? 'spinning' : ''}">
  <div class="ribbon">
- ${btn('<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>', 'menu', 'round', false, '战备菜单')}
+ ${stationMenu}
  <strong>战备大厅<small class="departure-hp${hp < max * 0.3 ? ' low' : ''}" title="下波出战生命">${heart}${Math.ceil(hp)} / ${max}</small></strong>
  <span class="wave-next"><small>${next === limit ? '最终挑战' : '第 ' + next + ' / ' + limit + ' 波'}</small><b>${s.mode === 'campaign' ? '难度 ' + s.difficulty : modeName(s.mode)} · ${name}</b></span>
  <span class="balance">${!nudgeCost(s) ? '微调全返 ×' + (REFUNDED_NUDGES - s.nudges) : s.carry ? '遗落 ×' + s.carry : departureBonus(s) ? '出发 +' + departureBonus(s) : ''}</span><div class="purse">${coin}${s.gold - (u.spinIndex >= 0 ? (s.rounds[0]?.coins ?? 0) : 0)}</div>

@@ -32,6 +32,9 @@ test('每次新局先询问教程，正式局不能从选关或重开绕过锁�
   assert.equal(profile.active?.mode, 'prologue')
   assert.equal(profile.active?.guide?.cursor, 0)
   end(profile, '放弃', 1)
+  client.page = 'report'
+  client.action('back')
+  client.page = 'home'
   client.action('start')
   assert.equal(client.page, 'invitation')
   client.action('campaign')
@@ -53,34 +56,60 @@ test('每次新局先询问教程，正式局不能从选关或重开绕过锁�
   client.action('beginCampaign')
   assert.equal(client.run.mode, 'campaign')
   assert.equal(client.run.difficulty, 0)
-  let confirm = false
-  client.stopRun = () => { confirm = true }
+  client.page = 'home'
+  const active = profile.active
   client.action('start')
-  assert.equal(client.page, 'invitation')
-  assert.ok(!confirm)
+  assert.equal(client.page, 'home')
+  client.page = 'invitation'
   client.action('tutorial')
-  assert.ok(confirm)
-  assert.equal(client.run.mode, 'campaign')
   client.dialog.open = true
   client.action('new prologue')
-  assert.equal(client.run.mode, 'prologue')
+  client.action('campaign')
+  assert.equal(client.page, 'invitation')
+  client.page = 'selection'
+  client.action('launch')
+  client.action('new campaign')
+  assert.equal(client.page, 'selection')
+  assert.equal(profile.active, active)
+  assert.equal(client.run.mode, 'campaign')
 })
 
-test('选关可看战报，已有对局须确认结算后才能进入星图，结算不自动开局', () => {
+test('继续对局后从本局菜单结算，战报返回主菜单才可开新局', () => {
   const profile = empty()
   profile.active = start(37, 'keep', 'campaign', 0)
   const before = structuredClone(profile)
   const client: Client = Object.assign(Object.create(Client.prototype), {
     profile, page: 'home', branch: 0, sound: { play() {} },
-    app: { querySelector() { return null } }, dialog: { open: false },
+    app: { querySelector() { return null } }, dialog: { open: false, classList: { add() {} } },
     show(page: string) { client.page = page; client.dialog.open = false },
-    box() { client.dialog.open = true },
+    box(_title: string, html: string) {
+      assert.match(html, /data-do="settle"/)
+      client.dialog.open = true
+    },
     commit(change: Parameters<Client['commit']>[0], after: () => void) {
       change(profile.active!, profile)
       after()
     },
   })
+  client.action('resume')
+  assert.equal(client.page, 'prep')
+  client.action('menu')
+  assert.equal(client.dialog.open, true)
+  assert.deepEqual(profile, before)
+  client.action('settle')
+  assert.equal(client.page, 'report')
+  assert.equal(profile.active, null)
+  assert.equal(profile.ending, true)
+  assert.equal(profile.reports[0]?.id, 'keep')
+  assert.equal(profile.reports[0]?.withdrawn, true)
   client.action('start')
+  assert.equal(client.page, 'report')
+  client.action('back')
+  assert.equal(client.page, 'home')
+  assert.equal(profile.ending, false)
+  assert.match(client.home(profile), /data-do="start"/)
+  client.action('start')
+  assert.equal(client.page, 'invitation')
   client.action('campaign')
   client.action('difficulty 1')
   client.action('history')
@@ -91,18 +120,34 @@ test('选关可看战报，已有对局须确认结算后才能进入星图，�
   assert.equal(client.selectedDifficulty, 1)
   client.action('difficulty -1')
   client.action('launch')
-  assert.equal(client.dialog.open, true)
-  assert.equal(client.page, 'selection')
-  assert.deepEqual(profile, before)
-  client.action('new campaign')
   assert.equal(client.page, 'talents')
   assert.equal(profile.active, null)
-  assert.equal(profile.ending, false)
-  assert.equal(profile.reports[0]?.id, 'keep')
-  assert.equal(profile.reports[0]?.end, '放弃')
+  assert.equal(profile.reports.length, 1)
   client.action('selection')
   assert.equal(client.page, 'selection')
   assert.equal(profile.active, null)
+})
+
+test('无法继续的老版本仍有独立结算入口，不可直接覆盖', () => {
+  const profile = empty()
+  profile.active = start(75, 'old')
+  Reflect.deleteProperty(profile.active, 'elementVersion')
+  const client: Client = Object.assign(Object.create(Client.prototype), {
+    profile, page: 'home', dialog: { open: false },
+    box(_title: string, html: string) {
+      assert.match(html, /data-do="quit"/)
+      client.dialog.open = true
+    },
+    commit(change: Parameters<Client['commit']>[0]) { change(profile.active!, profile) },
+  })
+  const html = client.home(profile)
+  assert.match(html, />结算旧局<\/button>/)
+  assert.doesNotMatch(html, /data-do="start"/)
+  client.action('resume')
+  assert.ok(client.dialog.open)
+  client.action('quit')
+  assert.equal(profile.active, null)
+  assert.equal(profile.reports[0]?.id, 'old')
 })
 
 test('确认难度后在星图配点，返回不丢失难度，开始游戏才创建应用新天赋的对局', () => {
