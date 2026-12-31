@@ -19,7 +19,16 @@ const message =
   '<p>云存档会将进度、天赋及游戏内最近 10 局战报保存到当前 Craft 账号，可跨设备续玩。战斗中退出从本波起点继续。</p>'
 const sharingDetails =
   '<p>开发者可查看构筑、抽牌与买卖、战斗统计和阵亡前 10 秒生命变化，用于调整平衡。保留当前局、最近 20 局和累计统计，后台可关联 Craft 玩家 ID。</p>' +
-  '<p>从开启后的新对局开始记录。停止分享后保留游戏进度，下次成功同步时清除云端详细记录。已下载的副本不受影响。</p>'
+  '<p>默认从新对局开始记录。停止分享后保留游戏进度，同步成功后其他设备也会沿用关闭设置，云端详细记录会清除。已下载的副本不受影响。</p>'
+
+// Compare only explicit choices, independently of play time or save revisions.
+// Concurrent choices at the same revision favour opting out.
+function sharingChoice(selected: Profile, other: Profile | null) {
+  const a = selected.sharingChoice
+  const b = other?.sharingChoice
+  if (b && (!a || b.revision > a.revision || (b.revision === a.revision && a.enabled && !b.enabled))) return b
+  return a
+}
 
 async function namespace(service: PlatformService) {
   const bytes = new TextEncoder().encode(JSON.stringify([service.getAppId(), service.getPlayerId()]))
@@ -204,22 +213,43 @@ export class CloudClient extends Client {
     if (!this.ready?.()) throw Error('账号已变化')
     this.profile = await this.store.replace(this.profile, value)
   }
-  private async preference(enable: boolean, share: boolean) {
-    const p = { ...this.profile, sync: enable, receipt: randomReceipt() }
-    if (share) p.study ??= newStudy()
+  private async useProgress(source: Profile, upload: boolean) {
+    const link = this.channel!
+    const restoring = source !== this.profile
+    const choice = sharingChoice(source, restoring ? this.profile : this.remote)
+    const share = choice?.enabled ?? true
+    const changed = choice !== source.sharingChoice || !!source.study !== share
+    if (restoring || changed || !source.sync) {
+      const p = { ...source, sync: true }
+      if (changed) {
+        p.receipt = randomReceipt()
+        if (choice) p.sharingChoice = choice
+        // Never revive an archive predating a stop, or attach an unselected run.
+        if (share) p.study = newStudy()
+        else delete p.study
+      }
+      await this.change(p)
+    }
+    if (!upload) link.accept(source)
+    if (upload || changed) link.enable(this.profile)
+    this.openProfile()
+    if (changed && share) this.toast('详细试玩分享已开启，从新局开始记录，可在设置中关闭')
+    else if (restoring) this.toast('已读取云存档' + (share ? ' · 试玩分享已开启' : ''))
+  }
+  private async setSharing(enabled: boolean) {
+    const link = this.channel!
+    const connected = link.writable
+    if (enabled && !connected) return this.resolveCloud()
+    await link.pause()
+    const revision = (sharingChoice(this.profile, this.remote)?.revision ?? 0) + 1
+    const p = { ...this.profile, receipt: randomReceipt(), sharingChoice: { revision, enabled } }
+    if (enabled) p.study ??= newStudy()
     else delete p.study
     await this.change(p)
-    if (enable) this.channel!.enable(this.profile)
-    else this.status = '仅存本机'
+    if (!connected) return this.resolveCloud()
+    link.enable(this.profile)
     if (this.page === 'invitation') this.show('invitation')
     else this.openProfile()
-  }
-  private async restore() {
-    const p = this.remote!
-    await this.change({ ...p, sync: true })
-    this.channel!.accept(p)
-    this.openProfile()
-    this.toast('已读取云存档' + (p.study ? ' · 试玩分享已开启' : ''))
   }
   private async resolveCloud() {
     const link = this.channel!
@@ -227,18 +257,12 @@ export class CloudClient extends Client {
     this.remote = await link.read()
     switch (compareProgress(this.profile, this.remote, link.base)) {
       case 'new':
-        // Default only on first setup. Reconnecting a paused profile must not opt it back in.
-        await this.preference(true, this.profile.sync === undefined)
-        this.toast(this.profile.study ? '云存档与详细试玩分享已开启，可在设置中关闭分享' : '云存档已开启，可在设置中暂停同步')
-        return
-      case 'restore':
-        return this.restore()
-      case 'same':
-        link.accept(this.profile)
-        return this.openProfile()
       case 'upload':
-        link.enable(this.profile)
-        return this.openProfile()
+        return this.useProgress(this.profile, true)
+      case 'restore':
+        return this.useProgress(this.remote!, false)
+      case 'same':
+        return this.useProgress(this.profile, false)
       case 'conflict':
         link.waitForChoice()
         return this.box(
@@ -291,17 +315,13 @@ export class CloudClient extends Client {
           await this.resolveCloud()
           break
         case 'cloudRestore':
-          await this.restore()
+          await this.useProgress(this.remote!, false)
           break
         case 'cloudLater':
           this.openProfile()
           break
         case 'cloudKeep':
-          if (!this.profile.sync) await this.preference(true, false)
-          else {
-            link.enable(this.profile)
-            this.openProfile()
-          }
+          await this.useProgress(this.profile, true)
           break
         case 'cloudPanel':
           this.panel()
@@ -316,19 +336,13 @@ export class CloudClient extends Client {
           break
         case 'cloudDisable':
           await link.pause()
-          await this.preference(false, false)
+          await this.change({ ...this.profile, sync: false })
+          this.status = '仅存本机'
+          this.openProfile()
           break
         case 'cloudShare':
         case 'cloudStop':
-          if (command === 'cloudStop' && !link.writable) {
-            const p = { ...this.profile, receipt: randomReceipt() }
-            delete p.study
-            await this.change(p)
-            return await this.resolveCloud()
-          }
-          if (command === 'cloudShare' && this.profile.sync && !link.writable) return await this.resolveCloud()
-          await link.pause()
-          await this.preference(true, command === 'cloudShare')
+          await this.setSharing(command === 'cloudShare')
           break
       }
     } catch {

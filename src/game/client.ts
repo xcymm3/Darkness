@@ -779,7 +779,7 @@ export class Client extends Panel {
   }
   mountBattle() {
     const b = (this.world = new Battle(this.run))
-    if (!this.testing && this.profile.study?.live?.id === b.run.id)
+    if (!this.testing && this.profile.sync !== false && this.profile.study?.live?.id === b.run.id)
       b.log = new CombatLog(b.maxHP, b.run.slots.length, b.hp)
     b.cues = new Set()
     if (b.boss) this.sound.arrival(b.wave, this.options.speed === 2)

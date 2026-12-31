@@ -150,6 +150,8 @@ export type Report = {
 }
 export type Profile = {
   study?: import('./playtest.ts').Study
+  // Only an explicit player choice advances this counter. Old saves have no choice.
+  sharingChoice?: { revision: number; enabled: boolean }
   sync?: boolean // device preference, excluded from the cloud envelope
   talents?: Talents
   rankings?: LocalRankings

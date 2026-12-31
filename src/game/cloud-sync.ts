@@ -121,6 +121,7 @@ export function decodeProgress(bytes: Uint8Array): Profile {
   const a = doc.study
   if (a !== undefined) {
     if (
+      p.sharingChoice?.enabled === false ||
       a.schema !== 1 ||
       !/^[a-f0-9]{32}$/.test(a.key) ||
       !a.totals ||

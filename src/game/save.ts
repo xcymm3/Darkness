@@ -275,6 +275,11 @@ export function validate(p: Profile) {
     p.rev < 0 ||
     !Array.isArray(p.reports) ||
     !p.grants ||
+    (p.sharingChoice !== undefined &&
+      (!Number.isSafeInteger(p.sharingChoice?.revision) ||
+        p.sharingChoice.revision < 1 ||
+        typeof p.sharingChoice.enabled !== 'boolean' ||
+        (!p.sharingChoice.enabled && p.study !== undefined))) ||
     (p.talents !== undefined && !validTree(p.talents)) ||
     (p.achievements !== undefined && (!Array.isArray(p.achievements) || !p.achievements.every(id => typeof id === 'string'))) ||
     !Number.isSafeInteger(p.crystal)

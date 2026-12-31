@@ -16,6 +16,19 @@ import { newStudy, observePlay } from '../../src/game/playtest.ts'
 
 const profile = (id = 'first'): Profile => ({ ...empty(), rev: 1, receipt: id, sync: true, crystal: 32 })
 const response = { result: 'OK', source: 'cloud', updated_at: 8 }
+test('无法识别的分享选择和已关闭却含详细数据的快照都不会被当成默认开启', () => {
+  const good = JSON.parse(new TextDecoder().decode(encodeProgress(profile()).bytes))
+  const read = () => decodeProgress(new TextEncoder().encode(JSON.stringify(good)))
+  for (const choice of [null, {}, { enabled: false, revision: 0 }, { enabled: 'false', revision: 1 }]) {
+    good.profile.sharingChoice = choice
+    assert.throws(read, /存档格式异常/)
+  }
+  good.profile.sharingChoice = { enabled: false, revision: 1 }
+  assert.equal(read().sharingChoice?.enabled, false)
+  good.study = newStudy()
+  assert.throws(read, /战报结构异常/)
+})
+
 function server(overrides: Partial<CloudPort> = {}) {
   const writes: string[] = [],
     tokens: (number | undefined)[] = []

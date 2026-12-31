@@ -181,6 +181,11 @@ function recordPrep(w: FieldNotes, old: Run, s: Run) {
 export function observePlay(before: Profile, next: Profile, battle: Battle | null, elapsedMs: number) {
   const a = next.study
   if (!a || !before.study || a.key !== before.study.key) return
+  // A device can pause cloud sync without opting out or losing past sessions.
+  if (next.sync === false) {
+    delete a.live
+    return
+  }
   const prev = before.active,
     run = next.active
   const live = a.live
