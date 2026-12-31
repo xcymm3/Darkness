@@ -22,6 +22,7 @@ const direction = (a: number) => (cos(a) < 0 ? -1 : 1)
 export const skills = ['bite', 'dive', 'ram', 'charge', 'shoot', 'detonate', 'contact', 'haste', '', 'contact']
 export const rests = [50, 40, 44, 44, 46, 42, 42, 46, 0, 36]
 const moves = [14, 14, 30, 14, 27, 18, 26, 34, 0, 15]
+const sharedClips = new Set(['idle', 'move', 'run', 'bite', 'contact', 'ram', 'dive'])
 const sizes = [0.13, 0.144, 0.165, 0.175, 0.177, 0.183, 0.174, 0.16, 0, 0.128]
 type Pose = { name: string; frame: number; flip: number; phase: number }
 function pose(name: string, frame: number, flip: number, phase = 1): Pose {
@@ -298,7 +299,7 @@ function royal(g: Brush, b: Battle, p: Pose) {
   }
   g.restore()
 }
-export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 0, entrance = 1) {
+export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 0, entrance = 1, sharePoses = false) {
   const boss = e.k === 8,
     w = e.warn,
     d = e.dash
@@ -325,6 +326,11 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
       g.translate(0, 8 * (1 - t) ** 2 - 3 * Math.sin(t * PI))
     }
     const p = mobPose(e, b)
+    // Reuse neighbouring poses under load. Keep precise attack timing for
+    // every telegraph, dash, follow-up and release. Never snap positions.
+    if (sharePoses && !w && !d && !e.follow && sharedClips.has(p.name)) {
+      p.frame = floor(p.frame / 8) * 8
+    }
     const light = reduced ? 0 : sat((e.flash - b.time) / 0.065)
     if (e.k === 4 && p.name === 'shoot') {
       // Keep the bow at the muzzle while aiming above and below the player.

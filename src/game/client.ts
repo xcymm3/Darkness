@@ -27,7 +27,7 @@ import { renderStation, offerHint, boostProgress, unclaimed, waveIncome } from '
 import { pauseBook } from './intermission.ts'
 import { Battle, MAX_HP, PICKUP_RADIUS, threats } from './battle.ts'
 import { paint } from './paint.ts'
-import { FrameBudget } from './render-budget.ts'
+import { DrawSample, FrameBudget } from './render-budget.ts'
 import type { Atlas } from './paint.ts'
 import {
   cfg,
@@ -105,6 +105,8 @@ export class Client extends Panel {
   last = 0
   debt = 0
   private readonly frameBudget = new FrameBudget()
+  private readonly drawSample = new DrawSample()
+  private readonly touchDisplay = !!globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.maxTouchPoints > 0
   private arrival: Arrival | undefined
   private reading = false
   private stopReading: (() => void) | undefined
@@ -498,7 +500,7 @@ export class Client extends Panel {
   settings() {
     const scroll = this.dialog.querySelector('.preferences .book-right')?.scrollTop ?? 0
     const focus = (document.activeElement as HTMLElement)?.dataset.do
-    this.box('设置', preferences(this.options, !this.testing), false, '')
+    this.box('设置', preferences(this.options, !this.testing, this.drawSample.report), false, '')
     if (focus) [...this.dialog.querySelectorAll<HTMLButtonElement>('[data-do]')]
       .find(button => button.dataset.do === focus)?.focus({ preventScroll: true })
     this.dialog.querySelector('.preferences .book-right')!.scrollTop = scroll
@@ -780,6 +782,7 @@ export class Client extends Panel {
     this.dialog.classList.add('pause-menu')
   }
   mountBattle() {
+    this.drawSample.reset()
     const b = (this.world = new Battle(this.run))
     if (!this.testing && this.profile.sync !== false && this.profile.study?.live?.id === b.run.id)
       b.log = new CombatLog(b.maxHP, b.run.slots.length, b.hp)
@@ -840,6 +843,7 @@ export class Client extends Panel {
     paint(this.canvas!.getContext('2d', { alpha: false })!, b, this.art, this.options.speed === 2, ending, {
       ...(this.arrival ? { entering: this.arrival.progress } : {}),
       tier: this.frameBudget.tier,
+      mobile: this.touchDisplay,
       skillOpacity: this.options.skillOpacity,
       damageNumbers: this.options.damageNumbers,
     })
@@ -862,6 +866,7 @@ export class Client extends Panel {
     if (this.page !== 'battle' || !this.world || !this.canvas || this.busy || this.paused) return
     const b = this.world,
       dt = this.last ? now - this.last : 0
+    if (!dt) this.drawSample.reset()
     this.last = now
     if (dt > 750 || this.debt > 40) {
       this.pause()
@@ -891,6 +896,7 @@ export class Client extends Panel {
     // No interpolation is used. Reuse the last frame on 90/120 Hz displays
     // until the simulation advances, retaining every 60 Hz input sample.
     if (!b.over && this.debt < 1) return
+    const stepStart = performance.now()
     for (let n = 0; this.debt >= 1 && n < 5 * this.speedFactor + 1 && !b.over; n++) {
       if (this.testing) this.inputs.push([b.tick, dx, dy])
       b.advance(dx, dy, this.safe && !this.lesson)
@@ -900,8 +906,11 @@ export class Client extends Panel {
       this.sound.flush(b.cues)
     }
     if (b.over) this.sound.play(!b.win ? 'loss' : b.boss ? 'shatter' : 'clear')
+    const drawStart = performance.now()
     this.drawBattle(b)
     this.renderHUD()
+    this.drawSample.record(now, drawStart - stepStart, performance.now() - drawStart,
+      b.wave, b.mobs.length, this.canvas.width, this.frameBudget.tier)
     if (!b.over) return
     this.paused = true
     // Commit the result before playing the final shatter so a closed tab cannot lose the victory.

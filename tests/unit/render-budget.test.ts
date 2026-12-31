@@ -5,9 +5,18 @@ import { Battle } from '../../src/game/battle.ts'
 import { Client } from '../../src/game/client.ts'
 import { canvasSize, drawMap } from '../../src/game/ground.ts'
 import { paint, type Atlas } from '../../src/game/paint.ts'
-import { FrameBudget, omitTrace, renderBudget } from '../../src/game/render-budget.ts'
+import { DrawSample, FrameBudget, omitTrace, renderBudget } from '../../src/game/render-budget.ts'
 import { make, start } from '../../src/game/state.ts'
 
+test('战斗采样只统计实际绘制，跨暂停重计，短样本不推断帧率', () => {
+  const sample = new DrawSample()
+  for (let i = 0; i <= 50; i++) sample.record(1 + i * 40, .5, 3, 4, 47, 1600, 1)
+  assert.match(sample.report, /第 4 波.*25 FPS · 50 帧 · 最大间隔 40 ms.*0.5 ms.*3.0 ms/)
+  sample.reset()
+  for (let i = 0; i <= 10; i++) sample.record(50000 + i * 200, .5, 5, 5, 30, 1280, 4)
+  assert.match(sample.report, /第 5 波.*10 帧 · 最大间隔 200 ms/)
+  assert.doesNotMatch(sample.report, /FPS|提交绘制/)
+})
 test('持续慢帧逐级收敛，短暂停顿和零散卡顿不误降，稳定窗口逐档恢复', () => {
   const b = new FrameBudget()
   const sample = (dt: number, count: number) => {
@@ -38,7 +47,15 @@ test('持续慢帧逐级收敛，短暂停顿和零散卡顿不误降，稳定�
     assert.equal(b.tier, tier - 1)
   }
 })
-test('战斗画布只在最后一档缩小，最窄仍为 1280，进阶先减残影再减飘字', () => {
+test('手机持续慢帧优先减少战场像素，流畅时保留原分辨率，不改变威胁和伤害判定', () => {
+  const b = new Battle(start(211))
+  const widths = [0, 1, 2, 3, 4, 5].map(tier => {
+    const cfg = renderBudget(b, { tier, mobile: true })
+    return canvasSize(726, 390, 3, cfg.scale, cfg.maxWidth)[0]
+  })
+  assert.deepEqual(widths, [2178, 1600, 1600, 1280, 1280, 1280])
+})
+test('桌面战斗画布只在最后一档缩小，最窄仍为 1280，进阶先减残影再减飘字', () => {
   const b = new Battle(start(211))
   const sizes = [0, 1, 2, 3, 4, 5].map((tier) => renderBudget(b, { tier }))
   assert.deepEqual(
@@ -154,6 +171,7 @@ test('相同十秒输入经客户端 30、60、120 Hz 循环保持相同的 600 
       since: 0,
       keys: new Set(),
       frameBudget: new FrameBudget(),
+      drawSample: new DrawSample(),
       pointer: { dx: 0.2, dy: 0.1 },
       drawBattle() {
         paints++

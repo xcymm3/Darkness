@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url'
 import { cpus } from 'node:os'
 import { performance } from 'node:perf_hooks'
 
-const [base, samples = '24'] = process.argv.slice(2)
+const mobile = process.argv.includes('--mobile')
+const [base, samples = '24'] = process.argv.slice(2).filter((arg) => arg !== '--mobile')
 const frames = Number(samples)
 assert.ok(Number.isInteger(frames) && frames > 0)
 
@@ -29,6 +30,7 @@ async function game(source) {
   const { VERSION } = await module('version')
   const art = {}
   for (const key of artNames) art[key] = await loadImage(resolve(source, 'public/moon', key + '.webp'))
+  if (mobile) art.glasshouse = await loadImage(resolve(source, 'src/game/ink-greenhouse.webp'))
   const rgba = Object.values(art).reduce((n, image) => n + image.width * image.height * 4, 0)
   return { start, make, syncForm, Battle, paint, art, VERSION, rgba }
 }
@@ -46,14 +48,15 @@ const candidates = base
       [live, 4],
       [live, 5],
     ]
-globalThis.window = { devicePixelRatio: 2 }
+// 844 × 390 CSS viewport, fitted to the 640:344 combat field.
+globalThis.window = { devicePixelRatio: mobile ? 3 : 2 }
 const modes = candidates.map(([source, tier]) => {
   const c = createCanvas(1920, 1032)
-  Object.assign(c, { clientWidth: 960, clientHeight: 516 })
+  Object.assign(c, mobile ? { clientWidth: 726, clientHeight: 390 } : { clientWidth: 960, clientHeight: 516 })
   return {
     source,
     ctx: c.getContext('2d', { alpha: false }),
-    options: { tier, skillOpacity: 100, damageNumbers: true },
+    options: { tier, mobile, skillOpacity: 100, damageNumbers: true },
     rows: [],
   }
 })
@@ -109,14 +112,15 @@ function scene(wave, stress, { start, make, syncForm, Battle }) {
   return b
 }
 const percentile = (xs, f) => +xs[Math.ceil(f * xs.length) - 1].toFixed(2)
-// Rotate the render order per frame so changes in background CPU load affect every mode.
+// Rotate the order after each full sample. Alternating tiers every frame
+// flushes the sprite cache on density changes that never happen in play.
 for (const [wave, stress] of [[1], [9], [19], [10], [20], [19, true]]) {
   const pairs = modes.map((m) => ({ ...m, elapsed: [], step: [], maxMobs: 0, maxFx: 0 }))
   for (let run = 0; run < 3; run++) {
     for (const pair of pairs) pair.b = scene(wave, stress, pair.source)
-    for (let i = -10; i < frames; i++) {
-      for (let j = 0; j < pairs.length; j++) {
-        const pair = pairs[(i + 10 + j + run) % pairs.length]
+    for (let j = 0; j < pairs.length; j++) {
+      const pair = pairs[(j + run) % pairs.length]
+      for (let i = -10; i < frames; i++) {
         const { ctx, source, b, options } = pair
         const time = performance.now()
         if (stress) b.time = ((i + 10) % 60) / 60
@@ -139,7 +143,7 @@ for (const [wave, stress] of [[1], [9], [19], [10], [20], [19, true]]) {
       if (run) assert.deepEqual(after, pair.check)
       pair.check = after
     }
-    const current = pairs.filter((x) => x.source === live)
+    const current = mobile ? pairs : pairs.filter((x) => x.source === live)
     for (const mode of current) assert.deepEqual(mode.check, current[0].check)
   }
   for (const { elapsed, step, rows, maxMobs, maxFx, check } of pairs) {
@@ -164,6 +168,7 @@ console.log(
   JSON.stringify(
     {
       seed,
+      mobile,
       node: process.version,
       cpu: cpus()[0].model,
       frames: frames * 3,

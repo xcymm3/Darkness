@@ -1,6 +1,6 @@
 import { arrivalFrame } from './arrival.ts'
 import { ailments, damageText, hitSparks, royalHalo, shatterGold } from './impact-feedback.ts'
-import { drawField, eliteSigns, eternalNight, fieldEdge, hostileShot } from './night-effects.ts'
+import { drawField, eliteSigns, nightDust, fieldEdge, hostileShot } from './night-effects.ts'
 import { omenFloor, omenFront } from './omen-ink.ts'
 import { ritualFloor, ritualEdge } from './ritual-ink.ts'
 import { drawCoin, collectLight, drawReceipt } from './coins.ts'
@@ -10,11 +10,11 @@ import { bootOffset, witchScale } from './witch-body.ts'
 import { bloodDrop, statusMarks } from './battle-marks.ts'
 import { drawChest } from './treasure-ink.ts'
 import { lean, recoil, splinters } from './witch-reaction.ts'
-import { contactShade, greenhouse, scarf } from './greenhouse.ts'
+import { contactShade, pendants, scarf } from './greenhouse.ts'
 import { drawSpellEffect, drawSpellShot } from './spell-effects.ts'
 import { windShield } from './wind.ts'
 import { familiar } from './shadow.ts'
-import { canvasSize, ground, drawMap } from './ground.ts'
+import { canvasSize, drawMap } from './ground.ts'
 import { omitTrace, renderBudget, type RenderOptions } from './render-budget.ts'
 import { paralysis } from './volt.ts'
 import { frostCage } from './ice.ts'
@@ -65,13 +65,14 @@ export function paint(
   const budget = renderBudget(b, options)
   const { tier, enemyShots, crowded, opacity } = budget
   const quiet = reduced || budget.quiet
+  const sharePoses = !!options?.mobile && tier > 0 && b.mobs.length >= 32
   const now = b.time,
     cam = b.cam,
     p = b.player
   // Keep the CSS field and its backing store in sync, including on rotation or monitor changes.
   const { clientWidth, clientHeight } = g.canvas
   if (clientWidth && clientHeight) {
-    const [w, h] = canvasSize(clientWidth, clientHeight, window.devicePixelRatio, budget.scale)
+    const [w, h] = canvasSize(clientWidth, clientHeight, window.devicePixelRatio, budget.scale, budget.maxWidth)
     if (g.canvas.width !== w || g.canvas.height !== h) {
       g.canvas.width = w
       g.canvas.height = h
@@ -82,10 +83,9 @@ export function paint(
   g.setTransform(g.canvas.width / 640, 0, 0, g.canvas.height / 344, 0, 0)
   g.translate(-cam.x, -cam.y)
   const night = b.wave >= 11
-  drawMap(g, art.map!, cam.x, cam.y, night)
-  ground(g, cam.x, cam.y, night)
-  if (night) eternalNight(g, cam, now, quiet)
-  greenhouse(g, art.glasshouse, cam.x, cam.y, now, quiet, night)
+  drawMap(g, art.map!, cam.x, cam.y, night, art.glasshouse)
+  if (night && !quiet) nightDust(g, now)
+  pendants(g, now, quiet)
   function text(x: number, y: number, s: string, color = '#fff', size = 11) {
     g.font = 'bold ' + size + 'px "Moon Type", "Microsoft YaHei", sans-serif'
     g.textAlign = 'center'
@@ -124,7 +124,7 @@ export function paint(
     const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34, 44][e.k]!
     contactShade(g, e.x, e.y + w * 0.34, w * (e.elite ? 0.57 : 0.38))
     if (e.k === 10) drawChest(g, e, b, quiet)
-    else drawFoe(g, e, b, reduced)
+    else drawFoe(g, e, b, reduced, 0, 1, sharePoses)
     statusMarks(g, e, w, now, quiet)
     if (opacity) {
       g.globalAlpha = opacity

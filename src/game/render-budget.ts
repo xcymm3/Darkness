@@ -1,6 +1,42 @@
 import type { Battle, Fx, Point } from './battle.ts'
 
-export type RenderOptions = { tier?: number; skillOpacity?: number; damageNumbers?: boolean }
+export type RenderOptions = { tier?: number; skillOpacity?: number; damageNumbers?: boolean; mobile?: boolean }
+
+// A short, local-only sample of actual battle draws. Browser callbacks can
+// run at 120 Hz while the simulation and drawing advance at most 60 Hz.
+export class DrawSample {
+  private last = 0
+  private elapsed = 0
+  private count = 0
+  private worst = 0
+  private logic = 0
+  private paint = 0
+  private summary = ''
+  get report() { return this.summary }
+
+  reset() {
+    this.last = this.elapsed = this.count = this.worst = this.logic = this.paint = 0
+  }
+  record(now: number, logic: number, paint: number, wave: number, mobs: number, width: number, tier: number) {
+    const dt = now - this.last
+    if (this.last && dt > 0) {
+      this.elapsed += dt
+      this.worst = Math.max(this.worst, dt)
+      this.count++
+      this.logic += logic
+      this.paint += paint
+      if (this.elapsed >= 2000) {
+        const rate = this.count < 20 ? '' : Math.round(1000 * this.count / this.elapsed) + ' FPS · '
+        const costs = this.count < 20 ? '' :
+          ' · 计算 ' + (this.logic / this.count).toFixed(1) + ' ms · 提交绘制 ' + (this.paint / this.count).toFixed(1) + ' ms'
+        this.summary = '第 ' + wave + ' 波 · ' + mobs + ' 只怪 · 画布宽 ' + width + ' px · 减负 ' + tier + '/5 · ' +
+          rate + this.count + ' 帧 · 最大间隔 ' + Math.round(this.worst) + ' ms' + costs
+        this.reset()
+      }
+    }
+    this.last = now
+  }
+}
 
 // Sample elapsed display time, never simulation ticks. Require two slow windows
 // in a row, but four healthy ones to undo a change. A single long frame is not
@@ -56,6 +92,9 @@ export function renderBudget(b: Battle, options: RenderOptions = {}) {
     quiet: crowded || tier >= 1,
     numberLimit: tier >= 3 ? 4 : crowded ? 6 : 18,
     damageNumbers: options.damageNumbers !== false,
+    // Keep native density on a healthy device. React to sustained mobile
+    // pressure in the first slow tier, long before desktop's final fallback.
+    maxWidth: options.mobile && tier > 0 ? (tier >= 3 ? 1280 : 1600) : 2560,
     scale: tier >= 5 ? 0.75 : 1,
   }
 }

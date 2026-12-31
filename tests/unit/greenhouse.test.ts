@@ -8,7 +8,8 @@ import { worldW, worldH, viewW, viewH, center } from '../../src/game/arena.ts'
 import { Battle, FLINCH_COOLDOWN } from '../../src/game/battle.ts'
 import { start, make } from '../../src/game/state.ts'
 import { battleField, battleReadout, clockText } from '../../src/game/battle-hud.ts'
-import { greenhouse } from '../../src/game/greenhouse.ts'
+import { glass, pendants } from '../../src/game/greenhouse.ts'
+import { drawMap } from '../../src/game/ground.ts'
 import { recoil } from '../../src/game/witch-reaction.ts'
 import { danger } from '../../src/game/actors.ts'
 import { threats } from '../../src/game/threats.ts'
@@ -122,7 +123,8 @@ test('温室窗格中心透明，低动态固定吊坠和红叶，镜头平移�
   const frame = (x: number, time: number, quiet: boolean) => {
     g.setTransform(2,0,0,2,-2*x,0)
     g.clearRect(x,0,640,344)
-    greenhouse(g as unknown as CanvasRenderingContext2D, art as unknown as HTMLImageElement, x,0,time,quiet,false)
+    glass(g as unknown as CanvasRenderingContext2D, art as unknown as HTMLImageElement, false)
+    pendants(g as unknown as CanvasRenderingContext2D, time, quiet)
     assert.equal(g.getImageData(640,344,1,1).data[3], 0)
     assert.deepEqual([g.getTransform().a,g.getTransform().e,g.globalAlpha],[2,x ? -2*x : 0,1])
     return Buffer.from(g.getImageData(0,0,415,290).data)
@@ -147,6 +149,7 @@ test('浏览器缓存按世界尺寸光栅化一次，横纵平移均取相同�
   const ink = mark.getContext('2d')
   ink.fillStyle = '#2570af'
   ink.fillRect(152, 124, 8, 8)
+  const floor = createCanvas(worldW * 2, worldH * 2)
   const screen = createCanvas(1280, 688).getContext('2d')
   const layers: { width: number; height: number }[] = []
   Object.assign(globalThis, {
@@ -160,9 +163,12 @@ test('浏览器缓存按世界尺寸光栅化一次，横纵平移均取相同�
     for (const [x, y] of [[0, 0], [124, 50], [32.5, 98.5]] as const) {
       screen.setTransform(2, 0, 0, 2, -2 * x, -2 * y)
       screen.clearRect(x, y, viewW, viewH)
-      greenhouse(screen as unknown as CanvasRenderingContext2D, mark as unknown as HTMLImageElement, x, y, 0, true, false)
+      drawMap(screen as unknown as CanvasRenderingContext2D, floor as unknown as HTMLImageElement, x, y, false, mark as unknown as HTMLImageElement)
       assert.deepEqual([...screen.getImageData(2 * (156 - x), 2 * (128 - y), 1, 1).data], [37, 112, 175, 255])
     }
+    // A change in pixel density or day/night must not allocate a glass layer.
+    screen.canvas.width = 1920
+    drawMap(screen as unknown as CanvasRenderingContext2D, floor as unknown as HTMLImageElement, 0, 0, true, mark as unknown as HTMLImageElement)
     assert.equal(layers.length, 1)
     assert.deepEqual([layers[0]!.width, layers[0]!.height], [worldW * 2, worldH * 2])
   } finally {

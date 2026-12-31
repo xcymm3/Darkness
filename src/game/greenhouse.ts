@@ -15,10 +15,10 @@ for (let j = 0; j * 107 < worldH; j++)
   }
 const crescent = 'M-2-8C12-7 12 8-2 8Q6 0-2-8Z'
 const sealRing = 'M-94 3Q-93-53-46-80L-52-75Q-93-46-94 3ZM-38-86Q0-101 40-85Q0-99-38-86ZM90-31Q100-4 92 19L94 3 93-11ZM-82 45Q-66 77-38 84L-43 84Q-69 74-82 45ZM29 90Q66 76 84 40Q70 74 29 90ZM-83-10Q-78-50-47-68L-60-57Q-78-37-83-10ZM-12-82Q45-88 74-41Q39-91-12-82ZM81-15Q89 30 54 64Q88 24 81-15ZM-54 63Q-83 42-84 0Q-80 42-54 63ZM-53 65Q-39 76-26 78L-32 78Z'
-export function ground(g: Brush, x: number, y: number, night = false) {
+export function ground(g: Brush, x: number, y: number, night = false, width = viewW, height = viewH) {
   const shade = night ? '#544252' : '#365a5d'
   for (const [a,b,s] of tufts) {
-    if (a < x - 21 || a > x + 661 || b < y || b > y + 356) continue
+    if (a < x - 21 || a > x + width + 21 || b < y || b > y + height + 12) continue
     g.save()
     g.translate(a,b)
     g.scale(s,Math.abs(s))
@@ -63,24 +63,11 @@ export function ground(g: Brush, x: number, y: number, night = false) {
   g.restore()
 }
 
-// Rasterize the glass at the stage pixel density, once per backing size.
-// Only blit the visible rectangle, leaving the camera transform intact.
-const panes = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
-function glazing(g: Brush, art: HTMLImageElement, x: number, y: number) {
-  const width = Math.round(g.canvas.width * worldW / viewW)
-  const height = Math.round(g.canvas.height * worldH / viewH)
-  if (typeof document === 'undefined') return g.drawImage(art,0,0,worldW,worldH)
-  const layer = panes.get(art) ?? document.createElement('canvas')
-  if (width !== layer.width || height !== layer.height || !panes.has(art)) {
-    layer.width = width
-    layer.height = height
-    const ctx = layer.getContext('2d')
-    if (!ctx) return g.drawImage(art,0,0,worldW,worldH)
-    ctx.drawImage(art,0,0,width,height)
-    panes.set(art,layer)
-  }
-  g.drawImage(layer, x * width / worldW, y * height / worldH,
-    viewW * width / worldW, viewH * height / worldH, x, y, viewW, viewH)
+export function glass(g: Brush, image: HTMLImageElement, night: boolean) {
+  g.save()
+  g.globalAlpha = night ? .45 : 1
+  g.drawImage(image, 0, 0, worldW, worldH)
+  g.restore()
 }
 
 const silk = 'M0 0Q8-6 16 0Q20 2 23 1L17 4Q9 9 0 0Z'
@@ -95,14 +82,9 @@ function leaf(g: Brush, x: number, y: number, a: number, w: number) {
 }
 const cords = [[71,29,36],[600,50,32],[623,59,43]] as const
 const petals = [[21,111,-.45,.79],[556,254,-.76,.76],[156,319,.4,.88],[504,44,.26,.39],[184,116,-.64,.44],[465,246,.69,.45]] as const
-export function greenhouse(g: Brush, image: HTMLImageElement | undefined, x: number, y: number, seconds: number, quiet: boolean, night: boolean) {
+export function pendants(g: Brush, seconds: number, quiet: boolean) {
   const t = quiet ? 0 : seconds
   g.save()
-  if (image) {
-    g.globalAlpha = night ? .45 : 1
-    glazing(g,image,x,y)
-    g.globalAlpha = 1
-  }
   // Hanging stars and loose leaves use the glass artwork's 640 × 344 coordinates.
   g.scale(worldW / viewW, worldH / viewH)
   for (const [cx,cy,h] of cords) {
@@ -131,6 +113,7 @@ export function greenhouse(g: Brush, image: HTMLImageElement | undefined, x: num
 // Reuse a single cutout beneath each sprite. Its texture gives a contact
 // point on the floor without a fuzzy blur around tiny feet.
 let dots: Path2D | undefined
+let imprint: HTMLCanvasElement | undefined
 export function contactShade(g: Brush, x: number, y: number, r: number) {
   if (!dots) {
     dots = new Path2D()
@@ -144,6 +127,25 @@ export function contactShade(g: Brush, x: number, y: number, r: number) {
         dots.lineTo(u,j+.55)
         dots.closePath()
       }
+  }
+  // One tiny transparent stamp instead of tessellating more than 100
+  // individual diamonds for every creature on every frame.
+  if (!imprint && typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas')
+    canvas.width = 128
+    canvas.height = 24
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.setTransform(4, 0, 0, 4, 64, 12)
+      ctx.fillStyle = '#34565c'
+      ctx.fill(dots)
+      imprint = canvas
+    }
+  }
+  if (imprint) {
+    const w = 16*r/15, h = 3*Math.min(1.9,r/14)
+    g.drawImage(imprint,x-w,y-h,w*2,h*2)
+    return
   }
   g.save()
   g.translate(x,y)

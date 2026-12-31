@@ -50,6 +50,13 @@ test('设置反映当前值，保留 Craft 云存档位置，测试局不开放�
   assert.doesNotMatch(panel, /data-do="exportLegacy"/)
 })
 
+test('只在取得完整本机战斗样本后显示性能栏', () => {
+  const opt = { hand: 1, speed: 0, scale: 0, music: 27, effects: 80,
+    silent: true, damageNumbers: false, protectFeed: true, skillOpacity: 90 }
+  assert.doesNotMatch(preferences(opt), /战斗性能/)
+  assert.match(preferences(opt, true, '第 9 波 · 48 FPS'), /战斗性能 · 仅本机[\s\S]*48 FPS/)
+})
+
 test('战斗中关闭设置先回到暂停界面，再次关闭才继续游戏', () => {
   const events: string[] = []
   const game = Object.assign(Object.create(Client.prototype), {

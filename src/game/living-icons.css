@@ -27,6 +27,18 @@
   .garden:not(.still) .essence-5 .mote {animation-direction:reverse}
   .garden:not(.still) :is(.rolling,.ghost,.flight,.nudge-forecast) .essence :is(use,.mote) {animation:none}
 }
+/* Reserve mobile animation work for the reels, fresh loot, equipped spells
+   and the current selection when the bag holds more than two rows. */
+@media (pointer:coarse), (max-height:540px), (max-width:540px) {
+  .garden:not(.still) .station .pockets:has(.socket:nth-child(13 of :not(.vacant)))
+    .socket:not(.recent,.selected,[data-inspecting],:active) .essence :is(use,.mote),
+  .garden:not(.still) .station :is(.pockets,.reel) .essence .mote {
+    animation:none;
+  }
+  .garden:has(.inspect.pinned) .station .essence :is(use,.mote) {
+    animation-play-state:paused;
+  }
+}
 @keyframes flame-lick {
   0%,100% {transform:scale(1,.94) translateY(2%)}
   38% {transform:skew(-4deg) scale(.96,1.06) translateY(-2%)}

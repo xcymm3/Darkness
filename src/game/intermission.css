@@ -215,6 +215,10 @@ dialog:has(.night-book) > #caption {
   --rail:#3d4e53;
 }
 .preferences .book-right { justify-content:flex-start }
+.preferences .draw-report { border-top:1px solid #405657; margin-top:.6em; padding:.65em 0; text-align:left; line-height:1.5 }
+.preferences .draw-report summary { cursor:pointer; color:#c5ddd3 }
+.preferences .draw-report p { margin:.36em 0; font-variant-numeric:tabular-nums }
+.preferences .draw-report small { color:#b0c6c3 }
 .preferences .book-right:has(.legacy-export) .preference-list { display:none }
 .preferences .legacy-export { margin-block:auto; padding:1em; text-align:center }
 .preferences .legacy-export button { padding:.55em .85em; color:#91e4d3; text-decoration:underline; text-underline-offset:.22em }

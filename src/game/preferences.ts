@@ -4,7 +4,7 @@ import { cut, nightBook } from './intermission.ts'
 import { fullscreenButton } from './viewport.ts'
 import type { Client } from './client.ts'
 
-export function preferences(opt: Client['options'], showExport = true) {
+export function preferences(opt: Client['options'], showExport = true, performanceReport = '') {
   const slider = (key: 'music' | 'effects' | 'skillOpacity', name: string) =>
     `<label class="dusk-level"><span>${name}</span><input type="range" min="0" max="100" data-level="${key}" value="${opt[key]}" style="--amount:${opt[key]}%"><output>${opt[key]}%</output></label>`
   const toggle = (key: string, label: string, value: boolean) =>
@@ -34,6 +34,8 @@ export function preferences(opt: Client['options'], showExport = true) {
       <div class="rest-guard">${toggle('protectFeed', '吞噬保护', opt.protectFeed)}
         <p>元素或词条达到稀有，或材料已培养时，吞噬前需确认。</p>
       </div>
+      ${performanceReport ? `<details class="draw-report"><summary>战斗性能 · 仅本机</summary>
+        <p>${performanceReport}</p><small>最近一次约 2 秒的战斗采样。提交绘制不含 GPU 执行时间。</small></details>` : ''}
     </div>`, true)
 }
 

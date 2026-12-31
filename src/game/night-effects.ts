@@ -23,12 +23,11 @@ const constellations = [
   [298, 286, 354, 316, 365, 290, 413, 275, 455, 304],
   [305, 99, 360, 115, 369, 162, 395, 152, 418, 167],
 ]
-export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean) {
+export function nightPaving(g: Brush) {
   g.save()
   g.lineWidth = 0.7
   for (let y = 0; y < worldH; y += 344) {
     for (let x = 0; x < worldW; x += 426) {
-      if (x > cam.x + 650 || x + 460 < cam.x || y > cam.y + 344 || y + 344 < cam.y) continue
       for (let i = 0; i < constellations.length; i++) {
         const k = (x / 426 + 2 * (y / 344) + i) % 4
         const points = constellations[i]!
@@ -41,7 +40,6 @@ export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean
         for (let j = 0; j < points.length; j += 2) {
           const sx = dx + points[j]!,
             sy = dy + points[j + 1]!
-          if (sx < cam.x - 8 || sx > cam.x + 648 || sy < cam.y - 8 || sy > cam.y + 352) continue
           if (j === 4 || j === 0) glint(g, sx, sy, j === 4 ? 5 : 2.8, k === 0 ? '#863146' : '#4a445e')
           else {
             g.fillStyle = '#514462'
@@ -52,7 +50,7 @@ export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean
     }
   }
   // Shattered lunar dial at the original spawn point, etched into the paving.
-  if (Math.abs(cam.x + 320 - center.x) < 470 && Math.abs(cam.y + 172 - center.y) < 280) {
+  {
     g.save()
     g.translate(center.x, center.y)
     g.scale(1, 0.74)
@@ -67,13 +65,17 @@ export function eternalNight(g: Brush, cam: Point, now: number, reduced: boolean
     glint(g, 6, -9, 9, '#633148')
     g.restore()
   }
-  if (!reduced)
-    for (let i = 0; i < 38; i++) {
-      const a = (i * 0.613 + now * (0.08 + (i % 3) * 0.021)) % 1
-      g.globalAlpha = Math.sin(a * Math.PI) * 0.52
-      g.fillStyle = i % 3 ? '#bc324c' : '#c5b1d7'
-      g.fillRect((i * 233 + 28 * a) % worldW, worldH * (1 - a), 1, 1.8)
-    }
+  g.restore()
+}
+
+export function nightDust(g: Brush, now: number) {
+  g.save()
+  for (let i = 0; i < 38; i++) {
+    const a = (i * 0.613 + now * (0.08 + (i % 3) * 0.021)) % 1
+    g.globalAlpha = Math.sin(a * Math.PI) * 0.52
+    g.fillStyle = i % 3 ? '#bc324c' : '#c5b1d7'
+    g.fillRect((i * 233 + 28 * a) % worldW, worldH * (1 - a), 1, 1.8)
+  }
   g.restore()
 }
 

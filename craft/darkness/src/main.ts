@@ -41,6 +41,10 @@ const game = new Phaser.Game({
     height: initial.logicH,
   },
   render: {
+    // LoadScene uses the DOM loader. PlayScene draws into #stage in #ui-root.
+    // Phaser still drives the scene clock and preview hooks, but the opaque
+    // game layer covers its empty backing surface throughout play.
+    clearBeforeRender: false,
     preserveDrawingBuffer: true,
   },
   physics: {
