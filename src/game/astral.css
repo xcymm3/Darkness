@@ -226,3 +226,15 @@ dialog:has(.preferences) .preference-foot {min-height:2.4em}
 @media (max-width:890px),(max-height:560px) {
   .oaths button.oath-node small { font-size:clamp(11px,3.4dvmin,18px) }
 }
+
+.preference-foot { flex-wrap:wrap; margin-right:.55em }
+dialog .legacy-export {
+  grid-column:1/-1; min-width:0; margin-top:.8em; padding:.6em;
+  background:#101f29; border-top:1px solid #6290917d; color:#efdebf;
+}
+dialog .legacy-export p { margin:.25em auto; line-height:1.5; font-size:.95em }
+dialog .legacy-export a { display:inline-block; padding:.55em .8em; color:#91e4d3; text-underline-offset:.22em }
+dialog .legacy-export textarea {
+  display:block; width:100%; height:16dvmin; margin-top:.5em; padding:.4em;
+  background:#071617; color:#fcf1d9; user-select:text; -webkit-user-select:text; touch-action:auto;
+}

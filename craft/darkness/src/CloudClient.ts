@@ -273,7 +273,8 @@ export class CloudClient extends Client {
                     describe(old) +
                     '</p><p>如果这是你的进度，可以复制到当前账号，再核对云端。原始存档仍保留在本机。</p>' +
                     btn('复制我的进度', 'cloudImport', 'blue') +
-                    btn('不导入，查看云端', 'cloudCheck'),
+                    btn('不导入，查看云端', 'cloudCheck') +
+                    btn('导出旧版战报', 'exportLegacy'),
                   true,
                 )
               if (old) await this.change(old)

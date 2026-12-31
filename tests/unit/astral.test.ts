@@ -240,6 +240,6 @@ test('入场顺序为字幕、血条、首领，主菜单和设置面板提供�
   for(const id of ['leaderboard','awards','settings']) assert.ok(page.includes('data-do="'+id+'"'))
   assert.doesNotMatch(page, /天赋星图|历次战报/)
   const html = preferences({hand:0,speed:2,scale:0,music:40,effects:80,silent:false,damageNumbers:true,protectFeed:false,skillOpacity:90})
-  for(const key of ['hand 0','speed 2','scale 2','numbers','sound','protectFeed']) assert.ok(html.includes('data-do="'+key+'"'))
+  for(const key of ['hand 0','speed 2','scale 2','numbers','sound','protectFeed','exportLegacy']) assert.ok(html.includes('data-do="'+key+'"'))
   assert.equal(html.match(/type="range"/g)?.length,3)
 })

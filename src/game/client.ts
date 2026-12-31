@@ -1,5 +1,5 @@
 import { Arrival } from './arrival.ts'
-import { preferences } from './preferences.ts'
+import { clearLegacyExport, preferences, showLegacyExport } from './preferences.ts'
 import { achievementList, awardsPage, starMap, preloadStarAtlas } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree, lit, reachable } from './talents.ts'
 import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
@@ -369,6 +369,7 @@ export class Client extends Panel {
     )
   }
   dispose() {
+    clearLegacyExport(this.dialog)
     this.clearGuide?.()
     this.stop.abort()
     this.store?.close()
@@ -445,6 +446,7 @@ export class Client extends Panel {
     this.toastTimer = window.setTimeout(() => (this.notice.textContent = ''), 2400)
   }
   box(caption: string, body: string, force = false, cancelLabel = '返回') {
+    clearLegacyExport(this.dialog)
     this.clearNudge()
     this.hideTip()
     this.feedQuote = undefined
@@ -456,6 +458,7 @@ export class Client extends Panel {
     this.dialog.querySelector<HTMLButtonElement>('.cancel,button[data-do="continue"]')?.focus()
   }
   close() {
+    clearLegacyExport(this.dialog)
     this.feedQuote = undefined
     this.hideTip()
     this.dialog.close()
@@ -489,7 +492,7 @@ export class Client extends Panel {
   settings() {
     const scroll = this.dialog.open ? this.dialog.scrollTop : 0
     const focus = (document.activeElement as HTMLElement)?.dataset.do
-    this.box('设置', preferences(this.options))
+    this.box('设置', preferences(this.options, !this.testing))
     if (focus) [...this.dialog.querySelectorAll<HTMLButtonElement>('[data-do]')]
       .find(button => button.dataset.do === focus)?.focus({ preventScroll: true })
     this.dialog.scrollTop = scroll
@@ -1058,6 +1061,10 @@ export class Client extends Panel {
       return
     }
     if (this.busy || this.endingFrame) return
+    if (input === 'exportLegacy') {
+      if (this.dialog.open && !this.testing) void showLegacyExport(this.dialog, this.storageName)
+      return
+    }
     if (input === 'settle') {
       if (!this.dialog.open || !this.profile.active || (this.world && !this.paused)) return
       return void this.commit((_, p) => {
