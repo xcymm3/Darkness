@@ -1,0 +1,68 @@
+{
+  "name": "星葬女皇 · 永夜化身与四枚星核",
+  "status": "concept",
+  "art_source": "host_image",
+  "route": "Agent Sprite Forge / generate2dsprite / Codex image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "finish": "hd",
+  "references": [
+    "../phases.png"
+  ],
+  "background": "深青黑色原画底，未抠图",
+  "artwork": [
+    {
+      "file": "eternal-night.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "class": "boss",
+      "facing": "front",
+      "stage": 3,
+      "name": "永夜化身",
+      "description": "延续蒙眼红星、三尖浮冠与象牙白长发，六片星翼断开环绕人形，胸前露出猩红星核。",
+      "prompt": "Create exactly ONE square image (1024x1024).\n\nStyle: premium HD 2D game art for Darkness, a dark hand-inked gothic fantasy arena game: a clean, high-resolution hand-painted sprite illustration with crisp sharp edges, a clean dark outline, rich but controlled colours, cel shading with soft highlights and clear light and shadow shapes, fine readable detail, no blur, no photo-realism, no 3D render look. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.\n\nReference image: the attached image is approved phase one on the left and phase two on the right of this boss; copy the right-hand queen's exact facial design, blindfold and tiny red star, hair shapes, gown motifs, characteristic fine ivory ink contour and compact proportions exactly.\n\nSubject: the Star Burial Empress in her final, third form, the Avatar of Eternal Night, a single full-body floating adult female sovereign, strictly frontal, orthographic, clearly FACING THE VIEWER: her face, gaze and chest turn straight toward the viewer; forward is out of the picture and her back is never visible. The very same imperious ivory-haired pale adult queen as the RIGHT-hand character in the reference. Black angular blindfold with one blood-red four-point star centered on the bridge, tiny crimson lips, elegant long platinum hair in heavy sweeping ivory ribbons, high black pointed collar, black opera gloves, long draped sleeves, wine-red and black ceremonial floor-length gown with bone-white edges and a tapered spear-like hem. Her sternum opens in the CLOTH AND ARMOUR to reveal a large solid scarlet four-pointed star with a white-hot ivory glint, floating inside a jet-black round eclipse socket. A thin vermilion orbit barely encircles the star. The vertical bottom ray extends down the burgundy tabard. Three recognizable floating gold-edged, oxblood crown points. Broken halo and vast shattered star wings. Floating regally with shoulders square, chin raised slightly. Both arms slightly extended downward in an open inverted V with relaxed open black palms. Silhouette clear and readable.\n\nSize and position: draw ONE portrait of this entire character, single figure, floating and centered within a square artboard, vertically and horizontally centered, wings occupy around 90% of the width and figure occupies about 80% of height, with comfortable breathing room on ALL edges including both extreme wing tips, tip of the tall crown, and the pointed central hem at the bottom. Render as solid opaque flat graphic shapes with no fuzzy glow.\n\nTransform the second form into a visibly DIFFERENT third form, retaining her adult human identity. The wings are now an enormous broken six-bladed black star, sharp detached scythe-shaped shards with black-green faces, ivory contour, scarlet inner blades. Deliberate wide cuts of empty background separate the broken sections. The crown and the heart star are the brightest landmarks. Keep opulence low. Crisp sparse ink contours and flat restrained fills like the reference.\n\nArt review still. Background is the same near-solid ink-dark petrol teal (#081F22) as the source artwork. No landscape, floor, horizon or ground shadows. No captions or other objects. Draw only her ultimate form, NOT a comparison sheet. Keep the beautiful sleek, austere, blade-like fantasy cut paper design language of the original. The tips of the giant icy-black razor wings should float visibly apart in large, beautifully shaped shards, one high pair, one horizontal pair and a lower pair. Behind the head the remaining old muted ochre arcs of a shattered eclipse are sparse, with four-point star tips. The empty-space silhouette is strong and designed to read if shrunk to 140px. No additional faces, no starscape, no clouds, no tiny ornate filigree, no screentone, no feathered bird wings, no galaxy texture, no extra characters. NO GREEN SCREEN."
+    },
+    {
+      "file": "star-cores.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "class": "prop",
+      "stage": 2,
+      "grid": [
+        2,
+        2
+      ],
+      "cores": [
+        {
+          "position": "左上",
+          "name": "绯红星核",
+          "motif": "绯红双翼",
+          "role": "提升召唤物移速"
+        },
+        {
+          "position": "右上",
+          "name": "苍蓝星核",
+          "motif": "苍蓝冠盾",
+          "role": "提升召唤物生命"
+        },
+        {
+          "position": "左下",
+          "name": "紫曜星核",
+          "motif": "放射星盘",
+          "role": "发射星形弹幕"
+        },
+        {
+          "position": "右下",
+          "name": "黄金星核",
+          "motif": "对开星门",
+          "role": "增加召唤数量"
+        }
+      ],
+      "prompt": "Design one beautifully art-directed 2 by 2 concept sheet of EXACTLY FOUR DIFFERENT FLOATING STAR CORES for the same dark gothic 2D game, Darkness. These are four small animated relics that the right-hand queen from the supplied concept art will summon; draw each as a still. Reference is ONLY the art direction and visual motifs. Show NO people, no female figure, no head, no queen or hands. Make four iconic standalone levitating magical objects. Opaque deep petrol near-black background (#081f22) just like the attached artwork. Square canvas. Equal item scale, four balanced quadrants, evenly spaced with abundant breathing room. Item centers (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each relic fills about 35-38% of total canvas width, compact silhouette near 1:1, complete art, all shapes entirely inside their own quadrant. Never touch. NO text, no labels, no letter or digit, no icon tiles, no grid, no borders. No environment, no floor, no shadows on a surface.\nUse the supplied image's exact HD dark hand-inked flat fantasy cut-paper graphic style. Bold solid negative spaces, elegant long tapered arcs and knife-like scallops, large simple deep-black cut shapes with a decisive thin warm ivory outer keyline, one luminous jewel colour per object, a few sharp highlights in bone ivory. Spare, iconic, with very little soft shading. NOT ornate golden jewelry. No 3D metallic bevels, photorealism, soft glow, explosions or intricate clutter. No software UI, no generic game loot gem shapes. All four share the same intense four-pointed star heart with a long downward ray, an inner white hot pin of ivory light and angular shadows, paired with very DIFFERENT outer silhouettes made from pieces of the queen’s distinctive costume or broken orrery. Star heart must be large enough to read at 40px. Use the same fine cream edging for all. Design the form around each ability, recognizable in grayscale:\nTOP LEFT, the CRIMSON HASTE core. A flying vivid vermilion red four-point star streaking upward in a bold winged V. Twin elegant swept scarlet-and-black split blade wings from the queen, each with two upturned points, and a sharp trailing tail. Its silhouette is the widest. No ring.\nTOP RIGHT, the AZURE VITALITY core. An upright protective KITE SHIELD of midnight and cool saturated cobalt blue with a bright icy-blue four-ray heart. A pair of stout curved blue armor shells meet at a long pointed bottom like a heraldic shield. Two upward raised shoulders around a small crown notch. Broad, weighty, closed blue shield silhouette with minimal ivory trim. No wings.\nBOTTOM LEFT, the VIOLET VOLLEY core. A striking radial purple starburst with a bright violet four-point star blazing at center in an open segmented black orbital ring, four detached amethyst arrowhead projectiles pointing outwards in diagonal directions. Its round, eight-point compass silhouette suggests shooting ranged volleys. Keep it exceptionally simple.\nBOTTOM RIGHT, the GOLDEN SUMMONING core. A dark floating pair of mirrored TALL SPLIT GOTHIC DOOR LEAVES with bold flat amber lining, two angular upright gate spires and a brilliant amber-gold four-point star suspended in the black opening between. An elegant very short tapering diamond bottom. Very clear twin-tower silhouette. No steps, no building, no ground, no coins. Use warm yellow amber as its sole bright colour.\nThink of four highly readable original magical constructs designed by the same artist as the reference. These are clean and sharp front view sprites, not paintings with a setting. No other symbols or sparks between the four relics."
+    }
+  ]
+}
