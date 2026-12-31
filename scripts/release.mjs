@@ -145,7 +145,7 @@ if (['sync', 'restore', 'audit'].includes(mode)) {
         if (!bytes(join(root, f)).equals(bytes(join(dist, prefix, f.split('/').pop()))))
           throw Error('发布包素材不匹配 ' + f)
       for (const file of ['moon-type.woff2', 'conservatory.webp', 'oaths.webp',
-        'ink-grove.webp', 'ink-forest.webp', 'ink-greenhouse.webp',
+        'ink-grove.webp', 'ink-forest.webp', 'ink-greenhouse.webp', 'ink-notice.webp',
         'codex-paper.webp', 'codex-cuts.webp', 'codex-symbols.webp',
         ...[0, 1, 2, 3].map(i => 'codex-life-' + i + '.webp')]) {
         const src = join(root, 'src/game', file)

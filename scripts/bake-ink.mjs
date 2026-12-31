@@ -18,3 +18,10 @@ for (const name of ['ink-grove', 'ink-forest', 'ink-greenhouse']) {
   ctx.drawImage(source, 0, 0)
   save(name, surface, 98)
 }
+// Transparent cut corners, opaque interior. The tooltip stretches with its text.
+const frame = readFileSync(asset('ink-notice.svg'), 'utf8')
+const notice = createCanvas(1260, 1080)
+notice.getContext('2d').drawImage(await loadImage(Buffer.from(
+  frame.replace('<svg ', '<svg width="1260" height="1080" '),
+)), 0, 0)
+save('ink-notice', notice, 99)

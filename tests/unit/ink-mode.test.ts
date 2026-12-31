@@ -9,6 +9,22 @@ import { facts } from '../../src/game/inspect.ts'
 
 const source = (file: string) => readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
 
+test('元素和装备悬浮窗共用不透明深色内页，位图加载前也有独立墨底', async () => {
+  const css = source('src/game/inspection.css')
+  assert.doesNotMatch(css, /ink-notice\.svg/)
+  assert.match(css, /ink-notice\.webp[\s\S]*?linear-gradient\(#15141f/)
+  assert.match(css, /forced-color-adjust: none/)
+  const img = await loadImage(readFileSync(new URL('../../src/game/ink-notice.webp', import.meta.url)))
+  const ctx = createCanvas(420, 360).getContext('2d')
+  ctx.drawImage(img, 0, 0, 420, 360)
+  for (let x = 34; x < 390; x += 22)
+    for (let y = 36; y < 330; y += 22) {
+      const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data
+      assert.equal(a, 255)
+      assert.ok(Math.max(r!, g!, b!) < 55)
+    }
+})
+
 test('网页和 Craft 在首帧声明深色，独立加载的 SVG 也声明自身配色', () => {
   for (const file of ['index.html', 'craft/darkness/index.html']) {
     const head = source(file).split('</head>')[0]!

@@ -60,10 +60,16 @@
   --accent: #efd099;
   position: fixed;
   z-index: 1000;
+  overflow: visible;
   width: min(21.2em, 46dvmax);
   max-height: calc(100dvmin - 12px);
-  background: url('./ink-notice.svg') center / 100% 100% no-repeat;
-  filter: drop-shadow(0 .4em .76em #030109da);
+  color-scheme: only dark;
+  forced-color-adjust: none;
+  /* Both pinned and hover cards keep an ink backing even during a cold load. */
+  background:
+    url('./ink-notice.webp') center / 100% 100% no-repeat,
+    linear-gradient(#15141f, #15141f) center / 98% 98% no-repeat;
+  box-shadow: 0 .4em .76em #030109da;
   color: var(--paper);
   pointer-events: none;
   padding: .96em 1.18em .9em;
@@ -115,7 +121,7 @@
   color: var(--accent);
   border: 1px solid currentColor;
   border-radius: 48% 52% 50% 47%;
-  background: #0c0b15;
+  background: linear-gradient(#0c0b15, #0c0b15);
 }
 .read-seal::before {
   content: '';
@@ -179,7 +185,7 @@
 .read-gear .read-effect b { color: #ffda8d }
 
 .read-stats {
-  background: #0d0d17;
+  background: linear-gradient(#0d0d17, #0d0d17);
   display: grid;
   align-items: center;
   text-align: center;
@@ -250,7 +256,7 @@
 .read-gear .gear-status b::before { content: '✦'; margin-right: .28em; font-size: .88em }
 .read-coins {
   padding: .35em .46em;
-  background: #0e0d16;
+  background: linear-gradient(#0e0d16, #0e0d16);
   color: #ffd393;
 }
 .read-coins .insignia { width: 1.36em; height: 1.36em }
@@ -261,7 +267,7 @@
   touch-action: pan-x pan-y;
   -webkit-touch-callout: none;
 }
-.inspect[data-scroll] {
+.garden .inspect[data-scroll] {
   overflow-x: hidden;
   overflow-y: auto;
 }
