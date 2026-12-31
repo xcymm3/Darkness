@@ -17,7 +17,7 @@ npm run audit:craft
 npm --prefix craft/darkness run dev
 ```
 
-`build:craft` 先从根目录复制游戏源码、配置和图集，再构建 Phaser 项目。初次同步会从 npm 下载 `@craft_eco/craft-mcp@0.1.37`，核对 SHA-512 后解出模板的运行库、构建脚本，并用随包的官方安装器安装 leaderboard 及其身份依赖。它不会安装或启动 MCP 服务。后续可用 `npm run sync:craft` 单独刷新共享文件。编辑仓库内生成的 `src/game`、`src/catalog` 和 `public/assets/moon` 副本会在下次同步时被覆盖。
+`build:craft` 先从根目录复制游戏源码、配置和图集，再构建 Phaser 项目。初次同步会从 npm 下载 `@craft_eco/craft-mcp@0.1.38`，核对 SHA-512 后解出模板的运行库、构建脚本，并用随包的官方安装器安装 leaderboard、save 及共用的身份依赖。它不会安装或启动 MCP 服务。后续可用 `npm run sync:craft` 单独刷新共享文件。编辑仓库内生成的 `src/game`、`src/catalog` 和 `public/assets/moon` 副本会在下次同步时被覆盖。
 
 ## 接入本机 Craft MCP
 
@@ -34,10 +34,22 @@ npm run audit:craft -- $project
 恢复命令从 Git 跟踪的工程文件和当前游戏源码生成独立工程。已有目录请保留，后续按下一节同步。换电脑后可用以下命令检查 Codex 的 MCP 接入情况。
 
 ```powershell
-npx -y --registry https://registry.npmjs.org @craft_eco/craft-mcp@0.1.37 project-setup --project $project --ide codex
+npx -y --registry https://registry.npmjs.org @craft_eco/craft-mcp@0.1.38 project-setup --project $project --ide codex
 ```
 
 返回 `missing_installation` 时，在检查命令末尾加 `--install` 安装并重连。返回 `scope_mismatch` 时核对连接所用的工作区，应是 `darkness` 的父目录。不要覆盖其他项目的连接。登录原 Craft 账号，在 Codex 里要求按工程名 `darkness`、引擎 `js` 恢复现有项目，使用 `craft_game_info` 核对路径，再通过 `craft_game_prepare(mode="resume")` 恢复宿主上下文。
+
+## 云存档与战报
+
+`src/CloudClient.ts` 负责平台身份、旧版迁移、冲突选择和分享设置。云端使用官方 save 模块的 `cloud` 接口，进度槽名为 `garden_progress_v1`。完整导出、账号实测和清除分享记录的方法见[开发者指南](../../docs/playtests.md)。
+
+从仅安装了排行榜的旧工程升级时，在已经恢复的 Craft MCP 工程目录中执行官方安装器。
+
+```powershell
+node .agents/skills/platform-services/scripts/install.mjs --project . --modules save
+```
+
+如果安装器生成 `.previous`，先逐份比较与合并本地修改，验证构建后再清理确认无用的旧副本。Git 副本中的平台模块由构建脚本生成。若该目录曾自行修改，请先保留并核对差异。可在全新的 Git 副本运行 `npm run build:craft` 恢复官方版本。
 
 ## 玩家排行榜
 
