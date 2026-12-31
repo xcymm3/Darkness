@@ -17,9 +17,9 @@ const describe = (p: Profile) =>
   (p.active ? '已守住 ' + p.active.done + ' 波' : '无未完成对局')
 const message =
   '<p>云存档会将进度、天赋及游戏内最近 10 局战报保存到当前 Craft 账号，可跨设备续玩。战斗中退出从本波起点继续。</p>'
-const permission =
-  '<p>可选分享从下一局开始的构筑、操作统计、战斗数据和阵亡前 10 秒生命变化，帮助开发者调整平衡。保留最近 20 局、当前局及累计统计。后台可关联平台玩家 ID，分析报告不展示该 ID。</p>' +
-  '<p>可在主菜单设置中停止分享，下一次成功同步会清除云端附加记录。已下载的副本不受影响。</p>'
+const sharingDetails =
+  '<p>开发者可查看构筑、抽牌与买卖、战斗统计和阵亡前 10 秒生命变化，用于调整平衡。保留当前局、最近 20 局和累计统计，后台可关联 Craft 玩家 ID。</p>' +
+  '<p>从开启后的新对局开始记录。停止分享后保留游戏进度，下次成功同步时清除云端详细记录。已下载的副本不受影响。</p>'
 
 async function namespace(service: PlatformService) {
   const bytes = new TextEncoder().encode(JSON.stringify([service.getAppId(), service.getPlayerId()]))
@@ -158,6 +158,15 @@ export class CloudClient extends Client {
   protected override syncCheckpoint(now: boolean) {
     if (!this.testing && this.ready?.()) this.channel?.save(this.profile, now)
   }
+  override invitation() {
+    const sharing = !this.testing && this.ready?.() && this.profile.sync && this.profile.study
+    return super.invitation(sharing
+      ? btn(
+          '<strong>详细试玩分享已开启</strong>开发者可查看本局构筑、操作与战斗统计。<span>查看详情或关闭</span>',
+          'cloudInfo', 'playtest-notice',
+        )
+      : '')
+  }
   override settings() {
     super.settings()
     if (this.testing) return
@@ -184,8 +193,8 @@ export class CloudClient extends Client {
         (this.profile.sync
           ? btn('立即核对进度', 'cloudCheck', 'blue') +
             (this.profile.study
-              ? btn('停止分享并清除附加记录', 'cloudStop')
-              : btn('了解并开启试玩分享', 'cloudInfo')) +
+              ? '<p><strong>详细试玩分享已开启</strong></p>' + sharingDetails + btn('停止分享并清除附加记录', 'cloudStop')
+              : '<p>详细试玩分享已关闭</p>' + btn('了解并开启试玩分享', 'cloudInfo')) +
             btn('暂停云同步', 'cloudDisable')
           : btn('连接云存档', 'cloudCheck', 'blue')) +
         '<p>暂停同步保留云端进度。恢复同步时，如进度不同，可自行选择。</p>',
@@ -202,7 +211,8 @@ export class CloudClient extends Client {
     await this.change(p)
     if (enable) this.channel!.enable(this.profile)
     else this.status = '仅存本机'
-    this.openProfile()
+    if (this.page === 'invitation') this.show('invitation')
+    else this.openProfile()
   }
   private async restore() {
     const p = this.remote!
@@ -217,9 +227,9 @@ export class CloudClient extends Client {
     this.remote = await link.read()
     switch (compareProgress(this.profile, this.remote, link.base)) {
       case 'new':
-        // Only after a verified cloud miss. Detailed playtest data stays opt-in.
-        await this.preference(true, false)
-        this.toast('云存档已开启，可在设置中暂停同步')
+        // Default only on first setup. Reconnecting a paused profile must not opt it back in.
+        await this.preference(true, this.profile.sync === undefined)
+        this.toast(this.profile.study ? '云存档与详细试玩分享已开启，可在设置中关闭分享' : '云存档已开启，可在设置中暂停同步')
         return
       case 'restore':
         return this.restore()
@@ -297,7 +307,12 @@ export class CloudClient extends Client {
           this.panel()
           break
         case 'cloudInfo':
-          this.box('自愿分享试玩战报', permission + btn('同意并开启', 'cloudShare', 'blue'))
+          this.box(
+            this.profile.study ? '详细试玩分享已开启' : '开启详细试玩分享',
+            sharingDetails + (this.profile.study
+              ? btn('停止分享并清除附加记录', 'cloudStop')
+              : btn('同意并开启', 'cloudShare', 'blue')),
+          )
           break
         case 'cloudDisable':
           await link.pause()

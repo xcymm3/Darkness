@@ -267,7 +267,7 @@ export function markdown(report: ReturnType<typeof analyze>) {
       report.lifetime.waves +
       ' 波。',
     '',
-    '仅统计自愿分享的数据。通关率和阵亡率只计已决出的胜负。未完成可能仍在续玩。横向比较应考虑波次、版本、难度和幸存者偏差。',
+    '仅统计已开启详细分享的对局。通关率和阵亡率只计已决出的胜负。未完成可能仍在续玩。横向比较应考虑波次、版本、难度和幸存者偏差。',
     '',
   ]
   function table(header: string, rows: unknown[][]) {

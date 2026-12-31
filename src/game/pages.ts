@@ -172,7 +172,7 @@ export class Panel {
     </nav>
   </div></section>`
   }
-  invitation() {
+  invitation(notice = '') {
     return `<section class="home">${nightGarden}${fullscreenButton('expand')}${buildTag}
       <div class="menu invitation">
         <div class="kicker">PROLOGUE</div>
@@ -183,7 +183,7 @@ export class Panel {
           ${btn('进入教程', 'tutorial', 'primary')}
           ${btn('跳过教程，选择难度', 'campaign')}
         </nav>
-      </div></section>`
+      </div>${notice}</section>`
   }
   selection(level: number, profile: Profile) {
     const rule = challenge(level)

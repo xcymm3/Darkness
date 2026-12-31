@@ -206,6 +206,14 @@ section.home {
 .still .home button::after, .still .home button::before { animation:none!important }
 
 .home .menu.invitation { top:max(19%,var(--safe-top)) }
+.home .playtest-notice {
+  position:absolute; left:max(1.4%,var(--safe-left)); bottom:calc(max(2.9%,var(--safe-bottom)) + 1.8em);
+  max-width:min(calc(46% - var(--safe-left)),22em); text-align:left; white-space:normal;
+  font:500 clamp(12px,2.45dvmin,25px)/1.45 var(--display); color:#f1e3d2;
+  background:#06131aec; border-left:2px solid #9cd6cc; padding:.55em .85em;
+}
+.playtest-notice strong,.playtest-notice span { display:block; color:#a7e7da }
+.playtest-notice span { text-decoration:underline; text-underline-offset:.2em }
 .invitation h2 {
   font:500 min(6.2dvmin,4.92dvmax)/1.4 var(--display);
   margin:.25em 0 0;

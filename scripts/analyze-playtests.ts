@@ -19,7 +19,7 @@ console.log(
   rejected,
 )
 if (!studies.length) {
-  console.log('没有可分析的自愿分享记录。请检查存档版本、下载格式和分享状态。')
+  console.log('没有可分析的详细试玩记录。请检查存档版本、下载格式和分享状态。')
   process.exitCode = 2
 } else {
   mkdirSync(dest, { recursive: true })
