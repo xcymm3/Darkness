@@ -1,4 +1,4 @@
-// node scripts/gear-campaign.ts [seeds per group] [workers] [first seed] [priority]
+// node scripts/gear-campaign.ts [seeds per group] [workers] [first seed] [priority|support]
 // Real offers and prices. Common seeds, tarot preference, feeding and steering in all arms.
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads'
 import { buy, choose, price, refill, spin, spinCost } from '../src/game/prep.ts'
@@ -23,7 +23,19 @@ const variants = {
   power: ['T2', ...mixed],
   noSeal: mixed.filter((id) => id !== 'P2'),
 }
-const plans = { ...mainPlans, ...variants }
+// Change one shopping preference at a time. These arms preserve the same
+// refresh, budget and battle policy as mix, including cross-wave wounds.
+const support = {
+  noHeart: mixed.filter((id) => id !== 'H1'),
+  noRose: mixed.filter((id) => id !== 'H2'),
+  noArmor: mixed.filter((id) => id !== 'H3'),
+  noFeather: mixed.filter((id) => id !== 'G2'),
+  noStone: mixed.filter((id) => id !== 'G1'),
+  candle: ['A1', ...mixed],
+  tusk: ['G4', ...mixed],
+  prism: ['T1', ...mixed],
+}
+const plans = { ...mainPlans, ...variants, ...support }
 type Plan = keyof typeof plans
 const count = Number(process.argv[2] ?? 64),
   threads = Number(process.argv[3] ?? 4),
@@ -67,8 +79,10 @@ function campaign(id: Plan, seed: number) {
 }
 type RecordRow = ReturnType<typeof campaign>
 if (isMainThread) {
-  const priority = process.argv[5] === 'priority'
-  const arms = Object.keys(priority ? { mix: mixed, ...variants } : mainPlans) as Plan[]
+  const mode = process.argv[5]
+  const priority = mode === 'priority' || mode === 'support'
+  const extras = mode === 'support' ? support : variants
+  const arms = Object.keys(priority ? { mix: mixed, ...extras } : mainPlans) as Plan[]
   const jobs = arms.flatMap((id) =>
     Array.from({ length: count }, (_, i) => ({ id, seed: first + i * 193 })),
   )

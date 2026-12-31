@@ -1,4 +1,4 @@
-// node scripts/gear-balance.ts [pairs per case] [workers] [first seed] [stress]
+// node scripts/gear-balance.ts [pairs per case] [workers] [first seed] [stress|focus]
 // Isolate each gear effect. Unlike gear-campaign.ts, both sides start a wave with
 // the same cash, spells, seed and steering policy. The item price isn't debited.
 import { isMainThread, Worker, workerData, parentPort } from 'node:worker_threads'
@@ -66,6 +66,25 @@ if (process.argv[5] === 'stress') {
   for (let n = 1; n <= 6; n++) series(20, 'six' + n, ['G6', 'P2', 'T1'], 60, 6)
 }
 
+// Carry the same wound into each trial. H1 may refill it through the real
+// departure rule. Other gear only gets healing it earns while fighting.
+if (process.argv[5] === 'focus') {
+  jobs.length = 0
+  for (const wave of [8, 9, 10]) {
+    series(wave, 'wounded', ['H1', 'H2', 'H3', 'G4', 'G1', 'G2', 'H2+H3', 'H1+H3', 'H1+H2+H3'])
+  }
+  for (const wave of [9, 10]) {
+    for (const school of [2, 3, 5]) {
+      for (const quality of [0, 1, 2, 3]) {
+        const specialist = 'F' + (school + 1)
+        series(wave, 'pure-' + school + '-' + quality, [specialist, 'G1', 'A1', 'A1+' + specialist])
+      }
+    }
+  }
+  // Isolate the value of a crit multiplier at different levels of crit investment.
+  series(20, 'crit', ['C1', 'C2', 'C3', 'G3', 'G3+C1', 'G3+C1+C2', 'G3+C1+C2+C3', 'A1', 'A2', 'T3', 'A1+A2+T3'], 60, 3, 5)
+}
+
 function measure(test: Scenario, i: number) {
   const { wave, team, gold, gear, slots, level } = test
   const seed = first + i * 197
@@ -80,11 +99,13 @@ function measure(test: Scenario, i: number) {
   r.done = wave - 1
   r.phase = 'fight'
   r.gold = gold
+  if (team === 'wounded') r.remainingHP = 90
+  const pure = /^pure-([0-5])-([0-3])$/.exec(team)
   r.owned = gear.map((id) => ({ id, paid: gears[id]!.price, wave: 1 }))
   const size = team.startsWith('six') ? Number(team.slice(3)) : slots
   for (let j = 0; j < size; j++) {
-    const kind = team.length === 1 ? Number(team) : (i + j) % 6
-    const g = make(r, kind, { quality: Number(j % 3 === 1) })
+    const kind = pure ? Number(pure[1]) : team.length === 1 ? Number(team) : (i + j) % 6
+    const g = make(r, kind, { quality: pure ? Number(pure[2]) : Number(j % 3 === 1) })
     g.l = level
     g.evolution = (j + Math.floor(i / 6)) % 2
     g.aff = [0, 1, 2, 3, 4].slice(0, level).map((k) => rolledTrait(k, (n) => Math.floor(n / 2)))
@@ -144,7 +165,7 @@ const mean = (v: number[]) => v.reduce((n, x) => n + x, 0) / v.length
 function print(rows: Row[]) {
   if (
     rows.length !== jobs.length ||
-    (process.argv[5] !== 'stress' && ids.some((id) => !rows.some((row) => row.gear.join() === id)))
+    (!['stress', 'focus'].includes(process.argv[5] ?? '') && ids.some((id) => !rows.some((row) => row.gear.join() === id)))
   )
     throw Error('样本缺失')
   for (const row of rows) {
