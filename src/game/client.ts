@@ -46,6 +46,8 @@ import {
   canLaunch,
 } from './state.ts'
 import type { Run, Profile } from './state.ts'
+import { observePlay } from './playtest.ts'
+import { CombatLog } from './combat-log.ts'
 import { openStore, SAVE } from './save.ts'
 import { buy, check, choose, redraw, openRun, refund, sell, payoutText, nudge, evolve, rewrite, trace, depart, refill, spin } from './prep.ts'
 import { btn, symbols, phases } from './icons.ts'
@@ -318,9 +320,14 @@ export class Client extends Panel {
       'visibilitychange',
       () => {
         if (document.hidden) {
+          this.lastChoice = this.lastPrep = 0
           this.sound.hush()
           this.pause()
-        } else this.sound.unlock()
+        } else {
+          this.sound.unlock()
+          if (this.page === 'choose') this.lastChoice = performance.now()
+          if (this.page === 'prep') this.lastPrep = performance.now()
+        }
       },
       opts,
     )
@@ -331,20 +338,25 @@ export class Client extends Panel {
   get result() {
     return this.profile.reports[this.report]!
   }
+  storageName = SAVE
+  protected syncCheckpoint(_now: boolean) {}
+  private lastChoice = 0
   async load() {
     try {
-      this.store = await openStore(this.testing ? this.dev!.key : SAVE)
+      this.store = await openStore(this.testing ? this.dev!.key : this.storageName)
       const [profile] = await Promise.all([this.store.read(), Client.starAtlas])
       this.profile = profile
-
-      this.report = 0
-      this.bossOnly = false
-      this.reportTab = 'summary'
-      this.show(this.profile.ending ? 'report' : 'home')
-      if (this.profile.active && !this.profile.active.elementVersion) this.legacyPrompt()
+      this.openProfile()
     } catch (err) {
       this.failure(err, () => void this.load())
     }
+  }
+  protected openProfile() {
+    this.report = 0
+    this.bossOnly = false
+    this.reportTab = 'summary'
+    this.show(this.profile.ending ? 'report' : 'home')
+    if (this.profile.active && !this.profile.active.elementVersion) this.legacyPrompt()
   }
   legacyPrompt() {
     const s = this.run
@@ -380,13 +392,25 @@ export class Client extends Panel {
   }
   async commit(change: (s: Run, p: Profile) => void, after: () => void = () => this.show(), cue?: Cue) {
     if (this.busy) return
-    const p = structuredClone(this.profile)
+    const archive = this.profile.study
+    const p = archive
+      ? structuredClone({ ...this.profile, study: { ...archive, history: [] } })
+      : structuredClone(this.profile)
+    if (archive && p.study) p.study.history = archive.history.slice()
     let score: ReturnType<typeof rankSettlement>
     try {
       if (p.active?.phase === 'prep' && this.lastPrep && p.active.waves.length)
         p.active.waves.at(-1)!.prepMs += Math.round(performance.now() - this.lastPrep)
       change(p.active!, p)
-      if (!this.testing) score = rankSettlement(this.profile, p, this.leaderboard)
+      if (!this.testing) {
+        score = rankSettlement(this.profile, p, this.leaderboard)
+        if (p.study) {
+          const t = this.profile.active?.phase === 'choose' ? this.lastChoice : this.lastPrep
+          // Interrupted or very long idle gaps are excluded from active preparation time.
+          const elapsed = t ? Math.min(60000, Math.max(0, Math.round(performance.now() - t))) : 0
+          observePlay(this.profile, p, this.world, elapsed)
+        }
+      }
     } catch (err) {
       this.toast(String(err))
       return
@@ -406,6 +430,8 @@ export class Client extends Panel {
         this.root.removeAttribute('aria-busy')
       }
       this.lastPrep = this.run?.phase === 'prep' ? performance.now() : 0
+      this.lastChoice = this.run?.phase === 'choose' ? performance.now() : 0
+      if (!this.testing) this.syncCheckpoint(!p.active || p.active.phase === 'fight' || !!this.world)
       this.retry = null
       if (score) this.leaderboard?.submit(score)
       if (cue) this.sound.play(cue)
@@ -625,6 +651,7 @@ export class Client extends Panel {
       return
     }
     this.show(s.phase)
+    if (s.phase === 'choose') this.lastChoice = performance.now()
     if (s.phase === 'prep') {
       if (s.feeding?.parts.length && !s.evolution) this.ingredients()
       this.lastPrep = performance.now()
@@ -778,6 +805,8 @@ export class Client extends Panel {
   }
   mountBattle() {
     const b = (this.world = new Battle(this.run))
+    if (!this.testing && this.profile.study?.live?.id === b.run.id)
+      b.log = new CombatLog(b.maxHP, b.run.slots.length)
     b.cues = new Set()
     if (b.boss) this.sound.arrival(b.wave, this.options.speed === 2)
     this.debt = 0

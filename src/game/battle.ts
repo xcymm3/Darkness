@@ -275,6 +275,7 @@ export class Battle {
   get bossName() {
     return this.wave === 20 ? '星葬女皇' : '月蚀庭主'
   }
+  log?: import('./combat-log.ts').CombatLog
   constructor(run: Run) {
     this.practice = !!run.guide
     this.run = structuredClone(run)
@@ -488,6 +489,7 @@ export class Battle {
     this.events.push({ time: this.time + delay, fn })
   }
   hurtBy(n: number, cause: string, impulseX = 0) {
+    this.log?.incomingHit(cause,n)
     this.incoming += n
     if (n > this.strongest) {
       this.strongest = n
@@ -702,9 +704,11 @@ export class Battle {
     e.slow = Math.max(e.slow, e.k === 8 ? n / 2 : n)
     e.until = Math.max(e.until, this.time + duration)
   }
-  private heal(amount: number) {
+  private heal(amount: number, kind: string) {
     if (this.hp <= 0) return
+    const prior = this.hp
     this.hp = Math.min(this.maxHP, this.hp + amount)
+    this.log?.heal(kind,amount,this.hp-prior)
   }
   private leech(c: Cast, loss: number) {
     if (loss <= 0 || this.hp <= 0) return
@@ -713,17 +717,17 @@ export class Battle {
       const amount = this.maxHP * 0.02
       if (legacyLit(this.run,0,9)) this.barrier = Math.min(this.maxHP * 0.1, this.barrier + Math.max(0, this.hp + amount - this.maxHP))
       if (this.hp < this.maxHP || legacyLit(this.run,0,9)) {
-        this.heal(amount)
+        this.heal(amount,'天赋')
         this.pactReady = this.tick + (legacyLit(this.run,0,8) ? 90 : 120)
       }
     }
     if (this.hp === this.maxHP && before === this.maxHP) return
     if (this.hp < this.maxHP && c.b.leech && this.tick >= this.drains[c.slot]!) {
-      this.heal(this.maxHP * c.b.leech)
+      this.heal(this.maxHP * c.b.leech,'吸血词条')
       this.drains[c.slot] = this.tick + 60
     }
     if (this.hp < this.maxHP && this.item('H2') && this.tick >= this.roseReady) {
-      this.heal(this.maxHP * 0.01)
+      this.heal(this.maxHP * 0.01,'饮血蔷薇')
       this.roseReady = this.tick + 15
     }
     if (this.hp === before) return
@@ -755,6 +759,7 @@ export class Battle {
     e.flash = this.time + 0.065
     if (e.k === 8 && this.time - e.recoilAt >= 0.85) e.recoilAt = this.time
     if (e.k !== 10) {
+      this.log?.hit(i, !!dot, crit, n, attempted, e.hp <= 0)
       r.damage[i]! += n
       r.best = Math.max(n, r.best)
     } else r.boxDamage += n
@@ -767,6 +772,7 @@ export class Battle {
     })
     if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
       this.second = true
+      if (this.log) this.log.bossHalf = this.time
       this.encounter.transition()
       this.cues?.add('eclipse')
       this.transformedAt = e.warn || e.dash || this.ritual ? Infinity : this.time
@@ -850,6 +856,7 @@ export class Battle {
     const after = t === 1 || t === 2 || t === 4
     e.counts[key] = now + status.cooldown + (after ? duration : 0)
     // Wind is instantaneous. Its mark lasts through the cooldown for other effects.
+    if (this.log) this.log.slots[c.slot]!.status++
     e.marks[t] = now + (duration || status.cooldown)
     // Register on-death effects before the hit, including a lethal first hit.
     if (t === 0 && this.item('F1')) e.spores[0] = () => {
@@ -1615,6 +1622,10 @@ export class Battle {
     this.pickup()
     let contact = 0, touching: Mob | undefined
     for (const e of this.mobs) {
+      if (this.log) {
+        if (e.marks[1]! > this.time) this.log.chillTicks++
+        if (e.freeze > this.time) this.log.stunTicks++
+      }
       if (e.k === 10 || e.freeze > this.time || (e.k === 9 && e.wait > this.time) ||
         (e.arrivingUntil ?? 0) > this.time) continue
       // First touch hurts immediately. Brief separation cannot reset the
@@ -1623,7 +1634,9 @@ export class Battle {
       if (!touchesWitch(p, e, bodyRadius(e))) continue
       e.lastContactTick = this.tick
       touching = e
-      contact += e.k === 8 ? 20 : (e.k === 9 ? [6, 8, 8] : [12, 15, 16])[e.tier]!
+      const impact = e.k === 8 ? 20 : (e.k === 9 ? [6, 8, 8] : [12, 15, 16])[e.tier]!
+      this.log?.incomingHit('接触·' + (e.k === 8 ? this.bossName : monsterName(e)), impact)
+      contact += impact
     }
     const special = this.incoming
     if (contact + special > 0 && !safe) {
@@ -1647,6 +1660,7 @@ export class Battle {
       this.hp = Math.round((this.hp - hit + absorbed) * 1e6) / 1e6
       if (this.practice) this.hp = Math.max(1, this.hp)
       const taken = beforeHp - Math.max(0, this.hp)
+      this.log?.hurt(contact+special,taken,absorbed,this.hp)
       if (taken > 0) {
         // Repeated contact still drains life every six ticks. Only replay the
         // flinch after it has settled, and never alter movement or immunity.
@@ -1674,11 +1688,13 @@ export class Battle {
       if (dist(drop, p) > (lit(this.run,0,5) ? 100 : 80)) continue
       this.blood.splice(i, 1)
       const amount = this.maxHP * 0.2
-      this.heal(amount)
+      this.heal(amount,'恢复道具')
       this.siphon = { time: this.time, amount }
       this.cues?.add('coin')
     }
-    if (this.tick % 6 === 0) this.heal(this.maxHP / 300)
+    if (this.tick % 6 === 0) this.heal(this.maxHP / 300,'自然恢复')
+    if (this.log) this.log.frame(this.tick,this.hp,this.barrier,this.mobs.length,
+      this.tick % 12 && !this.over ? 0 : this.shots.filter(a=>a.t===6).length + this.omens.shots.filter(a=>a.start<=this.time).length, this.over)
   }
   pickup() {
     if (!this.coins.length) return

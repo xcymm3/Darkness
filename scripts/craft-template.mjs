@@ -6,8 +6,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const version = '0.1.37'
-const integrity = '8n0oa7EdsJQgk3455ySSkapU3PxbgRyXGx1KfTt137Lz3yXDmm6SGp0DVVpZvwbKRSGLX+6EDg8w9t7x9jkf+w=='
+const version = '0.1.38'
+const integrity = 'EQKG01pCLZbzQbOcjEDBwaqNswi4/KpV5bqUZ9cCeW++uXox0bg6AobFltFyXuOqrTSzfLiA+7+Kryql0hqLKQ=='
 
 export function ensureCraftTools(project) {
   const runtime = join(project, 'runtime')
@@ -17,11 +17,11 @@ export function ensureCraftTools(project) {
   const templateReady =
     existsSync(join(runtime, 'lightgame/1.1.0/release.json')) &&
     existsSync(join(scripts, 'config-export.mjs'))
-  const hasBoard = existsSync(installed) &&
-    JSON.parse(readFileSync(installed, 'utf8')).modules.includes('leaderboard')
+  const added = existsSync(installed) ? JSON.parse(readFileSync(installed,'utf8')).modules : []
+  const hasBoard = ['leaderboard','save'].every(name=>added.includes(name) && existsSync(join(modules,name+'.mjs')))
   if (templateReady && hasBoard) return
   if (!hasBoard && existsSync(modules))
-    throw Error('已有 Craft 平台模块，请先核对版本并手动合并排行榜依赖')
+    throw Error('已有 Craft 平台模块，请按 craft/darkness/README.md 升级云存档模块，保留自定义代码')
   if (!templateReady && (existsSync(runtime) || existsSync(scripts)))
     throw Error('Craft 模板不完整。请恢复到新目录，保留原工程。')
   if (!process.env.npm_execpath) throw Error('首次恢复请使用 npm run sync:craft 或 npm run restore:craft')
@@ -59,7 +59,7 @@ export function ensureCraftTools(project) {
       const skill = 'package/resources/targets/codex/js/js/context/skills/platform-services'
       execFileSync('tar', ['-xzf', archive, '-C', stage, skill + '/scripts', skill + '/assets/modules'])
       execFileSync(process.execPath, [
-        join(stage, skill, 'scripts/install.mjs'), '--project', project, '--modules', 'leaderboard',
+        join(stage, skill, 'scripts/install.mjs'), '--project', project, '--modules', 'leaderboard,save',
       ], { stdio: 'inherit' })
     }
   } finally {

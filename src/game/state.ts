@@ -149,6 +149,8 @@ export type Report = {
   at: number
 }
 export type Profile = {
+  study?: import('./playtest.ts').Study
+  sync?: boolean // device preference, excluded from the cloud envelope
   talents?: Talents
   rankings?: LocalRankings
   achievements?: string[]

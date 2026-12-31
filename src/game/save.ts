@@ -474,7 +474,7 @@ export async function openStore(name = SAVE) {
     req.onsuccess = () => ok(req.result)
   })
   db.onversionchange = () => db.close()
-  function transact(next?: Profile) {
+  function transact(next?: Profile, expected?: Profile) {
     return new Promise<Profile>((ok, fail) => {
       const tx = db.transaction('save', next ? 'readwrite' : 'readonly'),
         table = tx.objectStore('save')
@@ -484,9 +484,34 @@ export async function openStore(name = SAVE) {
         try {
           const current = readProfile(req.result)
           result = current
-          if (next && verifyWrite(current, next)) {
-            table.put(next, 'profile')
+          // Completed sessions are immutable. Avoid cloning 20 full games on each drag.
+          // Both records share the same transaction and optimistic revision check.
+          function put(p: Profile) {
+            const archive = p.study
+            if (archive) {
+              if (expected || !current.study || current.study.totals.finished !== archive.totals.finished)
+                table.put(archive.history, 'studyArchive')
+              table.put({ ...p, study: { ...archive, history: [] } }, 'profile')
+            } else {
+              if (current.study) table.delete('studyArchive')
+              table.put(p, 'profile')
+            }
+          }
+          // A cloud restore replaces a whole snapshot, never awards or merges rewards.
+          if (next && expected) {
+            if (current.rev !== expected.rev || current.receipt !== expected.receipt)
+              throw Error('另一页已更改存档，请重新读取。')
+            next.rev = Math.max(next.rev, current.rev + 1)
+            result = validate(next)
+            put(result)
+          } else if (next && verifyWrite(current, next)) {
+            put(next)
             result = next
+          } else if (current.study) {
+            const archive = table.get('studyArchive')
+            archive.onsuccess = () => {
+              if (Array.isArray(archive.result)) current.study!.history = archive.result
+            }
           }
         } catch (e) {
           reason = e
@@ -499,6 +524,24 @@ export async function openStore(name = SAVE) {
   }
   return {
     read: () => transact(),
+    replace: (expected: Profile, next: Profile) => transact(structuredClone(next), expected),
+    // The original shared Craft save may be copied once, only after explicit confirmation.
+    legacy: (owner: string, claim = false) => new Promise<Profile | null>((ok, fail) => {
+      const tx = db.transaction('save', claim ? 'readwrite' : 'readonly')
+      const table = tx.objectStore('save')
+      const lock = table.get('migratedTo')
+      const data = table.get('profile')
+      let profile: Profile | null = null
+      data.onsuccess = () => {
+        if (lock.result && lock.result !== owner) return
+        if (data.result?.rev) {
+          try { profile = readProfile(data.result) } catch { return }
+          if (claim) table.put(owner,'migratedTo')
+        }
+      }
+      tx.oncomplete = () => ok(profile)
+      tx.onabort = () => fail(tx.error ?? Error('本机存档导入中断'))
+    }),
     write: async (next: Profile) => {
       try {
         return await transact(next)

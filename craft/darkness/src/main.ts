@@ -49,6 +49,7 @@ const game = new Phaser.Game({
   scene: [LoadScene],
   callbacks: {
     preBoot: (game) => {
+      game.registry.set('platform', platform);
       game.registry.set('waveCounter', waveCounter);
       game.registry.set('survivalBoard', survivalBoard);
       game.events.once(Phaser.Core.Events.DESTROY, () => {
