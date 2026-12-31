@@ -77,11 +77,5 @@ export function gem(item: number | Gem, cl = 'gem') {
 export function boostArt(id: string) {
   return '<i aria-hidden="true" class="boost-art">' + tarotInk(id) + '</i>'
 }
-export const phases = `<svg class="phases" aria-hidden="true" viewBox="0 0 320 40" fill="currentColor">
-<path d="M0 20H87M233 20H320" stroke="currentColor"/>
-<path d="M40 12L43 18L52 20L43 22L40 28L37 22L28 20L37 18Z M280 12L283 18L292 20L283 22L280 28L277 22L268 20L277 18Z"/>
-<g><path d="M114 10A10 10 0 1 0 114 30Q99 20 114 10 M137 7A13 13 0 0 0 137 33Z"/></g>
-<path d="M206 10A10 10 0 1 1 206 30Q221 20 206 10 M183 7A13 13 0 0 1 183 33Z"/>
-<circle cx="160" cy="20" r="14" fill="#d71021"/><path d="M160 8L162 18L170 20L162 22L160 32L158 22L150 20L158 18Z"/></svg>`
 export const btn = (label: string, cmd: string, cl = '', off = false, aria = '') =>
   `<button type="button" data-do="${cmd}" class="${cl}" ${off ? 'disabled' : ''} ${aria ? 'aria-label="' + aria + '"' : ''}>${label}</button>`

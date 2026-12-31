@@ -22,6 +22,7 @@
 @import './living-icons.css';
 @import './leaderboard.css';
 @import './astral.css';
+@import './intermission.css';
 
 /* Subset of ZCOOL QingKe HuangYou, OFL 1.1. License embedded in name ID 13. */
 @font-face {
@@ -495,7 +496,6 @@ h3,
 .trim,
 .ribbon strong,
 .menu button,
-.pause-menu button,
 .cards button {
   font-family: var(--display);
   font-weight: 900;
@@ -590,7 +590,6 @@ meter::-webkit-meter-optimum-value {
 }
 /* Shared ornaments in the pause menu and owned-card list. */
 .span { grid-column: 1/-1 }
-.phases { width: 80%; max-height: 5.5dvmin; margin: auto; color: var(--paper) }
 dialog h2:before, dialog h2:after {
   content: '✦';
   color: #da1b29;
@@ -629,60 +628,6 @@ dialog h2:before, dialog h2:after {
   background: #790a18;
   color: var(--paper);
 }
-dialog.pause-menu {
-  width: min(88dvmax, 66dvmin, 530px);
-  min-width: min(370px, 88dvmax);
-  background: radial-gradient(ellipse at 50% 0, #123133, #030b0d 64%);
-  padding: 3.3dvmin 3.7dvmin;
-}
-.pause-menu h2 {
-  font-size: clamp(24px, 5dvmin, 46px);
-  letter-spacing: 0.22em;
-  margin: 0;
-}
-.pause-menu .phases {
-  width: 66%;
-  display: block;
-  margin: 1.5dvmin auto;
-}
-.pause-menu p {
-  margin: 1.6dvmin auto 0;
-  font-size: 0.92em;
-}
-.pause-menu .pause-info {
-  letter-spacing: 0.15em;
-  margin: 0 auto 2.4dvmin;
-}
-.pause-menu .row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.4dvmin;
-}
-.pause-menu .gold,
-.pause-menu [data-do='dev'] {
-  grid-column: 1/-1;
-}
-.pause-menu button {
-  font-size: 1.12em;
-  letter-spacing: 0.12em;
-  min-height: clamp(40px, 7dvmin, 72px);
-}
-.pause-menu .gold {
-  font-size: 1.3em;
-}
-@media (max-height: 500px), (max-width: 500px) {
-  .pause-menu .phases {
-    display: none;
-  }
-  .pause-menu p {
-    margin-top: 1dvmin;
-  }
-  .pause-menu button {
-    padding: 0.35em;
-    min-height: 36px;
-  }
-}
-
 .owned-boost.gilded b {
   color: #ffd578;
 }
@@ -809,15 +754,6 @@ dialog.pause-menu {
   #lesson-tip {font-size:clamp(15px,2.15dvmax,18px);line-height:1.43;padding:.55em .75em}
 }
 
-.garden .dusk-level {
-  display: grid;
-  grid-template-columns: 5.25em minmax(70px, 1fr) 3.3em;
-  align-items: center;
-  gap: .7em;
-  min-height: 40px;
-  padding: 0 .45em;
-  color: #f5e4c5;
-}
 .dusk-level input {
   width: 100%;
   min-width: 0;

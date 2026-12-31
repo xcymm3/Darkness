@@ -23,7 +23,7 @@ import { attachInspect, flight } from './inspect.ts'
 import { viewport, fullscreenButton, watchFullscreen, toggleFullscreen } from './viewport.ts'
 import { attachDrag } from './drop.ts'
 import { renderStation, offerHint, boostProgress, unclaimed, waveIncome } from './station.ts'
-import { waveTitle } from './waves.ts'
+import { pauseBook } from './intermission.ts'
 import { Battle, MAX_HP, PICKUP_RADIUS, threats } from './battle.ts'
 import { paint } from './paint.ts'
 import { FrameBudget } from './render-budget.ts'
@@ -50,7 +50,7 @@ import { observePlay } from './playtest.ts'
 import { CombatLog } from './combat-log.ts'
 import { openStore, SAVE } from './save.ts'
 import { buy, check, choose, redraw, openRun, refund, sell, payoutText, nudge, evolve, rewrite, trace, depart, refill, spin } from './prep.ts'
-import { btn, symbols, phases } from './icons.ts'
+import { btn, symbols } from './icons.ts'
 import { evolutionPage, row, Panel, cards } from './pages.ts'
 const uid = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
 type Store = Awaited<ReturnType<typeof openStore>>
@@ -169,6 +169,7 @@ export class Client extends Panel {
         const key = el.dataset.level
         if (key !== 'music' && key !== 'effects' && key !== 'skillOpacity') return
         this.options[key] = el.valueAsNumber
+        el.style.setProperty('--amount', el.value + '%')
         if (el.nextElementSibling) el.nextElementSibling.textContent = el.value + '%'
         this.adjustSound()
         this.savePrefs()
@@ -270,7 +271,7 @@ export class Client extends Panel {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (this.reading || this.busy || (e.repeat && ['Enter', ' '].includes(e.key))) return
+        if (this.reading || this.busy || (e.repeat && ['Enter', ' ', 'Escape'].includes(e.key))) return
         if (e.key === 'Escape') {
           e.preventDefault()
           if (this.dialog.open) this.action('close')
@@ -451,17 +452,18 @@ export class Client extends Panel {
     this.hideTip()
     this.feedQuote = undefined
     this.dialog.classList.remove('pause-menu')
-    this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force ? '' : btn(cancelLabel, 'close', 'cancel')}`
+    this.dialog.innerHTML = `<h2 id="caption">${caption}</h2>${body}${force || !cancelLabel ? '' : btn(cancelLabel, 'close', 'cancel')}`
     this.dialog.dataset.force = force ? '1' : '0'
     if (!this.dialog.open) this.dialog.showModal()
     this.dialog.scrollTop = 0
-    this.dialog.querySelector<HTMLButtonElement>('.cancel,button[data-do="continue"]')?.focus()
+    this.dialog.querySelector<HTMLButtonElement>('.cancel,button[data-do="continue"],.night-book .book-exit')?.focus()
   }
   close() {
     clearLegacyExport(this.dialog)
     this.feedQuote = undefined
     this.hideTip()
     this.dialog.close()
+    this.dialog.classList.remove('pause-menu')
     this.dialog.innerHTML = ''
   }
   private completeSale() {
@@ -490,12 +492,12 @@ export class Client extends Panel {
     this.sound.mix(this.options.effects, this.options.music, this.page === 'battle' && this.paused)
   }
   settings() {
-    const scroll = this.dialog.open ? this.dialog.scrollTop : 0
+    const scroll = this.dialog.querySelector('.preferences .book-right')?.scrollTop ?? 0
     const focus = (document.activeElement as HTMLElement)?.dataset.do
-    this.box('设置', preferences(this.options, !this.testing))
+    this.box('设置', preferences(this.options, !this.testing), false, '')
     if (focus) [...this.dialog.querySelectorAll<HTMLButtonElement>('[data-do]')]
       .find(button => button.dataset.do === focus)?.focus({ preventScroll: true })
-    this.dialog.scrollTop = scroll
+    this.dialog.querySelector('.preferences .book-right')!.scrollTop = scroll
   }
   show(page = this.page, reveal = false, selling: string | null = null) {
     if (page !== 'prep' || selling !== null) this.locking = false
@@ -770,41 +772,10 @@ export class Client extends Panel {
     this.menu()
   }
   menu() {
-    if (this.lesson)
-      return this.box(
-        '序章 · 第 ' + (this.run.done + 1) + ' / ' + waveLimit(this.run) + ' 波',
-        '<p>前三波有引导和生命保护。进度自动保存，战斗中离开可从本波起点继续。</p>' +
-          row(btn('继续序章', 'continue', 'gold'), btn('回到庭园', 'lessonExit'), btn('结束本局并结算', 'settle', 'fatal')),
-        true,
-      )
-    const battle = this.page === 'battle'
-    this.box(
-      (battle ? '暂停' : '本局菜单') + ' · ' + stageName(this.run),
-      (battle
-        ? phases +
-          '<p class="pause-info">第 ' +
-          (this.run.done + 1) +
-          ' / ' + waveLimit(this.run) + ' 波　' + waveTitle(this.run.done + 1, !!this.run.guide) + ' · 已战斗 ' +
-          Math.floor(this.world!.time) +
-          ' 秒</p>'
-        : '') +
-        row(
-          ...(battle
-            ? [btn('继续游戏', 'continue', 'gold')]
-            : [
-                btn('返回', 'ok', 'blue'),
-                ...(this.run.phase === 'prep' ? [btn('角色', 'party'), btn('记录', 'records')] : []),
-              ]),
-          btn('玩法说明', 'help'),
-          btn('设置', 'settings'),
-          btn('回到庭园', 'home'),
-          btn('结束本局并结算', 'settle', 'fatal'),
-          this.dev ? btn(this.testing ? '调试面板' : '进入测试局', 'dev') : '',
-        ) +
-        (battle ? '<p>回到庭园后，可从本波起点续玩。</p>' : ''),
-      true,
-    )
-    this.dialog.classList.toggle('pause-menu', battle)
+    const battle = this.page === 'battle' ? this.world : null
+    const developer = this.dev ? (this.testing ? '调试面板' : '进入测试局') : ''
+    this.box(battle ? '战斗暂停' : '本局菜单', pauseBook(this.run, battle, !!this.lesson, developer), true)
+    this.dialog.classList.add('pause-menu')
   }
   mountBattle() {
     const b = (this.world = new Battle(this.run))
@@ -1095,6 +1066,7 @@ export class Client extends Panel {
         void this.load()
         return
       case 'close':
+        if (this.dialog.classList.contains('pause-menu')) return this.action(this.paused ? 'continue' : 'ok')
         if (this.dialog.dataset.force === '1') return
         if (this.feedQuote) return void this.commit((r) => withdraw(r))
         if (this.page === 'battle') return this.menu()
@@ -1160,6 +1132,7 @@ export class Client extends Panel {
       case 'speed':
         if (cmd === 'speed' && i !== 0 && i !== 2) return
         this.options[cmd] = i
+        if (cmd === 'speed') this.root.classList.toggle('still', i === 2)
         this.savePrefs()
         this.root.style.setProperty('--scale', String([1, 1.25, 1.5][this.options.scale]))
         this.app.querySelector('.battle-status')?.classList.toggle('west', !!this.options.hand)

@@ -1,33 +1,40 @@
 import { legacyReports } from './legacy-reports.ts'
 import { btn } from './icons.ts'
+import { cut, nightBook } from './intermission.ts'
 import { fullscreenButton } from './viewport.ts'
 import type { Client } from './client.ts'
 
 export function preferences(opt: Client['options'], showExport = true) {
   const slider = (key: 'music' | 'effects' | 'skillOpacity', name: string) =>
-    `<label class="dusk-level"><span>${name}</span><input type="range" min="0" max="100" data-level="${key}" value="${opt[key]}"><output>${opt[key]}%</output></label>`
+    `<label class="dusk-level"><span>${name}</span><input type="range" min="0" max="100" data-level="${key}" value="${opt[key]}" style="--amount:${opt[key]}%"><output>${opt[key]}%</output></label>`
   const toggle = (key: string, label: string, value: boolean) =>
-    `<button type="button" class="preference-toggle" role="switch" aria-checked="${value}" data-do="${key}">${label}<i>${value ? '开' : '关'}</i></button>`
-  const select = (name: string, key: 'scale'|'speed'|'hand', choices: string[]) =>
-    `<div class="preference-row"><span>${name}</span>${choices.map((label,i) => {
+    `<button type="button" class="preference-toggle" role="switch" aria-label="${label}" aria-checked="${value}" data-do="${key}">${label}<i aria-hidden="true">${value ? '开' : '关'}</i></button>`
+  const select = (name: string, key: 'scale' | 'speed' | 'hand', choices: string[]) =>
+    `<div class="preference-row" role="group" aria-label="${name}"><span>${name}</span>${choices.map((label, i) => {
       const v = key === 'speed' ? i * 2 : i
-      return btn(label, key+' '+v, v === opt[key] ? 'chosen' : '')
+      return `<button type="button" data-do="${key} ${v}" aria-pressed="${opt[key] === v}">${label}</button>`
     }).join('')}</div>`
-  return `<div class="preferences">
-    <section><h3>画面与操作</h3>
-      ${select('浮动摇杆','hand',['左半屏','右半屏'])}
-      ${select('动效','speed',['标准','减少动效'])}
-      ${select('字号','scale',['100%','125%','150%'])}
-      ${slider('skillOpacity','己方特效')}
-      ${toggle('numbers','伤害数字',opt.damageNumbers)}
-    </section>
-    <section><h3>声音与战备</h3>
-      ${slider('music','背景音乐')}
-      ${slider('effects','游戏音效')}
-      ${toggle('sound','静音',opt.silent)}
-      ${toggle('protectFeed','吞噬保护',opt.protectFeed)}
-      <p>开启后，吞噬稀有及以上元素、带稀有及以上词条或已培养的材料时先确认。</p>
-    </section></div><div class="preference-foot">${fullscreenButton()}${showExport ? btn('导出旧版战报', 'exportLegacy') : ''}<small>自动保存</small></div>`
+  const section = (icon: 'sound' | 'vision', title: string, control: string) =>
+    `<div class="rest-heading"><h3>${cut(icon)}${title}</h3>${control}</div>`
+  return nightBook('设置',
+    `<div class="preference-foot">
+       <small class="rest-saved">${cut('save')}更改自动保存</small>
+       ${fullscreenButton()}${showExport ? btn(cut('export') + '导出旧版战报', 'exportLegacy') : ''}
+     </div>`,
+    btn(cut('back') + '返回', 'close', 'book-exit cancel'),
+    `<div class="preference-list">
+      ${section('sound', '声音', toggle('sound', '静音', opt.silent))}
+      ${slider('music', '背景音乐')}
+      ${slider('effects', '游戏音效')}
+      ${section('vision', '画面与操作', toggle('numbers', '伤害数字', opt.damageNumbers))}
+      ${slider('skillOpacity', '己方特效')}
+      ${select('动效', 'speed', ['标准', '减少动效'])}
+      ${select('字号', 'scale', ['100%', '125%', '150%'])}
+      ${select('浮动摇杆', 'hand', ['左半屏', '右半屏'])}
+      <div class="rest-guard">${toggle('protectFeed', '吞噬保护', opt.protectFeed)}
+        <p>元素或词条达到稀有，或材料已培养时，吞噬前需确认。</p>
+      </div>
+    </div>`, true)
 }
 
 export function clearLegacyExport(dialog: HTMLDialogElement) {
@@ -46,7 +53,16 @@ export async function showLegacyExport(dialog: HTMLDialogElement, owner: string)
   status.setAttribute('role', 'status')
   status.textContent = '正在读取本机旧版战报…'
   panel.append(status)
-  dialog.append(panel)
+  const page = dialog.querySelector('.preferences .book-right')
+  if (page) {
+    const back = document.createElement('button')
+    back.type = 'button'
+    back.dataset.do = 'settings'
+    back.textContent = '返回设置'
+    panel.prepend(back)
+    page.append(panel)
+    back.focus({ preventScroll: true })
+  } else dialog.append(panel)
   const reveal = () => panel.scrollIntoView({ block: 'nearest' })
   reveal()
   try {
