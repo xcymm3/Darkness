@@ -1,0 +1,345 @@
+{
+  "art_source": "code",
+  "tool": "Agent Sprite Forge / codeart2d",
+  "disclosure": "code-drawn, no image model",
+  "scope": "review only",
+  "concepts": [
+    "../../phases.png",
+    "../eternal-night.png",
+    "../star-cores.png"
+  ],
+  "fps": 25,
+  "units": "Frames and events are zero-based at 40 ms per frame. One-shots hold another 600 ms on replay.",
+  "clips": {
+    "ascend": {
+      "title": "碎翼加冕",
+      "n": 115,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 4600,
+      "events": {
+        "eclipse": 36,
+        "openGates": 47
+      },
+      "minPadding": 8,
+      "empty": 0
+    },
+    "enter": {
+      "title": "永夜降临",
+      "n": 55,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 2200,
+      "events": {
+        "reveal": 12
+      },
+      "minPadding": 22,
+      "empty": 0
+    },
+    "idle": {
+      "title": "待机",
+      "n": 80,
+      "w": 720,
+      "h": 576,
+      "loop": true,
+      "durationMs": 3200,
+      "events": {},
+      "minPadding": 82,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "move": {
+      "title": "浮行 · 右",
+      "n": 48,
+      "w": 720,
+      "h": 576,
+      "loop": true,
+      "durationMs": 1920,
+      "events": {},
+      "minPadding": 66,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "move-left": {
+      "title": "浮行 · 左",
+      "n": 48,
+      "w": 720,
+      "h": 576,
+      "loop": true,
+      "durationMs": 1920,
+      "events": {},
+      "minPadding": 66,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "dance": {
+      "title": "永夜轮舞",
+      "n": 100,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 4000,
+      "events": {
+        "volleys": [
+          20,
+          27,
+          34,
+          41,
+          48,
+          55,
+          62
+        ]
+      },
+      "minPadding": 14,
+      "empty": 0
+    },
+    "fall": {
+      "title": "群星坠落",
+      "n": 94,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 3760,
+      "events": {
+        "impacts": [
+          30,
+          48,
+          66
+        ]
+      },
+      "minPadding": 28,
+      "empty": 0
+    },
+    "nova": {
+      "title": "终焉星爆",
+      "n": 95,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 3800,
+      "events": {
+        "rings": [
+          35,
+          45,
+          55
+        ]
+      },
+      "minPadding": 12,
+      "empty": 0
+    },
+    "summon": {
+      "title": "星门敕令 · 八卫",
+      "n": 90,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 3600,
+      "events": {
+        "openGates": 22
+      },
+      "minPadding": 39,
+      "empty": 0
+    },
+    "hurt": {
+      "title": "受击",
+      "n": 21,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 840,
+      "events": {
+        "impact": 2
+      },
+      "minPadding": 79,
+      "empty": 0
+    },
+    "death": {
+      "title": "星尽",
+      "n": 93,
+      "w": 720,
+      "h": 576,
+      "loop": false,
+      "durationMs": 3720,
+      "events": {
+        "collapse": 26,
+        "burst": 52
+      },
+      "minPadding": 54,
+      "empty": 6
+    },
+    "crimson-idle": {
+      "title": "绯红 · 待机",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": true,
+      "durationMs": 2560,
+      "events": {},
+      "minPadding": 88,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "crimson-attack": {
+      "title": "绯红 · 疾风振翼",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2560,
+      "events": {
+        "cast": 21
+      },
+      "minPadding": 47,
+      "empty": 0
+    },
+    "crimson-break": {
+      "title": "绯红 · 破碎",
+      "n": 51,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2040,
+      "events": {
+        "split": 15
+      },
+      "minPadding": 20,
+      "empty": 3
+    },
+    "azure-idle": {
+      "title": "苍蓝 · 待机",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": true,
+      "durationMs": 2560,
+      "events": {},
+      "minPadding": 85,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "azure-attack": {
+      "title": "苍蓝 · 苍穹护卫",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2560,
+      "events": {
+        "cast": 21
+      },
+      "minPadding": 25,
+      "empty": 0
+    },
+    "azure-break": {
+      "title": "苍蓝 · 破碎",
+      "n": 51,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2040,
+      "events": {
+        "split": 15
+      },
+      "minPadding": 20,
+      "empty": 3
+    },
+    "violet-idle": {
+      "title": "紫曜 · 待机",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": true,
+      "durationMs": 2560,
+      "events": {},
+      "minPadding": 86,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "violet-attack": {
+      "title": "紫曜 · 星矢齐射",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2560,
+      "events": {
+        "cast": 21
+      },
+      "minPadding": 32,
+      "empty": 0
+    },
+    "violet-break": {
+      "title": "紫曜 · 破碎",
+      "n": 51,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2040,
+      "events": {
+        "split": 15
+      },
+      "minPadding": 20,
+      "empty": 3
+    },
+    "gold-idle": {
+      "title": "黄金 · 待机",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": true,
+      "durationMs": 2560,
+      "events": {},
+      "minPadding": 91,
+      "empty": 0,
+      "wrap": "pixel exact at t + period"
+    },
+    "gold-attack": {
+      "title": "黄金 · 星门增援",
+      "n": 64,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2560,
+      "events": {
+        "cast": 21
+      },
+      "minPadding": 59,
+      "empty": 0
+    },
+    "gold-break": {
+      "title": "黄金 · 破碎",
+      "n": 51,
+      "w": 400,
+      "h": 400,
+      "loop": false,
+      "durationMs": 2040,
+      "events": {
+        "split": 15
+      },
+      "minPadding": 20,
+      "empty": 3
+    }
+  },
+  "galleries": {
+    "skills": {
+      "title": "三项技能与八卫召唤",
+      "width": 864,
+      "height": 778,
+      "n": 100
+    },
+    "cores": {
+      "title": "四枚星核",
+      "width": 568,
+      "height": 654,
+      "n": 190
+    },
+    "motion": {
+      "title": "待机、浮行、受击与星葬",
+      "width": 760,
+      "height": 694,
+      "n": 240
+    }
+  }
+}

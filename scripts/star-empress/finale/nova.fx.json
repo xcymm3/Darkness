@@ -1,0 +1,74 @@
+{
+  "schema": "codeart2d.fx.v1",
+  "canvas": [
+    200,
+    200
+  ],
+  "origin": [
+    100,
+    100
+  ],
+  "palette": {
+    "white": "#fff9e4",
+    "bone": "#ffe6c7",
+    "flame": "#ff9b54",
+    "blood": "#ef2947",
+    "red": "#99153a"
+  },
+  "routes": [
+    "runtime"
+  ],
+  "effects": [
+    {
+      "id": "nova",
+      "durationMs": 480,
+      "frameMs": 40,
+      "impactMs": 0,
+      "seed": 35,
+      "ramps": {
+        "ray": [
+          "white",
+          "bone",
+          "flame",
+          "blood",
+          "red"
+        ]
+      },
+      "primitives": [
+        {
+          "type": "sparks",
+          "ramp": "ray",
+          "count": 20,
+          "angle": 0,
+          "spread": 360,
+          "speed": 145,
+          "lifeMs": 480,
+          "length": 15,
+          "gravity": 14
+        },
+        {
+          "type": "flash",
+          "ramp": "ray",
+          "rays": 4,
+          "radius": 16,
+          "rayLength": 58,
+          "rotation": 0,
+          "lifeMs": 145
+        },
+        {
+          "type": "ring",
+          "ramp": "ray",
+          "radius": [
+            9,
+            67
+          ],
+          "width": [
+            4,
+            1
+          ],
+          "lifeMs": 270
+        }
+      ]
+    }
+  ]
+}
