@@ -9,6 +9,7 @@ import {
   waveLimit,
   maxHealth,
   GOLD_REWARD_COST,
+  PARTNER_TARGET,
   boosts,
   elements,
   empty,
@@ -383,6 +384,19 @@ export function validate(p: Profile) {
       Reflect.deleteProperty(s,'firstPurchase')
       s.boostVersion = 2
     }
+    // Replace a retired card in place, without spending a draft or changing its RNG.
+    if (s.cards.includes('E4') || s.options.includes('E4')) {
+      const occupied = new Set([...s.cards, ...s.options])
+      const replacement = ['E6', 'E7', 'E3', 'E8', 'E1', 'E2', ...Object.keys(boosts)]
+        .find(id => !boosts[id]!.gold && !occupied.has(id))
+      if (!replacement) throw Error('强化选项异常')
+      const convert = (id: string) => id === 'E4' ? replacement : id
+      s.cards = s.cards.map(convert)
+      s.options = s.options.map(convert)
+    }
+    if (s.partnerProgress !== undefined && (!s.cards.includes('P6') ||
+        !Number.isInteger(s.partnerProgress) || s.partnerProgress < 0 || s.partnerProgress > PARTNER_TARGET))
+      throw Error('最佳搭档进度异常，原数据已保留。')
     const f = s.blessings
     if (s.boostVersion !== 2 || (s.fortunes !== undefined && (!s.cards.includes('P3') ||
         !Array.isArray(s.fortunes) || s.fortunes.length > 20 ||

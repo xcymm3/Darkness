@@ -165,7 +165,7 @@ test('初占和巧手的首组选项有金色强化，改命整组换新，局�
   assert.equal(refreshes(s),0)
   assert.equal(s.cards.length,1)
 })
-test('愚者按出战前余额结算一次且上限 50，原物奉还不影响镜月折扣',()=>{
+test('愚者按出战前余额结算一次且上限 50，开市不影响镜月折扣',()=>{
   const s=run(2,'013468')
   s.slots[0]=make(s,1)
   for(const [gold,n] of [[19,0],[20,5],[199,45],[300,50]] as const) {
@@ -181,7 +181,7 @@ test('愚者按出战前余额结算一次且上限 50，原物奉还不影响�
   assert.equal(b.report.income,WAVE_REWARD+10+50)
   assert.equal(b.run.gold,350+WAVE_REWARD+10)
   assert.equal(b.run.departureGold,undefined)
-  s.cards=['E4']
+  s.cards=['E6']
   for(const [key,gear] of Object.entries(gears)) assert.equal(price(s,key),Math.round(gear.price*.75))
 })
 test('馈赠和先知在普通波与两位首领结算时各奖励一次',()=>{

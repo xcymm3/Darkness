@@ -97,7 +97,6 @@ test('30 件装备均提供条件提示，缺系、空主位与满编时不显�
 test('商店按购入后的余额预估圣杯与王冠，首领战不发利息和宝箱', () => {
   const s = start(282)
   s.done = 3
-  s.cards = ['E4']
   s.gold = 245
   s.stock = ['B7', 'B3', 'B1']
   const copy = structuredClone(s)
@@ -115,8 +114,7 @@ test('商店按购入后的余额预估圣杯与王冠，首领战不发利息�
 test('满栏需先出售才能买入，王冠按售款和购入后的实际层数显示', () => {
   const s = start(313)
   s.done = 4
-  s.gold = 235
-  s.cards = ['E4']
+  s.gold = 255
   s.slots[0] = make(s, 0)
   s.stock = ['B7', 'T1', 'G6']
   s.owned = ['G1', 'G2', 'B3', 'F1', 'T2', 'B1'].map((id) => ({ id, paid: gears[id]!.price, wave: 1 }))

@@ -230,9 +230,9 @@ test('塔罗眼纹牌背、铜环与三列依次翻牌，新增强化只改变�
   s.cards = ['W7', 'W8', 'W6', 'E6']
   s.done = 1
   beginPrep(s)
-  assert.equal(refreshesLeft(s), 2)
+  assert.equal(refreshesLeft(s), 3)
   refill(s)
-  assert.equal(refreshesLeft(s), 1)
+  assert.equal(refreshesLeft(s), 2)
   const panel = new Panel()
   const board = panel.prep(s)
   assert.equal(board.match(/class="card-back"/g)?.length, 9)
@@ -284,12 +284,12 @@ test('拖入已占用的材料位继续追加，主体固定，批量可审核�
   assert.deepEqual(s, before)
 })
 
-test('牌面预告真实中奖形态与概率，原物奉还仅影响出售', () => {
+test('牌面预告真实中奖形态与概率，开市不改变售价', () => {
   const s = start(491)
   const html = facts(s, { type: '0' })
   for (const entry of ['火弹', '爆裂火球', '火雨', '陨日', '89%', '9%', '2%', '0%'])
     assert.ok(html.includes(entry))
-  s.cards = ['E4']
+  s.cards = ['E6']
   assert.match(facts(s, { gear: 'G1' }), /售价 25 金/)
   assert.doesNotMatch(facts(s, { gear: 'G1' }), /首购需/)
   const panel = new Panel()

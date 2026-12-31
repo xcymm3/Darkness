@@ -18,6 +18,7 @@ import {
   has,
   FREE_NUDGES,
   GOLD_REWARD_COST,
+  PARTNER_TARGET,
   reelNames,
   find,
   gears,
@@ -99,6 +100,7 @@ export function boostProgress(s: Run) {
   return [
     !s.spins ? '首抽必中' : '',
     has(s, 'E5') ? '净消费 ' + s.netSpent + '/' + GOLD_REWARD_COST : '',
+    has(s, 'P6') ? (s.partnerProgress === PARTNER_TARGET ? '下次升级保底传奇' : '最佳搭档 ' + (s.partnerProgress ?? 0) + '/' + PARTNER_TARGET) : '',
     s.fortunes?.length ? '转运 ' + elements[s.fortunes[0]!] + '×3' : '',
     has(s,'W10') && !s.blessings?.winner ? '首赢翻倍' : '',
     '稀有及以上 ' + Number((100 - rarityWeights(s, false)[0]!).toFixed(1)) + '%',

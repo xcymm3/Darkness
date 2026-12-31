@@ -249,6 +249,7 @@ export type Run = {
   spins: number
   total: number
   nudges: number
+  partnerProgress?: number
   netSpent: number
   board: number[]
   rounds: Payline[]
@@ -281,6 +282,7 @@ export function rand(s: Run, key: string, n = 100) {
             'elite',
             'thirdTrait',
             'secondAff',
+            'partner',
           ].indexOf(key),
       )
   if (!x) x = 12345
@@ -438,6 +440,7 @@ export const find = (s: Run, id: number) =>
 export const crystals = (done: number) =>
   done > 10 ? 40 + (done - 10) * 4 : [0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 40][done]!
 export const retiredBoosts: Record<string, string> = {
+  E4: '原物奉还',
   Q1: '黄金时代',
   Q2: '命运馈赠',
   Q3: '天生优越',
@@ -479,7 +482,7 @@ export function end(p: Profile, result: Report['end'], at: number) {
 }
 // Preserve the original random streams for ongoing runs. Microglow needs tenths of a percent.
 function rollRarity(s:Run, key:string, isTrait:boolean) {
-  if (!s.talents && !has(s, isTrait ? 'P6' : 'P5')) return (isTrait ? traitRoll : qualityRoll)(rand(s,key))
+  if (!s.talents && (isTrait || !has(s, 'P5'))) return (isTrait ? traitRoll : qualityRoll)(rand(s,key))
   const roll = lit(s,1,0) ? rand(s,key,1000) : rand(s,key) * 10
   return improvedRoll(s,roll,isTrait)
 }
@@ -564,6 +567,8 @@ export function familiarBonus(s: Run) {
 }
 export const FREE_NUDGES = 2
 export const GOLD_REWARD_COST = 120
+export const PARTNER_TARGET = 7
+export const FEAST_MIN = 4
 export const crownStacks = (s: Run) => (own(s, 'B7') ? Math.min(50, Math.floor(s.gold / 15)) : 0)
 export const BASE_HP = 300
 export const maxHealth = (s: Run) => (BASE_HP + (lit(s,0,0) ? 100 : 0)) * (100 + talentStats(s).hp + 30 * own(s, 'H1') + 50 * own(s, 'H3')) / 100

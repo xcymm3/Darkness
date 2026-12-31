@@ -45,7 +45,7 @@ test('所有装备保留悬浮详情，选中显示返价，不打开确认框�
     const html = view.prep(s)
     assert.ok(html.includes(inkGear(id)))
     assert.ok(html.includes('再点出售 · ' + gear.name))
-    assert.ok(html.includes('+' + refund(gear.price, s) + '</b>'))
+    assert.ok(html.includes('+' + refund(gear.price) + '</b>'))
     assert.match(facts(s, { gear: id }), /已装备[\s\S]*售出返/)
     assert.doesNotMatch(html, /exchangePick|exchangeConfirm|data-do="sold /)
     assert.deepEqual(s, before)
@@ -70,11 +70,10 @@ test('出售模式先选后卖，改选、取消、过时指令和成交后的�
   assert.equal(s.gold, before.gold + 4)
 })
 
-test('出售按净实付价返还，原物奉还和旧价装备与预告金额相同', () => {
-  for (const [paid, lucky, credit] of [[100, false, 20], [56, true, 56], [150, true, 150]] as const) {
+test('出售返还实付价两成，折扣和旧价装备与预告金额相同', () => {
+  for (const [paid, credit] of [[100, 20], [56, 11], [150, 30]] as const) {
     const { game, s } = fixture()
     s.owned[1]!.paid = paid
-    s.cards = lucky ? ['E4'] : []
     s.gold = 268
     game.action('toggleSale')
     game.action('sell B7')

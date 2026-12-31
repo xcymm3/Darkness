@@ -1,5 +1,5 @@
 import { lit, legacyLit, talentStats } from './talents.ts'
-import { MAX_LEVEL, MAX_TRAITS, growth, imprintExclusions, pureExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
+import { MAX_LEVEL, MAX_TRAITS, rolledTrait, traitPool, growth, imprintExclusions, pureExclusions, learnedLevel, syncForm, costFor, yieldXP } from './growth.ts'
 import {
   trait,
   start,
@@ -15,6 +15,8 @@ import {
   seq,
   WILD,
   FREE_NUDGES,
+  PARTNER_TARGET,
+  FEAST_MIN,
   GOLD_REWARD_COST,
   elements,
 } from './state.ts'
@@ -24,7 +26,7 @@ export function check(ok: unknown, msg = '操作已失效，请重新选择'): a
   if (!ok) throw Error(msg)
 }
 export const price = (s: Run, id: string) => Math.round(gears[id]!.price * (lit(s,2,8) ? 75 : 100) / 100)
-export const refund = (paid: number, s?: Run) => Math.round(paid * (s && has(s, 'E4') ? 1 : 0.2))
+export const refund = (paid: number) => Math.round(paid * 0.2)
 
 // Refunds can take progress below zero, so buying and selling cannot farm the same gold twice.
 export function goldRuleRewards(s: Run, amount: number) {
@@ -50,7 +52,7 @@ function purchase(s: Run, cost: number) {
 export function sell(s: Run, i: number) {
   const item = s.owned[i]
   check(s.phase === 'prep' && !s.evolution && item)
-  const coins = refund(item.paid, s)
+  const coins = refund(item.paid)
   s.gold += coins
   goldRuleRewards(s, -coins)
   s.owned.splice(i, 1)
@@ -61,7 +63,7 @@ const currentPrice = (s: Run) =>
 export const spinCost = (s: Run) => s.blessings?.free ? 0 : Math.max(0,currentPrice(s) - (s.blessings?.half ? 5 : 0))
 export const nudgeCost = (s: Run) => (has(s, 'E3') && s.nudges < FREE_NUDGES ? 0 : currentPrice(s))
 export const refreshesLeft = (s: Run) => s.done
-  ? Math.max(0, 1 + Number(has(s, 'E6')) - s.refresh) : 0
+  ? Math.max(0, (has(s, 'E6') ? 3 : 1) - s.refresh) : 0
 const shelves = [
   [55, 30, 13, 2],
   [35, 35, 25, 5],
@@ -409,7 +411,7 @@ export function materialGain(s:Run | undefined, g:Gem) {
 }
 export function feedBonuses(s: Run | undefined, count: number) {
   const nurture = s && count && has(s,'P1') && !s.blessings?.fed ? 2 : 0
-  const feast = s && count >= 5 && has(s,'P2') ? 2 : 0
+  const feast = s && count >= FEAST_MIN && has(s,'P2') ? 2 : 0
   return { nurture, feast, total: nurture + feast }
 }
 export function feedOutcome(base: Gem, parts: Gem[], s?: Run) {
@@ -481,6 +483,8 @@ export function rewrite(s: Run) {
 export function copiesAvailable(s: Run) {
   const e = s.evolution, g = e && find(s,e.id)
   if (!e || !g || e.choices.length !== 3 || !legacyLit(s,1,14) || s.blessings?.copied === e.level) return []
+  // The old copy talent replaces the last candidate. Keep a sole guaranteed legend intact.
+  if (s.partnerProgress === PARTNER_TARGET && e.choices[2].q === 3 && e.choices.slice(0, 2).every(a => a.q !== 3)) return []
   const known = new Set(g.aff.map(a=>a.kind))
   const blocked = imprintExclusions(known,e.choices.slice(0,2).map(a=>a.kind))
   return (s.blessings?.copies ?? []).filter(a => !blocked.includes(a.kind))
@@ -490,6 +494,18 @@ export function trace(s: Run, index: number) {
   check(s.phase === 'prep' && s.evolution?.level && s.blessings && a)
   s.evolution.choices[2] = { ...a }
   s.blessings.copied = s.evolution.level
+}
+// Roll the guarantee independently of the normal rarity pool, including before
+// 微光. A fully exhausted legendary pool keeps the reward for the next element.
+function withPartner<T extends [Trait, Trait] | [Trait, Trait, Trait]>(s: Run, g: Gem, choices: T): T {
+  if (s.partnerProgress !== PARTNER_TARGET || choices.some(a => a.q === 3)) return choices
+  const pool = traitPool[3]!.filter(kind => !g.aff.some(a => a.kind === kind))
+  if (pool.length) {
+    const roll = (n: number) => rand(s, 'partner', n)
+    const at = roll(choices.length)
+    choices[at] = rolledTrait(pool[roll(pool.length)]!, roll)
+  }
+  return choices
 }
 function offerImprint(s: Run, g: Gem, floor = 0, pureFrom = s.evolution?.pureFrom) {
   const level = learnedLevel(g) + 1
@@ -511,13 +527,13 @@ function offerImprint(s: Run, g: Gem, floor = 0, pureFrom = s.evolution?.pureFro
     offered.push(a.kind)
     return a
   }
-  s.evolution = { id: g.id, level, ...(pureFrom && {pureFrom}), choices: [draw(), draw(), draw()] }
+  s.evolution = { id: g.id, level, ...(pureFrom && {pureFrom}), choices: withPartner(s, g, [draw(), draw(), draw()]) }
 }
 function evolutionTraits(s: Run, g: Gem, pureFrom = s.evolution?.pureFrom): [Trait,Trait] {
   const known = new Set(g.aff.map(a => a.kind))
   const floor = pureFrom === 2 ? 2 : 0
   const first = trait(s, imprintExclusions(known, []), 'merge', Math.max(floor, imprintFloor(s)))
-  return [first, trait(s, imprintExclusions(known, [first.kind]), 'merge', floor)]
+  return withPartner(s, g, [first, trait(s, imprintExclusions(known, [first.kind]), 'merge', floor)])
 }
 export function merge(s: Run, id: number, ids: number[]) {
   const base = find(s, id)
@@ -540,6 +556,8 @@ export function merge(s: Run, id: number, ids: number[]) {
   if (legacyLit(s,1,14) && next.l > previous && next.l >= 3 && base.aff.length < MAX_TRAITS) {
     ;(s.blessings ??= {}).copies = parts.at(-1)!.aff.slice(0,legacyLit(s,1,17) ? 2 : 1)
   }
+  // A double-affix element may reach X without room for another choice.
+  if (base.aff.length === MAX_TRAITS && next.l > previous) advancePartner(s)
   if (previous === 1 && next.l >= 2) {
     const choices = evolutionTraits(s,base,pureFrom)
     s.evolution = {
@@ -559,6 +577,12 @@ export function merge(s: Run, id: number, ids: number[]) {
   if (w) w.fusions++
   return id
 }
+function advancePartner(s: Run, legendaryOffered = false) {
+  if (!has(s, 'P6')) return
+  const count = s.partnerProgress ?? 0
+  if (count < PARTNER_TARGET) s.partnerProgress = count + 1
+  else if (legendaryOffered) s.partnerProgress = 0
+}
 export function evolve(s: Run, index: number) {
   const pending = s.evolution
   check(
@@ -575,11 +599,13 @@ export function evolve(s: Run, index: number) {
   }
   check(g.aff.length < MAX_TRAITS)
   g.aff.push(pending.choices[index]!)
+  advancePartner(s, pending.choices.some(a => a.q === 3))
   if (index === 2 && legacyLit(s,1,18) && s.blessings?.copied === pending.level &&
       !s.blessings?.refunds?.includes(g.id) && g.l < MAX_LEVEL) {
     ;(s.blessings!.refunds ??= []).push(g.id)
     Object.assign(g,growth(g,1))
   }
+  if (g.aff.length === MAX_TRAITS && g.l > (pending.level ?? 2)) advancePartner(s)
   offerImprint(s, g)
 }
 export function equip(s: Run, id: number, slot: number) {

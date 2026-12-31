@@ -168,14 +168,6 @@ const E3 = pair(
   '<path class="hour-sand" d="M90 120L90 165" fill="none" stroke="#faecd2" stroke-width="2" stroke-dasharray="3 12"/>' +
   '<g class="omen-star">' + star(70,65,4) + '</g>'
 
-// 原物奉还 · the raven wears an antique coin as a monocle.
-const E4 = path('M4 113L11 106 35 91 19 91 51 80Q48 49 36 27L102 10 119 12Q112 42 124 62L161 63 174 71 154 78 136 81 145 120 156 126 145 134 150 137 139 134 149 151 134 144 142 161 157 174 147 172 177 209 128 202 145 215 85 201 66 211 67 201 28 218 37 192 25 199 38 163 52 162 48 143 60 126 31 132 47 121Z') +
-  cut('M45 32L104 16 110 55 86 66 59 69 49 38 76 31 51 33ZM21 105L113 73 144 67 130 75 69 91ZM127 81L133 119 127 116 133 135 120 127 123 139 101 153 96 162 84 154 81 147 54 142 63 130 42 132 18 124 37 111 72 92ZM41 211L60 174 62 190 69 181 75 192 94 164 128 145 126 168 149 186 129 177 135 194 97 184 99 193 82 191Z') +
-  path('M8 136Q14 110 65 104L75 117 32 122 46 118 18 129ZM50 137L64 122 72 122Z') +
-  scarlet('M49 66L108 43 118 44 122 61 53 80 58 74ZM50 157L99 171 132 146 126 172 141 171 91 182 27 160Q33 170 50 157Z') +
-  coin(92,107,19) + path('M107 116Q119 152 157 128Q119 158 107 116Z') + jewel(91,180,.67) +
-  star(25,57,10,red) + star(144,38,13) + star(155,106,5)
-
 // 黄金法则 · scales suspended from a moon-tipped post.
 const pan = path('M40 54L5 135H77L42 54 44 67 72 132H11L42 64ZM41 61L39 135H43ZM4 139Q38 189 78 139L58 142 64 139Z') +
   cut('M21 144Q38 159 59 144Q39 163 21 144Z') + star(41,166,7,red,2.06)
@@ -228,12 +220,12 @@ const P1 = moon(49,44,1.5) + star(131,34,12) + star(157,65,6) +
   scarlet('M86 21C77 55 57 65 66 81C81 104 109 88 106 68Q103 57 86 21Z') + star(84,68,12,paper,1.4) +
   flecks([[35,176,4],[145,159,4],[119,139,2],[167,174,3],[28,151,4]])
 
-// 饕餮 · five sparks disappearing into the open jaws.
+// 饕餮 · four sparks disappearing into the open jaws.
 const P2 = pair(path('M90 22L60 33 14 12 25 67Q-4 112 23 159L13 146 24 172 56 196 90 211Z') +
   cut('M90 86Q9 27 25 124Q33 176 90 199Z M33 49L24 25 54 41Z') +
   path('M26 82L38 115 46 81 54 103 65 79 72 97 90 82V65L45 52 24 62ZM32 154L43 129 53 160 64 143 75 179 90 170V202L55 190Z') +
   scarlet('M33 44Q67 41 79 66Q49 67 33 44Z') + star(59,54,9,paper,1.6)) +
-  star(90,126,22,red) + pair(star(54,120,9,red) + star(76,153,7)) + star(90,35,13,red)
+  pair(star(54,120,9,red) + star(76,153,7)) + star(90,35,13,red)
 
 // 纯洁无瑕 · a solitary uncut prism suspended in a cathedral arch.
 const P4 = pair(path('M90 7Q78 29 23 50L14 176Q50 179 90 218L90 210Q47 173 23 169L29 54Q61 46 90 18Z M80 31L38 62 30 160 43 143 44 73Z') +
@@ -257,7 +249,7 @@ const P6 = rayWheel(90,83,1.1) + oval(90,83,56,56) + oval(90,83,52,52,paper) +
     scarlet('M31 175L67 189 88 181 76 200 57 201 37 190Z') + star(35,40,7,red) + star(69,190,9,paper)) +
   star(90,197,8,red,2.61)
 
-const plates: Record<string, string> = { W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, E1, E2, E3, E4, E5, E6, E7, E8, P1, P2, P3, P4, P5, P6 }
+const plates: Record<string, string> = { W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, E1, E2, E3, E5, E6, E7, E8, P1, P2, P3, P4, P5, P6 }
 
 export function tarotInk(id: string): string {
   return `<svg class="tarot-ink" viewBox="0 0 180 225" aria-hidden="true">${plates[id] ?? star(90,112,52,red)}</svg>`

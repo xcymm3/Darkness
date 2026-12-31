@@ -77,18 +77,18 @@ test('噬咒铃下架，旧局只退一次实付价，保留其他购买和锁�
 test('旧装备保留实付价，重购时按当前售价，卖出按实付额冲减黄金法则进度', () => {
   const s = setup(['B7'])
   s.owned[0]!.paid = 150
-  s.cards = ['E4', 'E5']
-  s.gold = 50
+  s.cards = ['E5']
+  s.gold = 170
   const copy = validate({ ...empty(), active: structuredClone(s) }).active!
-  assert.match(facts(copy, { gear: 'B7' }), /实付 150 金 · 售出返 150 金/)
+  assert.match(facts(copy, { gear: 'B7' }), /实付 150 金 · 售出返 30 金/)
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent], [200, -150])
+  assert.deepEqual([copy.gold, copy.netSpent], [200, -30])
   copy.stock[0] = 'B7'
   assert.match(facts(copy, { gear: 'B7' }), /售价 200 金/)
   buy(copy, 0)
   assert.deepEqual([copy.gold, copy.netSpent, copy.owned[0]!.paid], [0, 50, 200])
   sell(copy, 0)
-  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [200, -150, 0])
+  assert.deepEqual([copy.gold, copy.netSpent, copy.tray.length], [40, 10, 1])
 })
 
 test('普通波保底 25 金，黄金圣杯按入场余额计息封顶 100，中途首领只给 80 金', () => {
@@ -340,13 +340,13 @@ test('刷新保留锁定商品，免费次数和旧档已用次数在读档后�
     const locked=s.stock[0]
     s.locks.fill(true)
     assert.throws(()=>refill(s))
-    assert.equal(refreshesLeft(s),1+cards.length)
+    assert.equal(refreshesLeft(s),1+2*cards.length)
     s.locks[1]=false
     refill(s)
     const copy=validate(structuredClone({...empty(),active:s})).active!
     assert.equal(copy.stock[0],locked)
-    assert.equal(refreshesLeft(copy),cards.length)
-    if(cards.length)refill(copy)
+    assert.equal(refreshesLeft(copy),2*cards.length)
+    for(let i=0;i<2*cards.length;i++)refill(copy)
     copy.gold=1e5
     const before=structuredClone(copy)
     assert.throws(()=>refill(copy))
@@ -354,7 +354,7 @@ test('刷新保留锁定商品，免费次数和旧档已用次数在读档后�
     copy.refresh=8
     assert.equal(refreshesLeft(validate({...empty(),active:copy}).active!),0)
     beginPrep(copy)
-    assert.equal(refreshesLeft(copy),1+cards.length)
+    assert.equal(refreshesLeft(copy),1+2*cards.length)
     assert.equal(copy.stock[0],locked)
   }
 })

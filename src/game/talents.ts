@@ -178,7 +178,7 @@ export function talentStats(s: Holder) {
 export const legendaryUnlocked = (s:Holder) => lit(s,1,0) || Array.isArray(s.talents)
 export function rarityWeights(s: Holder, trait: boolean) {
   const base = talentWeights(s, trait)
-  if (!s.cards?.includes(trait ? 'P6' : 'P5')) return base
+  if (trait || !s.cards?.includes('P5')) return base
   const [common, rare, epic, legend] = base as [number,number,number,number]
   return [Number((common - epic - legend).toFixed(1)), rare, epic * 2, legend * 2]
 }

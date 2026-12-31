@@ -6,7 +6,9 @@ import { confirmFeed, feedOne, feedPreview, fillDraft, withdraw } from '../../sr
 import { batchPanel, batchSummary, feedPanel, fillPanel } from '../../src/game/feed-panel.ts'
 import { improvedRoll, rarityWeights } from '../../src/game/talents.ts'
 import { validate } from '../../src/game/save.ts'
-import { Panel } from '../../src/game/pages.ts'
+import { Panel, cards } from '../../src/game/pages.ts'
+import { boostProgress } from '../../src/game/station.ts'
+import { rolledTrait, syncForm } from '../../src/game/growth.ts'
 
 function setup(...ids:string[]){
   const s=start(9881,'cards','campaign')
@@ -42,9 +44,9 @@ test('头号赢家只结算首赢，8 线叠两种加法和两种乘法，共 72
   spin(restored,Array(9).fill(0))
   assert.equal(restored.rounds[0]!.amount,72)
 })
-test('开市可免费刷新两次，用完禁用，开局商店仍锁定',()=>{
+test('开市可免费刷新三次，用完禁用，开局商店仍锁定',()=>{
   const s=setup('E6')
-  for(const expected of [2,1]){
+  for(const expected of [3,2,1]){
     assert.equal(refreshesLeft(s),expected)
     const old=s.gold
     refill(s)
@@ -53,7 +55,7 @@ test('开市可免费刷新两次，用完禁用，开局商店仍锁定',()=>{
   assert.throws(()=>refill(s))
   assert.equal(refreshesLeft(s),0)
   beginPrep(s)
-  assert.equal(refreshesLeft(s),2)
+  assert.equal(refreshesLeft(s),3)
   s.done=0
   assert.throws(()=>refill(s))
 })
@@ -76,7 +78,8 @@ test('养育和饕餮按确认结算，手选仓库和地面材料，可撤回�
   s.feeding!.parts=ids.slice(0,5)
   assert.match(feedPanel(s).body,/养育.*饕餮/)
   withdraw(s,ids[4])
-  assert.equal(feedPreview(s,s.feeding!.parts).gain,6)
+  assert.equal(feedPreview(s,s.feeding!.parts).gain,8)
+  assert.equal(feedPreview(s,s.feeding!.parts.slice(0,3)).gain,5)
   s.feeding!.parts.push(ids[4]!)
   const r=resume(s)
   assert.equal(confirmFeed(r,base.id,ids.slice(0,5)),9)
@@ -159,17 +162,17 @@ test('纯系批量直升到Ⅹ，无微光时所有候选均史诗，保留每�
   assert.equal(s.evolution,undefined)
   assert.equal(resume(s).slots[0]!.aff.length,10)
 })
-test('运气爆棚、最佳搭档分别独立，辉日或满月后最高为 6% 史诗和 4% 传奇，黄金法则同池',()=>{
+test('仅运气爆棚提高掉落品质，最佳搭档不改变词条概率，黄金法则同池',()=>{
   for(const trait of [true,false]){
     const s=setup(trait?'P6':'P5')
     assert.deepEqual(rarityWeights(s,!trait),[89,9,2,0])
-    assert.deepEqual(rarityWeights(s,trait),[87,9,4,0])
+    assert.deepEqual(rarityWeights(s,trait),trait?[89,9,2,0]:[87,9,4,0])
     s.talents={version:2,paths:[0,1,0]}
-    assert.deepEqual(rarityWeights(s,trait),[85.8,9,4,1.2])
+    assert.deepEqual(rarityWeights(s,trait),trait?[88.4,9,2,.6]:[85.8,9,4,1.2])
     s.talents.paths[1]=0b1011011|(trait?256:128)
     const bins=[0,0,0,0]
     for(let i=0;i<1000;i++)bins[improvedRoll(s,i,trait)]!++
-    assert.deepEqual(bins,[810,90,60,40])
+    assert.deepEqual(bins,trait?[860,90,30,20]:[810,90,60,40])
   }
   const s=setup('P5','P6','E5')
   const control=structuredClone(s)
@@ -178,6 +181,111 @@ test('运气爆棚、最佳搭档分别独立，辉日或满月后最高为 6% �
   assert.ok(drops.some(g=>g.quality===0) && drops.some(g=>g.quality===2))
   assert.ok(drops.every(g=>g.quality!==3 && g.aff[0]!.q!==3))
 })
+test('原物奉还退出抽选，已持有和待选的旧卡原位补白卡，不重复也不改动随机流', () => {
+  assert.equal(boosts.E4, undefined)
+  for (const held of [true, false]) {
+    const s = setup(...(held ? ['E4','W1'] : ['E6','W1']))
+    s.phase = 'choose'
+    s.options = [held ? 'W5' : 'E4', 'E7', 'P6']
+    const r = resume(s)
+    assert.deepEqual(r.cards, ['E6','W1'])
+    assert.deepEqual(r.options, [held ? 'W5' : 'E3', 'E7', 'P6'])
+    assert.equal(r.gold, s.gold)
+    assert.deepEqual(r.rng, s.rng)
+    assert.deepEqual(resume(r), r)
+  }
+})
+
+test('最佳搭档逐级计数，批量跨级、跨波与换主体共享第八和第十六次保底', () => {
+  let s = setup('P6','P4')
+  for (let slot = 0; slot < 2; slot++) {
+    if (slot) {
+      beginPrep(s)
+      s.slots[1] = make(s, 0, { quality: 0 })
+    }
+    const id = s.slots[slot]!.id
+    const parts = Array.from({length:218}, () => material(s))
+    merge(s, id, parts)
+    for (let i = 1; i <= 9; i++) {
+      const n = slot * 9 + i
+      const pending = s.evolution!
+      assert.equal(s.partnerProgress ?? 0, (n-1)%8)
+      assert.equal(pending.choices.filter(a => a.q === 3).length, Number(n%8===0))
+      assert.ok(pending.choices.every(a => a.q >= 2))
+      assert.equal(new Set(pending.choices.map(a => a.kind)).size, pending.choices.length)
+      const restored = resume(s)
+      assert.deepEqual(restored.evolution, pending)
+      s = restored
+      // Passing on the legendary is still one completed upgrade.
+      evolve(s, pending.choices.findIndex(a => a.q === 2))
+      assert.equal(s.partnerProgress, n%8)
+    }
+    assert.equal(s.evolution, undefined)
+  }
+})
+
+test('最佳搭档七次后跨波可用于Ⅱ级，月读重抽和读档均保留传奇候选', () => {
+  let s = setup('P6')
+  merge(s, 1, Array.from({length:133}, () => material(s)))
+  while (s.evolution) evolve(s, 0)
+  assert.equal(s.partnerProgress, 7)
+  assert.match(boostProgress(s), /下次升级保底传奇/)
+  assert.match(cards(s), /7\/7/)
+  beginPrep(s)
+  const next = s.slots[1] = make(s, 1, {quality:0})
+  merge(s, next.id, [material(s), material(s)])
+  assert.equal(s.evolution!.choices.length, 2)
+  assert.ok(s.evolution!.choices.some(a => a.q === 3))
+  s.talents = { version: 2, paths: [0,0b11011,0] }
+  rewrite(s)
+  s = resume(s)
+  assert.equal(s.partnerProgress, 7)
+  const pick = s.evolution!.choices.findIndex(a => a.q === 3)
+  assert.ok(pick >= 0)
+  evolve(s, pick)
+  assert.equal(s.partnerProgress, 0)
+  assert.equal(resume(s).slots[1]!.aff[1]!.q, 3)
+  for (const value of [-1, 0.5, 8]) assert.throws(() => resume({...s, partnerProgress:value}))
+})
+
+test('双初始词条到Ⅹ级没有空位时仍计算升级，奖励顺延到下一枚', () => {
+  for(const split of [true, false]){
+    const s=setup('P6')
+    const g=s.slots[0]!
+    g.bonusTrait=true
+    g.aff.push(rolledTrait(1, () => 0))
+    // Reach VII on the counter as soon as IX has been imprinted.
+    s.partnerProgress=7
+    for(const amount of (split ? [173,45] : [218])){
+      merge(s,g.id,Array.from({length:amount},()=>material(s)))
+      while(s.evolution)evolve(s,0)
+    }
+    assert.equal(g.l,10)
+    assert.equal(g.aff.length,10)
+    assert.equal(s.partnerProgress,7)
+    const next=s.slots[1]=make(s,1,{quality:0})
+    merge(s,next.id,[material(s),material(s)])
+    assert.ok(s.evolution!.choices.some(a=>a.q===3))
+  }
+})
+
+test('无可选传奇时不重复已有词条，保底保留给下一枚可用的元素', () => {
+  const s = setup('P6')
+  s.partnerProgress = 7
+  const g = s.slots[0]!
+  g.l = 5
+  g.evolution = 0
+  syncForm(g)
+  g.aff.push(...[11,20,21,22].map(k => rolledTrait(k, () => 0)))
+  merge(s, g.id, Array.from({length:25}, () => material(s)))
+  assert.ok(s.evolution!.choices.every(a => a.q !== 3))
+  evolve(s, 0)
+  assert.equal(s.partnerProgress, 7)
+  const next = s.slots[1] = make(s, 1, {quality:0})
+  merge(s, next.id, [material(s), material(s)])
+  assert.ok(s.evolution!.choices.some(a => a.q === 3))
+})
+
 test('旧强化与未选择的候选只映射一次，不重新发奖',()=>{
   const s=setup('W10','E9','E10')
   delete s.boostVersion

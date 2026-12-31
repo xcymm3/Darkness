@@ -82,7 +82,7 @@ export function play(seed: number, log = false, mode: Mode = 'classic', difficul
       if (s.phase === 'choose')
         choose(
           s,
-          ['W3', 'W4', 'E5', 'W5', 'W8', 'E3', 'W1', 'E4', 'W2'].find((id) => s.options.includes(id)) ??
+          ['W3', 'W4', 'E5', 'W5', 'W8', 'E3', 'W1', 'W2'].find((id) => s.options.includes(id)) ??
             s.options[0]!,
         )
       for (let n = 0; n < 4 && spinCost(s) <= s.gold; n++) spin(s)

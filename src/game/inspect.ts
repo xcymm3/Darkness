@@ -146,7 +146,7 @@ export function facts(s: Run | undefined, data: DOMStringMap, protect = false) {
     const cost = s ? price(s, id) : item.price
     const offer = '售价 ' + cost + ' 金'
     const school = id.startsWith('F') ? elements[Number(id.slice(1)) - 1] + '系 · ' : ''
-    const cash = owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid, s) + ' 金' : offer
+    const cash = owned ? '实付 ' + owned.paid + ' 金 · 售出返 ' + refund(owned.paid) + ' 金' : offer
     return `<div class="read-card read-gear">
       ${heading(gearArt(id), item.name, school + '唯一' + (owned ? ' · 已装备' : ''))}
       <div class="read-effect">${gearEffects(item.desc)}</div>

@@ -40,7 +40,7 @@ function upgrade(s: Run) {
     for (const { i, rank } of ordered) {
       if (rank <= lowest.rank) break
       const cost = price(s, s.stock[i]!)
-      const balance = s.gold + refund(s.owned[lowest.slot]!.paid, s) - cost
+      const balance = s.gold + refund(s.owned[lowest.slot]!.paid) - cost
       if (balance < 45) continue
       sell(s, lowest.slot)
       buy(s, i)

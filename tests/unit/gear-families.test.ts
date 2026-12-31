@@ -286,8 +286,7 @@ test('异常装备与催化、天灾及六系实际效果联动，冰电从效�
 
 test('手动出售旧件后重算生命、暴击和购入后余额，数值与成交一致且预览不改存档', () => {
   const s = team(['H1', 'G4', 'C1', 'G3', 'B9', 'B3'])
-  s.cards = ['E4']
-  s.gold = 175
+  s.gold = 195
   s.stock = ['H3', 'C3', 'T1']
   const snapshot = structuredClone(s)
   assert.match(facts(s, { gear: 'H3' }), /装备栏已满/)

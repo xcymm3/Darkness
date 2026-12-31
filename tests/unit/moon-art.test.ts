@@ -35,7 +35,7 @@ test('强化和装备逐项对应独立图标，坐标不超出图集', () => {
     assert.equal(new Set(entries).size, count)
   }
   const arts = Object.keys(boosts).map(boostArt)
-  assert.equal(new Set(arts).size, 24)
+  assert.equal(new Set(arts).size, 23)
   assert.ok(arts.every(art => art.includes('class="tarot-ink"') && !art.includes('NaN')))
   check(Object.keys(gears), gearArt, 30)
 })

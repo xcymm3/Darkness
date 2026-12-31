@@ -13,6 +13,7 @@ import { station, gearArt } from './station.ts'
 import {
   build,
   levelPower,
+  PARTNER_TARGET,
   gears,
   boosts,
   label,
@@ -131,7 +132,7 @@ export const cards = (s: Run) =>
   s.cards
     .map((id) => {
       const { name, gold } = boosts[id]!
-      const desc = boosts[id]!.desc
+      const desc = boosts[id]!.desc + (id === 'P6' ? ' 当前进度 ' + (s.partnerProgress ?? 0) + '/' + PARTNER_TARGET : '')
       return `<p class="owned-boost${gold ? ' gilded' : ''}">${boostArt(id)}<b>${name} · ${gold ? '金' : '白'}</b>　${desc}</p>`
     })
     .join('')
@@ -264,7 +265,7 @@ export class Panel {
         })
         .join(
           '',
-        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.length ? btn("管理装备", "manageGear") : ""}${s.owned.map(({ id, paid, wave }) => `<p data-gear="${id}">${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} 金 · 售出返 ${refund(paid, s)} 金 · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
+        )}<h2>已持装备 · ${s.owned.length}/6</h2>${s.owned.length ? btn("管理装备", "manageGear") : ""}${s.owned.map(({ id, paid, wave }) => `<p data-gear="${id}">${gearArt(id)}${gears[id]!.name} · 第 ${wave} 波 · 实付 ${paid} 金 · 售出返 ${refund(paid)} 金 · ${gears[id]!.desc}</p>`).join('') || '可从战备商店购买。'}</section>`
     )
   }
   results(r: Report, archived = false) {

@@ -5,7 +5,7 @@ import type { Run } from '../src/game/state.ts'
 export function prepare(s: Run, economy: boolean, reserve: number, onFull?: (s: Run) => void) {
   if (s.phase === 'choose') {
     const awards = ['W3', 'W4', 'W6', 'W2', 'W7', 'W1', 'W5', 'W9', 'W10', 'W8']
-    const savings = ['E3', 'E1', 'E2', 'E7', 'E8', 'E5', 'E4', 'E6']
+    const savings = ['E3', 'E1', 'E2', 'E7', 'E8', 'E5', 'E6']
     const priority = [...(economy ? savings : awards), 'P4', 'P1', 'P5', 'P6', 'P3', 'P2', ...(economy ? awards : savings)]
     choose(s, priority.find((id) => s.options.includes(id))!)
   }

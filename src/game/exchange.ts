@@ -62,7 +62,7 @@ function saleControls(s: Run, selection: string | null, busy: boolean) {
   const active = selection !== null
   const item = s.owned.find(o => o.id === selection)
   const text = item
-    ? `再点出售 · ${gears[item.id]!.name} <b>${starCoin}+${refund(item.paid, s)}</b>`
+    ? `再点出售 · ${gears[item.id]!.name} <b>${starCoin}+${refund(item.paid)}</b>`
     : '选择要出售的装备'
   const hint = active ? `<div class="sale-hint" role="status">${text}</div>` : ''
   return hint + btn(active ? '取消' : '出售', 'toggleSale', 'sale-toggle', busy || !s.owned.length,

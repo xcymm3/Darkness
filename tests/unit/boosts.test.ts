@@ -33,9 +33,9 @@ function prep(...ids: string[]) {
   s.gold = 5000
   return s
 }
-test('24 项强化独立抽品质，候选与已选均不重复，允许同流派和三金', () => {
+test('23 项强化独立抽品质，候选与已选均不重复，允许同流派和三金', () => {
   const pool = Object.entries(boosts)
-  assert.equal(pool.length, 24)
+  assert.equal(pool.length, 23)
   const gold = pool.filter(([, b]) => b.gold).map(([id]) => id)
   assert.deepEqual(gold, ['W5', 'W10', 'E5', 'P4', 'P5', 'P6'])
   const s = prep()
@@ -132,8 +132,8 @@ test('免费微调推进抽价，退款按实付计算，微调次数每波重�
   assert.equal(nudgeCost(s), 0)
   assert.equal(spinCost(s), 10)
 })
-test('黄金法则按实付净消费跨波结算，原物奉还退回实际买价', () => {
-  const s = prep('E4', 'E5')
+test('黄金法则按实付净消费跨波结算，出售返还实付价的两成', () => {
+  const s = prep('E5')
   s.stock[0] = 'B3'
   buy(s, 0)
   assert.equal(s.owned[0]!.paid, 80)
@@ -148,12 +148,12 @@ test('黄金法则按实付净消费跨波结算，原物奉还退回实际买�
   assert.equal(s.tray[0]!.l, 1)
   sell(s, 0)
   const next = validate(structuredClone({ ...empty(), active: s })).active!
-  assert.equal(next.netSpent, -80)
+  assert.equal(next.netSpent, -16)
   assert.equal(next.tray.length, 1)
   next.stock[0] = 'B3'
   buy(next, 0)
   assert.equal(next.tray.length, 1)
-  assert.equal(next.netSpent, 0)
+  assert.equal(next.netSpent, 64)
 })
 test('强化池覆盖中奖、经济、养成，独立奖励与商店费用按每轮重置', () => {
   assert.deepEqual([...new Set(Object.values(boosts).map((b) => b.family))], ['中奖流', '经济流', '养成'])
