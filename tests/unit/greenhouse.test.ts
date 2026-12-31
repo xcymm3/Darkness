@@ -107,11 +107,11 @@ test('序章显示教学进度，20 波战役改用首领血量、名称及正�
   s.done = 19
   const last = new Battle(s)
   const boss = last.boss!
-  boss.hp = boss.max / 2
+  boss.hp = last.queen!.remainingFloor + last.queen!.barSize / 2
   last.time = 89.9
   const v = battleReadout(last,false)
   assert.equal(v.timer, '01:29')
-  assert.equal(v.wave, last.bossName + ' 50%')
+  assert.equal(v.wave, last.bossName + ' Ⅰ 50%')
   assert.equal(v.percent, 50)
 })
 

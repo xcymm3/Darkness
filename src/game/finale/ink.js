@@ -1,4 +1,4 @@
-// Drawing primitives shared only by the offline motion plates. Coordinates are local to the actor.
+// Drawing primitives shared by the game and the offline motion plates. Coordinates are local to the actor.
 export const { sin, cos, PI, abs, min, max, sqrt } = Math,
   tau = 2 * PI,
   sides = [-1, 1]

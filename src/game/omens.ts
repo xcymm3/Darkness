@@ -187,12 +187,19 @@ export class Nightfall {
       }
     }
   }
+  clear() {
+    this.title = ''
+    this.thorns = 0
+    this.seals.length = this.shots.length = 0
+    delete this.dial
+    delete this.tide
+  }
   advance(b: Battle) {
     const now = b.time
     const next = this.plan[this.cursor]
     if (next && !b.ritual && now + 1e-6 >= next.at) {
       this.cursor++
-      if (b.wave !== 20 || !b.boss || b.boss.hp > b.boss.max * 0.22) this.summon(b, next.kind)
+      if (!b.queen?.suppressOmens) this.summon(b, next.kind)
     }
     if (now >= this.titleUntil) this.title = ''
     if (this.thorns && now + 1e-6 >= this.nextThorn) {

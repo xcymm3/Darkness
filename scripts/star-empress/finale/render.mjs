@@ -6,9 +6,9 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import assert from 'node:assert/strict'
-import { bind, at, sun, red, bone } from './ink.mjs'
+import { bind, at, sun, red, bone } from '../../../src/game/finale/ink.js'
 import { stage } from './stage.mjs'
-import { cores, drawCore } from './cores.mjs'
+import { cores, drawCore } from '../../../src/game/finale/cores.js'
 globalThis.Path2D = Path2D
 const dir = fileURLToPath(new URL('.', import.meta.url))
 const [cache, mode] = process.argv.slice(2)
@@ -344,7 +344,7 @@ const index = [
   '',
   '[二阶段变身](ascend.gif) · [基础动作](motion.gif) · [三项技能与召唤](skills.gif) · [四枚星核对照](cores.gif)',
   '',
-  '根据[永夜化身](../eternal-night.png)和[星核原画](../star-cores.png)绘制。使用 Agent Sprite Forge 的 codeart2d 分层绘制动作，变身起手沿用二阶段的矢量造型。这里只提供 GIF 预览，未修改游戏逻辑或接入运行时。',
+  '根据[永夜化身](../eternal-night.png)和[星核原画](../star-cores.png)绘制。使用 Agent Sprite Forge 的 codeart2d 分层绘制动作，变身起手沿用二阶段的矢量造型。从 V0.47.0 起，游戏与本预览共用角色和星核的绘制代码，实战中的星门、预警和飞弹由战斗逻辑控制。',
   '',
   '## 女皇',
   '',

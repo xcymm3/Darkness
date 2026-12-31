@@ -120,13 +120,15 @@ export function eliteChance(s: Stage, wave: number) {
   if (s.mode !== 'campaign') return 0
   return challenge(s.difficulty ?? 0).elitePercent * (wave === 12 ? 2 : 1)
 }
+export const EMPRESS_BARS = [0, 200000, 250000, 150000] as const
+export const EMPRESS_HP = EMPRESS_BARS.reduce<number>((sum, hp) => sum + hp, 0)
 // Boss budgets are independent of ordinary monster HP and never scale with the player's damage.
 export function bossMaxHP(s: Stage, wave: number) {
   const finale = wave === WAVE_LIMIT
   if (!finale && s.mode === 'prologue') return wave === 3 ? 600 : 14500
   if (!finale && s.mode !== 'campaign') return cfg.boss.hp
   const rule = challenge(s.difficulty ?? 0)
-  const budget = finale ? 320000 : 42000
+  const budget = finale ? EMPRESS_HP : 42000
   return Math.round(budget * rule.bossMultiplier * rule.healthMultiplier)
 }
 export type Report = {

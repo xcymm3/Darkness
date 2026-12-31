@@ -18,33 +18,31 @@ function fight(wave: number) {
   return b
 }
 
-test('首领读条中跨过半血时保持原造型，到阵门结算才变身', () => {
-  for (const wave of [10, 20]) {
-    const b = fight(wave)
-    const e = b.boss!
-    for (let i = 0; i < 360 && !b.ritual; i++) b.advance(0, 0, true)
-    const r = b.ritual!
-    assert.equal(r.phase, 1)
-    const pose = bossPose(e, b)
-    assert.equal(pose.name, wave === 10 ? 'moon' : 'ring')
-    b.damage(e, 0.51 * e.max, { b: b.builds[0]!, slot: 0, round: 1, n: 1 })
-    assert.equal(b.transformedAt, Infinity)
-    assert.deepEqual(bossPose(e, b), pose)
-    for (let i = 0; i < 160 && b.ritual; i++) {
-      assert.equal(bossPose(e, b).phase, 1)
-      b.advance(0, 0, true)
-    }
-    assert.equal(b.lastRitual, r)
-    assert.equal(bossPose(e, b).name, wave === 10 ? 'bloom' : 'ascend')
+test('庭主读条中跨过半血时保持原造型，到阵门结算才变身', () => {
+  const b = fight(10)
+  const e = b.boss!
+  for (let i = 0; i < 360 && !b.ritual; i++) b.advance(0, 0, true)
+  const r = b.ritual!
+  assert.equal(r.phase, 1)
+  const pose = bossPose(e, b)
+  assert.equal(pose.name, 'moon')
+  b.damage(e, 0.51 * e.max, { b: b.builds[0]!, slot: 0, round: 1, n: 1 })
+  assert.equal(b.transformedAt, Infinity)
+  assert.deepEqual(bossPose(e, b), pose)
+  for (let i = 0; i < 160 && b.ritual; i++) {
+    assert.equal(bossPose(e, b).phase, 1)
+    b.advance(0, 0, true)
   }
+  assert.equal(b.lastRitual, r)
+  assert.equal(bossPose(e, b).name, 'bloom')
 })
 
 test('法阵的实心标记、封印边界和进度不受低特效开关影响，封印后立刻去除边界', () => {
   const c = createCanvas(100, 100).getContext('2d')
   const g = c as unknown as CanvasRenderingContext2D
   const inked = (x: number, y: number) => !!c.getImageData(x, y, 1, 1).data[3]
-  for (const wave of [10, 20]) for (const quiet of [false, true]) {
-    const b = fight(wave)
+  for (const quiet of [false, true]) {
+    const b = fight(10)
     b.time = 1.2
     b.ritual = { name: '召唤', start: 1, end: 2.7, phase: 1, gates: [{ x: 50, y: 50, k: 3, tier: 1 }] }
     const initial = structuredClone(b.ritual)
@@ -72,22 +70,20 @@ test('法阵的实心标记、封印边界和进度不受低特效开关影响�
 
 test('第二阶段采用专属召唤动作，开门后显现怪物与收招只作演出', () => {
   const g = createCanvas(320, 320).getContext('2d') as unknown as CanvasRenderingContext2D
-  for (const wave of [10, 20]) {
-    const b = fight(wave)
-    const e = b.boss!
-    b.damage(e, 0.51 * e.max, { b: b.builds[0]!, slot: 0, round: 1, n: 1 })
-    for (let i = 0; i < 360 && !b.ritual; i++) b.advance(0, 0, true)
-    assert.equal(bossPose(e, b).name, 'summon')
-    const r = b.ritual!
-    for (let i = 0; i < 160 && b.ritual; i++) b.advance(0, 0, true)
-    assert.equal(b.lastRitual, r)
-    assert.equal(bossPose(e, b).name, 'summon')
-    const initial = structuredClone(r)
-    for (const reduced of [false, true]) {
-      ritualFloor(g, b, reduced)
-      for (const m of b.mobs) drawFoe(g, m, b, reduced)
-      assert.equal(g.globalAlpha, 1)
-      assert.deepEqual(b.lastRitual, initial)
-    }
+  const b = fight(10)
+  const e = b.boss!
+  b.damage(e, 0.51 * e.max, { b: b.builds[0]!, slot: 0, round: 1, n: 1 })
+  for (let i = 0; i < 360 && !b.ritual; i++) b.advance(0, 0, true)
+  assert.equal(bossPose(e, b).name, 'summon')
+  const r = b.ritual!
+  for (let i = 0; i < 160 && b.ritual; i++) b.advance(0, 0, true)
+  assert.equal(b.lastRitual, r)
+  assert.equal(bossPose(e, b).name, 'summon')
+  const initial = structuredClone(r)
+  for (const reduced of [false, true]) {
+    ritualFloor(g, b, reduced)
+    for (const m of b.mobs) drawFoe(g, m, b, reduced)
+    assert.equal(g.globalAlpha, 1)
+    assert.deepEqual(b.lastRitual, initial)
   }
 })

@@ -411,7 +411,7 @@ test('完整二十波流程生成一份战报和十项强化，序章第三波�
     const bossDamage = (wave: number) => report.waves[wave - 1]!.boss.reduce((x, y) => x + y, 0)
     assert.equal(Math.round(bossDamage(3)), mode === 'prologue' ? 600 : 0)
     assert.equal(report.waves[9]!.clearGold, 80)
-    assert.equal(Math.round(bossDamage(20)), 320000)
+    assert.equal(Math.round(bossDamage(20)), 600000)
     assert.equal(Math.round(bossDamage(10)), mode === 'prologue' ? 14500 : 42000)
   }
 })

@@ -6,6 +6,11 @@ import { antlerWarning, antlerStrike } from './antler-ink.ts'
 import { drawTier } from './tiers/draw.js'
 import * as lord from './moonLord.js'
 import * as queen from './starEmpress.js'
+import { bind } from './finale/ink.js'
+import { drawCore } from './finale/cores.js'
+import { pose as finalPose } from './finale/queen.js'
+import { body as drawFinalBody } from './finale/body.js'
+import { phaseTime as transitionDuration } from './empress.ts'
 import { brace, hornlight, wake, brake } from './charge.js'
 import { ward, spark, arrow, contour } from './wards.js'
 
@@ -186,6 +191,18 @@ export function bossPose(e: Mob, b: Battle, ending = 0, entrance = 1): Pose {
     const row = rig.actions.find((a) => a[0] === phase && a[1] === name)!
     return pose(name, min(0.999999, sat(progress)) * Number(row[3]), flip, phase)
   }
+  if (b.queen?.phase === 3) {
+    const finale = (name:string, frame:number, flip=1) => pose(name,frame,flip,3)
+    if (b.win) return finale('death', min(92, 93*ending))
+    if (phaseTime < transitionDuration) return finale('ascend', 115 * phaseTime / transitionDuration)
+    if (phaseTime < transitionDuration+0.45) return finale('enter', 35+19*(phaseTime-transitionDuration)/0.45)
+    const cast = b.queen.cast
+    if (cast && (now-cast.start)*25 < cast.frames)
+      return finale(cast.action, (now-cast.start)*25)
+    if (now-e.recoilAt < 0.28) return finale('hurt', (now-e.recoilAt)*75)
+    const move = distance(e,b)>1 && e.wait <= now
+    return finale(move?'move':'idle', (now*25)%(move?48:80),move?e.facing:1)
+  }
   if (b.win) return clip('death', ending)
   // A new cast may begin during the reveal. Keep its ground mark and reserve
   // at least the final 40% of its windup for the matching attack pose.
@@ -218,7 +235,7 @@ export function bossPose(e: Mob, b: Battle, ending = 0, entrance = 1): Pose {
   // The grip opens as the gates resolve, then the arms settle. Phase one
   // uses its own costume's casting gesture without the spell's floor effects.
   const rite = b.ritual ?? b.lastRitual
-  if (rite && now >= rite.start && now < rite.end + 0.38 && (b.ritual || rite.phase === stage)) {
+  if (rite && rite.phase !== 3 && !(entrance < 1 && empress) && now >= rite.start && now < rite.end + 0.38 && (b.ritual || rite.phase === stage)) {
     // Crossing half HP while channeling queues the reveal until release.
     const action = rite.phase === 2 ? 'summon' : empress ? 'ring' : 'moon'
     const impact = rite.phase === 2 ? (empress ? 34 / 76 : 24 / 59) : (empress ? 34 / 60 : 31 / 53)
@@ -245,7 +262,30 @@ function royal(g: Brush, b: Battle, p: Pose) {
   const rig = b.wave === 20 ? queen : lord
   g.save()
   g.scale(0.222 * p.flip, 0.222)
-  if (p.name === 'charge' || p.name === 'return') lord.drawDashBody(g, p.name === 'return', p.frame)
+  if (p.phase === 3) {
+    bind(g)
+    g.translate(0,-15)
+    const frames:Record<string,number> = {death:93,enter:55,ascend:115,idle:80,move:48,hurt:21,dance:100,fall:94,nova:95}
+    const q = finalPose(p.name,p.frame,frames[p.name])
+    // The two outer arms issue the command while the skill continues.
+    const r = b.ritual ?? b.lastRitual
+    if (r?.phase === 3 && r.end-r.start < transitionDuration && !b.win && b.time < r.end + 0.9) {
+      const command = finalPose('summon',floor((b.time-r.start)*37.5),90)
+      q.raise = max(q.raise,command.raise)
+      q.cross = max(q.cross,command.cross)
+      q.cast = max(q.cast,command.cast)
+      q.dive = max(q.dive,command.dive)
+      q.orbit += command.orbit
+    }
+    const age = b.time - b.boss!.recoilAt
+    if (age < 0.28 && ['dance','fall','nova'].includes(p.name)) {
+      const recoil = finalPose('hurt',floor(age*75),21)
+      q.hit = recoil.hit
+      q.tilt += recoil.tilt * 0.45
+      q.x += recoil.x * 0.45
+    }
+    drawFinalBody(q)
+  } else if (p.name === 'charge' || p.name === 'return') lord.drawDashBody(g, p.name === 'return', p.frame)
   else {
     const row = rig.actions.find((a) => a[0] === p.phase && a[1] === p.name)!
     g.translate(-340, -263)
@@ -271,7 +311,13 @@ export function drawFoe(g: Brush, e: Mob, b: Battle, reduced: boolean, ending = 
     wake(g, (d.length - d.remaining) / speed, d.length / speed, speed, boss)
     g.restore()
   }
-  if (boss) royal(g, b, bossPose(e, b, ending, entrance))
+  if (e.core !== undefined) {
+    bind(g)
+    g.scale(.19,.19)
+    const attack = floor((b.time-e.attackAt)*25)
+    if (attack < 64) drawCore(e.core,'attack',attack,64)
+    else drawCore(e.core,'idle',floor(b.time*25)%64,64)
+  } else if (boss) royal(g, b, bossPose(e, b, ending, entrance))
   else {
     if (e.arrivingUntil && e.arrivingUntil > b.time && !reduced) {
       const t = sat((b.time - e.born) / (e.arrivingUntil - e.born))
@@ -368,6 +414,10 @@ export function impact(g: Brush, v: Fx, now: number, reduced: boolean) {
     const geometry = kind === 'mushroom' ? { ...threats, mushroom: v.r } : threats
     ward(g, kind, geometry, 1 + age, 1, v.pulse)
     if (kind === 'mushroom' && !reduced) spark(g, age / 0.42, true)
+  } else if (v.style === 'coreBreak') {
+    bind(g)
+    g.scale(.19,.19)
+    drawCore(v.pulse,'break',min(50,floor(age*25)),51)
   } else if (v.style === 'death' && v.pulse !== 10) {
     if (!reduced || v.pulse === 6) {
       const k = v.pulse!,

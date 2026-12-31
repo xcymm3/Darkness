@@ -58,7 +58,10 @@ export function fieldHitsWitch(f: Field, p: Point, clearance = 0) {
 // Only add a pattern if a player moving at base speed can still walk out of it.
 // Check the path at each pending impact, including when backed against a wall.
 function reachable(b: Battle, next: Field) {
-  const pending = [...b.fields, next].filter((f) => f.shape !== 'fan')
+  // Missing the first dodge must not suppress a subsequent meteor.
+  // Each new lock gives the player its own full 1.2 s to move.
+  const pending = [...b.fields, next].filter((f) =>
+    f.shape !== 'fan' && !(f !== next && f.name === '群星坠落' && next.name === f.name))
   const horizon = next.end - b.time
   for (let i = 0; i < 24; i++) {
     const theta = (tau * i) / 24
@@ -187,7 +190,6 @@ function volley(b: Battle, origin: Point, name: string, angleOffset: number, cou
 
 export class Encounter {
   private turn = 0
-  private finale = false
   private calls = 0
   private spells = Infinity
   private omenIndex = 0
@@ -213,10 +215,13 @@ export class Encounter {
 
   open(b: Battle, e: Mob) {
     const second = b.second
-    const finale = b.wave === 20 && e.hp <= e.max * 0.22
+    if (b.queen) {
+      b.queen.call(b, 'cast')
+      return this.queen(b, e, this.turn++)
+    }
     // A ritual occupies a real action slot. A full court skips the cast,
     // rather than accumulating overdue spawns while a boss is off screen.
-    if (isBossWave(b.wave) && !finale && this.spells >= cfg.boss.ritualTurns[second ? 1 : 0]!) {
+    if (isBossWave(b.wave) && this.spells >= cfg.boss.ritualTurns[second ? 1 : 0]!) {
       this.spells = 0
       if (beginRitual(b, this.calls)) {
         this.calls++
@@ -225,7 +230,6 @@ export class Encounter {
     }
     this.spells++
     const turn = this.turn++
-    if (b.wave === 20) return this.queen(b, e, turn)
     if (b.run.difficulty < 2 || b.run.mode !== 'campaign') {
       if (turn % 2 === 0) b.warn(e, second ? '穿庭·返' : '穿庭', 1, 240)
       else {
@@ -277,21 +281,52 @@ export class Encounter {
     e.ready = b.time + duration
   }
 
+  starVolley(b: Battle, core: Point) {
+    volley(b,core,'星矢齐射',0.42,9,0.88)
+  }
+
   private queen(b: Battle, e: Mob, turn: number) {
-    if (!this.finale && e.hp <= e.max * 0.22) {
-      this.finale = true
-      this.turn = 1
-      turn = 0
-    }
-    if (this.finale) {
-      if (turn % 2 === 0) {
-        this.animate(b, e, '星裁', '永夜终曲', 1.05, 2.85)
-        mark(b, b.player, 'cross', '永夜终曲', 1.05, 156, { theta: turn % 4 ? Math.PI / 4 : 0 })
-        b.later(1.08, () => mark(b, b.player, 'disk', '陨星', 0.96, 48))
-      } else {
-        this.animate(b, e, '空冕', '永夜终曲', 0.95, 2.6)
-        volley(b, e, '永夜终曲', -0.32, 14, 0.95)
-        b.later(0.85, () => volley(b, e, '永夜终曲', 0.32, 14, 0.85))
+    const queen = b.queen!
+    const phase = queen.phase
+    // Only cancel the old queen's choreography. Player casts and other
+    // delayed effects must survive the phase boundary.
+    const later = (delay: number, fn: () => void) => b.later(delay, () => {
+      if (queen.phase === phase && e.hp > 0) fn()
+    })
+    if (phase === 3) {
+      const [action, name, frames, release] = ([
+        ['dance', '永夜轮舞', 100, 62],
+        ['fall', '群星坠落', 94, 66],
+        ['nova', '终焉星爆', 95, 55],
+      ] as const)[turn % 3]!
+      queen.cast = {action,start:b.time,frames}
+      this.animate(b,e,'星裁',name,release/25,frames/25+0.45)
+      if (action === 'fall') {
+        // Reacquire at each warning, not at impact.
+        for (const frame of [30,48,66]) {
+          const drop = () => mark(b,b.player,'disk',name,1.2,55)
+          if (frame === 30) drop()
+          else later((frame-30)/25,drop)
+        }
+        return
+      }
+      const origin = at(e)
+      const bearing = angle(e,b.player)
+      const dance = action === 'dance'
+      const beats = dance ? [20,27,34,41,48,55,62] : [35,45,55]
+      for (const [i,frame] of beats.entries()) {
+        const angleOffset = dance ? 0.205*i : [-0.16,1.67,3.84][i]!
+        const gap = bearing+angleOffset
+        const count = dance ? 16 : 20
+        const spokes = Array.from({length:count}, (_,j) => j)
+          .filter(j => dance ? j%4 !== 0 : j >= 2 && j <= count-2)
+          .map(j=>gap + tau*j/count)
+        const windup = dance ? 0.8 : 1.4
+        const emit = () => {
+          if (b.visible(origin)) mark(b,origin,'fan',name,windup,96,{spokes,theta:gap})
+        }
+        if (!i) emit()
+        else later(frame/25-windup,emit)
       }
       return
     }
@@ -302,7 +337,7 @@ export class Encounter {
         case 1:
           this.animate(b, e, '星裁', '星屑', 1.1, 2.8)
           volley(b, e, '星屑', 0.5, 10, 1.1)
-          b.later(1.06, () => volley(b, e, '星屑', -0.36, 12, 0.88))
+          later(1.06, () => volley(b, e, '星屑', -0.36, 12, 0.88))
           return
         case 2:
           return b.warn(e, '空冕', 1.35)
@@ -324,20 +359,20 @@ export class Encounter {
         this.animate(b, e, '星裁', '旋转星裁', 1.12, 3.65)
         mark(b, p, 'cross', '旋转星裁', 1.12, 156)
         for (const i of [1, 2])
-          b.later(i * 0.87 + 0.27, () =>
+          later(i * 0.87 + 0.27, () =>
             mark(b, p, 'cross', '旋转星裁', 0.84, 156, { theta: (i * Math.PI) / 6 }),
           )
         break
       case 1:
         this.animate(b, e, '空冕', '双重空冕', 1.12, 3.05)
         mark(b, p, 'ring', '双重空冕', 1.12, 135, { inner: 67 })
-        b.later(1.15, () => mark(b, p, 'ring', '双重空冕', 1.02, 77, { inner: 16 }))
+        later(1.15, () => mark(b, p, 'ring', '双重空冕', 1.02, 77, { inner: 16 }))
         break
       case 2:
         this.animate(b, e, '星裁', '星葬仪式', 1.1, 3.45)
         volley(b, e, '星葬仪式', 0.42, 13, 1.1)
         for (const i of [1, 2])
-          b.later(i * 0.86, () => volley(b, e, '星葬仪式', i === 1 ? -0.4 : 0.18, 13, 0.94))
+          later(i * 0.86, () => volley(b, e, '星葬仪式', i === 1 ? -0.4 : 0.18, 13, 0.94))
     }
   }
 }

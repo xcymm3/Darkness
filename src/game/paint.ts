@@ -121,7 +121,7 @@ export function paint(
       g.restore()
       return
     }
-    const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34][e.k]!
+    const w = [34, 39, 42, 42, 38, 35, 36, 41, 101, 22, 34, 44][e.k]!
     contactShade(g, e.x, e.y + w * 0.34, w * (e.elite ? 0.57 : 0.38))
     if (e.k === 10) drawChest(g, e, b, quiet)
     else drawFoe(g, e, b, reduced)
@@ -157,7 +157,7 @@ export function paint(
       }
       g.restore()
     }
-    if (e.k !== 8 && e.hp < e.max) {
+    if (e.k !== 8 && (e.core !== undefined || e.hp < e.max)) {
       g.fillStyle = '#1c3031'
       const top = e.y - w * (e.elite ? .73 : .49)
       g.fillRect(e.x - 12, top, 24, 2.4)
@@ -179,6 +179,7 @@ export function paint(
     if (v.style === 'number' || v.style === 'claw') continue
     if (v.type === 6) {
       if (v.gilded && !reduced) shatterGold(g, v, now, quiet)
+      if (b.queen?.phase === 3 && v.field?.shape === 'fan') continue
       if (v.field && v.style === 'sealBreak') drawField(g, v.field, now, reduced, true)
       else if (!impact(g, v, now, quiet)) enemyEffect(g, v, now, quiet)
       continue
@@ -205,13 +206,26 @@ export function paint(
   // actors. Draw the missiles above the witch so they stay visible as they cross her silhouette.
   if (b.boss) ritualFloor(g, b, quiet)
   for (const e of b.mobs) if (e.warn || e.follow) danger(g, e, now)
-  for (const field of b.fields) drawField(g, field, now, reduced)
+  // Overlapping wheels share one origin. Only the next release shows its
+  // spokes so the safe lanes stay visible between shots.
+  let wheel = false
+  for (const field of b.fields) {
+    if (b.queen?.phase === 3 && field.shape === 'fan') {
+      if (wheel) continue
+      wheel = true
+    }
+    drawField(g, field, now, reduced)
+  }
   omenFloor(g, b, quiet)
   for (const e of b.mobs)
     if (e.x > cam.x - 60 && e.x < cam.x + 700 && e.y > cam.y - 60 && e.y < cam.y + 404) {
+      if (e.core !== undefined || (e === b.boss && b.queen?.phase === 3)) continue
       mob(e)
       if (e.elite || e.k === 4 || (e.surgeUntil ?? 0) > now) eliteSigns(g, e, now)
     }
+  if (b.queen?.phase === 2) {
+    for (const core of b.queen.cores) if (core.hp > 0) mob(core)
+  } else if (b.queen?.phase === 3 && !b.win && b.boss) mob(b.boss)
   if (!reduced && opacity) {
     g.globalAlpha = opacity
     for (const v of b.visuals) if (v.popup) hitSparks(g, v, now, quiet)
@@ -269,6 +283,7 @@ export function paint(
     g.save()
     g.translate(a.x, a.y)
     g.rotate(a.theta)
+    if (a.hostile === 'star' && b.queen?.phase === 3) g.scale(5/7,5/7)
     if (a.hostile === 'moon' || a.hostile === 'star') hostileShot(g, a.hostile, now, reduced)
     else arrow(g, now + 3 - a.until)
     g.restore()

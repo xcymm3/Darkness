@@ -27,7 +27,7 @@ import {
   clamp,
   s,
   noise,
-} from './ink.mjs'
+} from './ink.js'
 
 export const cores = [
   ['crimson', '绯红', '疾风振翼', '#f32546', '#a71337'],

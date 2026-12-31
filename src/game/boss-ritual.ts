@@ -2,8 +2,8 @@ import { viewH, viewW } from './arena.ts'
 import type { Battle, Point } from './battle.ts'
 import { dominantTier, type Tier } from './monster-tiers.ts'
 
-export type Gate = Point & { k: number; tier: Tier; sealedAt?: number }
-export type Ritual = { name: string; start: number; end: number; phase: 1 | 2; gates: Gate[] }
+export type Gate = Point & { k: number; tier: Tier; pair?: number; sealedAt?: number }
+export type Ritual = { name: string; start: number; end: number; phase: 1 | 2 | 3; gates: Gate[] }
 export const sealRadius = 26
 
 // Each gate represents one real creature. No brood pods or ambient reinforcements
@@ -11,10 +11,6 @@ export const sealRadius = 26
 const court = [
   [[4, 3, 1], [2, 4, 0]],
   [[3, 4, 1, 7], [4, 3, 2, 3]],
-]
-const empress = [
-  [[4, 2, 1, 4], [4, 3, 1, 7]],
-  [[4, 1, 3, 7, 4], [3, 2, 1, 4, 3]],
 ]
 const tau = 2 * Math.PI
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -62,19 +58,19 @@ function formation(b: Battle, kinds: number[], turn: number) {
 }
 
 export function beginRitual(b: Battle, turn: number) {
-  const queen = b.wave === 20
+  if (b.wave !== 10) return false
   const phase = b.second ? 2 : 1
   const living = b.mobs.filter((m) => m.k !== 8 && m.hp > 0).length
-  const room = (queen ? 8 : 6) - living
+  const room = 6 - living
   if (room <= 0) return false
-  const pattern = (queen ? empress : court)[phase - 1]![turn % 2]!
+  const pattern = court[phase - 1]![turn % 2]!
   const gates = formation(b, pattern.slice(0, room), turn)
   if (!gates.length) return false
   b.ritual = {
-    name: queen ? '星门敕令' : '月庭召集',
+    name: '月庭召集',
     phase,
     start: b.time,
-    end: b.time + (queen ? 1.65 : 1.8),
+    end: b.time + 1.8,
     gates,
   }
   b.cues?.add('royalWarn')

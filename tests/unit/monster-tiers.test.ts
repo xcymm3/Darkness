@@ -123,7 +123,7 @@ test('庭主和女皇召唤各自阶段的随从，不掉金、不让首领参�
     // The first ritual must actually resolve before reinforcements appear.
     for (let i = 0; i < 60 * 3.2; i++) b.advance(0, 0, true)
     const adds = b.mobs.filter((e) => e !== b.boss)
-    assert.equal(adds.length, wave === 10 ? 3 : 4)
+    assert.equal(adds.length, wave === 10 ? 3 : 16)
     assert.ok(adds.every((e) => e.tier === (wave === 10 ? 1 : 2) && !e.drop))
     assert.equal(b.boss!.tier, 0)
   }

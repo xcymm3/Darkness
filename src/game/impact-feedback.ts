@@ -163,7 +163,7 @@ export function shatterGold(g: Brush, v: Fx, now: number, quiet: boolean) {
 // and defeat clips. These are drawn underneath all projectiles and telegraphs.
 export function royalHalo(g: Brush, b: Battle, ending: number, still: boolean) {
   const e = b.boss
-  if (!e || still) return
+  if (!e || still || b.queen?.phase === 3) return
   const t = b.win ? ending : (b.time - b.transformedAt) / 1.18
   if (t < 0 || t >= 1 || !Number.isFinite(t)) return
   const queen = b.wave === 20

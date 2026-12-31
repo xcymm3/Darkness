@@ -57,7 +57,9 @@ test('永夜异象从第十波按波次渐进，每个图案都有首秀，不�
 
 test('永夜终曲开始后不再引入异象，死亡后场地状态冻结', () => {
   const b = scene(20)
+  b.queen!.phase = 3
   b.boss!.hp = 1
+  b.ritual = undefined
   step(b, 60 * 50)
   assert.equal(b.omens.shots.length, 0)
   assert.equal(b.omens.title, '')

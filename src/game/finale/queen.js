@@ -28,7 +28,7 @@ import {
   lerp,
   abs,
   noise,
-} from './ink.mjs'
+} from './ink.js'
 
 export function pose(kind, f, n) {
   const cycle = kind === 'move' || kind === 'idle'

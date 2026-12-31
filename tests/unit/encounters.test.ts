@@ -130,6 +130,11 @@ function rotation(wave: number, hp: number, difficulty = 5) {
   const { b, hit } = stage(wave, difficulty)
   const e = b.boss!
   if (hp < 1) hit(e.max * (1 - hp))
+  if (wave === 20 && hp < 0.25) {
+    for (let i=0; i<120; i++) b.advance(0,0,true)
+    for (const m of b.mobs) if (m.k<8) hit(1e9,m)
+    hit(1e9)
+  }
   const skills = new Set<string>(),
     harm = new Set<number>(),
     arrows = new Set<number>()
@@ -160,24 +165,25 @@ test('庭主难度 2 解锁强化轮换，半血追加折返月刃和残月领�
   }
 })
 
-test('女皇三个血量区间的招式与弹幕伤害一致，爆发能直接击杀两位首领', () => {
+test('女皇三段招式保持星矢伤害，单发爆发仅能跳过庭主的变身', () => {
   for (const [hp, names] of [
     [1, ['星裁', '空冕', '星屑', '陨星']],
-    [0.46, ['旋转星裁', '双重空冕', '星葬仪式']],
-    [0.2, ['永夜终曲', '陨星']],
+    [0.46, ['旋转星裁', '双重空冕', '星葬仪式', '星矢齐射']],
+    [0.2, ['永夜轮舞', '群星坠落', '终焉星爆']],
   ] as const) {
     const { skills, harm, arrows } = rotation(20, hp)
-    assert.deepEqual(arrows, hp > 0.22 ? new Set([threats.fanDamage]) : new Set())
+    assert.deepEqual(arrows, hp > 0.25 ? new Set([threats.fanDamage]) : new Set())
     assert.deepEqual(harm, new Set([40]))
     assert.deepEqual(skills, new Set(names))
   }
   for (const wave of [10, 20]) {
     const { b, hit } = stage(wave)
     assert.equal(b.duration, Infinity)
-    if (wave === 20) assert.equal(b.boss!.max, 1664000)
+    if (wave === 20) assert.equal(b.boss!.max, 3120000)
     hit(1e7)
     b.advance(0, 0)
-    assert.ok(b.over && b.win && !b.second)
+    if (wave === 10) assert.ok(b.over && b.win && !b.second)
+    else assert.ok(!b.over && !b.win && b.queen?.phase === 2)
   }
 })
 
@@ -221,11 +227,12 @@ test('星屑和二阶段月刃各发两轮，有独立的预警和不同的安�
 test('离屏后停止发起后续齐射，领域只按倒计时结束时的位置判伤一次', () => {
   const { b, hit } = stage(20)
   hit(0.8 * b.boss!.max)
+  for (let i=0;i<120;i++) b.advance(0,0,true)
   const encounter = new Encounter()
   const e = b.boss!
   encounter.open(b, e)
   const field = b.fields[0]!
-  assert.equal(field.name, '永夜终曲')
+  assert.equal(field.name, '旋转星裁')
   b.time = field.end - 0.01
   resolveFields(b)
   assert.equal(b.incoming, 0)
@@ -236,6 +243,9 @@ test('离屏后停止发起后续齐射，领域只按倒计时结束时的位�
   resolveFields(b)
   assert.equal(b.incoming, 0)
   b.events = []
+  encounter.open(b,e)
+  b.events = []
+  b.fields = []
   encounter.open(b, e)
   assert.equal(b.fields.length, 1)
   e.x = worldW - 10

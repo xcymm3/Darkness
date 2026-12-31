@@ -109,6 +109,17 @@ test('两场首领战覆盖降临、转阶段、召唤、连续施法与死亡',
         ? ['1charge', '1moon', '0bloom', '2return', '2cut']
         : ['1star', '1ring', '1diagonal', '0ascend', '2star', '2ring', '2diagonal']
     for (const id of ['1enter', '1move', '2summon', ...actions]) assert.ok(seen.has(id), id)
+    if (b.queen) {
+      b.damage(e, 1e9, cast(b))
+      for (let i=0; i<1050; i++) {
+        b.advance(Math.cos(i/90), Math.sin(i/90), true)
+        const p=bossPose(e,b)
+        const id=p.phase+p.name
+        if (!seen.has(id) || i%60 === 0) render(b)
+        seen.add(id)
+      }
+      for (const id of ['3ascend','3enter','3dance','3fall','3nova','3move']) assert.ok(seen.has(id),id)
+    }
     b.damage(e, e.hp, cast(b))
     b.advance(0, 0, true)
     assert.ok(b.win)

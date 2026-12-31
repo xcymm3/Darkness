@@ -5,6 +5,7 @@ import { frostInterval, poisonRamp, venom, windCrash } from './growth.ts'
 import { spellIndex } from './spell-index.ts'
 import { wavePlan } from './waves.ts'
 import { Nightfall } from './omens.ts'
+import { Empress, baseCoreHP, coreKind } from './empress.ts'
 import { channelRitual, type Ritual } from './boss-ritual.ts'
 import {
   type Tier, antler, antlerHit, dominantTier, families, familyPool, monsterName, mushroomRadius, secondArrowDelay,
@@ -18,6 +19,7 @@ import {
   MID_BOSS_REWARD,
   challenge,
   bossMaxHP,
+  EMPRESS_HP,
   eliteChance,
   isBossWave,
   waveLimit,
@@ -107,6 +109,7 @@ export function starHit(w: Warning, p: Point, margin = 0) {
 type Follow = Point & { kind: '连射' | '挑击'; start: number; end: number; theta: number; returnLength?: number }
 export type Mob = Point & {
   tier: Tier
+  core?: number
   lastContactTick?: number
   follow?: Follow
   elite: boolean
@@ -234,6 +237,7 @@ export class Battle {
   private readonly received: number
   builds: (Build | null)[]
   boss: Mob | null = null
+  readonly queen?: Empress
   second = false
   transformedAt = -Infinity
   ritual: Ritual | undefined
@@ -340,6 +344,7 @@ export class Battle {
     if (isBossWave(this.wave) || bossDrill) {
       this.boss = this.spawn(8, { x: center.x + 200, y: center.y })
       this.boss.ready = bossDrill ? 2 : 1.25
+      if (this.wave === 20) this.queen = new Empress(this)
       return
     }
     if (this.wave === 18)
@@ -371,14 +376,24 @@ export class Battle {
   visible(e: Point) {
     return e.x >= this.cam.x && e.x < this.cam.x + viewW && e.y >= this.cam.y && e.y < this.cam.y + viewH
   }
+  private available(e: Mob) {
+    return e.hp > 0 && !(e.k === 8 && this.queen && this.time < this.queen.lockedUntil)
+  }
   targets() {
-    return this.mobs.filter((e) => e.hp > 0 && this.visible(e))
+    return this.mobs.filter((e) => this.available(e) && this.visible(e))
   }
   near(p: Point, range: number) {
-    return this.mobs.filter((e) => e.hp > 0 && dist(e, p) <= range)
+    return this.mobs.filter((e) => this.available(e) && dist(e, p) <= range)
+  }
+  private focusCore(e: Mob) {
+    return e.k === coreKind && dist(this.player,e) <= 95
   }
   closest(p: Point, list = this.targets()) {
-    return list.sort((a, b) => dist(p, a) - dist(p, b) || a.id - b.id)
+    const range = (e: Mob) => {
+      const d = dist(p, e)
+      return p === this.player && this.focusCore(e) ? d - 96 : d
+    }
+    return list.sort((a, b) => range(a) - range(b) || a.id - b.id)
   }
   spawn(k: number, p: Point, drop = k < 8 && !isBossWave(this.wave), rank: Tier = dominantTier(this.wave)) {
     const rule = challenge(this.run.difficulty)
@@ -390,6 +405,7 @@ export class Battle {
     // Only treasure has wave-dependent durability. Enemy ranks have fixed data.
     const hp = k === 8
       ? bossMaxHP(this.run, this.wave)
+      : k === coreKind ? Math.round(this.boss!.max * baseCoreHP / EMPRESS_HP)
       : k === 10 ? (this.item('B1') ? 1 : 16 + (this.wave - 1) * 4) : def!.hp * campaign * (elite ? 2 : 1)
     const roll = k === 10 ? rand(this.run, 'chest') : 0
     const e: Mob = {
@@ -426,7 +442,7 @@ export class Battle {
     return e
   }
   capacity() {
-    return this.mobs.filter((e) => e.hp > 0 && e.k !== 8 && e.k !== 10).length < 150
+    return this.mobs.filter((e) => e.hp > 0 && e.k !== 8 && e.k < 10).length < 150
   }
   place(k: number, tier: Tier = dominantTier(this.wave)) {
     if (k !== 10 && !this.capacity()) return false
@@ -568,7 +584,8 @@ export class Battle {
       d = dist(e, p),
       k = e.k
     if (e.hp <= 0) return
-    if (k === 8 && this.ritual) return channelRitual(this, this.ritual)
+    if (k === coreKind || (k === 8 && this.queen && now < this.queen.lockedUntil)) return
+    if (k === 8 && !this.queen && this.ritual) return channelRitual(this, this.ritual)
     if (e.follow) return this.followThrough(e, e.follow)
     if (e.freeze > now) {
       if (e.warn) {
@@ -686,7 +703,8 @@ export class Battle {
       return
     }
     const haste = k !== 7 && k !== 8 && this.mobs.some((o) => o.k === 7 && o.hp > 0 && dist(e, o) <= bellRadius(o))
-    const speed = (e.speed * pursuit(e, d, now, haste) * (1 - this.slowAmount(e))) / 60
+    const hasteAura = k < 8 && this.queen?.active(0) ? 1.2 : 1
+    const speed = (hasteAura * e.speed * pursuit(e, d, now, haste) * (1 - this.slowAmount(e))) / 60
     step(e, p, Math.min(d, speed))
   }
   private slowAmount(e: Mob) {
@@ -730,7 +748,7 @@ export class Battle {
     this.siphon = { amount: prior + this.hp - before, time: this.time }
   }
   damage(e: Mob, amount: number, c: Cast, { roll, secondary, cap, dot, windLoot = false }: DamageOptions = {}) {
-    if (e.hp <= 0) return
+    if (!this.available(e)) return
     const t = c.b.g.t
     const count = this.item('T3') ? Object.values(e.marks).filter((v) => v > this.time).length : 0
     const amp = 1 + (e.marks[5]! > this.time ? e.erosion ?? 0.2 : 0) + count * 0.3
@@ -741,10 +759,11 @@ export class Battle {
       (1 + b.wounded * (1 - this.hp / this.maxHP)) *
       (this.hp === this.maxHP ? 1 + b.full : 1) *
       (e.hp < e.max * 0.3 ? 1 + b.execute : e.hp > e.max * 0.7 ? 1 + b.high : 1)
-    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional)
+    const queen = e.k === 8 ? this.queen : undefined
+    const attempted = Math.min(cap ?? Infinity, amount * amp * conditional) * (queen?.incoming(this.time) ?? 1)
     const absorbed = Math.min(e.ward ?? 0, attempted)
     if (absorbed) e.ward = e.ward! - absorbed
-    const loss = Math.min(e.hp, attempted - absorbed)
+    const loss = Math.min(Math.max(0, e.hp - (queen?.remainingFloor ?? 0)), attempted - absorbed)
     const n = loss + absorbed,
       r = this.report,
       i = c.slot
@@ -754,7 +773,7 @@ export class Battle {
     e.flash = this.time + 0.065
     if (e.k === 8 && this.time - e.recoilAt >= 0.85) e.recoilAt = this.time
     if (e.k !== 10) {
-      this.log?.hit(i, !!dot, crit, n, attempted, e.hp <= 0)
+      this.log?.hit(i, !!dot, crit, n, attempted, e.hp <= 0 && e.k !== coreKind)
       r.damage[i]! += n
       r.best = Math.max(n, r.best)
     } else r.boxDamage += n
@@ -765,7 +784,13 @@ export class Battle {
       popup: { id: e.id, damage: n, crit, boss: e.k === 8 },
       ...(t === 2 && c.b.g.route === 3 ? { volt: voltForm(c.b.g) } : {}),
     })
-    if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
+    if (queen) {
+      if (this.log && e.hp <= e.max / 2 && e.hp + loss > e.max / 2) this.log.bossHalf = this.time
+      if (e.hp > 0 && e.hp <= queen.remainingFloor) {
+        queen.transition(this)
+        this.encounter.transition()
+      }
+    } else if (e.k === 8 && e.hp > 0 && e.hp <= e.max / 2 && !this.second) {
       this.second = true
       if (this.log) this.log.bossHalf = this.time
       this.encounter.transition()
@@ -774,6 +799,7 @@ export class Battle {
     }
     if (e.k !== 10 && !dot) this.leech(c, loss)
     if (e.hp > 0) return
+    if (e.k === coreKind) return this.queen!.breakCore(this,e)
     if (crit && e.k !== 10 && legacyLit(this.run,0,7)) this.pursuitUntil = this.tick + 180
     if (e.k !== 8) {
       this.cues?.add(e.k === 10 ? 'chest' : e.elite ? 'eliteBreak' : 'kill')
@@ -844,7 +870,7 @@ export class Battle {
   private applyStatus(e: Mob, c: Cast, spread = false) {
     const t = c.b.g.t, { status, statusChance } = c.b
     const now = this.time, key = 'status' + t
-    if (e.k === 10 || e.hp <= 0) return
+    if (e.k === 10 || !this.available(e)) return
     if ((e.counts[key] ?? 0) > now + 1e-6) return 'cooldown'
     if (!spread && rand(this.run, 'proc', 10000) >= Math.round(statusChance * 10000)) return
     const duration = t === 2 && e.elite ? status.duration / 2 : status.duration
@@ -899,7 +925,7 @@ export class Battle {
     const { strength, attackRatio, collision } = c.b.status
     const damage = c.n * attackRatio
     const crash = damage * collision
-    if (e.k === 8) {
+    if (e.k === 8 || e.k === coreKind) {
       this.damage(e, crash * windCrash.impact, c, { dot: true })
       return
     }
@@ -1010,7 +1036,7 @@ export class Battle {
     this.damage(e, amount, layer, { dot: true })
   }
   hit(e: Mob, c: Cast, scale = 1) {
-    if (e.hp <= 0) return
+    if (!this.available(e)) return
     const t = c.b.g.t
     const roll = rand(this.run, 'battle', 10000)
     if (t === 1) {
@@ -1122,7 +1148,7 @@ export class Battle {
     if (a.until <= this.time) return false
     const p = at(a)
     if (a.target) {
-      if (a.target.hp <= 0 || !this.visible(a.target)) {
+      if (!this.available(a.target) || !this.visible(a.target)) {
         const candidates = this.closest(a)
         a.target = (a.poison === 'venom' ? highestHealth(candidates) : candidates[0]) ?? null
       }
@@ -1140,7 +1166,8 @@ export class Battle {
         this.fx(a, 4, 'block', 16, 0.2, { wind: 'aegis', theta: a.theta })
         return false
       }
-      const hitRadius = a.hostile === 'moon' || a.hostile === 'star' ? 7 : threats.bolt
+      const hitRadius = a.hostile === 'star' && this.queen?.phase === 3 ? 5
+        : a.hostile === 'moon' || a.hostile === 'star' ? 7 : threats.bolt
       if (touchesWitch(this.player, a, hitRadius, p)) {
         this.fx(a, 6, 'shards', 0, 0.32)
         this.hurtBy(a.harm ?? threats.boltDamage, a.source ?? '灯弓偶', Math.cos(a.theta))
@@ -1148,7 +1175,7 @@ export class Battle {
       }
       return a.x > 0 && a.y > 0 && a.x < worldW && a.y < worldH
     }
-    const hits = (e: Mob) => swept(e, p, a) <= (e.k === 8 ? 21 : 9)
+    const hits = (e: Mob) => swept(e, p, a) <= (e.k === 8 ? 21 : e.k === coreKind ? 17 : 9)
     const victim = a.target ? (hits(a.target) ? a.target : null) : this.targets().find(hits)
     if (victim) {
       if (a.wind || a.shadow) this.fx(a, a.t, 'impact', 15, 0.18, { theta: a.theta })
@@ -1215,7 +1242,7 @@ export class Battle {
       const form = fireForm(g)
       if (r === 2) {
         const center = at(
-          list
+          this.focusCore(target) ? target : list
             .slice(0, 18)
             .map((e) => ({ e, n: this.near(e, 54).length }))
             .sort((a, b) => b.n - a.n)[0]!.e,
@@ -1332,7 +1359,7 @@ export class Battle {
           this.later(i * 0.085, () => {
             const alive = this.targets()
             const e = max
-              ? alive.sort((a, b) => b.hp - a.hp)[0]
+              ? alive.find(e => this.focusCore(e)) ?? alive.sort((a, b) => b.hp - a.hp)[0]
               : alive[rand(this.run, 'battle', alive.length || 1)]
             if (e) {
               ray(offset(e, 155, -1.62), e, 5, i)
@@ -1347,7 +1374,7 @@ export class Battle {
         }
     } else if (t === 3) {
       if (poisonForm(g) === 'venom') {
-        this.shoot(p, highestHealth(list) ?? target, t, (e) => this.attachVenom(e, c), { spell, poison: 'venom' }, true)
+        this.shoot(p, this.focusCore(target) ? target : highestHealth(list) ?? target, t, (e) => this.attachVenom(e, c), { spell, poison: 'venom' }, true)
         return
       }
       // Only the initial epic and legendary impacts gain a third tick.
@@ -1375,14 +1402,14 @@ export class Battle {
               if (!vortex) vortex = this.fx(core, t, 'zone', 43, 1, { spell, wind, pulse: i })
               if (vortex) Object.assign(vortex, at(core))
               for (const e of this.near(core, 43)) {
-                if (max && e.k !== 8 && e.k !== 10) step(e, core, 8)
+                if (max && e.k !== 8 && e.k < 10) step(e, core, 8)
                 this.hit(e, c, 0.32)
               }
             })
         }
       } else if (r === 2) {
         area(p, 115, 1.2)
-        for (const e of this.near(p, 115)) if (e.k !== 8 && e.k !== 10) step(e, p, -22 * c.b.status.collision)
+        for (const e of this.near(p, 115)) if (e.k !== 8 && e.k < 10) step(e, p, -22 * c.b.status.collision)
         if (max) this.shield = this.time + c.b.interval + 0.03
       } else if (r === 3) {
         if (c.b.pattern === 'trail') blade(0)
@@ -1405,7 +1432,7 @@ export class Battle {
     const strongest = (a: Mob, b: Mob) => b.hp - a.hp || a.id - b.id
     // The twin-fang wolf sticks to one quarry until it dies or leaves the
     // screen. Re-sorting on every bite would ping-pong between equal targets.
-    let target = flank ? targets.find((e) => e.id === lead.quarry) : undefined
+    let target = targets.find(e => this.focusCore(e)) ?? (flank ? targets.find((e) => e.id === lead.quarry) : undefined)
     if (!target) {
       target = route === 3 || flank ? targets.sort(strongest)[0] : this.closest(lead, targets)[0]
       if (flank) {
@@ -1589,6 +1616,7 @@ export class Battle {
     this.populate()
     this.strongest = this.incoming = 0
     this.visuals = this.visuals.filter((v) => v.end > this.time)
+    this.queen?.advance(this, core => this.encounter.starVolley(this, core))
     for (const e of this.mobs) this.enemy(e)
     if (this.boss && !this.boss.warn && !this.boss.dash && !this.ritual && this.transformedAt === Infinity)
       this.transformedAt = this.time
@@ -1596,14 +1624,19 @@ export class Battle {
     if (this.wave >= 10) this.omens.advance(this)
     this.attack()
     const shots = this.shots
+    const shotPhase = this.queen?.phase
     this.shots = []
-    for (const a of shots) if (this.advanceShot(a)) this.shots.push(a)
+    for (const a of shots) {
+      // A player projectile can break a life bar midway through this array.
+      if (a.t === 6 && this.queen?.phase !== shotPhase) continue
+      if (this.advanceShot(a)) this.shots.push(a)
+    }
     const due = this.events.filter((e) => e.time <= this.time + 0.000001)
     this.events = this.events.filter((e) => e.time > this.time + 0.000001)
     due.sort((a, b) => a.time - b.time).forEach((e) => e.fn())
     this.mobs = this.mobs.filter(e => {
       if (e.hp > 0) return true
-      if (e.k !== 10 && bloodRoll(this.run.seed, this.wave, e.id) < 0.01) this.blood.push(at(e))
+      if (e.k < 10 && bloodRoll(this.run.seed, this.wave, e.id) < 0.01) this.blood.push(at(e))
       return false
     })
     this.pickup()
@@ -1613,7 +1646,7 @@ export class Battle {
         if (e.marks[1]! > this.time) this.log.chillTicks++
         if (e.freeze > this.time) this.log.stunTicks++
       }
-      if (e.k === 10 || e.freeze > this.time || (e.k === 9 && e.wait > this.time) ||
+      if (e.k >= 10 || (e.k === 8 && this.queen && this.time < this.queen.lockedUntil) || e.freeze > this.time || (e.k === 9 && e.wait > this.time) ||
         (e.arrivingUntil ?? 0) > this.time) continue
       // First touch hurts immediately. Brief separation cannot reset the
       // 0.1 s interval, and another enemy can still hit on the same tick.

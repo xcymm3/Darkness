@@ -20,6 +20,7 @@ function scene(t: number, kinds: number[], boss = false, evolution = -1, gear: s
   }
   const b = new Battle(run)
   b.schedule = []
+  b.ritual = undefined // Keep this stationary damage fixture free of the queen's opening guards.
   if (!boss) b.mobs = []
   b.cool.fill(Infinity)
   const spawn = (k = 0) => b.spawn(k, { x: b.player.x + 100, y: b.player.y })

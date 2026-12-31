@@ -1,3 +1,5 @@
+import { meteor } from './finale/body.js'
+import { bind } from './finale/ink.js'
 import { center, worldW, worldH } from './arena.ts'
 import type { Field } from './encounters.ts'
 import type { Mob, Point } from './battle.ts'
@@ -235,6 +237,11 @@ export function drawField(g: Brush, field: Field, now: number, reduced: boolean,
       g.stroke(path)
       g.restore()
     }
+  }
+  if (!reduced && field.name === '群星坠落') {
+    bind(g)
+    g.scale(0.58,0.58)
+    meteor((now-end)*25,1)
   }
   g.restore()
 }

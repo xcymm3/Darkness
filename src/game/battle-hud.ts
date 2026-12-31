@@ -1,3 +1,4 @@
+import { guardPerCore, vulnerability } from './empress.ts'
 import { traitGems } from './trait-marks.ts'
 import type { Battle } from './battle.ts'
 import { btn, gem } from './icons.ts'
@@ -53,11 +54,19 @@ export function clockText(seconds: number) {
 export function battleReadout(b: Battle, lesson: boolean) {
   const boss = b.boss
   const life = Math.max(0, Math.min(100, (100 * b.hp) / b.maxHP))
-  const percent = boss ? Math.max(0, (100 * boss.hp) / boss.max) : 0
+  const q = b.queen
+  const remaining = boss ? boss.hp - (q?.remainingFloor ?? 0) : 0
+  const percent = boss ? Math.max(0, (100 * remaining) / (q?.barSize ?? boss.max)) : 0
   const cast = boss?.warn?.cast ?? boss?.warn?.kind ?? b.fields[0]?.name
   const title = b.omens.title
   const ritual = b.ritual
-  const call = ritual
+  const phase = q ? ['',' Ⅰ',' Ⅱ',' Ⅲ'][q.phase] : ''
+  const queenHint = !q ? ''
+    : b.time < q.lockedUntil ? (q.phase === 2 ? '四核护佑 · 召唤十二卫' : '碎翼加冕 · 召唤十六卫')
+    : q.alive ? (cast ?? '靠近星核') + ' · 减伤 ' + Math.round(q.alive * guardPerCore * 100) + '%'
+    : q.exposedUntil > b.time ? '星核尽碎 · 易伤 ' + Math.round(vulnerability * 100) + '%'
+    : cast ? cast + (ritual ? ' · 星门敕令' : '') : ritual ? '星门敕令' : ''
+  const call = q ? queenHint : ritual
     ? ritual.name + ' · 踏入法阵封印 ' +
       ritual.gates.filter((gate) => gate.sealedAt !== undefined).length + '/' + ritual.gates.length
     : ''
@@ -66,12 +75,12 @@ export function battleReadout(b: Battle, lesson: boolean) {
     siphon: b.siphon && b.time - b.siphon.time < 0.65 ? '+' + Number(b.siphon.amount.toFixed(2)) : b.barrier ? `护盾 ${Math.ceil(b.barrier)}` : b.frenzy ? "嗜血" : '',
     life,
     lowLife: !b.over && life < 30,
-    wave: boss ? b.bossName + ' ' + Math.ceil(percent) + '%' : (lesson ? '序章 ' : '第 ') + b.wave + ' / ' + waveLimit(b.run) + ' 波',
+    wave: boss ? b.bossName + phase + ' ' + Math.ceil(percent) + '%' : (lesson ? '序章 ' : '第 ') + b.wave + ' / ' + waveLimit(b.run) + ' 波',
     timer: boss && lesson ? '击败首领' : clockText(boss ? b.time : Math.ceil(b.duration - b.time)),
     bank: String(b.run.gold),
     bonus: b.run.carry ? '×2 · ' + b.run.carry : '',
     detail: call || (title ? '永夜异象 · ' + title
-      : boss ? cast || (lesson ? '移出红色预警' : b.second ? '蚀' : '望')
+      : boss ? cast || (lesson ? '移出红色预警' : q?.phase === 3 ? '永夜终曲' : b.second ? '蚀' : '望')
       : lesson ? waveTitle(b.wave,true) + ' · 击败 ' + b.report.kills : ''),
     percent,
   }
@@ -111,7 +120,7 @@ export function bindReadout(field: HTMLElement, lesson: boolean) {
     set(timer, v.timer)
     set(cast, v.detail)
     cast.classList.toggle('nightfall', !b.ritual && !!b.omens.title)
-    cast.classList.toggle('sealing', !!b.ritual)
+    cast.classList.toggle('sealing', !b.queen && !!b.ritual)
     if (vital.style.getPropertyValue('--life') !== v.life + '%') vital.style.setProperty('--life', v.life + '%')
     field.classList.toggle('low-life', v.lowLife)
     vital.classList.toggle('full', v.life === 100)

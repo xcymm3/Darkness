@@ -226,7 +226,7 @@ test('精英独立抽取，双倍生命只影响小怪。首领、宝箱与各�
     assert.equal(boss.elite, false)
     assert.equal(boss.max, [42000, 42000, 84000, 109200, 109200, 218400][level])
     const queen = battle(level, 20)
-    assert.equal(queen.boss!.max, [320000, 320000, 640000, 832000, 832000, 1664000][level])
+    assert.equal(queen.boss!.max, [600000, 600000, 1200000, 1560000, 1560000, 3120000][level])
     assert.equal(queen.bossName, '星葬女皇')
     assert.equal(waveLimit(queen.run), 20)
     const chest = b.spawn(10, point)

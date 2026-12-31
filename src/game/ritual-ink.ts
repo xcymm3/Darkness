@@ -1,4 +1,6 @@
 import type { Battle, Point } from './battle.ts'
+import { cores } from './finale/cores.js'
+import { viewH, viewW } from './arena.ts'
 import { sealRadius, type Ritual } from './boss-ritual.ts'
 import { arc, fill, glint, outline, tau, type Brush } from './ink.ts'
 
@@ -18,6 +20,7 @@ const signs: Record<number, string> = {
   2: 'M0-9Q4-6 9-6L8 2Q6 7 0 10Q-6 7-8 2L-9-6Q-4-6 0-9ZM0-5L-2 0 0 5 2 0Z',
   3: 'M-3-3L0-1 3-3Q8-6 7-11Q14-4 7 1L5 3 3 7 0 10-3 7-5 3-7 1Q-14-4-7-11Q-8-6-3-3Z',
   4: 'M-10 10L-9 4-6 4-3 1Q-8-5-6-10Q2-11 7-6L11-10 10-2 8-4Q13 3 10 8Q4 9-1 3L-4 6-4 9ZM-5-8L-2-1 5-5Q2-8-5-8ZM1 1L8 6Q10 2 7-3Z',
+  5: 'M-10 2Q0-18 10 2L3 1L5 9H-5L-3 1Z',
   7: 'M-9 8Q-6 4-8 1Q-9-5-6-5L-7-8-4-9-3-6Q0-5-1 0Q-1 3 1 4ZM2 2Q4-1 3-4Q2-8 6-8L7-10 9-9 8-6Q11-4 9 0Q8 2 10 5ZM-6 8L-2 6Q-2 11-6 8ZM4 4L8 5Q5 9 4 4Z',
 }
 const crescent = 'M8-15Q-7-17-14-5C-21 10-3 23 11 13L15 6Q7 14-4 8Q-13 2-6-9Q-2-14 8-15Z'
@@ -74,7 +77,13 @@ function portal(g: Brush, gate: Gate, hue: Dye, t: number, quiet: boolean) {
     g.translate(2, -1)
   }
   const sign = signs[gate.k]
-  if (sign) outline(g, sign, pearl, ink, 1.6)
+  if (gate.pair !== undefined) {
+    g.scale(0.72,0.72)
+    g.translate(-10,0)
+    if (sign) outline(g, sign, pearl, ink, 1.6)
+    g.translate(20,0)
+    outline(g,signs[gate.pair]!,pearl,ink,1.6)
+  } else if (sign) outline(g, sign, pearl, ink, 1.6)
   g.restore()
 }
 
@@ -110,6 +119,29 @@ function resolve(g: Brush, gate: Gate, hue: Dye, age: number, quiet: boolean) {
 export function ritualFloor(g: Brush, b: Battle, quiet: boolean) {
   if (!b.boss || b.over) return
   const hue = b.wave === 20 ? star : moon
+  // Keep a colour-coded lead to a surviving core when the camera moves.
+  if (b.queen?.alive) {
+    for (const e of b.queen.cores) {
+      if (e.hp <= 0) continue
+      const color = cores[e.core!]![3]!
+      const x = Math.max(b.cam.x+15,Math.min(b.cam.x+viewW-15,e.x))
+      const y = Math.max(b.cam.y+42,Math.min(b.cam.y+viewH-18,e.y))
+      if (!quiet) {
+        g.save()
+        g.globalAlpha *= 0.65
+        thread(g,b.boss,e,{color,light:color,dark:ink},b.time*.22)
+        g.restore()
+      }
+      if (!b.visible(e)) {
+        g.save()
+        g.translate(x,y)
+        glint(g,0,0,7,color)
+        g.rotate(Math.atan2(e.y-y,e.x-x))
+        outline(g,'M5 -4L11 0L5 4L7 0Z',color,ink,1)
+        g.restore()
+      }
+    }
+  }
   const past = b.lastRitual
   if (past && b.time < past.end + 0.55)
     for (const gate of past.gates) resolve(g, gate, hue, b.time - (gate.sealedAt ?? past.end), quiet)
@@ -137,6 +169,13 @@ export function ritualEdge(g: Brush, b: Battle, quiet: boolean) {
     g.save()
     g.translate(gate.x, gate.y)
     arc(g, radius, 0, tau, ink, 4.8)
+    if (b.queen) {
+      arc(g,radius,0,tau,star.dark,1.5)
+      arc(g,radius,-tau/4,angle,star.color,2.2)
+      glint(g,radius*Math.cos(angle),radius*Math.sin(angle),4,star.light)
+      g.restore()
+      continue
+    }
     arc(g, radius, 0, tau, '#376568', 1.5)
     arc(g, radius, angle, tau * 0.75, jade, 2.2)
     glint(g, radius * Math.cos(angle), radius * Math.sin(angle), 4, pearl)
