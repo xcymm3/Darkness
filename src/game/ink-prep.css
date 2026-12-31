@@ -8,6 +8,8 @@
 }
 .garden .station {
   --bone: #f4e9d6;
+  /* An independent SVG keeps light mask strokes out of WebView's background dimming. */
+  --bone-paint: var(--bone) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' style='color-scheme:dark' width='1' height='1'%3E%3Cpath fill='%23f4e9d6' d='M0 0H1V1H0Z'/%3E%3C/svg%3E");
   --ash: #719b99;
   --blood: #f33740;
   --ink: #0b0a13;

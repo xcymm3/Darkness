@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 360" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:dark" viewBox="0 0 420 360" preserveAspectRatio="none">
   <!-- A rough cut double border. The corners are printed separately from the lettering. -->
   <path fill="#0d0c16" d="M1 14 15 1 188 2 194 0 404 1 419 15 418 114 420 126 419 347 405 359 287 358 275 360 16 359 1 346 2 61Z"/>
   <path fill="#1b1926" d="M8 18 19 8 400 7 413 18 412 151 411 343 401 353 18 352 7 343Z"/>

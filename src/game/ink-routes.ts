@@ -22,7 +22,7 @@ const moon = `<g fill="#ffeed2">
   <circle cx="-95" cy="29" r="1.6"/><circle cx="-103" cy="-23" r=".9"/>
 </g>`
 
-const wheel = `<circle r="79" fill="#0b0911" stroke="#ffeed2" stroke-width=".9"/>
+const wheel = `<circle r="79" fill="url(#paper-night) #0b0911" stroke="#ffeed2" stroke-width=".9"/>
   <circle r="71" fill="none" opacity=".5" stroke="currentColor" stroke-width=".8"/>
   <g class="sig-dial" fill="none" stroke="currentColor">
     <circle r="75" stroke-dasharray=".9 5.65" stroke-width="2.3"/>

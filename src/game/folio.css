@@ -202,6 +202,7 @@
 .cards article {
   --engrave:var(--bone);
   --paper:#101322;
+  --card-stock:url(#paper-ivory) var(--paper);
   color:var(--engrave);
   grid-template-rows:7% 32% 6% 10% 3% 21% 13% 8%;
   animation:turn-page .72s cubic-bezier(.19,.85,.25,1.01) both;
@@ -209,7 +210,7 @@
 }
 .cards article:nth-child(2) { animation-delay:.14s }
 .cards article:nth-child(3) { animation-delay:.28s }
-.cards article.gilded { --engrave:#221523; --paper:#faebcd }
+.cards article.gilded { --engrave:#221523; --paper:#faebcd; --card-stock:url(#paper-gold) var(--paper) }
 .cards .omen-frame {
   position:absolute; inset:0; width:100%; height:100%; z-index:-1; color:#91b8b3;
   pointer-events:none;

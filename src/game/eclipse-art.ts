@@ -1,9 +1,10 @@
+import { inkPaint } from './ink-paint.ts'
 import { livingIcon } from './living-icons.ts'
 // The whole machine uses a 650 × 800 drawing grid. Its eye, belt, drum and
 // controls stay independent so they can move without stretching the carving.
 const star = '<path d="M0-9 2-2 8 0 2 2 0 9-2 2-8 0-2-2Z"/>'
 export { starCoin } from './coins.ts'
-export const downArrow = `<svg viewBox="0 0 116 53" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path fill="#04050a" d="M0 43 7 4 106 3 116 44 110 52 3 51Z"/><path fill="#385257" d="M0 40 8 6 107 3 115 43 108 49 5 48Z"/><path fill="#111821" stroke="currentColor" stroke-width="3" d="M2 41 7 8 13 4 48 4 51 3 102 4 108 8 114 42 76 41 73 42 4 42Z"/><path d="M2 47 6 37 5 46 35 45ZM9 4 17 1 74 3 21 5ZM69 39 109 39 105 29 115 44ZM38 13 57 22 75 12 57 32Z"/></svg>`
+const arrowArt = `<svg viewBox="0 0 116 53" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path fill="#04050a" d="M0 43 7 4 106 3 116 44 110 52 3 51Z"/><path fill="#385257" d="M0 40 8 6 107 3 115 43 108 49 5 48Z"/><path fill="#111821" stroke="currentColor" stroke-width="3" d="M2 41 7 8 13 4 48 4 51 3 102 4 108 8 114 42 76 41 73 42 4 42Z"/><path d="M2 47 6 37 5 46 35 45ZM9 4 17 1 74 3 21 5ZM69 39 109 39 105 29 115 44ZM38 13 57 22 75 12 57 32Z"/></svg>`
 
 // Cards behind the chassis are exposed along the left bevel.
 const fan = `<g transform="translate(-53,8)" fill="#1a3039" stroke="#080a11" stroke-width="10" stroke-linejoin="round">
@@ -63,18 +64,37 @@ const sigils = [
   '<path fill="#77a9a6" fill-rule="evenodd" d="M12 19 37 36 60 36 84 12 85 50 99 55 85 59 98 70 79 66 88 76 67 72 51 87 32 74 15 78 22 67 1 71 16 61 0 55 14 52ZM22 51Q38 50 45 65Q29 66 22 51ZM56 65Q61 53 78 49Q72 63 56 65Z"/>',
 ]
 export const marks = sigils.map((shape, i) => `<symbol id="gem${i}-ink" viewBox="0 0 100 100">${shape}</symbol>`).join('')
-export const marquee = `<svg class="chassis" aria-hidden="true" viewBox="0 0 650 800" preserveAspectRatio="none"><defs>${marks}<symbol id="eclipse-back" viewBox="0 0 90 100"><path fill="none" stroke="currentColor" stroke-width="2" d="M45 5 81 50 45 95 9 50Z M6 14 84 86 M84 14 6 86"/><path fill="#09111d" stroke="currentColor" stroke-width="3" d="M6 50Q45 7 84 50Q45 94 6 50Z"/><circle fill="#ed2636" cx="45" cy="50" r="14"/><path d="M45 36Q34 49 45 64Q56 50 45 36Z"/></symbol><linearGradient id="ink-arch" x2="0" y2="1"><stop stop-color="#273d47"/><stop offset="1" stop-color="#141d28"/></linearGradient></defs>${fan}<g fill="#f6ead3">${horn}<g transform="translate(646,0) scale(-1,1)">${horn}</g></g>${body}${scoring}${watch}</svg>`
+const chassisArt = `<svg class="chassis" aria-hidden="true" viewBox="0 0 650 800" preserveAspectRatio="none"><defs>${marks}<symbol id="eclipse-back" viewBox="0 0 90 100"><path fill="none" stroke="currentColor" stroke-width="2" d="M45 5 81 50 45 95 9 50Z M6 14 84 86 M84 14 6 86"/><path fill="#09111d" stroke="currentColor" stroke-width="3" d="M6 50Q45 7 84 50Q45 94 6 50Z"/><circle fill="#ed2636" cx="45" cy="50" r="14"/><path d="M45 36Q34 49 45 64Q56 50 45 36Z"/></symbol><linearGradient id="ink-arch" x2="0" y2="1"><stop stop-color="#273d47"/><stop offset="1" stop-color="#141d28"/></linearGradient></defs>${fan}<g fill="#f6ead3">${horn}<g transform="translate(646,0) scale(-1,1)">${horn}</g></g>${body}${scoring}${watch}</svg>`
 
 
 // At rest the ring rests against the right side of the box. Only the ribbon
 // stretches during a pull. The carved ring travels as a rigid piece.
-export const pull = `<span class="ribbon-tail"><svg viewBox="0 0 64 200" preserveAspectRatio="none"><path fill="#170b15" d="M0 1 52 5 59 190 26 200 20 99Z"/><path fill="#ae1423" d="M5 1 13 8 15 0 26 7 37 1 38 19 45 5 51 66 46 92 54 188 46 197 39 156 39 193 27 198 23 144 17 106Z"/><path fill="#f22937" d="M8 0 12 3 22 59 19 22 26 88 24 10 32 43 33 5 39 14 44 69 39 62 45 117 44 87 49 133 46 123 54 195 46 193 39 117 38 165 32 98 36 190 28 197 29 126 24 143 22 97Z"/></svg></span><span class="grip"><svg viewBox="0 0 140 148"><path fill="#000009" d="M0 79Q2 4 68 6Q138 3 138 82Q132 145 71 145Q-2 141 0 79Z"/>
+const pullArt = `<span class="ribbon-tail"><svg viewBox="0 0 64 200" preserveAspectRatio="none"><path fill="#170b15" d="M0 1 52 5 59 190 26 200 20 99Z"/><path fill="#ae1423" d="M5 1 13 8 15 0 26 7 37 1 38 19 45 5 51 66 46 92 54 188 46 197 39 156 39 193 27 198 23 144 17 106Z"/><path fill="#f22937" d="M8 0 12 3 22 59 19 22 26 88 24 10 32 43 33 5 39 14 44 69 39 62 45 117 44 87 49 133 46 123 54 195 46 193 39 117 38 165 32 98 36 190 28 197 29 126 24 143 22 97Z"/></svg></span><span class="grip"><svg viewBox="0 0 140 148"><path fill="#000009" d="M0 79Q2 4 68 6Q138 3 138 82Q132 145 71 145Q-2 141 0 79Z"/>
 <path fill="currentColor" fill-rule="evenodd" d="M63 5 77 3Q137 13 137 72L132 89 135 85Q126 129 78 137L59 136 62 138Q9 129 3 80L5 75 2 63Q9 11 63 5ZM24 72Q26 118 70 115Q115 114 115 68Q112 22 67 25Q26 25 24 72Z"/>
 <path fill="#3a3131" d="M9 67Q8 37 34 22L25 33 35 25 19 44 23 34ZM17 51Q12 90 31 104Q12 94 17 51ZM130 53 127 39 117 24ZM133 77Q129 113 92 124L106 115 98 118Q126 105 133 77ZM80 133Q41 135 25 105Q46 128 80 133ZM108 61Q112 92 88 106Q111 91 108 61Z"/>
 <path fill="currentColor" d="M48 59 69 72 94 56 70 87ZM57 122 100 101Q87 126 57 122Z"/>
 <path fill="#19181c" d="M29 107Q11 75 31 47Q8 75 29 107ZM14 40 22 36 17 39 24 28ZM107 113 114 107 112 110 122 90ZM15 94 24 107 20 100 35 112ZM41 128 68 134 82 132 58 133ZM80 16Q103 19 113 39L100 27 107 36 94 24ZM132 72 125 93 130 72 126 59ZM9 81 6 71 6 83Z"/><path fill="#ee2635" d="M47 0 75 1 78 35 71 29 68 41 62 18 59 39 50 41Z"/><path fill="#5e1019" d="M57 4 63 39 55 26 58 28ZM73 8 77 39 73 29Z"/></svg></span>`
 export const back = `<span class="card-back" aria-hidden="true"><svg viewBox="0 0 90 100"><use href="#eclipse-back"/></svg></span>`
-export const crest = `<svg class="imp" aria-hidden="true" viewBox="0 0 80 117"><path fill="#ea202f" d="M73 110Q32 106 11 81Q-2 65 14 36Q7 61 25 51Q38 44 37 25Q41 4 72 4Q51 9 59 18Q65 30 46 47Q64 42 75 29Q65 44 72 57Q86 78 49 95ZM9 92 33 104 41 114ZM60 95 79 95 70 91Z"/><path fill="#0a0913" d="M22 73Q23 54 40 56Q67 51 63 77Q58 98 37 89Q21 87 22 73Z"/><g fill="#f6ead3"><ellipse cx="38" cy="74" rx="3" ry="4"/><ellipse cx="53" cy="73" rx="3" ry="4"/></g></svg>`
+const crestArt = `<svg class="imp" aria-hidden="true" viewBox="0 0 80 117"><path fill="#ea202f" d="M73 110Q32 106 11 81Q-2 65 14 36Q7 61 25 51Q38 44 37 25Q41 4 72 4Q51 9 59 18Q65 30 46 47Q64 42 75 29Q65 44 72 57Q86 78 49 95ZM9 92 33 104 41 114ZM60 95 79 95 70 91Z"/><path fill="#0a0913" d="M22 73Q23 54 40 56Q67 51 63 77Q58 98 37 89Q21 87 22 73Z"/><g fill="#f6ead3"><ellipse cx="38" cy="74" rx="3" ry="4"/><ellipse cx="53" cy="73" rx="3" ry="4"/></g></svg>`
+
+// Only ink and red need background paint. Bone highlights, currentColor
+// and the animated eye keep their normal foreground/DOM behaviour.
+function printCabinet() {
+  const inks = new Set<string>()
+  const print = (art: string) => art.replace(/(fill|stroke)="#([0-9a-f]{6})"/gi, (attribute, prop, hex) => {
+    const rgb = parseInt(hex, 16)
+    const luminance = .299 * (rgb >> 16) + .587 * ((rgb >> 8) & 255) + .114 * (rgb & 255)
+    if (luminance >= 150) return attribute
+    inks.add(hex)
+    return `${prop}="url(#cabinet-${hex}) #${hex}"`
+  })
+  const pull = print(pullArt), downArrow = print(arrowArt), crest = print(crestArt)
+  const cabinet = print(chassisArt)
+  const paints = [...inks].map(hex => inkPaint('cabinet-' + hex, '#' + hex)).join('')
+  return { pull, downArrow, crest, marquee: cabinet.replace('<defs>', '<defs>' + paints) }
+}
+
+export const { pull, downArrow, crest, marquee } = printCabinet()
 
 export function cardMark(t: number) {
   return sigils[t] ? `<svg class="card-mark" aria-hidden="true" viewBox="0 0 100 100">${livingIcon(t, 'gem' + t + '-ink', 100)}</svg>` : ''

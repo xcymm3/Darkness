@@ -445,6 +445,7 @@ main.battle {
   --thorns: url('./thorn.svg') 32 / 27px / 9px stretch;
   --display: 'Moon Type', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', serif;
   color-scheme: dark;
+  color-scheme: only dark;
 }
 body {
   background: var(--ink);

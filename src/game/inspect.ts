@@ -64,8 +64,8 @@ function heading(art: string, name: string, meta: string, level = '') {
     <div class="read-meta">${meta}</div></div>
     <svg class="read-ribbon" viewBox="0 0 34 52" aria-hidden="true">
       <path fill="currentColor" d="M1 0H33L32 51 17 42 2 52Z"/>
-      <path fill="#14131e" d="M22 10C1 6 1 37 22 33Q28 31 29 24C16 30 10 15 22 10M23 11 24.5 16 29 18 24.6 19 23 25 21 19 17 18 21 16Z"/>
-      <path fill="none" stroke="#17111c" d="M4 0 5 46 17 38 29 46 30 0"/>
+      <path fill="url(#ribbon-moon) #14131e" d="M22 10C1 6 1 37 22 33Q28 31 29 24C16 30 10 15 22 10M23 11 24.5 16 29 18 24.6 19 23 25 21 19 17 18 21 16Z"/>
+      <path fill="none" stroke="url(#ribbon-edge) #17111c" d="M4 0 5 46 17 38 29 46 30 0"/>
     </svg>
   </div>`
 }

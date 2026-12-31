@@ -1,6 +1,6 @@
 // 纸色主轮廓、墨色留白和少量朱红。图形共用 100 × 100 的视框，兼顾商店和已装备的小图。
 const bone = '#f4e9d6'
-const ink = '#0b0a13'
+const ink = 'url(#paper-gear) #0b0a13'
 const red = '#f33740'
 const ash = '#719b99'
 const cut = (d: string, fill = bone) => `<path d="${d}" fill="${fill}"/>`

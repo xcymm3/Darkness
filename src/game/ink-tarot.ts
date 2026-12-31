@@ -1,7 +1,7 @@
 // Two ink plates. The card supplies the stock and the engraving colours,
 // so the same artwork works on black vellum and ivory cards.
 const ink = 'var(--engrave,#faecd2)'
-const paper = 'var(--paper,#0b0911)'
+const paper = 'var(--card-stock,url(#paper-night) #0b0911)'
 const red = '#ed1e2a'
 const path = (d: string, fill = ink) => `<path fill="${fill}" d="${d}"/>`
 const cut = (d: string) => path(d, paper)

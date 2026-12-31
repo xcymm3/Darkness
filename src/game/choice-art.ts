@@ -4,7 +4,7 @@ const points = '<path d="M16 95l2-11 2 11 6 3-6 2-2 12-2-12-6-2ZM19 42l5 9-5 10-
 const sprig = '<path d="M12 380Q23 421 64 440Q25 431 12 380M13 391Q8 369 21 358Q22 374 13 391M21 412Q14 396 25 382Q27 397 21 412M34 427Q23 411 34 399Q38 417 34 427M49 437Q41 415 53 413Q54 423 49 437M19 411L6 397 9 410ZM33 427 9 418 14 431ZM52 436 23 434 32 441Z"/>'
 const reflect = (shape: string) => shape + `<g transform="translate(300 0) scale(-1 1)">${shape}</g>`
 export const omenFrame = `<svg class="omen-frame" viewBox="0 0 300 460" preserveAspectRatio="none" aria-hidden="true" fill="currentColor">
-  <path fill="var(--paper)" d="M3 37 26 12 92 12 112 6 126 12 150 1 174 12 188 6 208 12 274 12 297 37 295 427 270 453 170 453 150 459 130 453 30 453 5 428Z"/>
+  <path fill="var(--card-stock)" d="M3 37 26 12 92 12 112 6 126 12 150 1 174 12 188 6 208 12 274 12 297 37 295 427 270 453 170 453 150 459 130 453 30 453 5 428Z"/>
   <path fill="none" stroke="currentColor" stroke-width="2" d="M6 39 28 15 112 14 150 4 188 14 272 15 294 39 292 426 269 449 179 449 150 456 121 449 31 449 8 426Z"/>
   <path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 81 12 42 32 21 119 21M288 81 288 42 268 21 181 21M15 117 14 335M285 117 286 335M66 440H234" opacity=".51"/>
   ${reflect(points + sprig)}

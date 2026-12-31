@@ -22,7 +22,7 @@
   content: '';
   width: 0.63em;
   height: 0.71em;
-  background: currentColor;
+  background: var(--bone-paint);
   clip-path: polygon(50% 0, 61% 39%, 100% 51%, 62% 59%, 51% 100%, 40% 61%, 0 51%, 39% 40%);
 }
 .station .shelf :is(.offers, .seal, .first-guide) {
@@ -44,7 +44,7 @@
   left: 1%;
   right: 1%;
   height: clamp(3px, 2.4cqw, 10px);
-  background: var(--bone);
+  background: var(--bone-paint);
   pointer-events: none;
   clip-path: polygon(
     0 67%, 10% 32%, 9% 20%, 14% 24%, 23% 40%, 31% 13%, 34% 25%, 39% 8%, 45% 41%,

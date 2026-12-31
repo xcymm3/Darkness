@@ -98,6 +98,9 @@
   background:currentColor;
   clip-path:polygon(50% 0,61% 37%,100% 50%,61% 59%,50% 100%,38% 60%,0 50%,39% 39%);
 }
+.tarot .reel .symbol:not(.won) .card-face::before,
+.tarot .reel .symbol:not(.won) .card-face i::after,
+.tarot .reel .symbol:not(.won) .card-face i::before { background:var(--bone-paint) }
 .tarot .card-face i::after { inset:auto 8% 7% auto; }
 .tarot .card-face .card-mark, .station .tarot .card-face .insignia {
   position:absolute;

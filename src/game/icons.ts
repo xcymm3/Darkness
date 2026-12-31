@@ -1,3 +1,4 @@
+import { paperPaints } from './ink-paint.ts'
 import { tarotInk } from './ink-tarot.ts'
 import { livingIcon } from './living-icons.ts'
 import { spellArt, spellIndex } from './spell-art.ts'
@@ -34,7 +35,7 @@ const glyphs = [
   '<path fill="currentColor" d="M32 1L38 24L61 31L38 37L32 62L25 37L2 31L25 24ZM7 6L23 18L17 23ZM57 6L47 23L41 18ZM8 56L18 40L23 46ZM56 56L41 46L47 41Z"/>',
 ]
 export const symbols =
-  '<svg width="0" height="0"><defs>' +
+  '<svg width="0" height="0"><defs>' + paperPaints +
   glyphs.map((shape, i) => `<symbol id="gem${i}" viewBox="0 0 64 64">${shape}</symbol>`).join('') +
   (
     [
