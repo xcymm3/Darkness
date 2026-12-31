@@ -42,6 +42,15 @@
   --red: #9d1d22;
   --bone: #ffedcb;
 }
+.codex .garden-book:not(.book-quiet) {
+  animation: book-arrive 150ms ease-out;
+}
+@keyframes book-arrive {
+  from {
+    opacity: 0.72;
+    translate: 0 5px;
+  }
+}
 .garden .book-links button {
   position: absolute;
   margin: 0;

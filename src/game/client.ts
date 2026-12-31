@@ -1,6 +1,6 @@
 import { Arrival } from './arrival.ts'
 import { clearLegacyExport, preferences, showLegacyExport } from './preferences.ts'
-import { openGrimoire } from './grimoire.ts'
+import { openGrimoire, preloadBookCover } from './grimoire.ts'
 import { achievementList, awardsPage, starMap, preloadStarAtlas } from './star-map.ts'
 import { invest, respec, spent, talentStats, tree, lit, reachable } from './talents.ts'
 import { showLeaderboard, rankSettlement, type OnlineLeaderboard } from './leaderboard.ts'
@@ -69,6 +69,7 @@ export type Tools = { key: string; menu: (game: Client, cmd: string) => void }
 
 export class Client extends Panel {
   private closeBook: (() => void) | undefined
+  private bookCover: HTMLImageElement[] | undefined
   // Start alongside the initial assets in both the web and Phaser entry points.
   private static readonly starAtlas = typeof Image === 'undefined' ? undefined : preloadStarAtlas()
   root: HTMLElement
@@ -372,6 +373,7 @@ export class Client extends Panel {
   }
   dispose() {
     this.closeBook?.()
+    this.bookCover = undefined
     clearLegacyExport(this.dialog)
     this.clearGuide?.()
     this.stop.abort()
@@ -504,6 +506,7 @@ export class Client extends Panel {
   show(page = this.page, reveal = false, selling: string | null = null) {
     this.closeBook?.()
     this.closeBook = undefined
+    if (page !== 'home' && page !== 'codex') this.bookCover = undefined
     if (page !== 'prep' || selling !== null) this.locking = false
     this.selling = selling
     this.clearNudge()
@@ -538,6 +541,7 @@ export class Client extends Panel {
         break
       case 'home':
         this.app.innerHTML = this.home(this.profile)
+        this.bookCover ??= preloadBookCover()
         break
       case 'invitation':
         this.app.className = 'home'

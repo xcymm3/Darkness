@@ -2,6 +2,26 @@ import { chapters, leaf, leafCount, library, selected, turn, visibleEntries, typ
 import { controls } from './codex-pages.ts'
 import { viewport } from './viewport.ts'
 
+// Match the URLs in grimoire.css. Keep only the opening spread warm while
+// the player is in the menu. Later chapters still load on demand.
+export function preloadBookCover() {
+  if (typeof Image === 'undefined') return []
+  const urls = [
+    new URL('./codex-paper.webp', import.meta.url),
+    new URL('./codex-cuts.webp', import.meta.url),
+    new URL('./codex-life-0.webp', import.meta.url),
+  ]
+  return urls.map((url) => {
+    const image = new Image()
+    image.decoding = 'async'
+    image.fetchPriority = 'low'
+    image.src = url.href
+    // A slow or offline WebView must still enter the menu and the book.
+    image.decode?.().catch(() => {})
+    return image
+  })
+}
+
 // Coordinates match the printed frame. No browser canvas, text measurement,
 // GPU readback or decoded image is required to enter, navigate or leave the book.
 const symbolOffsets = library.map((_, i) => library.slice(1, i).reduce((sum, group) => sum + group.length, 0))

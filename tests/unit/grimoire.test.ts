@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { bookPanel } from '../../src/game/grimoire.ts'
+import { bookPanel, preloadBookCover } from '../../src/game/grimoire.ts'
 import { createCanvas, Path2D, loadImage } from '@napi-rs/canvas'
 import { boosts, gears } from '../../src/game/state.ts'
 import { families } from '../../src/game/monster-tiers.ts'
@@ -118,6 +118,32 @@ test('所有图版均可绘制，怪物及元素的连续画面会变化，书�
     for (const t of [0.25, 0.5, 0.8]) curl(g, old as unknown as HTMLCanvasElement, t, d, stamp)
   assert.equal(impressions, 2)
   assert.ok(!before.equals(canvas.data()))
+})
+
+test('图鉴只提前解码首屏三张图，接口缺失或解码失败时仍能立即显示内容', (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'Image')
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'Image', original)
+    else Reflect.deleteProperty(globalThis, 'Image')
+  })
+  const decoded: string[] = []
+  class TestImage {
+    src = ''
+    decode() {
+      decoded.push(this.src)
+      return Promise.reject(new Error('图片暂不可用'))
+    }
+  }
+  Object.defineProperty(globalThis, 'Image', { configurable: true, value: TestImage })
+  const first = preloadBookCover()
+  assert.deepEqual(decoded, first.map(image => image.src))
+  assert.deepEqual(first.map(image => image.src.split('/').at(-1)), [
+    'codex-paper.webp', 'codex-cuts.webp', 'codex-life-0.webp',
+  ])
+  assert.ok(first.every(image => image.fetchPriority === 'low' && image.decoding === 'async'))
+  Reflect.deleteProperty(TestImage.prototype, 'decode')
+  assert.equal(preloadBookCover().length, 3)
+  assert.match(bookPanel({ chapter: 0, index: 0 }), /暮芽灵/)
 })
 
 test('Craft 图鉴全部条目用 DOM 展示，首页不再要求画布或字体测量', () => {
