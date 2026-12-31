@@ -12,13 +12,14 @@ function fight(wave: number) {
   return new Battle(s)
 }
 
-test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波总量逐步增加、弓手较原计划减少约15%', () => {
+test('前九波共 235 秒，弓手在万箭齐发达到峰值，后期随高等弓手占比增加而减少', () => {
   const times = [15, 20, 20, 25, 25, 30, 30, 35, 35]
   assert.equal(
     times.reduce((n, t) => n + t),
     235,
   )
-  const bows = [0, 0, 3, 5, 8, 10, 13, 16, 20, 0, 15, 17, 27, 17, 17, 18, 19, 20, 22]
+  const bows = [0, 0, 3, 5, 8, 12, 15, 18, 22, 0, 15, 16, 24, 16, 15, 14, 12, 10, 10]
+  const sprouts = [21, 29, 36, 46, 65, 79, 109, 125, 169, 0, 145, 194, 214, 210, 229, 282, 253, 339, 305]
   for (let wave = 1; wave <= 20; wave++) {
     const b = fight(wave)
     const population = [...b.mobs, ...b.schedule].filter((e) => e.k < 8)
@@ -30,6 +31,7 @@ test('快节奏普通波共 235 秒，灯弓偶替换近战名额，后九波总
     assert.equal(b.duration, times[wave - 1] ?? 35)
     assert.equal(population.length, wavePlan(wave).population)
     assert.equal(population.filter((e) => e.k === 4).length, bows[wave - 1])
+    assert.equal(population.filter((e) => e.k === 0).length, sprouts[wave - 1])
     if (wave <= 3) assert.ok(population.length < [35, 55, 80][wave - 1]!)
     assert.ok(b.schedule.every((e) => e.time < (b.duration * 56) / 60))
   }

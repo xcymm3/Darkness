@@ -159,11 +159,11 @@
     },
     {
       "spawn": {
-        "sprout": 81,
+        "sprout": 79,
         "bat": 18,
         "guard": 7,
         "horn": 6,
-        "archer": 10,
+        "archer": 12,
         "ember": 8,
         "pod": 0,
         "bell": 0
@@ -180,11 +180,11 @@
     },
     {
       "spawn": {
-        "sprout": 111,
+        "sprout": 109,
         "bat": 24,
         "guard": 9,
         "horn": 7,
-        "archer": 13,
+        "archer": 15,
         "ember": 5,
         "pod": 9,
         "bell": 0
@@ -201,11 +201,11 @@
     },
     {
       "spawn": {
-        "sprout": 127,
+        "sprout": 125,
         "bat": 48,
         "guard": 12,
         "horn": 10,
-        "archer": 16,
+        "archer": 18,
         "ember": 7,
         "pod": 5,
         "bell": 7
@@ -222,11 +222,11 @@
     },
     {
       "spawn": {
-        "sprout": 171,
+        "sprout": 169,
         "bat": 50,
         "guard": 20,
         "horn": 16,
-        "archer": 20,
+        "archer": 22,
         "ember": 10,
         "pod": 8,
         "bell": 5

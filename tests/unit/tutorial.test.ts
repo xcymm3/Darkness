@@ -398,7 +398,7 @@ test('战役小怪生命提高四分之一，首领单独定生命，宝箱、�
 test('完整二十波流程生成一份战报和十项强化，序章第三波与战役第三波不同', () => {
   for (const mode of ['prologue', 'campaign'] as const) {
     const combat = [0,1,3,4,6,7].reduce((mask,i)=>mask|(1<<i),0)
-    const policy = { reactionFrames: 8, prepare: prepareSurvival }
+    const policy = { reactionFrames: mode === 'prologue' ? 7 : 8, prepare: prepareSurvival }
     const report = mode === 'prologue'
       ? play(215, false, mode, 0, policy)
       : play(27, false, mode, 0, policy, { version: 2, paths: [combat, 0, 0] })

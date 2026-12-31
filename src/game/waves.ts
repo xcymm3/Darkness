@@ -3,8 +3,8 @@ import { cfg } from './state.ts'
 type Plan = (typeof cfg.waves)[number]
 type Peaks = [number, number, number, number]
 
-// The catalog sets duration, population and rewards. Each title has a fixed mix,
-// with sprouts filling the remaining budget. Combat still shuffles all spawns.
+// Late waves inherit wave 9's duration and rewards. Both arrays contain final
+// counts, so adjusting the bow quota only changes the number of sprouts.
 function theme(
   wave: number,
   title: string,
@@ -14,28 +14,11 @@ function theme(
   const base = cfg.waves[Math.min(wave, 9) - 1]!
   if (!mix || !peaks) return { title, plan: base }
   const [bat, guard, horn, archer, ember, pod, bell] = mix
-  const sprout = base.population - mix.reduce((n, count) => n + count, 0)
-  if (sprout < 0 || peaks.reduce((n, count) => n + count, 0) !== base.population)
-    throw new Error('波次人数与配置不符 · ' + title)
-  const population = [300, 310, 320, 350, 380, 430, 460, 510, 560][wave - 11]!
-  // Round cumulative boundaries so the four packs always sum to the budget.
-  function scale<T extends number[]>(values: T, total: number): T {
-    const sum = values.reduce((a, b) => a + b, 0)
-    let running = 0, previous = 0
-    return values.map(value => {
-      running += value
-      const end = Math.round(running * total / sum)
-      const count = end - previous
-      previous = end
-      return count
-    }) as T
-  }
-  const ranged = Math.round(archer * 0.85)
-  const melee = { sprout, bat, guard, horn, ember, pod, bell }
-  const counts = scale(Object.values(melee), population - ranged)
-  ;(Object.keys(melee) as (keyof typeof melee)[]).forEach((k, i) => { melee[k] = counts[i]! })
-  const spawn = { ...melee, archer: ranged }
-  return { title, plan: { ...base, population, spawn, peaks: scale(peaks, population) } }
+  const population = peaks.reduce((n, count) => n + count, 0)
+  const sprout = population - mix.reduce((n, count) => n + count, 0)
+  if (sprout < 0) throw new Error('波次人数与配置不符 · ' + title)
+  const spawn = { sprout, bat, guard, horn, archer, ember, pod, bell }
+  return { title, plan: { ...base, population, spawn, peaks } }
 }
 
 const themes = [
@@ -49,15 +32,15 @@ const themes = [
   theme(8, '狂乱花园'),
   theme(9, '月蚀前夜'),
   theme(10, '月蚀庭主'),
-  theme(11, '永夜降临', [74, 85, 50, 91], [85, 17, 14, 18, 9, 9, 5]),
-  theme(12, '金色军团', [54, 96, 52, 98], [38, 26, 12, 20, 9, 6, 5]),
-  theme(13, '万箭齐发', [63, 88, 55, 94], [28, 22, 9, 32, 6, 5, 5]),
-  theme(14, '荆棘长廊', [47, 103, 43, 107], [42, 15, 28, 20, 8, 6, 5]),
-  theme(15, '灰烬之海', [52, 87, 54, 107], [36, 19, 12, 20, 25, 7, 6]),
-  theme(16, '不息繁殖', [68, 93, 49, 90], [31, 14, 12, 21, 8, 21, 5]),
-  theme(17, '狂乱仪式', [55, 98, 45, 102], [66, 17, 13, 22, 8, 8, 11]),
-  theme(18, '星落前兆', [65, 86, 58, 91], [35, 22, 11, 23, 10, 8, 5]),
-  theme(19, '最后的庭园', [52, 87, 44, 117], [57, 20, 19, 26, 12, 10, 7]),
+  theme(11, '永夜降临', [74, 85, 50, 91], [85, 18, 14, 15, 9, 9, 5]),
+  theme(12, '金色军团', [56, 99, 54, 101], [39, 28, 12, 16, 9, 7, 5]),
+  theme(13, '万箭齐发', [67, 94, 59, 100], [31, 24, 10, 24, 6, 6, 5]),
+  theme(14, '荆棘长廊', [55, 120, 50, 125], [50, 18, 33, 16, 10, 7, 6]),
+  theme(15, '灰烬之海', [66, 110, 68, 136], [47, 24, 16, 15, 32, 9, 8]),
+  theme(16, '不息繁殖', [97, 134, 70, 129], [45, 21, 18, 14, 12, 31, 7]),
+  theme(17, '狂乱仪式', [84, 151, 69, 156], [105, 27, 20, 12, 13, 13, 17]),
+  theme(18, '星落前兆', [111, 146, 98, 155], [62, 39, 19, 10, 18, 14, 9]),
+  theme(19, '最后的庭园', [97, 162, 83, 218], [111, 40, 37, 10, 24, 19, 14]),
   theme(20, '星葬女皇'),
 ]
 

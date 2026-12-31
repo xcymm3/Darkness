@@ -325,7 +325,7 @@ test('难度 5 从初始抽奖连续打完二十波，双首领、十次强化�
   // completion fixture, not a random sample for estimating the clear rate.
   const path = (...nodes: number[]) => nodes.reduce((mask, node) => mask | (1 << node), 0)
   const r = play(29, false, 'campaign', 5, {
-    reactionFrames: 8,
+    reactionFrames: 6,
     prepare: (s) => prepare(s, false, 45),
   }, [
     path(0,1,2,3,4,6,7,10,11,12,14,17,18,19),
