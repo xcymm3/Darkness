@@ -163,6 +163,39 @@ test('Craft 图鉴全部条目用 DOM 展示，首页不再要求画布或字体
   }
 })
 
+test('翻页时页码与九宫格同面，形态按钮与说明同面，导航留在书外', () => {
+  for (const [chapter, entries] of library.entries()) {
+    for (const index of entries.keys()) {
+      const read = { chapter, index }
+      const [tabs, grid, detail] = bookPanel(read).split(/<div class="book-(?:index|detail)-page">/)
+      assert.ok(tabs && grid && detail)
+      assert.equal(tabs.match(/data-book="c\d+"/g)?.length, chapters.length)
+      assert.doesNotMatch(tabs, /book-number|book-description|data-book="(?:i|r|next|prev)/)
+      assert.ok(grid.includes(`class="book-number">${leaf(read) + 1}　/　${leafCount(read)}`))
+      assert.match(grid, /data-book="prev"/)
+      assert.match(grid, /data-book="next"/)
+      assert.equal(grid.match(/data-book="i\d+"/g)?.length, visibleEntries(read).length)
+      assert.doesNotMatch(grid, /book-description|data-book="r/)
+      assert.ok(detail.includes(selected(read).text))
+      assert.equal(detail.match(/data-book="r\d+"/g)?.length ?? 0, selected(read).related?.length ?? 0)
+      assert.doesNotMatch(detail, /book-title|book-number|book-end|data-book="i/)
+    }
+  }
+})
+
+test('月牙书签在独立图集里，翻动的纸面上不再印第二枚书签', async () => {
+  const pixel = async (name: string, x: number, y: number) => {
+    const img = await loadImage(readFileSync(new URL('../../src/game/' + name + '.webp', import.meta.url)))
+    const g = createCanvas(1, 1).getContext('2d')
+    g.drawImage(img, -x, -y)
+    return g.getImageData(0, 0, 1, 1).data
+  }
+  const [red, green, , alpha] = await pixel('codex-cuts', 832, 600)
+  assert.ok(alpha === 255 && red! > green! * 2)
+  const [r, g] = await pixel('codex-paper', 1290, 70)
+  assert.ok(g! > r! / 2)
+})
+
 test('四张怪物图集每行都有动画，符号图集覆盖全部元素、装备、强化和词条', async () => {
   const atlas = async (name: string, w: number, h: number) => {
     const image = await loadImage(readFileSync(new URL('../../src/game/' + name + '.webp', import.meta.url)))

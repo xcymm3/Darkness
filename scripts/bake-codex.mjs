@@ -2,7 +2,7 @@
 // Re-run after adding, reordering or redrawing entries in a chapter.
 import { writeFileSync } from 'node:fs'
 import { createCanvas, Path2D, loadImage } from '@napi-rs/canvas'
-import { binding, left, right, rule, tabs, tabY } from '../src/game/bookbinding.ts'
+import { binding, left, ribbon, right, rule, tabs, tabY } from '../src/game/bookbinding.ts'
 import { colophon, flourish, panel, sky } from '../src/game/codex-pages.ts'
 import { rests } from '../src/game/actors.ts'
 import { library } from '../src/game/codex-data.ts'
@@ -18,7 +18,7 @@ function save(name, c, quality = 94) {
 const paper = createCanvas(1440, 800)
 const g = paper.getContext('2d')
 g.fillText = () => {} // labels come from the current catalog at runtime
-binding(g)
+binding(g, false)
 tabs(g, -1)
 flourish(g, left, 87, 100, 90)
 flourish(g, right, 86, 146, 19)
@@ -62,6 +62,8 @@ region(0, 570, 420, 100, () => {
   pen.translate(210 - left, 65 - 563)
   colophon(pen, { chapter: 4, index: 22 })
 })
+// The cloth stays on the cover when the printed sheet lifts away.
+region(800, 580, 64, 120, () => ribbon(pen, 32, 20))
 save('codex-cuts', cuts)
 
 // One small, shared animation strip per page. The detail view reuses the same

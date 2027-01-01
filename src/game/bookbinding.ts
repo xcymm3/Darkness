@@ -231,7 +231,7 @@ function sheet(g: Brush) {
   }
   g.restore()
 }
-export function binding(g: Brush) {
+export function binding(g: Brush, includeRibbon = true) {
   night(g)
   g.save()
   g.translate(spine, 57)
@@ -267,9 +267,13 @@ export function binding(g: Brush) {
     path(g, `M-10 ${y - 1}q8 3 19 -3`, null, '#c49e70', 2)
   }
   g.restore()
-  // A cut-tail bookmark and a tiny crescent stamped in the cloth.
+  if (includeRibbon) ribbon(g, 1290, 32)
+}
+
+// A cut-tail bookmark and a tiny crescent stamped in the cloth.
+export function ribbon(g: Brush, x: number, y: number) {
   g.save()
-  g.translate(1290, 32)
+  g.translate(x, y)
   path(g, 'M-21 -12H21V93L0 75L-21 93Z', mix(g, -21, 0, 21, 0, '#4e0e14', '#ad202a', '#761322'), '#4f130f', 2)
   path(g, 'M-16 0V83L0 69L16 83V0', null, '#e2b073', 1.4)
   path(g, 'M4 23A14 14 0 1 0 11 46A13 13 0 0 1 4 23', bone)

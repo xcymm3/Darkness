@@ -1,5 +1,5 @@
-/* Only the open spread is in the document. The art is printed in advance
-   so a low-memory WebView never has to allocate a full-size drawing surface. */
+/* At most two spreads during a turn. Use the printed art directly so a
+   low-memory WebView never needs a full-size canvas or a screenshot. */
 .garden main.codex {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -44,6 +44,17 @@
 }
 .codex .garden-book:not(.book-quiet) {
   animation: book-arrive 150ms ease-out;
+}
+.codex .garden-book::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: 12px;
+  left: 1258px;
+  width: 64px;
+  height: 120px;
+  background: var(--cuts) -800px -580px no-repeat;
 }
 @keyframes book-arrive {
   from {
@@ -350,49 +361,68 @@
     transform: scale(1);
   }
 }
+.garden-book .book-incoming {
+  pointer-events: none;
+}
+.garden-book .book-incoming .book-tabs {
+  display: none;
+}
+.garden-book .book-index-page {
+  --edge: 207px;
+  --lift: 90deg;
+  transform-origin: right center;
+}
+.garden-book .book-detail-page {
+  --edge: 787px;
+  --lift: -90deg;
+  transform-origin: left center;
+}
 .garden-book .turning-leaf {
   position: absolute;
-  top: 46px;
-  left: 787px;
-  width: 579px;
+  z-index: 1;
+  top: 44px;
+  left: var(--edge);
+  width: 580px;
   height: 698px;
-  pointer-events: none;
-  transform-origin: left center;
-  background:
-    linear-gradient(95deg, #85512c6b, #efddb3a1 19%, #fff1d23d 60%, #68381870),
-    url('./codex-paper.webp') -787px -46px / 1440px 800px;
-  box-shadow: 8px 6px 16px #1a0c0780;
-  animation: book-turn 0.55s ease-in-out both;
+  background: #eed9ad url('./codex-paper.webp') calc(0px - var(--edge)) -44px / 1440px 800px no-repeat;
+  animation: book-turn 560ms linear both;
+}
+/* Keep the absolute coordinates of the printed controls on each face. */
+.garden-book .turning-leaf .book-ink {
+  position: absolute;
+  top: -44px;
+  left: calc(0px - var(--edge));
 }
 .garden-book .turning-leaf::after {
   content: '';
   position: absolute;
+  pointer-events: none;
   inset: 0;
-  background: var(--cuts) -500px -96px no-repeat;
-  width: 500px;
-  height: 300px;
-  margin: auto;
-  opacity: 0.15;
+  background: linear-gradient(90deg, #3e210c66, #9961271f 22%, #fff4ce54 80%, #74462280);
+  box-shadow: 0 7px 23px #230e0594;
+  animation: book-shade 560ms ease-in both;
 }
-.garden-book .turning-leaf.backward {
+.garden-book .book-index-page.turning-leaf::after {
+  transform: scaleX(-1);
+}
+.garden-book .book-incoming .turning-leaf,
+.garden-book .book-incoming .turning-leaf::after {
   animation-direction: reverse;
 }
 @keyframes book-turn {
   0% {
-    transform: perspective(2000px) rotateY(0);
-    opacity: 0;
+    visibility: visible;
+    transform: perspective(5000px) rotateY(0deg);
   }
-  16%,
-  84% {
-    opacity: 1;
-  }
-  50% {
-    transform: perspective(2000px) rotateY(-90deg) skewY(-3deg);
-  }
+  50%,
   100% {
-    transform: perspective(2000px) rotateY(-180deg);
-    opacity: 0;
+    visibility: hidden;
+    transform: perspective(5000px) rotateY(var(--lift));
   }
+}
+@keyframes book-shade {
+  0% { opacity: 0 }
+  50%, 100% { opacity: 1 }
 }
 .garden-book.book-quiet *,
 .garden-book.book-quiet *::before,
